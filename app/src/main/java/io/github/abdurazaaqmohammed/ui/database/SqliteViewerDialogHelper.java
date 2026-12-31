@@ -223,6 +223,6 @@ final class SqliteViewerDialogHelper {
                 }));
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        host.applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 }

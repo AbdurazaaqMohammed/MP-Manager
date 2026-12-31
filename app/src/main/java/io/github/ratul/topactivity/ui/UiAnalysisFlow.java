@@ -328,7 +328,7 @@ public final class UiAnalysisFlow {
         });
         setupDialog.show();
         DialogUtil.keepButtonsHorizontal(setupDialog);
-        applyDialogChrome(setupDialog);
+        DialogUtil.applyAppFont(setupDialog);
         Button positive = setupDialog.getButton(AlertDialog.BUTTON_POSITIVE);
         if (positive != null) positive.setOnClickListener(v -> attemptOneClick());
         Button neutral = setupDialog.getButton(AlertDialog.BUTTON_NEUTRAL);
@@ -578,7 +578,7 @@ public final class UiAnalysisFlow {
         DataRepository.getInstance().addListener(controlStateListener);
         controlDialog.show();
         DialogUtil.keepButtonsHorizontal(controlDialog);
-        applyDialogChrome(controlDialog);
+        DialogUtil.applyAppFont(controlDialog);
     }
 
     private void updateControlStatus() {
@@ -625,15 +625,6 @@ public final class UiAnalysisFlow {
                         activity.getString(R.string.ui_analysis_disable_unavailable)));
             }
         });
-    }
-
-    private void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private static TextView makeText(Context ctx, CharSequence text, float sizeSp,

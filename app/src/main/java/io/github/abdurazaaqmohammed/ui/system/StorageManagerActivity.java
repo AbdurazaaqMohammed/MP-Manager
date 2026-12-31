@@ -399,7 +399,7 @@ public class StorageManagerActivity extends BaseActivity {
                         }
                     })
                     .setNegativeButton(android.R.string.cancel, null));
-            applyDialogChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             return;
         }
         AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
@@ -407,7 +407,7 @@ public class StorageManagerActivity extends BaseActivity {
                 .setMessage(getString(R.string.storage_autoclear_apps, targets.size()))
                 .setPositiveButton(getString(R.string.start), (d, w) -> startAutoClear(targets))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void startAutoClear(List<CacheCleaner.QueueItem> targets) {
@@ -935,7 +935,7 @@ public class StorageManagerActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void confirmDeleteFile(File file) {
@@ -953,20 +953,12 @@ public class StorageManagerActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
         MpFeedback.show(this, message, null);
-    }
-
-    private void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private BaseAdapter cacheAdapter() {
@@ -1067,7 +1059,7 @@ public class StorageManagerActivity extends BaseActivity {
                     .setMessage(getString(R.string.storage_root_need_msg))
                     .setPositiveButton(getString(R.string.storage_use_autoclear), (d, w) -> autoClearCaches(selectedOnly))
                     .setNegativeButton(android.R.string.cancel, null));
-            applyDialogChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             return;
         }
         AlertDialog clearDialog = DialogUtil.showStyled(BaseDialog.builder(this)
@@ -1092,14 +1084,14 @@ public class StorageManagerActivity extends BaseActivity {
                                     .setTitle(getString(R.string.storage_some_not_cleared))
                                     .setMessage(getString(R.string.storage_apps_failed, failedPkgs.size(), names.length() == 0 ? "" : ": " + names, errText.isEmpty() ? "" : "\n\n" + errText))
                                     .setPositiveButton(android.R.string.ok, null));
-                            applyDialogChrome(failedDialog);
+                            DialogUtil.applyAppFont(failedDialog);
                         }
                         loadCaches();
                         refreshVolumes();
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(clearDialog);
+        DialogUtil.applyAppFont(clearDialog);
     }
 
     private void openAppInfo(String pkg) {

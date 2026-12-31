@@ -104,12 +104,6 @@ public class CompareDexActivity extends BaseActivity {
         feedback(getString(resId));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
-
     public static final String EXTRA_FILES1 = "files1";
     public static final String EXTRA_FILES2 = "files2";
     public static final String EXTRA_NAMES1 = "names1";

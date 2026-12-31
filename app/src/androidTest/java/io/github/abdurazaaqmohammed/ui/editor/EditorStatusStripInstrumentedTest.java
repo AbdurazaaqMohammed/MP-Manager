@@ -632,7 +632,7 @@ public class EditorStatusStripInstrumentedTest {
      * remaining raw-builder sites in this activity (reload discard,
      * encoding-reload warning, exported close-tab and terminal close)
      * now go through BaseDialog + DialogUtil.showStyled with the
-     * activity-local applyDialogChrome helper (title/message/all
+     * DialogUtil.applyAppFont helper (title/message/all
      * buttons). Legs run in order on one activity instance: reload
      * Cancel preserves the buffer, charset-reload Cancel preserves
      * encoding+buffer then OK applies windows-1252 from disk, the

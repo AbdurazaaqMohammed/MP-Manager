@@ -203,6 +203,9 @@ public class ErrorUtil {
         AppExecutors.runOnUiIfAlive(context, () -> applyDialogChrome(DialogUtil.showStyled(b)));
     }
 
+    // shortcut: local copy of DialogUtil.applyAppFont. util/misc must not
+    // import the ui layer. Upgrade path: move selectable-message support
+    // into DialogUtil and delete this copy.
     private static void applyDialogChrome(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));

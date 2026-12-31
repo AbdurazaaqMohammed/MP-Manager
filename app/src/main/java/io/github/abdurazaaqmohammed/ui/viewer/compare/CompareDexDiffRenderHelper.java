@@ -85,7 +85,7 @@ final class CompareDexDiffRenderHelper {
                 .setNegativeButton(R.string.close, null)
                 .show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        host.applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             tv.requestFocus();
             CharSequence content = tv.getText();

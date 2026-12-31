@@ -103,21 +103,9 @@ public final class FileToolsDialog {
                     .setBackgroundInsetBottom(backgroundInset);
             builder.setView(scroll);
             dialog[0] = DialogUtil.showStyled(builder);
-            applyDialogChrome(dialog[0]);
+            DialogUtil.applyAppFont(dialog[0]);
         });
     }
-
-    // The inflated alert title/buttons bypass the activity inflater Factory2
-    // (they inflate through the dialog context), so apply the app font
-    // explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
 
     private static TextView sectionView(Context context, String label) {
         TextView heading = new TextView(context);

@@ -172,7 +172,7 @@ public final class QuickTransferDialog {
         dialog = DialogUtil.showStyled(builder);
         if (dialog != null) {
             KeyboardUtil.resizeForIme(dialog);
-            applyDialogChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             dialog.setOnDismissListener(d -> stopDiscovery());
         }
         startDiscovery();
@@ -269,7 +269,7 @@ public final class QuickTransferDialog {
                 pinBuilder.setPositiveButton(R.string.quick_transfer_send, null));
         if (pinDialog != null) {
             KeyboardUtil.resizeForIme(pinDialog);
-            applyDialogChrome(pinDialog);
+            DialogUtil.applyAppFont(pinDialog);
             // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
@@ -328,7 +328,7 @@ public final class QuickTransferDialog {
                 manualBuilder.setPositiveButton(R.string.quick_transfer_send, null));
         if (manual != null) {
             KeyboardUtil.resizeForIme(manual);
-            applyDialogChrome(manual);
+            DialogUtil.applyAppFont(manual);
             // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
@@ -426,17 +426,6 @@ public final class QuickTransferDialog {
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
-    // The inflated alert title/buttons bypass the activity inflater Factory2
-    // (they inflate through the dialog context), so apply the app font
-    // explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /** Resolves the theme ripple attribute to a real drawable resource id. */

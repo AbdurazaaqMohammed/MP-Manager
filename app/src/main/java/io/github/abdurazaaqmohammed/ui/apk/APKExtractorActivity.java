@@ -1188,7 +1188,7 @@ public class APKExtractorActivity extends BaseActivity {
             File apkDirectory = baseApk.getParentFile();
             ProtectionInfo prot = ServiceLocator.get().apkExtractInstallAnalysis().checkProtection(apkDirectory);
             if (prot.isProtected) {
-                applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(this)
+                DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.protected_app_warning_title)
                         .setMessage(getString(R.string.antisplit_protected_warning_msg, prot.summary))
                         .setIcon(R.drawable.ic_circle_exclamation_24)
@@ -1844,17 +1844,11 @@ public class APKExtractorActivity extends BaseActivity {
         startActivity(Intent.createChooser(intent, rss.getString(R.string.share_apk)));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    static void applyDialogChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
-
     public void styleAlertDialog(AlertDialog ad) {
         AppExecutors.runOnUiIfAlive(APKExtractorActivity.this, () -> {
             ad.show();
             DialogUtil.keepButtonsHorizontal(ad);
-            applyDialogChrome(ad);
+            DialogUtil.applyAppFont(ad);
         });
     }
 

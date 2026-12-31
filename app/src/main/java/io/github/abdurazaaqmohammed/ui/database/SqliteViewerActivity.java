@@ -545,10 +545,6 @@ public class SqliteViewerActivity extends BaseActivity {
         return DialogUtil.showStyled(builder);
     }
 
-    void applyDialogChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
-
     /** Data / Structure / Info switch; only one page is attached at a time. */
     private void showTab(int index) {
         if (dataPage == null) return;
@@ -1519,7 +1515,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 }));
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void applyCell(RowKeyRef reference, SqliteEditor.Column column, @Nullable Object value) {
@@ -1630,7 +1626,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 }));
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     // ------------------------------------------------------------------ tools
@@ -2262,7 +2258,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 .create();
         saving.show();
         DialogUtil.keepButtonsHorizontal(saving);
-        applyDialogChrome(saving);
+        DialogUtil.applyAppFont(saving);
 
         final boolean backup = ServiceLocator.get().genBackup();
         AppExecutors.io().execute(() -> {

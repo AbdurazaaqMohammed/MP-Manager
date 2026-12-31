@@ -63,7 +63,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 /**
  * HexEditorActivity dialog tail (Wave F): the eleven former raw
  * MaterialAlertDialogBuilder sites now go through BaseDialog +
- * DialogUtil.showStyled with the activity-local applyDialogChrome
+ * DialogUtil.showStyled with the canonical DialogUtil.applyAppFont
  * helper (title/message/all buttons under the seeded app font, buttons
  * at 48dp). Legs drive the real dialogs and assert both chrome and the
  * production handler outcomes (type selection, copy formats, delete +

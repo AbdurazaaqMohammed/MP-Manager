@@ -285,7 +285,7 @@ final class ApkExtractSettingsDialogHelper {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
                 .setOnCancelListener(d -> abandonOnce.run()));
-        APKExtractorActivity.applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
             if (TextUtils.isEmpty(password)) {
