@@ -14,6 +14,10 @@ public final class ReHostHolder {
         instance = host;
     }
 
+    public static void unbind() {
+        instance = null;
+    }
+
     /** The bound host, or null when no UI shell has started. */
     public static ReHost host() {
         return instance;

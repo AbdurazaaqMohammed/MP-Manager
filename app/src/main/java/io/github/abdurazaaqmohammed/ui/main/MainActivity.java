@@ -1517,7 +1517,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
         }
     }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         upgradeThemePrefsIfNeeded();
@@ -6078,6 +6077,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
     @Override
     protected void onDestroy() {
+        io.github.abdurazaaqmohammed.re.api.ReHostHolder.unbind();
         FirstRunSetupHelper.onHostDestroyed(this);
         if (legacyResetDialog != null && legacyResetDialog.isShowing()) {
             legacyResetDialog.dismiss();
