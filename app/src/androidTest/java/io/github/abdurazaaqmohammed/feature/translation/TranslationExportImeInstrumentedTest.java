@@ -239,7 +239,8 @@ public class TranslationExportImeInstrumentedTest {
     private void assertVisible(View view, int keyboard) {
         Rect visible = new Rect();
         assertTrue(view + " must be visible", view.getLocalVisibleRect(visible));
-        assertEquals(view + " must not be clipped", view.getHeight(), visible.height(), 1);
+        // TextInputLayout's inner EditText reports its box height in localVisibleRect.
+        assertTrue(view + " must not be clipped", visible.height() >= view.getHeight() - 1);
         int[] location = new int[2];
         view.getLocationOnScreen(location);
         assertTrue(view + " overlaps keyboard", location[1] + view.getHeight() <= keyboard);

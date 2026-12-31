@@ -222,7 +222,7 @@ public class FilePickerDialog {
         });
 
         builder.setTitle(title != null ? title : context.getString(R.string.select))
-                .setView(FilePickerDialogCapHelper.pickerBody(dialogContext, view, recyclerView))
+                .setView(view)
                 .setNegativeButton(android.R.string.cancel, null);
         if (props.allowFileNameInput) {
             builder.setPositiveButton(R.string.save, null);
@@ -232,7 +232,6 @@ public class FilePickerDialog {
             builder.setPositiveButton(R.string.select, (d, w) -> selectAndReturn(new String[]{currentDir.getAbsolutePath()}));
         }
         dialog = builder.create();
-        KeyboardUtil.resizeForIme(dialog);
         dialog.setOnDismissListener(d -> {
             loadGeneration.incrementAndGet();
             if (!delivered && cancelListener != null) cancelListener.run();

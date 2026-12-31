@@ -7,6 +7,8 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -202,6 +204,13 @@ final class TranslationEntriesUiHelper {
         activeImportFormatView = null;
     }
 
+    private static CharSequence stripNewlines(CharSequence source, int start, int end) {
+        if (source == null) return null;
+        String raw = source.subSequence(start, end).toString();
+        String clean = raw.replace("\r", "").replace("\n", "");
+        return clean.equals(raw) ? null : clean;
+    }
+
     private String defaultBaseName() {
         return baseNameSupplier.get() + "_" + languageSupplier.get();
     }
@@ -288,11 +297,16 @@ final class TranslationEntriesUiHelper {
         TextInputLayout pathLayout = MpFields.outlinedText(
                 ctx, activity.getString(R.string.translation_export_path_hint), null, false);
         TextInputEditText pathInput = (TextInputEditText) pathLayout.getEditText();
-        // Wrap the path without changing the keyboard to multiline input.
+        // Wrap long paths across multiple lines without allowing newlines.
+        pathInput.setSingleLine(false);
         pathInput.setHorizontallyScrolling(false);
-        pathInput.setMaxLines(Integer.MAX_VALUE);
-        pathInput.setEllipsize(null);
+        pathInput.setMaxLines(4);
+        pathInput.setRawInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         pathInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        pathInput.setTextDirection(View.TEXT_DIRECTION_LTR);
+        pathInput.setFilters(new InputFilter[]{(source, start, end, dest, dstart, dend) ->
+                stripNewlines(source, start, end)});
         pathInput.setText(exportPathDraft != null ? exportPathDraft
                 : TranslationEntriesMatcher.resolveExportPath(
                         "", defaultDir, defaultBase, pendingExportFormat, false));
@@ -318,7 +332,7 @@ final class TranslationEntriesUiHelper {
             String currentRaw = pathInput.getText() == null ? "" : pathInput.getText().toString();
             String updated = resolveExportPathInput(currentRaw, defaultDir, defaultBase, chosen);
             pathInput.setText(updated);
-            pathInput.setSelection(updated.length());
+            pathInput.setSelection(pathInput.length());
         });
 
         chooseFolderBtn.setOnClickListener(v -> showFolderPicker(
@@ -406,7 +420,7 @@ final class TranslationEntriesUiHelper {
                     pickedDir.getAbsolutePath() + "/" + new File(existingResolved).getName(),
                     pickedDir.getAbsolutePath(), defaultBase, chosen, false);
             pathInput.setText(updated);
-            pathInput.setSelection(updated.length());
+            pathInput.setSelection(pathInput.length());
         });
         picker.show();
     }

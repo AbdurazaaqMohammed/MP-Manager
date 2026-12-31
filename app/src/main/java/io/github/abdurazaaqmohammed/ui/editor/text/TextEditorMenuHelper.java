@@ -4,12 +4,29 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.text.FileSize;
 
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.rosemoe.sora.text.Content;
 
@@ -23,6 +40,113 @@ import java.util.Locale;
 final class TextEditorMenuHelper {
 
     private TextEditorMenuHelper() {
+    }
+
+    private static void offerLargeFileWarning(final TextEditorActivity host,
+                                              final TextEditorActivity.EditorTab tab,
+                                              final int token) {
+        if (host.isFinishing() || host.isDestroyed() || tab.loadToken != token || !host.tabs.contains(tab)) return;
+        String path = tab.file != null ? tab.file.getAbsolutePath() : null;
+        String message = host.getString(R.string.editor_large_file_warning,
+                FileSize.getHumanReadableFileSize(tab.fileSize));
+        boolean canOpenPaged = path != null && tab.zipFilePath == null && !tab.axml && !tab.abx;
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host)
+                .setTitle(R.string.editor_large_file_title)
+                .setNegativeButton(android.R.string.cancel, null);
+
+        final AlertDialog[] dialogRef = new AlertDialog[1];
+        if (canOpenPaged) {
+            Context ctx = builder.getContext();
+            int padH = KeyboardUtil.dp(ctx, 24);
+            int padTop = KeyboardUtil.dp(ctx, 12);
+            int padBot = KeyboardUtil.dp(ctx, 4);
+            int gap = KeyboardUtil.dp(ctx, 8);
+            LinearLayout body = new LinearLayout(ctx);
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setPadding(padH, padTop, padH, padBot);
+
+            TextView msg = new TextView(ctx);
+            msg.setText(message);
+            msg.setTextSize(14f);
+            msg.setTextColor(MaterialColors.getColor(
+                    ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+            AppFont.applyTo(msg);
+            body.addView(msg, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            LinearLayout.LayoutParams firstLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            firstLp.topMargin = KeyboardUtil.dp(ctx, 16);
+            MaterialButton pagedBtn = UiButtons.create(ctx, R.string.paged_editor_title, UiButtons.Variant.PRIMARY);
+            AppFont.applyTo(pagedBtn);
+            pagedBtn.setOnClickListener(v -> {
+                if (dialogRef[0] != null) dialogRef[0].dismiss();
+                Intent i = new Intent(host, PagedTextEditorActivity.class)
+                        .putExtra("path", path);
+                if (tab.rootOriginalPath != null) {
+                    i.putExtra("rootOriginalPath", tab.rootOriginalPath);
+                }
+                host.startActivity(i);
+                if (host.tabs.size() == 1) host.finish();
+            });
+            body.addView(pagedBtn, firstLp);
+
+            LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nextLp.topMargin = gap;
+            MaterialButton textBtn = UiButtons.create(ctx, R.string.editor_open_text_anyway, UiButtons.Variant.OUTLINED);
+            AppFont.applyTo(textBtn);
+            textBtn.setOnClickListener(v -> {
+                if (dialogRef[0] != null) dialogRef[0].dismiss();
+                tab.allowLargeText = true;
+                tab.loading = false;
+                loadTabContent(host, tab);
+            });
+            body.addView(textBtn, nextLp);
+
+            LinearLayout.LayoutParams hexLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hexLp.topMargin = gap;
+            MaterialButton hexBtn = UiButtons.create(ctx, R.string.hex_editor, UiButtons.Variant.OUTLINED);
+            AppFont.applyTo(hexBtn);
+            hexBtn.setOnClickListener(v -> {
+                if (dialogRef[0] != null) dialogRef[0].dismiss();
+                Intent i = new Intent(host, HexEditorActivity.class)
+                        .putExtra("path", path);
+                if (tab.rootOriginalPath != null) {
+                    i.putExtra("rootOriginalPath", tab.rootOriginalPath);
+                }
+                host.startActivity(i);
+            });
+            body.addView(hexBtn, hexLp);
+
+            builder.setView(KeyboardUtil.boundedScroll(ctx, body, 0.85f));
+        } else {
+            builder.setMessage(message)
+                    .setPositiveButton(R.string.editor_open_text_anyway, (d, w) -> {
+                        tab.allowLargeText = true;
+                        tab.loading = false;
+                        loadTabContent(host, tab);
+                    });
+            if (path != null) {
+                builder.setNeutralButton(R.string.hex_editor, (d, w) -> {
+                    Intent i = new Intent(host, HexEditorActivity.class)
+                            .putExtra("path", path);
+                    if (tab.rootOriginalPath != null) {
+                        i.putExtra("rootOriginalPath", tab.rootOriginalPath);
+                    }
+                    if (tab.zipFilePath != null) i.putExtra("zf", tab.zipFilePath);
+                    if (tab.zipEntryPath != null) i.putExtra("zipEntryPath", tab.zipEntryPath);
+                    host.startActivity(i);
+                });
+            }
+        }
+
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        dialogRef[0] = dialog;
+        dialog.setOnDismissListener(d -> { if (tab.loadToken == token) tab.loading = false; });
+        TextEditorActivity.applyDialogChrome(dialog);
     }
 
     static void loadTabContent(final TextEditorActivity host, final TextEditorActivity.EditorTab tab) {
@@ -39,7 +163,7 @@ final class TextEditorMenuHelper {
                 }
                 tab.fileSize = host.tabSize(tab);
                 if (!tab.allowLargeText && tab.fileSize > TextEditorActivity.MAX_TEXT_OPEN_BYTES) {
-                    AppExecutors.runOnUiIfAlive(host, () -> host.offerLargeFileWarning(tab, token));
+                    AppExecutors.runOnUiIfAlive(host, () -> offerLargeFileWarning(host, tab, token));
                     return;
                 }
                 if (!tab.preserveReadOnlyOnRestore) {
