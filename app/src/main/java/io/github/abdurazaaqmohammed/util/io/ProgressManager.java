@@ -1643,7 +1643,7 @@ public class ProgressManager {
                 .setContentText(body.length() == 0 ? activity.getString(R.string.progress_working) : body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body.length() == 0
                         ? activity.getString(R.string.progress_working) : body.toString()))
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setSmallIcon(R.mipmap.ic_launcher)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pi);
