@@ -1,4 +1,3 @@
 # Exact-pair allow-list for RULE3.
 # The test prunes stale entries and fails once; commit the file and rerun.
 # Never grow. One entry per line: path -> fully.qualified.Target
-io/github/abdurazaaqmohammed/feature/apk/ApkOptEnginesAdapter.java -> io.github.abdurazaaqmohammed.ui.apk.MergeUtil
