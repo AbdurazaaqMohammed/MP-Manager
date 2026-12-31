@@ -8,7 +8,6 @@ import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
 import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -74,14 +73,14 @@ import java.util.zip.Deflater;
 public class MergeUtil {
     public static final String APK_COMPRESS_LEVEL_KEY = "apk_compress_level";
 
-    private static void feedback(MainActivity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    private static void feedback(MergeUtilHost activity, CharSequence message) {
+        if (activity == null || !activity.uiAlive()) return;
+        MpFeedback.show(activity.hostContext(), message, activity.findViewById(R.id.bottomBar));
     }
 
-    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        feedback(activity, activity.getString(resId));
+    private static void feedback(MergeUtilHost activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || !activity.uiAlive()) return;
+        feedback(activity, activity.hostContext().getString(resId));
     }
 
     public static CompressionLevel getPreferredCompressionLevel(Context context) {
@@ -168,7 +167,7 @@ public class MergeUtil {
         public List<String> splitNames = null;
     }
 
-    public static void mergeSplitApk(File file, MainActivity context) {
+    public static void mergeSplitApk(File file, MergeUtilHost context) {
         Options opts = new Options();
         try {
             opts.autosign = ServiceLocator.get().appSettingsPrefs().getBoolean("autosign", true);
@@ -179,7 +178,7 @@ public class MergeUtil {
         mergeSplitApk(file, context, opts);
     }
 
-    public static void showAntisplitDialog(File file, MainActivity context) {
+    public static void showAntisplitDialog(File file, MergeUtilHost context) {
         AppExecutors.io().execute(() -> {
             List<FileHeader> splits = new ArrayList<>();
             try (ZipFile zf = new ZipFile(file)) {
@@ -189,20 +188,20 @@ public class MergeUtil {
                     }
                 }
             } catch (Exception e) {
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                context.mainHandler().post(() -> new ErrorUtil((android.app.Activity) context.hostContext()).showError(e));
                 return;
             }
             if (splits.isEmpty()) {
-                context.handler.post(() -> feedback(context, R.string.antisplit_no_splits));
+                context.mainHandler().post(() -> feedback(context, R.string.antisplit_no_splits));
                 return;
             }
             String baseName = findBaseSplit(splits);
             String protectionSummary = String.join(" + ", ReGatewayHolder.gateway().apkInspectionApi().detectProtections(file));
-            context.handler.post(() -> {
+            context.mainHandler().post(() -> {
                 if (!protectionSummary.isEmpty()) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context.hostContext())
                             .setTitle(R.string.protected_app_warning_title)
-                            .setMessage(context.getString(R.string.antisplit_protected_warning_msg, protectionSummary))
+                            .setMessage(context.hostContext().getString(R.string.antisplit_protected_warning_msg, protectionSummary))
                             .setIcon(R.drawable.ic_circle_exclamation_24)
                             .setNegativeButton(R.string.cancel, null)
                             .setPositiveButton(R.string.proceed_anyway, (dialog, which) ->
@@ -236,7 +235,7 @@ public class MergeUtil {
         return fallback != null ? fallback : splits.get(0).getFileName();
     }
 
-    private static boolean matchesDevice(String entryName, MainActivity context) {
+    private static boolean matchesDevice(String entryName, MergeUtilHost context) {
         String lower = entryName.toLowerCase(Locale.US);
         String shortName = new File(lower).getName();
         if (shortName.equals("base.apk")) return true;
@@ -251,7 +250,7 @@ public class MergeUtil {
         if (!looksLikeConfig) return true;
         int dpi = 320;
         try {
-            dpi = context.getResources().getDisplayMetrics().densityDpi;
+            dpi = context.rss().getDisplayMetrics().densityDpi;
         } catch (Exception ignored) {
         }
         String bucket = dpi <= 120 ? "ldpi" : dpi <= 160 ? "mdpi" : dpi <= 213 ? "tvdpi"
@@ -289,10 +288,10 @@ public class MergeUtil {
         return false;
     }
 
-    private static void showAntisplitDialogInner(File file, MainActivity context, List<FileHeader> splits, String baseName, String protectionSummary) {
-        float density = context.getResources().getDisplayMetrics().density;
+    private static void showAntisplitDialogInner(File file, MergeUtilHost context, List<FileHeader> splits, String baseName, String protectionSummary) {
+        float density = context.rss().getDisplayMetrics().density;
         int pad = (int) (16 * density);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.hostContext());
         android.content.Context dialogContext = builder.getContext();
         LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -300,7 +299,7 @@ public class MergeUtil {
 
         if (protectionSummary != null) {
             TextView warningView = new TextView(dialogContext);
-            warningView.setText(context.getString(R.string.protected_banner, protectionSummary));
+            warningView.setText(context.hostContext().getString(R.string.protected_banner, protectionSummary));
             warningView.setTextColor(com.google.android.material.color.MaterialColors.getColor(
                     dialogContext, com.google.android.material.R.attr.colorTertiary, 0xFFFF9800));
             warningView.setTypeface(null, Typeface.BOLD);
@@ -310,7 +309,7 @@ public class MergeUtil {
         }
 
         TextView splitsTitle = new TextView(dialogContext);
-        splitsTitle.setText(context.getString(R.string.antisplit_splits, splits.size()));
+        splitsTitle.setText(context.hostContext().getString(R.string.antisplit_splits, splits.size()));
         splitsTitle.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(splitsTitle);
         root.addView(splitsTitle);
@@ -325,7 +324,7 @@ public class MergeUtil {
             names.add(fullName);
             CheckBox cb = new MaterialCheckBox(dialogContext);
             boolean isBase = fullName.equals(baseName);
-            cb.setText(isBase ? context.getString(R.string.antisplit_base_suffix, shortName) : shortName);
+            cb.setText(isBase ? context.hostContext().getString(R.string.antisplit_base_suffix, shortName) : shortName);
             cb.setChecked(true);
             cb.setEnabled(!isBase);
             cb.setTag(fullName);
@@ -359,16 +358,16 @@ public class MergeUtil {
         };
 
         MaterialSwitch deviceOnlySwitch = new MaterialSwitch(dialogContext);
-        deviceOnlySwitch.setText(context.getString(R.string.antisplit_device_only));
+        deviceOnlySwitch.setText(context.hostContext().getString(R.string.antisplit_device_only));
         deviceOnlySwitch.setChecked(deviceOnlySaved);
         root.addView(deviceOnlySwitch);
 
         MaterialSwitch extractSwitch = new MaterialSwitch(dialogContext);
-        extractSwitch.setText(context.getString(R.string.set_extract_native_libs));
+        extractSwitch.setText(context.hostContext().getString(R.string.set_extract_native_libs));
         extractSwitch.setChecked(extractSaved);
         root.addView(extractSwitch);
 
-        root.addView(createCompressionDropdownLayout(context));
+        root.addView(createCompressionDropdownLayout(context.hostContext()));
 
         LinearLayout signRow = new LinearLayout(dialogContext);
         signRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -380,7 +379,7 @@ public class MergeUtil {
         signRow.addView(autosignBox, signParams);
         MaterialButton signSettings = UiButtons.create(
                 dialogContext, R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
-        signSettings.setOnClickListener(context.uiHelper.showSignSettingsDialog());
+        signSettings.setOnClickListener(context.showSignSettingsDialog());
         signRow.addView(signSettings);
         root.addView(signRow);
 
@@ -394,13 +393,13 @@ public class MergeUtil {
                 .setTitle("AntiSplit")
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(context.getString(R.string.antisplit_merge), (d, w) -> {
+                .setPositiveButton(context.hostContext().getString(R.string.antisplit_merge), (d, w) -> {
                     boolean deviceOnly = deviceOnlySwitch.isChecked();
                     boolean extractLibs = extractSwitch.isChecked();
                     boolean autosign = autosignBox.isChecked();
                     try {
                         ServiceLocator.get().uiStore()
-                                .open(context.getPackageName() + "_preferences")
+                                .open(context.hostContext().getPackageName() + "_preferences")
                                 .edit()
                                 .putBoolean("antisplit_device_only", deviceOnly)
                                 .putBoolean("antisplit_extract_native_libs", extractLibs)
@@ -429,11 +428,11 @@ public class MergeUtil {
                 })));
     }
 
-    private static void signMergedOutput(MainActivity context, File outputFile, ApkSigningApi.SigningKey sw) {
-        ProgressManager signPm = new ProgressManager(context, false)
+    private static void signMergedOutput(MergeUtilHost context, File outputFile, ApkSigningApi.SigningKey sw) {
+        ProgressManager signPm = new ProgressManager((android.app.Activity) context.hostContext(), false)
                 .setProgress(0, 100)
                 .setCancellable(true)
-                .setOperation(context.getString(R.string.signing_card))
+                .setOperation(context.hostContext().getString(R.string.signing_card))
                 .setFile(outputFile.getName());
         signPm.setText(R.string.signing, outputFile.getName());
         signPm.show();
@@ -441,16 +440,16 @@ public class MergeUtil {
         Future<?> signFuture = AppExecutors.io().submit(() -> {
             try {
                 sw.signApk(outputFile, signPm);
-                context.handler.post(() -> {
-                    feedback(context, context.getString(R.string.logger_saved_to, outputFile.getName()));
+                context.mainHandler().post(() -> {
+                    feedback(context, context.hostContext().getString(R.string.logger_saved_to, outputFile.getName()));
                     context.reloadCurrentFolder();
                 });
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
-                    context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                    context.mainHandler().post(() -> feedback(context, context.hostContext().getString(R.string.cancelled)));
                     return;
                 }
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil((android.app.Activity) context.hostContext()).showError(e);
             } finally {
                 signPm.onFinished();
                 signPm.dismiss();
@@ -459,39 +458,39 @@ public class MergeUtil {
         signPm.bindFuture(signFuture);
     }
 
-    public static void mergeSplitApk(File file, MainActivity context, Options opts) {
+    public static void mergeSplitApk(File file, MergeUtilHost context, Options opts) {
         if (opts == null) opts = new Options();
         final Options options = opts;
         // Resolve the signing key before the long merge starts: prompting
         // only after the merged APK is written left the user watching a
         // finished job suddenly block on a password (or abandon signing).
         if (options.autosign) {
-            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> startMergeSplitApk(file, context, options, sw));
+            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey((androidx.appcompat.app.AppCompatActivity) context.hostContext(), sw -> startMergeSplitApk(file, context, options, sw));
         } else {
             startMergeSplitApk(file, context, options, null);
         }
     }
 
-    private static void startMergeSplitApk(File file, MainActivity context, Options options, ApkSigningApi.SigningKey preAuth) {
-        ProgressManager pm = new ProgressManager(context, false)
+    private static void startMergeSplitApk(File file, MergeUtilHost context, Options options, ApkSigningApi.SigningKey preAuth) {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.hostContext(), false)
                 .setFile(file.getName())
                 .setProgress(0, 100)
                 .setCancellable(true)
                 .setHideable(true)
                 .show();
-        Future<?> future = new RunUtil(null, context, null).runInBackground(() -> {
+        Future<?> future = new RunUtil(null, (android.app.Activity) context.hostContext(), null).runInBackground(() -> {
             APKLogger logger = pm.getLogger();
-            File dir = new File(context.getCacheDir(), UUID.randomUUID().toString());
+            File dir = new File(context.hostContext().getCacheDir(), UUID.randomUUID().toString());
             File outputFile = null;
             try {
                 pm.control().checkpoint();
                 System.gc();
                 try(ApkBundle bundle = new ApkBundle()) {
                     bundle.setAPKLogger(logger);
-                    applyPreferredCompression(bundle, context);
+                    applyPreferredCompression(bundle, context.hostContext());
                     if (options.splitNames != null && !options.splitNames.isEmpty()) {
                         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
-                            logger.logMessage(context.getString(R.string.logger_cannot_create_tmp));
+                            logger.logMessage(context.hostContext().getString(R.string.logger_cannot_create_tmp));
                             return false;
                         }
                         try (ZipFile zf = new ZipFile(file)) {
@@ -503,7 +502,7 @@ public class MergeUtil {
                                     FileHeader fh = zf.getFileHeader(name);
                                     if (fh != null) zf.extractFile(fh, dir.getAbsolutePath());
                                 } catch (Exception e) {
-                                    logger.logMessage(context.getString(R.string.logger_skip_entry, name, String.valueOf(e.getMessage())));
+                                    logger.logMessage(context.hostContext().getString(R.string.logger_skip_entry, name, String.valueOf(e.getMessage())));
                                 }
                                 pm.setProgress((++splitIdx * 40) / Math.max(1, splitTotal), 100);
                             }
@@ -530,12 +529,12 @@ public class MergeUtil {
                         try {
                             mergedModule.setExtractNativeLibs(options.extractNativeLibs);
                         } catch (Exception e) {
-                            logger.logMessage(context.getString(R.string.logger_extract_native_libs, String.valueOf(e.getMessage())));
+                            logger.logMessage(context.hostContext().getString(R.string.logger_extract_native_libs, String.valueOf(e.getMessage())));
                         }
                         mergedModule.refreshTable();
                         mergedModule.refreshManifest();
                         pm.control().checkpoint();
-                        logger.logMessage(context.getString(R.string.logger_writing_apk));
+                        logger.logMessage(context.hostContext().getString(R.string.logger_writing_apk));
                         String outName = file.getName().replaceFirst("(?i)\\.(xapk|aspk|apks|apkm)$", "_antisplit.apk");
                         if (outName.equals(file.getName())) outName = file.getName() + "_antisplit.apk";
                         outputFile = FileUtils.getUnusedFile(new File(file.getParentFile(), outName));
@@ -545,13 +544,13 @@ public class MergeUtil {
                         pm.onFinished();
                         pm.dismiss();
                         if (options.autosign && preAuth != null) {
-                            context.handler.post(() -> signMergedOutput(context, mergedOut, preAuth));
+                            context.mainHandler().post(() -> signMergedOutput(context, mergedOut, preAuth));
                         } else if (options.autosign) {
-                            context.handler.post(() -> ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context,
+                            context.mainHandler().post(() -> ReGatewayHolder.gateway().apkSigningApi().requireSigningKey((androidx.appcompat.app.AppCompatActivity) context.hostContext(),
                                     sw -> signMergedOutput(context, mergedOut, sw)));
                         } else {
-                            context.handler.post(() -> {
-                                feedback(context, context.getString(R.string.logger_saved_to, mergedOut.getName()));
+                            context.mainHandler().post(() -> {
+                                feedback(context, context.hostContext().getString(R.string.logger_saved_to, mergedOut.getName()));
                                 context.reloadCurrentFolder();
                             });
                         }
@@ -562,16 +561,16 @@ public class MergeUtil {
                 if (outputFile != null) //noinspection ResultOfMethodCallIgnored
                     outputFile.delete();
                 System.gc();
-                context.handler.post(() -> {
+                context.mainHandler().post(() -> {
                     feedback(context, R.string.out_of_memory_operation);
-                    new ErrorUtil(context).showError(new OutOfMemoryError(context.getString(R.string.out_of_memory_operation) + "\n\n" + oom.getMessage()));
+                    new ErrorUtil((android.app.Activity) context.hostContext()).showError(new OutOfMemoryError(context.hostContext().getString(R.string.out_of_memory_operation) + "\n\n" + oom.getMessage()));
                 });
                 return false;
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                     if (outputFile != null) //noinspection ResultOfMethodCallIgnored
                         outputFile.delete();
-                    context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                    context.mainHandler().post(() -> feedback(context, context.hostContext().getString(R.string.cancelled)));
                     return false;
                 }
                 throw e;

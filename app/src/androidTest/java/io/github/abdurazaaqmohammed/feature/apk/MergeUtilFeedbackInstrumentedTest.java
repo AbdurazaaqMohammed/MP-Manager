@@ -95,7 +95,7 @@ public class MergeUtilFeedbackInstrumentedTest {
 
     @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
         Method feedback = MergeUtil.class.getDeclaredMethod(
-                "feedback", MainActivity.class, CharSequence.class);
+                "feedback", MergeUtilHost.class, CharSequence.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {

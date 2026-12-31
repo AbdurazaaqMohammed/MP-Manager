@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
 import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
+import io.github.abdurazaaqmohammed.feature.files.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.ui.files.FtpController;
@@ -63,11 +64,12 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
@@ -232,7 +234,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         io.github.abdurazaaqmohammed.feature.files.BookmarksController.Host,
         io.github.abdurazaaqmohammed.feature.files.SidebarController.Host,
         io.github.abdurazaaqmohammed.feature.files.RightMenuHost,
-        io.github.abdurazaaqmohammed.feature.files.SettingsHost {
+        io.github.abdurazaaqmohammed.feature.files.SettingsHost,
+        io.github.abdurazaaqmohammed.feature.apk.MergeUtilHost,
+        io.github.abdurazaaqmohammed.feature.apk.ApkResultHandlerHost,
+        io.github.abdurazaaqmohammed.feature.files.network.NetworkController.Host {
     /** Row metric and folder behavior prefs through the domain port. */
     private static io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
         return ServiceLocator.get().uiPrefs();
@@ -322,6 +327,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override public void showBatchReplaceDialog() { io.github.abdurazaaqmohammed.ui.files.BatchTextReplaceDialog.show(this); }
     @Override public void showAxmlBulkReplaceDialog() { io.github.abdurazaaqmohammed.ui.files.AxmlBulkReplaceDialog.show(this); }
     @Override public Class<?> mainActivityClass() { return MainActivity.class; }
+    @Override public android.view.View.OnClickListener showSignSettingsDialog() { return uiHelper.showSignSettingsDialog(); }
+    @Override public androidx.appcompat.app.AppCompatActivity hostActivity() { return this; }
+    @Override public int lastPaneSelected() { return lastPaneSelected; }
+    @Override public android.view.View.OnClickListener signSettingsDialogListener() { return uiHelper.showSignSettingsDialog(); }
+    @Override public File pane1Folder() { return pane1Folder; }
+    @Override public File pane2Folder() { return pane2Folder; }
+    @Override public void showError(Exception error) { new ErrorUtil(this).showError(error); }
+    @Override public io.github.abdurazaaqmohammed.ui.network.NetworkConnectionsDialog createConnectionsDialog(NetworkController controller) { return new io.github.abdurazaaqmohammed.ui.network.NetworkConnectionsDialog(this, controller); }
+    @Override public ActivityResultLauncher<String> registerLocalNetworkPermission(java.util.function.Consumer<Boolean> onResult) { return registerForActivityResult(new ActivityResultContracts.RequestPermission(), onResult::accept); }
+    @Override public ActivityResultLauncher<String[]> registerPrivateKeyPicker(java.util.function.Consumer<android.net.Uri> onResult) { return registerForActivityResult(new ActivityResultContracts.OpenDocument(), onResult::accept); }
 
 
     private boolean systemTheme;
@@ -388,9 +403,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final MultiSelectController multiSelect = new MultiSelectController(this);
     private final FtpController ftp = new FtpController(this);
     private final NetworkController network = new NetworkController(this);
-
     public NetworkController getNetwork() { return network; }
-
     public FtpController getFtp() {
         return ftp;
     }
@@ -524,7 +537,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         int dot = name.lastIndexOf('.');
         return dot < 0 ? "" : name.substring(dot).toLowerCase(Locale.ROOT);
     }
-
     public void playMediaFile(String filePath) {
         String lower = filePath == null ? "" : filePath.toLowerCase(Locale.ROOT);
         boolean isVideo = FileUtils.matchExt(fileExtension(lower), FileUtils.VIDEO_EXTS);
@@ -557,13 +569,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             showMiniPlayer();
         }
     }
-
     public void showMiniPlayer() {
         if (miniPlayerDialog == null || !miniPlayerDialog.isShowing()) {
             (miniPlayerDialog = new MiniPlayerDialog(this)).show();
         }
     }
-
     private static final String PREF_PANE_SPLIT_RATIO = "pane_split_ratio";
     private static final String STATE_PANE_SPLIT_RATIO = "pane_split_ratio";
     private static final float DEFAULT_PANE_SPLIT_RATIO = 0.5f;
@@ -573,7 +583,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private float paneDividerDragStartRatio;
     private boolean paneDividerDragging;
     private boolean paneResizeMode;
-
     private void setupPaneDivider(@Nullable Bundle savedInstanceState) {
         LinearLayout panesRow = findViewById(R.id.panesRow);
         View dividerHandle = findViewById(R.id.panesDividerHandle);
@@ -592,7 +601,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 oldLeft, oldTop, oldRight, oldBottom) -> applyPaneSplitRatio());
         panesRow.post(this::applyPaneSplitRatio);
     }
-
     private void setupPaneResizeExitButton() {
         View main = findViewById(R.id.main);
         if (!(main instanceof RelativeLayout)) return;
@@ -609,7 +617,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         ((RelativeLayout) main).addView(stopButton, params);
         stopButton.setOnClickListener(view -> setPaneResizeMode(false));
     }
-
     public void setPaneResizeMode(boolean enabled) {
         View dividerHandle = findViewById(R.id.panesDividerHandle);
         if (dividerHandle == null) return;
@@ -654,7 +661,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             panesRow.post(this::applyPaneSplitRatio);
         }
     }
-
     private boolean handlePaneDividerTouch(View view, MotionEvent event) {
         if (!paneResizeMode) return false;
         switch (event.getActionMasked()) {
@@ -688,7 +694,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 return true;
         }
     }
-
     private boolean handlePaneDividerKey(View view, int keyCode, KeyEvent event) {
         if (!paneResizeMode) return false;
         if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -710,14 +715,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         applyPaneSplitRatio();
         return true;
     }
-
     private int paneDividerWidth(View dividerHandle) {
         if (dividerHandle.getVisibility() == View.GONE) return 0;
         ViewGroup.LayoutParams params = dividerHandle.getLayoutParams();
         if (params != null && params.width >= 0) return params.width;
         return dividerHandle.getWidth();
     }
-
     private void updatePaneSplitRatioFromTouch(float rawX) {
         LinearLayout panesRow = findViewById(R.id.panesRow);
         View dividerHandle = findViewById(R.id.panesDividerHandle);
@@ -731,7 +734,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 paneDividerDragStartRatio + movement / availableWidth, availableWidth);
         applyPaneSplitRatio();
     }
-
     private float clampPaneSplitRatio(float ratio, int availableWidth) {
         if (availableWidth <= 0) return DEFAULT_PANE_SPLIT_RATIO;
         if (Float.isNaN(ratio) || Float.isInfinite(ratio)) ratio = DEFAULT_PANE_SPLIT_RATIO;
@@ -740,7 +742,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         float minimumRatio = minimumWidth / (float) availableWidth;
         return Math.max(minimumRatio, Math.min(1f - minimumRatio, ratio));
     }
-
     private void applyPaneSplitRatio() {
         LinearLayout panesRow = findViewById(R.id.panesRow);
         View dividerHandle = findViewById(R.id.panesDividerHandle);
@@ -1051,8 +1052,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             for (int i = 0; i < 6 && cur != null; i++) {
                 ArchiveParent p = archiveParentOf(cur.getAbsolutePath());
-                if (p == null || p.outerZip == null || !p.outerZip.isFile()) break;
-                cur = p.outerZip;
+                if (p == null || p.outerZip() == null || !p.outerZip().isFile()) break;
+                cur = p.outerZip();
             }
         } catch (Exception ignored) {
         }
@@ -5302,16 +5303,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             RecyclerView pane = paneView(pane1);
             if (pane != null && pane.getAdapter() != null) pane.getAdapter().notifyDataSetChanged();
         } catch (Exception ignored) {
-        }
-    }
-
-    public record ArchiveParent(File outerZip, String entryPath) {
-        public String parentDir() {
-            return ArchiveBrowseUtil.parentDirOf(entryPath);
-        }
-
-        public String entryName() {
-            return ArchiveBrowseUtil.entryNameOf(entryPath);
         }
     }
 

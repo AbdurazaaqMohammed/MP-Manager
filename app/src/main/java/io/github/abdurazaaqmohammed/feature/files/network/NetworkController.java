@@ -6,14 +6,15 @@ import io.github.abdurazaaqmohammed.domain.network.common.NetworkAccess;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.network.NetworkConnectionsDialog;
 
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.View;
 
 import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -35,10 +36,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -48,7 +47,29 @@ import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public final class NetworkController {
-    private final MainActivity activity;
+    /** Host operations the network controller needs; MainActivity implements it. */
+    public interface Host {
+        Context hostContext();
+        android.os.Handler mainHandler();
+        boolean uiAlive();
+        void feedback(CharSequence message);
+        <T extends View> T findViewById(int id);
+        void loadFolderInPane(File folder, boolean pane1, boolean addToHistory);
+        List<String> getSidebarSectionOrder();
+        void refreshSidebarAsync(List<String> sectionOrder);
+        void refreshAllPanes();
+        io.github.abdurazaaqmohammed.ui.files.FtpController getFtp();
+        ProgressManager createProgress(boolean indeterminate);
+        MainFilesArrayAdapter paneFilesAdapter(boolean pane1);
+        File pane1Folder();
+        File pane2Folder();
+        void showError(Exception error);
+        NetworkConnectionsDialog createConnectionsDialog(NetworkController controller);
+        ActivityResultLauncher<String> registerLocalNetworkPermission(java.util.function.Consumer<Boolean> onResult);
+        ActivityResultLauncher<String[]> registerPrivateKeyPicker(java.util.function.Consumer<android.net.Uri> onResult);
+    }
+
+    private final Host host;
     private final ExecutorService workers = AppExecutors.io();
     private final Set<RemoteClient> clients = Collections.synchronizedSet(new HashSet<>());
     private volatile boolean closed;
@@ -61,34 +82,34 @@ public final class NetworkController {
     private final ActivityResultLauncher<String[]> privateKeyPicker;
     private Consumer<PrivateKeyImporter.Result> keyImportCallback;
 
-    public NetworkController(MainActivity activity) {
-        this.activity = activity;
-        localPermission = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+    public NetworkController(Host host) {
+        this.host = host;
+        localPermission = host.registerLocalNetworkPermission(granted -> {
             Runnable pending = pendingConnection;
             pendingConnection = null;
-            if (closed || activity.isDestroyed()) return;
+            if (closed || !host.uiAlive()) return;
             if (granted) { if (pending != null) pending.run(); }
             else feedback( R.string.network_permission_denied);
         });
         // "*/*" deliberately: OpenSSH private keys often have no suffix, so no extension filter.
-        privateKeyPicker = activity.registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+        privateKeyPicker = host.registerPrivateKeyPicker(uri -> {
             Consumer<PrivateKeyImporter.Result> callback = keyImportCallback;
             keyImportCallback = null;
-            if (uri == null || callback == null || closed || activity.isDestroyed()) return;
+            if (uri == null || callback == null || closed || !host.uiAlive()) return;
             AppExecutors.io().execute(() -> {
                 try {
-                    PrivateKeyImporter.Result result = new PrivateKeyImporter(activity).read(uri);
-                    activity.handler.post(() -> {
-                        if (!closed && !activity.isDestroyed()) callback.accept(result);
+                    PrivateKeyImporter.Result result = new PrivateKeyImporter(host.hostContext()).read(uri);
+                    host.mainHandler().post(() -> {
+                        if (!closed && host.uiAlive()) callback.accept(result);
                     });
                 } catch (PrivateKeyImporter.TooLargeException e) {
-                    activity.handler.post(() -> {
-                        if (!closed && !activity.isDestroyed())
+                    host.mainHandler().post(() -> {
+                        if (!closed && host.uiAlive())
                             feedback( R.string.network_sftp_key_import_too_large);
                     });
                 } catch (Exception e) {
-                    activity.handler.post(() -> {
-                        if (!closed && !activity.isDestroyed())
+                    host.mainHandler().post(() -> {
+                        if (!closed && host.uiAlive())
                             feedback( R.string.network_sftp_key_import_failed);
                     });
                 }
@@ -97,12 +118,12 @@ public final class NetworkController {
     }
 
     private void feedback(CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        if (host == null || !host.uiAlive()) return;
+        host.feedback(message);
     }
 
     private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(activity.getString(resId));
+        feedback(host.hostContext().getString(resId));
     }
 
     /** Opens the private key document picker and delivers the imported contents on the UI thread. */
@@ -116,7 +137,7 @@ public final class NetworkController {
 
     public void showConnectionDialog(String protocol) {
         if (closed) return;
-        if (connections == null || !connections.isShowing()) connections = new NetworkConnectionsDialog(activity, this);
+        if (connections == null || !connections.isShowing()) connections = host.createConnectionsDialog(this);
         connections.show(protocol);
     }
 
@@ -125,7 +146,7 @@ public final class NetworkController {
 
     public void withLocalNetworkPermission(Runnable action) {
         if (closed) return;
-        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(activity,
+        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(host.hostContext(),
                 NetworkAccess.PERMISSION) != PackageManager.PERMISSION_GRANTED) {
             boolean alreadyRequested = pendingConnection != null;
             pendingConnection = action;
@@ -136,10 +157,10 @@ public final class NetworkController {
     }
 
     public void withPermissionForAddress(String address, Runnable action) {
-        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(activity,
+        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(host.hostContext(),
                 NetworkAccess.PERMISSION) != PackageManager.PERMISSION_GRANTED) {
             boolean[] local = {false};
-            runOperation(activity.getString(R.string.connect), () -> local[0] = NetworkAccess.requiresPermission(address),
+            runOperation(host.hostContext().getString(R.string.connect), () -> local[0] = NetworkAccess.requiresPermission(address),
                     () -> { if (local[0]) withLocalNetworkPermission(action); else action.run(); });
         } else if (!closed) action.run();
     }
@@ -148,9 +169,9 @@ public final class NetworkController {
         if (closed) return;
         workers.execute(() -> {
             try {
-                List<NetworkProfile> profiles = new NetworkProfileStore(activity).load();
-                activity.handler.post(() -> {
-                    if (!closed && !activity.isDestroyed()) loaded.accept(profiles);
+                List<NetworkProfile> profiles = new NetworkProfileStore(host.hostContext()).load();
+                host.mainHandler().post(() -> {
+                    if (!closed && host.uiAlive()) loaded.accept(profiles);
                 });
             } catch (Exception e) { showError(e); }
         });
@@ -161,7 +182,7 @@ public final class NetworkController {
     }
 
     private void persist(NetworkProfile profile, boolean pin, boolean learnedHostKey) throws Exception {
-        new NetworkProfileStore(activity).put(profile, learnedHostKey);
+        new NetworkProfileStore(host.hostContext()).put(profile, learnedHostKey);
         spaceReports.remove(profile.pinId());
         if (profile.previousName != null) spaceReports.remove(profile.protocol + ":" + profile.previousName);
         if (pin) sidebarPins().add(profile.pinId());
@@ -173,16 +194,16 @@ public final class NetworkController {
     }
 
     public void save(NetworkProfile profile, boolean pin, Runnable onSuccess) {
-        runOperation(activity.getString(R.string.save), () -> persist(profile, pin), () -> {
-            activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+        runOperation(host.hostContext().getString(R.string.save), () -> persist(profile, pin), () -> {
+            host.refreshSidebarAsync(host.getSidebarSectionOrder());
             if (onSuccess != null) onSuccess.run();
         });
     }
 
     public void deleteProfile(NetworkProfile profile, Runnable onSuccess) {
-        runOperation(activity.getString(R.string.delete), () -> new NetworkProfileStore(activity).remove(profile), () -> {
+        runOperation(host.hostContext().getString(R.string.delete), () -> new NetworkProfileStore(host.hostContext()).remove(profile), () -> {
             spaceReports.remove(profile.pinId());
-            activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+            host.refreshSidebarAsync(host.getSidebarSectionOrder());
             if (onSuccess != null) onSuccess.run();
         });
     }
@@ -209,7 +230,7 @@ public final class NetworkController {
     }
 
     public void editFtpProfile(String name) {
-        for (FtpProfile profile : activity.getFtp().clientProfiles()) {
+        for (FtpProfile profile : host.getFtp().clientProfiles()) {
             if (profile.getName().equals(name)) {
                 showConnectionDialog("ftp");
                 connections.loadFtpProfile(profile);
@@ -220,10 +241,10 @@ public final class NetworkController {
     }
 
     public void connect(NetworkProfile profile, boolean remember, boolean pin, boolean pane1) {
-        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(activity,
+        if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(host.hostContext(),
                 NetworkAccess.PERMISSION) != PackageManager.PERMISSION_GRANTED) {
             boolean[] local = {false};
-            runOperation(activity.getString(R.string.connecting_to, profile.name),
+            runOperation(host.hostContext().getString(R.string.connecting_to, profile.name),
                     () -> local[0] = NetworkAccess.requiresPermission(profile.canonicalAddress()), () -> {
                         if (local[0]) {
                             withLocalNetworkPermission(() -> connectReady(profile, remember, pin, pane1));
@@ -238,7 +259,7 @@ public final class NetworkController {
         RemoteFile[] root = {null};
         String[] learned = {null};
         boolean[] repinSaved = {false};
-        runOperation(activity.getString(R.string.connecting_to, profile.name), () -> {
+        runOperation(host.hostContext().getString(R.string.connecting_to, profile.name), () -> {
             RemoteClient client = profile.connect();
             try {
                 RemoteEntry entry = client.stat("");
@@ -260,8 +281,8 @@ public final class NetworkController {
                         profile.storageIdentity(), profile));
             } catch (Exception e) { client.close(); throw e; }
         }, () -> {
-            activity.loadFolderInPane(root[0], pane1, true);
-            if (remember || repinSaved[0]) activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+            host.loadFolderInPane(root[0], pane1, true);
+            if (remember || repinSaved[0]) host.refreshSidebarAsync(host.getSidebarSectionOrder());
             showLearnedHostKey(learned[0]);
         });
     }
@@ -271,7 +292,7 @@ public final class NetworkController {
      * leaving the stored name, password and sidebar pin untouched.
      */
     private boolean persistFingerprint(NetworkProfile profile) throws Exception {
-        return new NetworkProfileStore(activity).pinHostKey(profile);
+        return new NetworkProfileStore(host.hostContext()).pinHostKey(profile);
     }
 
     /**
@@ -291,10 +312,10 @@ public final class NetworkController {
     /** Shows the pinned key once, so the user can compare it with the server's records. */
     private void showLearnedHostKey(String fingerprint) {
         if (fingerprint == null || fingerprint.isEmpty()) return;
-        activity.handler.post(() -> {
-            if (!closed && !activity.isDestroyed())
+        host.mainHandler().post(() -> {
+            if (!closed && host.uiAlive())
                 feedback(
-                        activity.getString(R.string.network_sftp_key_pinned, fingerprint));
+                        host.hostContext().getString(R.string.network_sftp_key_pinned, fingerprint));
         });
     }
 
@@ -360,8 +381,8 @@ public final class NetworkController {
                 RemoteSpace space = connection.client.space();
                 if (closed) return;
                 spaceReports.put(connection.storageId, new RemoteSpace.Report(connection.storageIdentity, space));
-                activity.handler.post(() -> {
-                    if (!closed && !activity.isDestroyed()) activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+                host.mainHandler().post(() -> {
+                    if (!closed && host.uiAlive()) host.refreshSidebarAsync(host.getSidebarSectionOrder());
                 });
             } catch (Exception ignored) { /* Optional information must never break browsing. */ }
         });
@@ -371,9 +392,9 @@ public final class NetworkController {
 
     public void runOperation(String title, Operation operation, Runnable onSuccess) {
         if (closed) return;
-        final ProgressManager pm = new ProgressManager(activity, true)
+        final ProgressManager pm = host.createProgress(true)
                 .setOperation(title)
-                .setText(activity.getString(R.string.network_transfer_safety))
+                .setText(host.hostContext().getString(R.string.network_transfer_safety))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -385,8 +406,8 @@ public final class NetworkController {
             final boolean cancelled = pm.isCancelling() || Thread.currentThread().isInterrupted();
             pm.onFinished();
             pm.dismiss();
-            activity.handler.post(() -> {
-                if (closed || activity.isDestroyed()) return;
+            host.mainHandler().post(() -> {
+                if (closed || !host.uiAlive()) return;
                 if (cancelled) return;
                 if (error != null) showError(error);
                 else if (onSuccess != null) onSuccess.run();
@@ -396,8 +417,8 @@ public final class NetworkController {
     }
 
     private void showError(Exception error) {
-        activity.handler.post(() -> {
-            if (!closed && !activity.isDestroyed()) new ErrorUtil(activity).showError(error);
+        host.mainHandler().post(() -> {
+            if (!closed && host.uiAlive()) host.showError(error);
         });
     }
 
@@ -406,12 +427,12 @@ public final class NetworkController {
     }
 
     public void create(RemoteFile folder, String name, boolean directory, boolean pane1) {
-        runOperation(activity.getString(R.string.create), () -> {
+        runOperation(host.hostContext().getString(R.string.create), () -> {
             String path = RemotePath.child(folder.entry.path, name);
             if (folder.connection.client.stat(path) != null) throw new IOException("Destination already exists");
             if (directory) folder.connection.client.mkdir(path);
             else folder.connection.client.upload(path, new ByteArrayInputStream(new byte[0]), 0);
-        }, () -> activity.loadFolderInPane(folder, pane1, false));
+        }, () -> host.loadFolderInPane(folder, pane1, false));
     }
 
     /** Called by the regular pane's existing copy/move worker, including SAF sources. */
@@ -429,7 +450,7 @@ public final class NetworkController {
                 if (listener != null) listener.checkpoint();
                 if (move) deleteSource(source);
             }
-        } finally { activity.handler.post(activity::refreshAllPanes); }
+        } finally { host.mainHandler().post(host::refreshAllPanes); }
     }
 
     private void uploadSource(File source, RemoteClient destination, String parent,
@@ -452,7 +473,7 @@ public final class NetworkController {
             for (File child : children) uploadSource(child, destination, path, listener);
         } else {
             if (listener != null) listener.onFile(source, new File("/network/" + path));
-            try (InputStream input = PrivilegeManager.Staging.openInputStream(activity, source)) {
+            try (InputStream input = PrivilegeManager.Staging.openInputStream(host.hostContext(), source)) {
                 InputStream monitored = new FilterInputStream(input) {
                     @Override public int read(byte[] buffer, int offset, int length) throws IOException {
                         if (listener != null) listener.checkpoint();
@@ -474,12 +495,12 @@ public final class NetworkController {
     }
 
     public void copyOut(RemoteFile source, boolean sourcePane1, boolean move) {
-        File destination = sourcePane1 ? activity.pane2Folder : activity.pane1Folder;
-        MainFilesArrayAdapter other = activity.paneFilesAdapter(!sourcePane1);
-        RecyclerView opposite = activity.findViewById(sourcePane1 ? R.id.listViewPane2 : R.id.listViewPane1);
+        File destination = sourcePane1 ? host.pane2Folder() : host.pane1Folder();
+        MainFilesArrayAdapter other = host.paneFilesAdapter(!sourcePane1);
+        RecyclerView opposite = host.findViewById(sourcePane1 ? R.id.listViewPane2 : R.id.listViewPane1);
         boolean supported = opposite.getAdapter() instanceof MainFilesArrayAdapter
                 || opposite.getAdapter() instanceof RemoteFilesArrayAdapter;
-        runOperation(activity.getString(move ? R.string.move : android.R.string.copy), () -> {
+        runOperation(host.hostContext().getString(move ? R.string.move : android.R.string.copy), () -> {
             if (!supported || destination == null || destination instanceof FTPFileWrapper
                     || (other != null && other.isInZip))
                 throw new IOException("Choose a destination folder, not an archive");
@@ -507,12 +528,12 @@ public final class NetworkController {
             }
             checkpoint();
             if (move) source.connection.client.delete(source.entry.path, source.isDirectory());
-        }, activity::refreshAllPanes);
+        }, host::refreshAllPanes);
     }
 
     public boolean canCopyOut(RemoteFile source, boolean sourcePane1) {
-        File destination = sourcePane1 ? activity.pane2Folder : activity.pane1Folder;
-        MainFilesArrayAdapter other = activity.paneFilesAdapter(!sourcePane1);
+        File destination = sourcePane1 ? host.pane2Folder() : host.pane1Folder();
+        MainFilesArrayAdapter other = host.paneFilesAdapter(!sourcePane1);
         if (destination == null || destination instanceof FTPFileWrapper
                 || (other != null && other.isInZip)) return false;
         if (destination instanceof RemoteFile remote) {
@@ -523,7 +544,7 @@ public final class NetworkController {
     }
 
     private File makeStagingFolder() throws IOException {
-        File staging = new File(activity.getCacheDir(), "network_" + UUID.randomUUID());
+        File staging = new File(host.hostContext().getCacheDir(), "network_" + UUID.randomUUID());
         if (!staging.mkdir()) throw new IOException("Cannot create download cache");
         return staging;
     }
@@ -531,7 +552,7 @@ public final class NetworkController {
     /** A downloaded copy is intentionally local; edits require explicitly copying it back. */
     public void open(RemoteFile source, Consumer<File> opener) {
         File[] downloaded = {null};
-        runOperation(activity.getString(R.string.network_downloading), () -> {
+        runOperation(host.hostContext().getString(R.string.network_downloading), () -> {
             File staging = makeStagingFolder();
             try {
                 downloaded[0] = new File(staging, source.getName());

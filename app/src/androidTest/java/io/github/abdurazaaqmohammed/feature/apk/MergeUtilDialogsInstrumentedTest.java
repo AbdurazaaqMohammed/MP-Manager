@@ -136,7 +136,7 @@ public class MergeUtilDialogsInstrumentedTest {
             }
         }
         Method inner = MergeUtil.class.getDeclaredMethod(
-                "showAntisplitDialogInner", File.class, MainActivity.class, List.class,
+                "showAntisplitDialogInner", File.class, MergeUtilHost.class, List.class,
                 String.class, String.class);
         inner.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
