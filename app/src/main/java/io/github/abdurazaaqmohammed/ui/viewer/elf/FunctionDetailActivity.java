@@ -346,7 +346,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView title = new TextView(this);
         title.setText(R.string.so_editor_title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(title);
         title.setTextColor(onSurface);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -487,7 +487,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView btn = new TextView(this);
         btn.setText(titleRes);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        btn.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+        AppFont.setBold(btn, selected);
         btn.setTextColor(selected ? colorPrimary : onSurfaceVariant);
         btn.setGravity(Gravity.CENTER);
         btn.setLayoutParams(new LinearLayout.LayoutParams(
@@ -531,7 +531,7 @@ public class FunctionDetailActivity extends BaseActivity {
             boolean active = id == currentTab;
             if (label != null) {
                 label.setTextColor(active ? colorPrimary : onSurfaceVariant);
-                label.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+                AppFont.setBold(label, active);
             }
             if (underline != null) {
                 underline.setBackgroundColor(active ? colorPrimary : surface);
@@ -546,7 +546,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView btn = new TextView(this);
         btn.setText(label);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        btn.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(btn);
         btn.setTextColor(color);
         btn.setGravity(Gravity.CENTER);
         btn.setEnabled(enabled);
@@ -1737,7 +1737,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView hName = new TextView(this);
         hName.setText(getDisplayName());
         hName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        hName.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(hName);
         hName.setTextColor(onSurface);
         AppFont.applyTo(hName);
         header.addView(hName);
@@ -2119,7 +2119,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 formatHex(currentFunction.vaddr),
                 formatHex(currentFunction.vaddr + currentFunction.size)));
         vaRange.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        vaRange.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(vaRange);
         vaRange.setTextColor(onSurface);
         vaRange.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -2171,7 +2171,7 @@ public class FunctionDetailActivity extends BaseActivity {
             TextView expandBadge = new TextView(this);
             expandBadge.setText("Tap for full screen ⤢");
             expandBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            expandBadge.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(expandBadge);
             expandBadge.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT));
             android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
             badgeBg.setCornerRadius(dp(14));
@@ -2283,7 +2283,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView header = new TextView(this);
         header.setText(formatHex(block.start));
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        header.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(header);
         header.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT));
         header.setPadding(0, 0, 0, dp(6));
         AppFont.applyTo(header);
@@ -2448,7 +2448,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView sheetTitle = new TextView(this);
         sheetTitle.setText(getDisplayName());
         sheetTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        sheetTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(sheetTitle);
         sheetTitle.setTextColor(onSurface);
         AppFont.applyTo(sheetTitle);
         container.addView(sheetTitle);
@@ -2533,7 +2533,7 @@ public class FunctionDetailActivity extends BaseActivity {
             TextView t = new TextView(this);
             t.setText(tabs[ti]);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            t.setTypeface(null, ti == 0 ? Typeface.BOLD : Typeface.NORMAL);
+            AppFont.setBold(t, ti == 0);
             t.setTextColor(ti == 0 ? primary : onSurfaceVariant);
             t.setMinHeight(dp(48));
             t.setGravity(Gravity.CENTER_VERTICAL);
@@ -2546,7 +2546,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 for (int j = 0; j < filterTabs.getChildCount(); j++) {
                     TextView tabView = (TextView) filterTabs.getChildAt(j);
                     boolean active = j == tabIndex;
-                    tabView.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+                    AppFont.setBold(tabView, active);
                     tabView.setTextColor(active ? primary : onSurfaceVariant);
                 }
                 refresh.run();
@@ -3006,7 +3006,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView titleTv = new TextView(this);
         titleTv.setText(sectionTitle);
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        titleTv.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleTv);
         titleTv.setTextColor(onSurface);
         titleTv.setSingleLine(true);
         AppFont.applyTo(titleTv);
@@ -3080,7 +3080,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView header = new TextView(this);
         header.setText(R.string.so_editor_action_changes);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        header.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(header);
         header.setTextColor(primary);
         header.setPadding(dp(16), dp(12), dp(16), dp(6));
         AppFont.applyTo(header);
