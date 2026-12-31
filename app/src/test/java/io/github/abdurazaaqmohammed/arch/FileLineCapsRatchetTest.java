@@ -50,7 +50,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/editor/text/PagedTextFile.java", 621);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/files/FileSearch.java", 1276);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java", 623);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java", 3323);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java", 3166);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java", 713);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java", 837);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java", 656);
@@ -64,9 +64,9 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/editor/CustomSyntaxManager.java", 1006);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/AxmlBulkReplaceEngine.java", 779);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/BookmarksController.java", 1418);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/FileOpener.java", 3621);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/FileOpener.java", 3222);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/RightMenuController.java", 654);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 4137);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 3882);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SidebarController.java", 1906);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/network/s3/S3RemoteClient.java", 622);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/httpserv/FileHttpServer.java", 970);
@@ -135,7 +135,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java", 3386);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java", 5643);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java", 1889);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java", 1699);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java", 1509);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInstallDialogHelper.java", 955);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkManifestEditor.java", 1972);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/InstallInfoDialog.java", 729);
@@ -177,10 +177,10 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FileIconLoader.java", 2271);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java", 2501);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FilePropertiesDialog.java", 1541);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainActivity.java", 6577);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java", 2193);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainActivity.java", 6568);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/MainFilesArrayAdapter.java", 2193);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/RightMenuAdapter.java", 662);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/SidebarAdapter.java", 1064);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SidebarAdapter.java", 1064);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/network/NetworkConnectionsDialog.java", 773);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/network/lan/LanTransferActivity.java", 813);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/organizer/OrganizerActivity.java", 669);
@@ -188,7 +188,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerActivity.java", 1728);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/signing/SignatureKeyDialog.java", 1111);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java", 671);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/LogcatActivity.java", 1353);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/LogcatActivity.java", 1267);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/SetEditActivity.java", 960);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/StorageManagerActivity.java", 1118);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/WifiManagerActivity.java", 779);

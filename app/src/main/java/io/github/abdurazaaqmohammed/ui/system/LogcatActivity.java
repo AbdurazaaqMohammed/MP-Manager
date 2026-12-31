@@ -69,9 +69,7 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.tools.logcat.LogLineEntry;
 import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatCaptureMode;
-import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatFilter;
 import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatPort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -116,15 +114,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             0xFFAB47BC, // F
             0xFF9E9E9E, // S
     };
-
-    /** Fixed crash-type colors (switch, not ordinal indexing). */
-    private static int crashColor(CrashType type) {
-        return switch (type) {
-            case JAVA -> 0xFFF9A02B;
-            case JNI -> 0xFF8E44AD;
-            case ANR -> 0xFFE53935;
-        };
-    }
 
     private final Handler handler = AppExecutors.mainHandler();
     private final LogcatPort logcatPort = ServiceLocator.get().toolLogcatPort();
@@ -281,7 +270,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         filterRow.addView(box, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         levelField = MpFields.exposedSelect(this, null,
-                levelLabels().toArray(new String[0]), 0, pos -> {
+                LogcatFilters.levelLabels(this).toArray(new String[0]), 0, pos -> {
                     minLevel = logcatPort.minLevelForPosition(pos); // index 0 = "All levels"
                     applyFilters();
                     applyCrashFilters();
@@ -380,9 +369,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 query = logcatPort.normalizeQuery(parked.rawQuery);
             }
             if (levelField != null && parked.levelPos >= 0
-                    && parked.levelPos < levelLabels().size()
+                    && parked.levelPos < LogcatFilters.levelLabels(this).size()
                     && levelField.getEditText() instanceof MaterialAutoCompleteTextView levelInput) {
-                levelInput.setText(levelLabels().get(parked.levelPos), false);
+                levelInput.setText(LogcatFilters.levelLabels(this).get(parked.levelPos), false);
                 minLevel = logcatPort.minLevelForPosition(parked.levelPos);
             }
         }
@@ -506,19 +495,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         updateControlLabels();
     }
 
-    private List<String> levelLabels() {
-        List<String> labels = new ArrayList<>();
-        labels.add(getString(R.string.logcat_level_all));
-        labels.add(getString(R.string.logcat_level_verbose));
-        labels.add(getString(R.string.logcat_level_debug));
-        labels.add(getString(R.string.logcat_level_info));
-        labels.add(getString(R.string.logcat_level_warning));
-        labels.add(getString(R.string.logcat_level_error));
-        labels.add(getString(R.string.logcat_level_fatal));
-        labels.add(getString(R.string.logcat_level_silent));
-        return labels;
-    }
-
     private int modeSubtitle() {
         LogcatCaptureMode mode = logcatPort.determineCaptureMode();
         return switch (mode) {
@@ -533,7 +509,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         visible.clear();
         List<LogcatReader.LogLine> snapshot = LogcatService.snapshotBuffer();
         for (LogcatReader.LogLine line : snapshot) {
-            if (matches(line)) visible.add(line);
+            if (LogcatFilters.matches(logcatPort, minLevel, query, line)) visible.add(line);
         }
         lastSeenId = snapshot.isEmpty() ? -1 : snapshot.get(snapshot.size() - 1).id;
         adapter.notifyDataSetChanged();
@@ -643,7 +619,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             if (line.id <= lastSeenId) continue;
             lastSeenId = line.id;
             if (paused) continue;
-            if (matches(line)) {
+            if (LogcatFilters.matches(logcatPort, minLevel, query, line)) {
                 visible.add(line);
                 added++;
             }
@@ -664,7 +640,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             refreshEmpty();
             return;
         }
-        if (matchesCrash(crash)) {
+        if (LogcatFilters.matchesCrash(logcatPort, query, crash)) {
             visibleCrashes.add(crash);
             crashAdapter.notifyItemInserted(visibleCrashes.size() - 1);
             if (selectedTab == 1 && autoScroll) crashList.scrollToPosition(visibleCrashes.size() - 1);
@@ -692,45 +668,10 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         invalidateOptionsMenu();
     }
 
-    /**
-     * The filter bar searches every aspect of an entry - tag, message,
-     * package, uid, pid, tid - which is what the long-press "search by"
-     * actions rely on.
-     */
-    private boolean matches(LogcatReader.LogLine line) {
-        if (line == null) return false;
-        return logcatPort.matchesLine(toEntry(line), logcatPort.createFilter(minLevel, query));
-    }
-
-    private LogLineEntry toEntry(LogcatReader.LogLine line) {
-        if (line == null) return null;
-        return new LogLineEntry(line.id, line.timeMs, line.uid, line.pid, line.tid,
-                line.packageName, line.level, line.tag, line.content,
-                logcatPort.levelIndexOf(line.level));
-    }
-
-    private boolean matchesCrash(AppCrash crash) {
-        if (query.isEmpty()) return true;
-        String q = logcatPort.normalizeQuery(query);
-        if (crash.packageName != null
-                && crash.packageName.toLowerCase(Locale.ROOT).contains(q)) return true;
-        if (crash.crashType != null
-                && crash.crashType.readableName.toLowerCase(Locale.ROOT).contains(q)) return true;
-        // Search every line of the dump, not just the first; crash lines ignore the level filter.
-        LogcatFilter crashLineFilter = logcatPort.createFilter(-1, q);
-        for (LogcatReader.LogLine line : crash.lines) {
-            if (line == null) continue;
-            if (logcatPort.matchesLine(toEntry(line), crashLineFilter)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private void applyFilters() {
         visible.clear();
         for (LogcatReader.LogLine line : LogcatService.snapshotBuffer()) {
-            if (matches(line)) visible.add(line);
+            if (LogcatFilters.matches(logcatPort, minLevel, query, line)) visible.add(line);
         }
         adapter.notifyDataSetChanged();
         if (!paused && !visible.isEmpty() && selectedTab == 0) list.scrollToPosition(visible.size() - 1);
@@ -740,7 +681,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     private void applyCrashFilters() {
         visibleCrashes.clear();
         for (AppCrash crash : LogcatService.snapshotCrashes()) {
-            if (matchesCrash(crash)) visibleCrashes.add(crash);
+            if (LogcatFilters.matchesCrash(logcatPort, query, crash)) visibleCrashes.add(crash);
         }
         crashAdapter.notifyDataSetChanged();
         refreshEmpty();
@@ -801,7 +742,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     }
 
     private void showEntryMenu(LogcatReader.LogLine line, View anchor) {
-        String subject = logcatPort.filterSubjectFor(toEntry(line));
+        String subject = logcatPort.filterSubjectFor(LogcatFilters.toEntry(logcatPort, line));
         PopupMenus.show(anchor, menu -> {
             menu.add(0, 1, 0, getString(R.string.logcat_filter_package, subject));
             menu.add(0, 2, 1, getString(R.string.logcat_filter_tag, line.tag));
@@ -815,7 +756,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 case 3: setFilterText(line.uid); break;
                 case 4: setFilterText(line.pid); break;
                 case 5:
-                    copyText(formatLine(line));
+                    copyText(LogcatFilters.formatLine(logcatPort, line));
                     MpFeedback.show(this, getString(R.string.logcat_copied), controlsBar);
                     break;
             }
@@ -862,10 +803,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         searchBox.setSelection(searchBox.getText().length());
     }
 
-    private String formatLine(LogcatReader.LogLine line) {
-        return logcatPort.formatLogLine(toEntry(line));
-    }
-
     /** Renders one crash as text for copy/save/detail. */
     private String crashFormat(AppCrash crash) {
         StringBuilder sb = new StringBuilder();
@@ -874,7 +811,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         sb.append("Type: ").append(crash.crashType.readableName).append("\n");
         sb.append("Time: ").append(timeFormat.get().format(new Date(crash.dateAndTime))).append("\n\n");
         for (LogcatReader.LogLine line : crash.lines) {
-            sb.append(formatLine(line)).append('\n');
+            sb.append(LogcatFilters.formatLine(logcatPort, line)).append('\n');
         }
         return sb.toString();
     }
@@ -898,7 +835,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 try (BufferedWriter w = new BufferedWriter(new OutputStreamWriter(
                         new FileOutputStream(out), StandardCharsets.UTF_8))) {
                     for (LogcatReader.LogLine line : LogcatService.snapshotBuffer()) {
-                        w.write(formatLine(line));
+                        w.write(LogcatFilters.formatLine(logcatPort, line));
                         w.newLine();
                     }
                 }
@@ -1292,7 +1229,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
             h.currentCrash = crash;
             h.time.setText(timeFormat.get().format(new Date(crash.dateAndTime)));
             h.type.setText(crash.crashType.readableName);
-            h.type.setTextColor(crashColor(crash.crashType));
+            h.type.setTextColor(LogcatFilters.crashColor(crash.crashType));
             h.pkg.setText(crash.packageName);
         }
 

@@ -4,9 +4,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkActivityEntry;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector;
-import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
-import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
-import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
@@ -133,30 +130,6 @@ public class ApkOverlayTools {
     private Runnable activeAdvRender;
     private static OverlayInjectorUtil.AdvWidget styleClipboard;
 
-    private static void pasteStyle(OverlayInjectorUtil.AdvWidget dst,
-                                   OverlayInjectorUtil.AdvWidget src) {
-        if (dst == null || src == null) return;
-        dst.text = src.text;
-        dst.textSizeSp = src.textSizeSp;
-        dst.textColor = src.textColor;
-        dst.fontStyle = src.fontStyle;
-        dst.font = src.font;
-        dst.fontPath = src.fontPath;
-        dst.imageB64 = src.imageB64;
-        dst.btnAction = src.btnAction;
-        dst.url = src.url;
-        dst.btnBg = src.btnBg;
-        dst.btnBg2 = src.btnBg2;
-        dst.btnCornerRadiusDp = src.btnCornerRadiusDp;
-        dst.btnBorderWidthDp = src.btnBorderWidthDp;
-        dst.btnBorderColor = src.btnBorderColor;
-        dst.btnPaddingDp = src.btnPaddingDp;
-        dst.btnAnim = src.btnAnim;
-        dst.btnAnimColors = src.btnAnimColors == null ? null
-                : new ArrayList<>(src.btnAnimColors);
-        dst.btnAnimSpeedMs = src.btnAnimSpeedMs;
-        dst.btnAnimRainbow = src.btnAnimRainbow;
-    }
 
     private void renderAdvSafe() {
         if (activeAdvRender != null) activeAdvRender.run();
@@ -615,7 +588,7 @@ public class ApkOverlayTools {
         dlg.advanced = true;
         dlg.widgets = new ArrayList<>();
         for (OverlayInjectorUtil.AdvWidget w : widgets) {
-            OverlayInjectorUtil.AdvWidget copy = copyAdvWidget(w);
+            OverlayInjectorUtil.AdvWidget copy = ApkOverlayToolsConversion.copyAdvWidget(w);
             if (copy != null) dlg.widgets.add(copy);
         }
         if (dlg.widgets.isEmpty()) {
@@ -686,7 +659,7 @@ public class ApkOverlayTools {
         widgets.clear();
         if (o.widgets != null) {
             for (OverlayInjectorUtil.AdvWidget w : o.widgets) {
-                OverlayInjectorUtil.AdvWidget copy = copyAdvWidget(w);
+                OverlayInjectorUtil.AdvWidget copy = ApkOverlayToolsConversion.copyAdvWidget(w);
                 if (copy != null) widgets.add(copy);
             }
         }
@@ -1736,7 +1709,7 @@ public class ApkOverlayTools {
                     host.hostContext(), host.hostContext().getString(R.string.copy_style), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
             UiButtons.configureCompactPill(copyBtn);
             copyBtn.setOnClickListener(x -> {
-                styleClipboard = copyAdvWidget(w);
+                styleClipboard = ApkOverlayToolsConversion.copyAdvWidget(w);
                 feedback(host.hostContext().getString(R.string.style_copied_format, w.kind));
                 showAdvProps[0].run();
             });
@@ -1749,7 +1722,7 @@ public class ApkOverlayTools {
             pasteBtn.setAlpha(canPaste ? 1f : 0.5f);
             pasteBtn.setOnClickListener(x -> {
                 if (styleClipboard == null || !w.kind.equals(styleClipboard.kind)) return;
-                pasteStyle(w, styleClipboard);
+                ApkOverlayToolsConversion.pasteStyle(w, styleClipboard);
                 renderAdv[0].run();
                 showAdvProps[0].run();
                 feedback(host.hostContext().getString(R.string.style_pasted));
@@ -2504,14 +2477,14 @@ public class ApkOverlayTools {
             if (name.isEmpty()) return;
             if (toastSection.getVisibility() == View.VISIBLE) {
                 OverlayInjectorUtil.ToastOptions opts =
-                        toToastOptions(ServiceLocator.get().apkToolsOverlayProfiles().getToast(name));
+                        ApkOverlayToolsConversion.toToastOptions(ServiceLocator.get().apkToolsOverlayProfiles().getToast(name));
                 if (opts != null) {
                     applyToast(form, opts);
                     updatePreview.run();
                 }
             } else {
                 OverlayInjectorUtil.DialogOptions opts =
-                        toDialogOptions(ServiceLocator.get().apkToolsOverlayProfiles().getDialog(name));
+                        ApkOverlayToolsConversion.toDialogOptions(ServiceLocator.get().apkToolsOverlayProfiles().getDialog(name));
                 if (opts != null) {
                     if (advancedSection.getVisibility() == View.VISIBLE) {
                         applyAdvanced(form, advWidgets, advSelected, opts);
@@ -2546,15 +2519,15 @@ public class ApkOverlayTools {
                         if (isToast) {
                             OverlayInjectorUtil.ToastOptions opts = collectToast(form);
                             if (opts == null) return;
-                            ServiceLocator.get().apkToolsOverlayProfiles().putToast(profileName, toToastSpec(opts));
+                            ServiceLocator.get().apkToolsOverlayProfiles().putToast(profileName, ApkOverlayToolsConversion.toToastSpec(opts));
                         } else if (isAdvanced) {
                             OverlayInjectorUtil.DialogOptions opts = collectAdvanced(form, advWidgets);
                             if (opts == null) return;
-                            ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, toDialogSpec(opts));
+                            ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
                         } else {
                             OverlayInjectorUtil.DialogOptions opts = collectDialog(form);
                             if (opts == null) return;
-                            ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, toDialogSpec(opts));
+                            ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
                         }
                         refreshProfiles(form, isToast);
                         profileTv.setText(profileName, false);
@@ -3070,7 +3043,7 @@ public class ApkOverlayTools {
                     pm.control().checkpoint();
                     pm.setProgress(15, 100);
                     result = ServiceLocator.get().apkToolsOverlayInjector().injectOverlays(
-                            file, selectedActivities, toToastSpec(toast), toDialogSpec(dialog),
+                            file, selectedActivities, ApkOverlayToolsConversion.toToastSpec(toast), ApkOverlayToolsConversion.toDialogSpec(dialog),
                             logger::logMessage);
                     pm.control().checkpoint();
                     pm.setProgress(sign ? 65 : 100, 100);
@@ -3190,134 +3163,4 @@ public class ApkOverlayTools {
         return ServiceLocator.get().apkToolsInfoQuery().packageNameOf(filePath);
     }
 
-    private static OverlayInjectorUtil.AdvWidget copyAdvWidget(OverlayInjectorUtil.AdvWidget w) {
-        if (w == null) return null;
-        return toAdvWidget(ServiceLocator.get().apkToolsOverlayInjector().copyWidget(toWidgetSpec(w)));
-    }
-
-    private static OverlayToastSpec toToastSpec(OverlayInjectorUtil.ToastOptions s) {
-        if (s == null) return null;
-        return new OverlayToastSpec(s.message, s.longDuration, s.gravity, s.xOffset, s.yOffset,
-                s.html, s.base64, s.hookMethod, s.protectCode);
-    }
-
-    private static OverlayInjectorUtil.ToastOptions toToastOptions(OverlayToastSpec s) {
-        if (s == null) return null;
-        OverlayInjectorUtil.ToastOptions o = new OverlayInjectorUtil.ToastOptions();
-        o.message = s.message();
-        o.longDuration = s.longDuration();
-        o.gravity = s.gravity();
-        o.xOffset = s.xOffset();
-        o.yOffset = s.yOffset();
-        o.html = s.html();
-        o.base64 = s.base64();
-        o.hookMethod = s.hookMethod();
-        o.protectCode = s.protectCode();
-        return o;
-    }
-
-    private static OverlayWidgetSpec toWidgetSpec(OverlayInjectorUtil.AdvWidget s) {
-        if (s == null) return null;
-        return new OverlayWidgetSpec(s.kind, s.text, s.textSizeSp, s.textColor, s.fontStyle,
-                s.font, s.fontPath, s.imageB64, s.btnAction, s.url, s.btnBg, s.btnBg2,
-                s.btnCornerRadiusDp, s.btnBorderWidthDp, s.btnBorderColor, s.btnPaddingDp,
-                s.btnAnim, s.btnAnimColors, s.btnAnimSpeedMs, s.btnAnimRainbow, s.leftDp, s.topDp);
-    }
-    private static OverlayInjectorUtil.AdvWidget toAdvWidget(OverlayWidgetSpec s) {
-        if (s == null) return null;
-        OverlayInjectorUtil.AdvWidget o = new OverlayInjectorUtil.AdvWidget();
-        o.kind = s.kind();
-        o.text = s.text();
-        o.textSizeSp = s.textSizeSp();
-        o.textColor = s.textColor();
-        o.fontStyle = s.fontStyle();
-        o.font = s.font();
-        o.fontPath = s.fontPath();
-        o.imageB64 = s.imageB64();
-        o.btnAction = s.btnAction();
-        o.url = s.url();
-        o.btnBg = s.btnBg();
-        o.btnBg2 = s.btnBg2();
-        o.btnCornerRadiusDp = s.btnCornerRadiusDp();
-        o.btnBorderWidthDp = s.btnBorderWidthDp();
-        o.btnBorderColor = s.btnBorderColor();
-        o.btnPaddingDp = s.btnPaddingDp();
-        o.btnAnim = s.btnAnim();
-        o.btnAnimColors = s.btnAnimColors() == null ? null : new ArrayList<>(s.btnAnimColors());
-        o.btnAnimSpeedMs = s.btnAnimSpeedMs();
-        o.btnAnimRainbow = s.btnAnimRainbow();
-        o.leftDp = s.leftDp();
-        o.topDp = s.topDp();
-        return o;
-    }
-    private static OverlayDialogSpec toDialogSpec(OverlayInjectorUtil.DialogOptions s) {
-        if (s == null) return null;
-        List<OverlayWidgetSpec> widgets = null;
-        if (s.widgets != null) {
-            widgets = new ArrayList<>();
-            for (OverlayInjectorUtil.AdvWidget w : s.widgets) widgets.add(toWidgetSpec(w));
-        }
-        return new OverlayDialogSpec(s.title, s.message, s.positive, s.negative, s.neutral,
-                s.positiveUrl, s.negativeUrl, s.neutralUrl, s.cancelable, s.html, s.base64,
-                s.dontShowAgain, s.showOnce, s.draggable, s.imageBase64, s.videoPath, s.audioPath,
-                s.audioLoop, s.bgEnabled, s.bgColor1, s.bgColor2, s.bgGradient, s.bgOrientation,
-                s.cornerRadiusDp, s.borderWidthDp, s.borderColor, s.animBorder, s.animColorA,
-                s.animColorB, s.animExtraColors, s.rainbowAnim, s.animSpeedMs, s.titleColor,
-                s.msgColor, s.btnColor, s.advanced, s.dlgFont, s.dlgFontPath, widgets,
-                s.countdown, s.countdownSeconds, s.hookMethod, s.protectCode);
-    }
-    private static OverlayInjectorUtil.DialogOptions toDialogOptions(OverlayDialogSpec s) {
-        if (s == null) return null;
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
-        o.title = s.title();
-        o.message = s.message();
-        o.positive = s.positive();
-        o.negative = s.negative();
-        o.neutral = s.neutral();
-        o.positiveUrl = s.positiveUrl();
-        o.negativeUrl = s.negativeUrl();
-        o.neutralUrl = s.neutralUrl();
-        o.cancelable = s.cancelable();
-        o.html = s.html();
-        o.base64 = s.base64();
-        o.dontShowAgain = s.dontShowAgain();
-        o.showOnce = s.showOnce();
-        o.draggable = s.draggable();
-        o.imageBase64 = s.imageBase64();
-        o.videoPath = s.videoPath();
-        o.audioPath = s.audioPath();
-        o.audioLoop = s.audioLoop();
-        o.bgEnabled = s.bgEnabled();
-        o.bgColor1 = s.bgColor1();
-        o.bgColor2 = s.bgColor2();
-        o.bgGradient = s.bgGradient();
-        o.bgOrientation = s.bgOrientation();
-        o.cornerRadiusDp = s.cornerRadiusDp();
-        o.borderWidthDp = s.borderWidthDp();
-        o.borderColor = s.borderColor();
-        o.animBorder = s.animBorder();
-        o.animColorA = s.animColorA();
-        o.animColorB = s.animColorB();
-        o.animExtraColors = s.animExtraColors() == null ? null : new ArrayList<>(s.animExtraColors());
-        o.rainbowAnim = s.rainbowAnim();
-        o.animSpeedMs = s.animSpeedMs();
-        o.titleColor = s.titleColor();
-        o.msgColor = s.msgColor();
-        o.btnColor = s.btnColor();
-        o.advanced = s.advanced();
-        o.dlgFont = s.dlgFont();
-        o.dlgFontPath = s.dlgFontPath();
-        if (s.widgets() == null) {
-            o.widgets = null;
-        } else {
-            List<OverlayInjectorUtil.AdvWidget> list = new ArrayList<>();
-            for (OverlayWidgetSpec item : s.widgets()) list.add(toAdvWidget(item));
-            o.widgets = list;
-        }
-        o.countdown = s.countdown();
-        o.countdownSeconds = s.countdownSeconds();
-        o.hookMethod = s.hookMethod();
-        o.protectCode = s.protectCode();
-        return o;
-    }
 }
