@@ -172,6 +172,23 @@ public class ArchRulesTest {
     private static final Pattern FQN = Pattern.compile(
             "(?<![\\w.])io\\.github\\.abdurazaaqmohammed(\\.[A-Za-z_][A-Za-z0-9_]*)+");
 
+    /** Matches a single {@code import} statement line. */
+    private static final Pattern IMPORT_LINE =
+            Pattern.compile("\\s*import\\s+(?:static\\s+)?([A-Za-z_][\\w.]*);");
+
+    /** Framework UI packages a business class must not import. */
+    private static final List<String> RULE4_BANNED = List.of(
+            "android.view.", "android.widget.", "android.app.",
+            "androidx.appcompat.", "androidx.recyclerview.", "androidx.fragment.",
+            "com.google.android.material.");
+
+    /** Higher-layer packages a data class must not import. */
+    private static final List<String> RULE6_UPSTREAM = List.of(
+            "io.github.abdurazaaqmohammed.ui.",
+            "io.github.abdurazaaqmohammed.feature.",
+            "io.github.abdurazaaqmohammed.re.",
+            "io.github.abdurazaaqmohammed.mcp.");
+
     /** Declared class FQN of every source file, used to trim suffixes. */
     private static final List<String> DECLARED = listDeclared();
 
@@ -304,6 +321,82 @@ public class ArchRulesTest {
                 violations,
                 "RULE_C store prune:",
                 pruneStale("RULE_C", allowList, live));
+    }
+
+    /**
+     * Rule 3: {@code feature/} and {@code mcp/} must not import any
+     * {@code ui.*} class. The business layer renders nothing; screens live
+     * under {@code ui/} and call business APIs. Legacy edges are exact-pair
+     * allow-listed and the store shrinks only.
+     */
+    @Test
+    public void businessMustNotImportUiClasses() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE3");
+        List<String> violations = new ArrayList<>();
+        Set<String> live = new HashSet<>();
+        scanRule3((rel, target) -> {
+            live.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
+        });
+        report("Files under feature/ and mcp/ import io.github.abdurazaaqmohammed.ui.*:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nMove the screen under ui/ or route through a business API.",
+                violations,
+                "RULE3 store prune:",
+                pruneStale("RULE3", allowList, live));
+    }
+
+    /**
+     * Rule 4: {@code feature/} and {@code mcp/} must not import framework
+     * UI packages (views, widgets, activities, dialogs, appcompat,
+     * recycler, fragment, material). Business logic takes plain values and
+     * callbacks. Legacy edges are exact-pair allow-listed and shrink only.
+     */
+    @Test
+    public void businessMustNotImportFrameworkUi() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE4");
+        List<String> violations = new ArrayList<>();
+        Set<String> live = new HashSet<>();
+        scanRule4((rel, target) -> {
+            live.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
+        });
+        report("Files under feature/ and mcp/ import framework UI packages:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nMove the screen under ui/ or take values and callbacks instead.",
+                violations,
+                "RULE4 store prune:",
+                pruneStale("RULE4", allowList, live));
+    }
+
+    /**
+     * Rule 5: {@code ui/} must not import {@code data.*}. Screens read and
+     * write state through business APIs and ports; the composition root
+     * owns the data wiring. Hard gate with zero exceptions.
+     */
+    @Test
+    public void uiMustNotImportData() throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanRule5((rel, target) -> violations.add(pair(rel, target)));
+        report("Files under ui/ import io.github.abdurazaaqmohammed.data.*:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nRoute the read or write through a business API or a port.",
+                violations, "RULE5 has no store", List.of());
+    }
+
+    /**
+     * Rule 6: {@code data/} must not import {@code ui.*}, {@code feature.*},
+     * {@code re.*}, or {@code mcp.*}. Data sits below every layer and
+     * exposes storage ports upward. Hard gate with zero exceptions.
+     */
+    @Test
+    public void dataMustNotImportUpstreamLayers() throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanRule6((rel, target) -> violations.add(pair(rel, target)));
+        report("Files under data/ import a higher layer:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nDefine a port in the upper layer or in domain and implement it here.",
+                violations, "RULE6 has no store", List.of());
     }
 
     /**
@@ -867,6 +960,73 @@ public class ArchRulesTest {
         return allowList.contains(pair(rel, target));
     }
 
+    private static void scanRule3(EdgeVisitor visitor) throws IOException {
+        walk(SRC, path -> {
+            String rel = relPath(path);
+            if (!insideBusinessLayer(rel)) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (im.matches()
+                        && im.group(1).startsWith("io.github.abdurazaaqmohammed.ui.")) {
+                    visitor.accept(rel, im.group(1));
+                }
+            }
+        });
+    }
+
+    private static void scanRule4(EdgeVisitor visitor) throws IOException {
+        walk(SRC, path -> {
+            String rel = relPath(path);
+            if (!insideBusinessLayer(rel)) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (!im.matches()) continue;
+                for (String banned : RULE4_BANNED) {
+                    if (im.group(1).startsWith(banned)) {
+                        visitor.accept(rel, im.group(1));
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
+    private static void scanRule5(EdgeVisitor visitor) throws IOException {
+        walk(SRC, path -> {
+            String rel = relPath(path);
+            if (!rel.startsWith("io/github/abdurazaaqmohammed/ui/")) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (im.matches()
+                        && im.group(1).startsWith("io.github.abdurazaaqmohammed.data.")) {
+                    visitor.accept(rel, im.group(1));
+                }
+            }
+        });
+    }
+
+    private static void scanRule6(EdgeVisitor visitor) throws IOException {
+        walk(SRC, path -> {
+            String rel = relPath(path);
+            if (!rel.startsWith("io/github/abdurazaaqmohammed/data/")) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (!im.matches()) continue;
+                for (String upstream : RULE6_UPSTREAM) {
+                    if (im.group(1).startsWith(upstream)) {
+                        visitor.accept(rel, im.group(1));
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
+    private static boolean insideBusinessLayer(String rel) {
+        return rel.startsWith("io/github/abdurazaaqmohammed/feature/")
+                || rel.startsWith("io/github/abdurazaaqmohammed/mcp/");
+    }
+
     private static boolean insideReDomain(String rel) {
         if (rel.startsWith("io/github/abdurazaaqmohammed/re/")) return true; // api + impl + engines
         return rel.matches("io/github/abdurazaaqmohammed/feature/(arm64|jasm|translation)/.*");
@@ -1201,12 +1361,18 @@ public class ArchRulesTest {
         assertTrue("RULE2 store must not exceed frozen cap 1 (current "
                         + ViolationStore.load("RULE2").size() + ")",
                 ViolationStore.load("RULE2").size() <= 1);
-        assertTrue("RULE_A store must not exceed frozen cap 32 (current "
+        assertTrue("RULE_A store must not exceed frozen cap 30 (current "
                         + ViolationStore.load("RULE_A").size() + ")",
                 ViolationStore.load("RULE_A").size() <= 30);
         assertTrue("RULE_B store must not exceed frozen cap 26 (current "
                         + ViolationStore.load("RULE_B").size() + ")",
                 ViolationStore.load("RULE_B").size() <= 26);
+        assertTrue("RULE3 store must not exceed frozen cap 96 (current "
+                        + ViolationStore.load("RULE3").size() + ")",
+                ViolationStore.load("RULE3").size() <= 96);
+        assertTrue("RULE4 store must not exceed frozen cap 97 (current "
+                        + ViolationStore.load("RULE4").size() + ")",
+                ViolationStore.load("RULE4").size() <= 97);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
