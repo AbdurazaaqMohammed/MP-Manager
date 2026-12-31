@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -103,6 +104,25 @@ public final class AppExecutors {
 
     public static boolean isActivityAlive(@Nullable Activity activity) {
         return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+    }
+
+    /**
+     * Posts {@code action} to the main thread only if {@code context} is still alive.
+     *
+     * <p>If {@code context} is an {@link Activity}, the same lifecycle checks as
+     * {@link #runOnUiIfAlive(Activity, Runnable)} apply.  For non-Activity
+     * contexts the action runs unconditionally on the main thread.
+     */
+    public static void runOnUiIfAlive(@Nullable Context context, @NonNull Runnable action) {
+        if (context instanceof Activity activity && !isActivityAlive(activity)) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            action.run();
+            return;
+        }
+        mainHandler().post(() -> {
+            if (context instanceof Activity activity && !isActivityAlive(activity)) return;
+            action.run();
+        });
     }
 
     /**

@@ -17,8 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
@@ -52,11 +50,11 @@ public final class JiaguDumpDialog {
 
     private JiaguDumpDialog() {}
 
-    public static void show(AppCompatActivity activity) {
+    public static void show(androidx.appcompat.app.AppCompatActivity activity) {
         show(activity, null);
     }
 
-    public static void show(AppCompatActivity activity, String prefillPackage) {
+    public static void show(androidx.appcompat.app.AppCompatActivity activity, String prefillPackage) {
         if (!PrivilegeManager.Root.isRootAvailable(activity)) {
             showDialog(BaseDialog.builder(activity)
                     .setTitle(R.string.jiagu_dumper_title)
@@ -143,12 +141,12 @@ public final class JiaguDumpDialog {
             rerender.run();
         });
 
-        AlertDialog dialog = showDialog(builder
+        var dialog = showDialog(builder
                 .setTitle(R.string.jiagu_dumper_title)
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.jiagu_dump_start, null));
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             if (!busy.compareAndSet(false, true)) return;
             final String pkg = pkgInput.getText() == null ? "" : pkgInput.getText().toString().trim();
             if (!JiaguDumpEngine.isValidPackage(pkg)) {
@@ -164,12 +162,12 @@ public final class JiaguDumpDialog {
             }
             final int waitSec = waitSecTmp;
             final String apkPath = apkInput.getText() == null ? "" : apkInput.getText().toString().trim();
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
             Runnable finishUi = () -> {
                 busy.set(false);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     try {
-                        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);
+                        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setEnabled(true);
                     } catch (Exception ignored) {}
                 });
             };
@@ -224,13 +222,13 @@ public final class JiaguDumpDialog {
         });
     }
 
-    private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
+    private static androidx.appcompat.app.AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         return DialogUtil.showStyled(builder);
     }
 
 
     /** Dialog listing installed apps (label + package); tapping fills the package field. */
-    private static void showAppPicker(AppCompatActivity activity, List<String> packages,
+    private static void showAppPicker(androidx.appcompat.app.AppCompatActivity activity, List<String> packages,
                                       AutoCompleteTextView target, android.content.Context dialogContext) {
         PackageManager pm = activity.getPackageManager();
         List<String> rows = new ArrayList<>();

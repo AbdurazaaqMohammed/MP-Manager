@@ -36,7 +36,6 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 
 /**
@@ -44,19 +43,19 @@ import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
  */
 public class ApkBatchTools {
 
-    private final MainActivity context;
+    private final Context context;
     private final DialogUtil dialogUtil;
     private final UIHelper uiHelper;
 
-    public ApkBatchTools(MainActivity context, DialogUtil dialogUtil, UIHelper uiHelper, boolean pane1) {
+    public ApkBatchTools(Context context, DialogUtil dialogUtil, UIHelper uiHelper, boolean pane1) {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.uiHelper = uiHelper;
     }
 
     public void showCompareApksDialog(File f1, File f2) {
-        if (f1 == null || f2 == null || context.isFinishing() || context.isDestroyed()) return;
-        ProgressManager pm = new ProgressManager(context, true)
+        if (f1 == null || f2 == null || !(context instanceof android.app.Activity act) || act.isFinishing() || act.isDestroyed()) return;
+        ProgressManager pm = new ProgressManager((android.app.Activity) context, true)
                 .setCancellable(true)
                 .setOperation(context.getString(R.string.loading))
                 .setFile(f1.getName())
@@ -76,7 +75,7 @@ public class ApkBatchTools {
                     return;
                 }
                 AppExecutors.runOnUiIfAlive(context, () ->
-                        new ErrorUtil(context).showError(e));
+                        new ErrorUtil((android.app.Activity) context).showError(e));
             } finally {
                 pm.onFinished();
                 pm.dismiss();
@@ -136,7 +135,7 @@ public class ApkBatchTools {
         MaterialButton cmpZipBtn = UiButtons.create(
                 dlgCtx, R.string.compare_zip, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
         configure48dpPill(cmpZipBtn);
-        cmpZipBtn.setOnClickListener(v -> new CompareZipDialog(context, f1, f2, f1.getName(), f2.getName()).show());
+        cmpZipBtn.setOnClickListener(v -> new CompareZipDialog((android.app.Activity) context, f1, f2, f1.getName(), f2.getName()).show());
         quickActions.addView(cmpZipBtn);
 
         if (compareTools.canCompareDex(result)) {
@@ -170,7 +169,7 @@ public class ApkBatchTools {
     }
 
     public void batchOptimizeApks(List<File> apks) {
-        ApkOptimizeDialog.show(context, dialogUtil, uiHelper, apks);
+        ApkOptimizeDialog.show((io.github.abdurazaaqmohammed.ui.main.MainActivity) context, dialogUtil, uiHelper, apks);
     }
 
     /** Compact pill styling, then raise the 38dp compact height to a 48dp touch target. */

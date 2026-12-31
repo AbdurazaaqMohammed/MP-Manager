@@ -8,9 +8,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
-
-
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -221,7 +218,7 @@ public final class AppReinstaller {
      *
      * @param onDone runs on the main thread once the package is gone.
      */
-    public static void uninstall(Activity activity, String packageName, Runnable onDone) {
+    public static void uninstall(Context context, String packageName, Runnable onDone) {
         AppExecutors.io().execute(() -> {
             boolean done = false;
             try {
@@ -231,23 +228,23 @@ public final class AppReinstaller {
                 Log.w(TAG, "Silent uninstall failed", t);
             }
             final boolean removed = done;
-            AppExecutors.runOnUiIfAlive(activity, () -> {
+            AppExecutors.runOnUiIfAlive(context, () -> {
                 if (removed) {
                     if (onDone != null) onDone.run();
                 } else {
-                    uninstallViaSystem(activity, packageName, onDone);
+                    uninstallViaSystem(context, packageName, onDone);
                 }
             });
         });
     }
 
     /** Hands the uninstall to the system dialog; {@code onDone} runs if the user confirms. */
-    private static void uninstallViaSystem(Activity activity, String packageName, Runnable onDone) {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
+    private static void uninstallViaSystem(Context context, String packageName, Runnable onDone) {
+        if (!(context instanceof android.app.Activity act) || act.isFinishing() || act.isDestroyed()) return;
         try {
             Intent intent = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + packageName));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            activity.startActivity(intent);
+            context.startActivity(intent);
             // There is no reliable result for ACTION_DELETE, so re-check shortly
             // after the dialog closes rather than guessing.
             if (onDone == null) return;
@@ -261,7 +258,7 @@ public final class AppReinstaller {
                     }
                     boolean stillThere = ServiceLocator.get().apkExtractPackageInstallQuery()
                             .isPackageInstalled(packageName);
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                    AppExecutors.runOnUiIfAlive(context, () -> {
                         if (!stillThere && onDone != null) onDone.run();
                     });
                     if (!stillThere) return;
@@ -269,7 +266,7 @@ public final class AppReinstaller {
             });
         } catch (Throwable t) {
             Log.e(TAG, "uninstallViaSystem failed", t);
-            new ErrorUtil(activity).showError(t);
+            new ErrorUtil((android.app.Activity) context).showError(t);
         }
     }
 }

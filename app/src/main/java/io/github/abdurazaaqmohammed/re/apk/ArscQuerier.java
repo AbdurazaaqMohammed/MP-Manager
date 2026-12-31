@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.re.apk;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Handler;
@@ -18,7 +19,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.color.MaterialColors;
@@ -216,7 +216,7 @@ public final class ArscQuerier {
         resultParams.topMargin = pad / 2;
         root.addView(result, resultParams);
 
-        AlertDialog dialog = builder
+        var dialog = builder
                 .setCustomTitle(titleRow)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNeutralButton(activity.getString(R.string.querier_search_string), null)
@@ -225,7 +225,7 @@ public final class ArscQuerier {
                 .create();
         SearchHistoryDropdown.attach(inputBox, input, "arsc_querier_history", activity, dialog);
         dialog.setOnShowListener(d -> {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
                     ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);
@@ -233,7 +233,7 @@ public final class ArscQuerier {
                 dialog.dismiss();
                 activity.querierStringSearch(q);
             });
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
                     ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);

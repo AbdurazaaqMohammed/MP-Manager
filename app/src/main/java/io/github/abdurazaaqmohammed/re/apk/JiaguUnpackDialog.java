@@ -9,7 +9,6 @@ import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -37,8 +36,8 @@ public final class JiaguUnpackDialog {
 
     private JiaguUnpackDialog() {}
 
-    private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        return DialogUtil.showStyled(builder);
+    private static void showDialog(MaterialAlertDialogBuilder builder) {
+        DialogUtil.showStyled(builder);
     }
 
 

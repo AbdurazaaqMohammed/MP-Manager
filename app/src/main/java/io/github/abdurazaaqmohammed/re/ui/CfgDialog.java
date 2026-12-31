@@ -1,10 +1,9 @@
 package io.github.abdurazaaqmohammed.re.ui;
 
-import android.app.Activity;
-import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
@@ -20,7 +19,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
@@ -32,6 +30,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -52,23 +51,21 @@ public final class CfgDialog {
         return (color & 0xFFFFFF) | (alpha << 24);
     }
 
-    public static void show(Activity activity, NativeAnalyzer.Function function) {
+    public static void show(Context activity, NativeAnalyzer.Function function) {
         if (activity == null || function == null) return;
         CfgGraph graph = CfgGraph.fromFunction(function);
         show(activity, function.displayName + " · CFG", graph);
     }
 
-    public static void show(Activity activity, String title, CfgGraph graph) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+    public static void show(Context activity, String title, CfgGraph graph) {
+        if (activity == null || (activity instanceof BaseActivity base
+                && (base.isFinishing() || base.isDestroyed()))) return;
         float density = activity.getResources().getDisplayMetrics().density;
 
-        Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
-        Window win = dialog.getWindow();
-        if (win != null) {
-            win.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
-                    WindowManager.LayoutParams.MATCH_PARENT);
-            win.setBackgroundDrawable(new ColorDrawable(0xFF0F1117));
-        }
+        // BaseDialog facade owns dialog construction (UI_STANDARD rule 3).
+        // The window keeps the full-screen, flat look of the former raw
+        // Theme_DeviceDefault_NoActionBar dialog.
+        MaterialAlertDialogBuilder b = BaseDialog.builder(activity);
 
         int bg = MaterialColors.getColor(activity, android.R.attr.colorBackground, 0xFF0F1117);
         int surface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurface, 0xFF1A1D26);
@@ -102,7 +99,6 @@ public final class CfgDialog {
         closeBtn.setBackground(ContextCompat.getDrawable(activity, R.drawable.bg_ripple));
         closeBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(density, 44), dp(density, 44)));
         DrawableCompat.setTint(closeBtn.getDrawable(), onSurface);
-        closeBtn.setOnClickListener(v -> dialog.dismiss());
 
         LinearLayout titleCol = new LinearLayout(activity);
         titleCol.setOrientation(LinearLayout.VERTICAL);
@@ -218,7 +214,15 @@ public final class CfgDialog {
         });
 
         root.addView(col);
-        dialog.setContentView(root);
+        b.setView(root);
+        var dialog = b.create();
+        closeBtn.setOnClickListener(v -> dialog.dismiss());
+        Window win = dialog.getWindow();
+        if (win != null) {
+            win.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT);
+            win.setBackgroundDrawable(new ColorDrawable(0xFF0F1117));
+        }
         dialog.show();
         if (win != null) {
             win.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
@@ -226,7 +230,7 @@ public final class CfgDialog {
         }
     }
 
-    private static void showFindDialog(Activity activity, CfgView cfgView) {
+    private static void showFindDialog(Context activity, CfgView cfgView) {
         MaterialAlertDialogBuilder b = BaseDialog.builder(activity);
         b.setTitle(activity.getString(R.string.native_re_cfg_find_title));
         Context dialogContext = b.getContext();
@@ -237,11 +241,11 @@ public final class CfgDialog {
         b.setView(field);
         b.setNegativeButton(activity.getString(R.string.cancel), (d, w) -> d.dismiss());
         b.setPositiveButton(activity.getString(R.string.native_re_cfg_find_go), null);
-        AlertDialog dialog = b.create();
+        var dialog = b.create();
         DialogUtil.keepButtonsHorizontal(dialog);
         DialogUtil.applyAppFont(dialog);
         dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
             String query = input == null || input.getText() == null
                     ? "" : input.getText().toString().trim();
             if (cfgView.focusQuery(query)) {
@@ -284,17 +288,17 @@ public final class CfgDialog {
     }
 
     private static void feedback(Context context, @androidx.annotation.StringRes int messageRes) {
-        Activity activity = asActivity(context);
+        BaseActivity activity = asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
         }
     }
 
-    private static Activity asActivity(Context context) {
+    private static BaseActivity asActivity(Context context) {
         Context current = context;
         while (current instanceof android.content.ContextWrapper wrapper) {
-            if (current instanceof Activity activity) return activity;
+            if (current instanceof BaseActivity activity) return activity;
             current = wrapper.getBaseContext();
         }
         return null;

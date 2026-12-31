@@ -1,11 +1,9 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import android.app.Activity;
+import android.content.DialogInterface;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
-
-import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -16,6 +14,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -36,18 +35,18 @@ final class ArscConfigUi {
     private ArscConfigUi() {
     }
 
-    private static void feedback(Activity activity, CharSequence message) {
+    private static void feedback(android.app.Activity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
+    private static void feedback(android.app.Activity activity, @androidx.annotation.StringRes int resId) {
         feedback(activity, activity.getString(resId));
     }
 
 
     /** Shows Copy / Delete / Rename actions anchored on a config row. */
-    static void showSimpleConfigMenu(Activity activity, ArscDataPort data, TypeBlock tb,
+    static void showSimpleConfigMenu(BaseActivity activity, ArscDataPort data, TypeBlock tb,
                                      View anchor, Runnable onMutated) {
         if (activity == null || data == null || tb == null || anchor == null) return;
         PopupMenus.show(anchor, menu -> {
@@ -68,17 +67,17 @@ final class ArscConfigUi {
     }
 
     /** Prompts for target qualifiers and copies {@code tb} into that configuration. */
-    static void promptCopyConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
+    static void promptCopyConfig(BaseActivity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         promptQualifierOperation(activity, data, tb, true, onMutated);
     }
 
     /** Prompts for new qualifiers and renames {@code tb}. */
-    static void promptRenameConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
+    static void promptRenameConfig(BaseActivity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         promptQualifierOperation(activity, data, tb, false, onMutated);
     }
 
     /** Confirms and deletes {@code tb}, invoking {@code onMutated} on success. */
-    static void confirmDeleteConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
+    static void confirmDeleteConfig(BaseActivity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
         String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
         DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
@@ -98,7 +97,7 @@ final class ArscConfigUi {
                 })));
     }
 
-    private static void promptQualifierOperation(Activity activity, ArscDataPort data, TypeBlock tb,
+    private static void promptQualifierOperation(BaseActivity activity, ArscDataPort data, TypeBlock tb,
                                                  boolean isCopy, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
         String currentLabel = ServiceLocator.get().arscDataLoader().configLabel(tb);
@@ -119,7 +118,7 @@ final class ArscConfigUi {
 
         String title = (isCopy ? activity.getString(R.string.copy_config)
                 : activity.getString(R.string.rename_config)) + ": " + currentLabel;
-        AlertDialog dialog = builder
+        var dialog = builder
                 .setTitle(title)
                 .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -129,7 +128,7 @@ final class ArscConfigUi {
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         DialogUtil.applyAppFont(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
             String raw = input.getText() == null ? "" : input.getText().toString();
             ArscConfigOpResult res = runOperation(data, tb, raw, isCopy, false);
             if (res.status() == ArscConfigOpStatus.EXISTS) {
@@ -143,7 +142,7 @@ final class ArscConfigUi {
         });
     }
 
-    private static void confirmMergeCollision(Activity activity, ArscDataPort data, TypeBlock tb,
+    private static void confirmMergeCollision(android.app.Activity activity, ArscDataPort data, TypeBlock tb,
                                               String rawTarget, String targetLabel,
                                               boolean isCopy, Runnable onMutated) {
         DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
@@ -163,7 +162,7 @@ final class ArscConfigUi {
                 : data.renameTypeBlock(tb, rawTarget, allowMerge);
     }
 
-    private static boolean handleResultToast(Activity activity, ArscConfigOpResult res,
+    private static boolean handleResultToast(android.app.Activity activity, ArscConfigOpResult res,
                                              boolean isCopy, Runnable onMutated) {
         switch (res.status()) {
             case OK -> {
