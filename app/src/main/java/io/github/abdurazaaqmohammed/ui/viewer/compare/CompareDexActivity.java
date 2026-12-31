@@ -1007,7 +1007,7 @@ public class CompareDexActivity extends BaseActivity {
         if (currentType == null) return;
         if (selectionOverlay != null) selectionOverlay.clearSelection();
         progressBar.setVisibility(View.VISIBLE);
-        diffListView.setVisibility(View.GONE); findViewById(R.id.dex_diff_canvas).setVisibility(View.GONE);
+        diffListView.setVisibility(View.GONE); CompareDexCanvasBridge.hideCanvas(this);
         final String type = currentType;
         AppExecutors.io().execute(() -> {
             try {

@@ -23,7 +23,6 @@ import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 final class CompareDexCanvasBridge {
 
     private static final List<Integer> diffHunkIndices = new ArrayList<>();
-    private static final List<Integer> diffHunkLines = new ArrayList<>();
     private static int currentDiffHunkCursor = -1;
 
     private CompareDexCanvasBridge() {
@@ -62,7 +61,16 @@ final class CompareDexCanvasBridge {
             canvas.setZoomScale(activity.zoomScale);
             canvas.setSearchQuery(activity.activeSearchQuery, activity.matchCase);
         }
-        activity.diffAdapter.notifyDataSetChanged();
+        if (activity.isUnified()) activity.diffAdapter.notifyDataSetChanged();
+    }
+
+    /** Hides the side-by-side canvas while a new diff loads. */
+    static void hideCanvas(CompareDexActivity activity) {
+        DualDiffCanvasView canvas = activity.findViewById(R.id.dex_diff_canvas);
+        if (canvas != null) {
+            io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay
+                    .setCanvasVisible(canvas, false);
+        }
     }
 
     static void refresh(CompareDexActivity activity) {
@@ -72,7 +80,6 @@ final class CompareDexCanvasBridge {
         boolean unified = activity.isUnified();
         boolean empty = activity.diffLines.isEmpty();
         diffHunkIndices.clear();
-        diffHunkLines.clear();
         currentDiffHunkCursor = -1;
         if (!unified && !empty) {
             List<DualDiffCanvasView.PaneLine> left = new ArrayList<>();
@@ -84,17 +91,15 @@ final class CompareDexCanvasBridge {
             List<TextDiffEngine.DiffHunk> hunks = canvasHunks(activity.diffLines);
             for (int i = 0; i < hunks.size(); i++) {
                 TextDiffEngine.DiffHunk hunk = hunks.get(i);
-                if (hunk.tag != DiffRow.Tag.EQUAL) {
-                    diffHunkIndices.add(i);
-                    diffHunkLines.add(hunk.firstDiffIndex);
-                }
+                if (hunk.tag != DiffRow.Tag.EQUAL) diffHunkIndices.add(i);
             }
             canvas.setData(left, right, hunks);
             canvas.setWordWrap(activity.wordWrap);
             canvas.setZoomScale(activity.zoomScale);
             canvas.setSearchQuery(activity.activeSearchQuery, activity.matchCase);
         }
-        canvas.setVisibility(!unified && !empty ? View.VISIBLE : View.GONE);
+        io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay
+                .setCanvasVisible(canvas, !unified && !empty);
         if (listWrap != null) listWrap.setVisibility(unified && !empty ? View.VISIBLE : View.GONE);
     }
 
@@ -125,15 +130,9 @@ final class CompareDexCanvasBridge {
         if (canvas == null || canvas.getVisibility() != View.VISIBLE
                 || index < 0 || index >= activity.diffLines.size()) return false;
         canvas.setSearchQuery(activity.activeSearchQuery, activity.matchCase);
-        int best = -1;
-        for (int i = 0; i < diffHunkLines.size(); i++) {
-            if (diffHunkLines.get(i) <= index) best = i;
-            else break;
-        }
-        if (best >= 0) {
-            currentDiffHunkCursor = best;
-            canvas.scrollToHunk(diffHunkIndices.get(best));
-        }
+        LineDiff row = activity.diffLines.get(index);
+        int targetNumber = row.oldNumber > 0 ? row.oldNumber : row.newNumber;
+        if (targetNumber > 0) canvas.scrollToLineNumber(targetNumber);
         return true;
     }
 

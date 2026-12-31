@@ -130,7 +130,6 @@ public class DualDiffCanvasView extends View {
     private final Paint lineNumPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dividerPaint = new Paint();
     private final Path bezierPath = new Path();
-
     public interface OnZoomChangeListener {
         void onZoomChanged(float zoomScale, boolean finished);
     }
@@ -138,7 +137,6 @@ public class DualDiffCanvasView extends View {
     private static final float BASE_TEXT_SIZE_SP = 11.5f;
     private static final float BASE_NUM_SIZE_SP = 9.5f;
     private static final float ZOOM_EPSILON = 0.01f;
-
     private final OverScroller scroller;
     private final GestureDetector gestureDetector;
     final ScaleGestureDetector scaleDetector;
@@ -385,6 +383,7 @@ public class DualDiffCanvasView extends View {
 
     public void setWordWrap(boolean wordWrap) {
         if (this.wordWrap == wordWrap) return;
+        DualDiffCanvasSelectionOverlay.clearSelectionFor(this);
         this.wordWrap = wordWrap;
         this.leftScrollX = 0f;
         this.rightScrollX = 0f;
@@ -398,6 +397,7 @@ public class DualDiffCanvasView extends View {
     }
 
     public void setData(List<PaneLine> left, List<PaneLine> right, List<TextDiffEngine.DiffHunk> diffHunks) {
+        DualDiffCanvasSelectionOverlay.clearSelectionFor(this);
         this.leftLines = left != null ? left : Collections.emptyList();
         this.rightLines = right != null ? right : Collections.emptyList();
         this.hunks = diffHunks != null ? diffHunks : Collections.emptyList();

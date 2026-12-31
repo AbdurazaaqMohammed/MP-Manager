@@ -14,7 +14,6 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
@@ -24,9 +23,6 @@ import androidx.annotation.Nullable;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.compare.DiffCanvasMath;
-
-
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 
 /**
@@ -41,7 +37,6 @@ public final class DualDiffCanvasSelectionOverlay extends View {
     static final int SIDE_LEFT = DiffColumnSelection.SIDE_LEFT;
     static final int SIDE_RIGHT = DiffColumnSelection.SIDE_RIGHT;
 
-    private static final float SELECTION_ALPHA = 0x55;
     private static final int MENU_SHARE_ID = 0x5A110002;
 
     private static final float DROPLET_OFFSET_RATIO = 1.4142135f;
@@ -50,8 +45,8 @@ public final class DualDiffCanvasSelectionOverlay extends View {
     private final Paint caretPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path dropletPath = new Path();
     private final RectF dropletArcRect = new RectF();
-
     private DualDiffCanvasView canvas;
+    private ViewGroup wrapper;
     private int side = SIDE_NONE;
     private Pos anchor;
     private Pos focus;
@@ -65,7 +60,6 @@ public final class DualDiffCanvasSelectionOverlay extends View {
     private float lastY;
     private boolean autoScrollScheduled;
     private ActionMode actionMode;
-    private final Rect barRect = new Rect();
 
     private final Runnable autoScrollRunnable = new Runnable() {
         @Override
@@ -91,10 +85,10 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         touchRadiusSq = (32f * d) * (32f * d);
         edgeZone = 48f * d;
         edgeStep = 14f * d;
-        selectionPaint.setColor(0xFF8C7BB8);
-        selectionPaint.setAlpha(0x55);
         int accent = com.google.android.material.color.MaterialColors.getColor(context,
                 androidx.appcompat.R.attr.colorPrimary, 0xFF6750A4);
+        selectionPaint.setColor(accent);
+        selectionPaint.setAlpha(0x55);
         handlePaint.setStyle(Paint.Style.FILL);
         handlePaint.setColor(accent);
         caretPaint.setStyle(Paint.Style.STROKE);
@@ -119,11 +113,28 @@ public final class DualDiffCanvasSelectionOverlay extends View {
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             wrap.addView(overlay, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            wrap.setVisibility(canvas.getVisibility());
             parent.addView(wrap, index, lp);
+            overlay.wrapper = wrap;
         }
         overlay.canvas = canvas;
         canvas.setTag(overlay);
         return overlay;
+    }
+
+    /** Sets canvas visibility and keeps the wrapping container in sync. */
+    public static void setCanvasVisible(@NonNull DualDiffCanvasView canvas, boolean visible) {
+        DualDiffCanvasSelectionOverlay overlay = (DualDiffCanvasSelectionOverlay) canvas.getTag();
+        if (overlay != null && overlay.wrapper != null)
+            overlay.wrapper.setVisibility(visible ? View.VISIBLE : View.GONE);
+        canvas.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (!visible) clearSelectionFor(canvas);
+    }
+
+    /** Clears an active selection when the canvas data or layout changes. */
+    public static void clearSelectionFor(@NonNull DualDiffCanvasView canvas) {
+        DualDiffCanvasSelectionOverlay overlay = (DualDiffCanvasSelectionOverlay) canvas.getTag();
+        if (overlay != null) overlay.clearSelection();
     }
 
     /** Called by DualDiffCanvasView.handleLongPress. Returns true when handled. */
@@ -349,6 +360,7 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         boolean leftPane = side == SIDE_LEFT;
         List<DualDiffCanvasView.PaneLine> lines = leftPane ? canvas.leftLines : canvas.rightLines;
         int[] startRows = leftPane ? canvas.leftLineStartRow : canvas.rightLineStartRow;
+        if (lines.isEmpty() || startRows.length < 2) return;
         float paneScrollX = leftPane ? canvas.leftScrollX : canvas.rightScrollX;
         float textX = leftPane ? canvas.panePaddingH : rightPaneStart + canvas.panePaddingH;
         float trackRow = canvas.scrollY / canvas.rowHeight;
@@ -435,6 +447,7 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         Pos end = endPos();
         List<DualDiffCanvasView.PaneLine> lines = side == SIDE_LEFT ? canvas.leftLines : canvas.rightLines;
         int[] startRows = side == SIDE_LEFT ? canvas.leftLineStartRow : canvas.rightLineStartRow;
+        if (lines.isEmpty() || startRows.length < 2) return "";
         StringBuilder sb = new StringBuilder();
         for (int row = start.visualRow; row <= end.visualRow; row++) {
             if (row < 0 || row >= startRows[lines.size()]) break;
@@ -511,10 +524,11 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         if (canvas == null || side == SIDE_NONE) return;
         List<DualDiffCanvasView.PaneLine> lines = side == SIDE_LEFT ? canvas.leftLines : canvas.rightLines;
         int[] startRows = side == SIDE_LEFT ? canvas.leftLineStartRow : canvas.rightLineStartRow;
-        if (lines.isEmpty()) return;
+        if (lines.isEmpty() || startRows.length < 2) return;
         int lastRow = startRows[lines.size()] - 1;
+        int lastOffset = lines.get(lines.size() - 1).text.length();
         anchor = new Pos(0, 0, 0);
-        focus = new Pos(lines.size() - 1, lastRow, 0);
+        focus = new Pos(lines.size() - 1, lastRow, lastOffset);
         invalidate();
     }
 
@@ -538,7 +552,6 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         int top = Math.max(margin, Math.min((int) a[1], (int) b[1]));
         int bottom = Math.min(h - margin, Math.max((int) a[2], (int) b[2]));
         outRect.set(colLeft, top, colRight, Math.max(top + 1, bottom));
-        barRect.set(outRect);
     }
 
     public void clearSelection() {
