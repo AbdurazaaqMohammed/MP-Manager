@@ -5283,4 +5283,16 @@
         <item quantity="zero">تم حذف %1$d عنصر</item>
         <item quantity="two">تم حذف %1$d عنصرين</item>
     </plurals>
+<string name="checksum_generate_crc32">إنشاء ملف .crc32</string>
+<string name="checksum_generate_sha1">إنشاء ملف .sha1</string>
+<string name="checksum_generate_sha256">إنشاء ملف .sha256</string>
+<string name="checksum_generate_sha512">إنشاء ملف .sha512</string>
+    <string name="hex_search_match_position">%1$d من %2$d</string>
+    <string name="hex_search_matches">%1$d تطابقات</string>
+    <string name="hex_search_matches_capped">%1$d+ تطابقات</string>
+    <string name="hex_search_no_matches">لا توجد تطابقات</string>
+    <string name="hex_search_scanning">جارٍ البحث…</string>
+    <string name="web_resources_load_failed">تعذر تحميل بعض الموارد عبر الإنترنت (%1$d). تحقق من اتصالك وحاول مجددًا.</string>
+    <string name="web_retry_hint">اضغط على إعادة المحاولة لتحميل الصفحة مجددًا.</string>
+    <string name="web_ssl_error">تعذر إنشاء اتصال آمن.</string>
 </resources>

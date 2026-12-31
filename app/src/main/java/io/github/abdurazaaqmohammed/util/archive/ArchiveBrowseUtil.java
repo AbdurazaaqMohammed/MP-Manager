@@ -2,11 +2,7 @@ package io.github.abdurazaaqmohammed.util.archive;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
-import io.github.abdurazaaqmohammed.util.archive.MpZstdInputStream;
 import io.github.abdurazaaqmohammed.util.io.MultiFileSeekableByteChannel;
-import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
-import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
-
 import com.github.junrar.Archive;
 import com.github.junrar.exception.RarException;
 import com.github.junrar.rarfile.FileHeader;
@@ -28,7 +24,6 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
-import org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorInputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
 
 import java.io.BufferedInputStream;
@@ -117,8 +112,8 @@ public final class ArchiveBrowseUtil {
                 && magic[3] == 'X' && magic[4] == 'Z' && magic[5] == 0x00) return ArchiveType.XZ;
         if (n >= 4 && magic[0] == 0x28 && magic[1] == (byte) 0xB5 && magic[2] == 0x2F
                 && magic[3] == (byte) 0xFD) return ArchiveType.ZSTD;
-        if (n >= 4 && magic[0] == 0x04 && magic[1] == 0x22 && magic[2] == 0x4D
-                && magic[3] == 0x18) return ArchiveType.LZ4;
+        if (n >= 4 && Lz4Streams.isLz4Magic((magic[0] & 0xFF) | ((magic[1] & 0xFF) << 8)
+                | ((magic[2] & 0xFF) << 16) | ((magic[3] & 0xFF) << 24))) return ArchiveType.LZ4;
         if (n >= 4 && magic[0] == 'C' && magic[1] == 'r' && magic[2] == 'A' && magic[3] == 'U')
             return ArchiveType.PAYLOAD;
         if (n >= 8 && magic[0] == '!' && magic[1] == '<' && magic[2] == 'a' && magic[3] == 'r'
@@ -927,6 +922,8 @@ public final class ArchiveBrowseUtil {
             TarArchiveEntry e;
             while ((e = tar.getNextTarEntry()) != null) {
                 if (!stripSlash(normalize(e.getName())).equals(want)) continue;
+                if (e.isLink() || e.isSymbolicLink())
+                    return TarLinkExtractor.extractLinkedEntry(archive, wrapper, e, outFile);
                 if (e.isDirectory()) {
                     //noinspection ResultOfMethodCallIgnored
                     outFile.mkdirs();
@@ -949,6 +946,9 @@ public final class ArchiveBrowseUtil {
             TarArchiveEntry e;
             while ((e = tar.getNextTarEntry()) != null) {
                 if (!stripSlash(normalize(e.getName())).equals(want)) continue;
+                if (e.isLink() || e.isSymbolicLink()) {
+                    closeQuietly(tar); return TarLinkExtractor.openLinkedEntry(archive, wrapper, e, originalPath);
+                }
                 if (e.isDirectory()) break;
                 return tar;
             }
@@ -1014,7 +1014,7 @@ public final class ArchiveBrowseUtil {
             if (wrapper == ArchiveType.XZ) return new XZCompressorInputStream(raw, true);
             // The app's zstd stream closes the underlying stream too.
             if (wrapper == ArchiveType.ZSTD) return new MpZstdInputStream(raw);
-            if (wrapper == ArchiveType.LZ4) return new FramedLZ4CompressorInputStream(raw, true);
+            if (wrapper == ArchiveType.LZ4) return Lz4Streams.open(raw);
             return raw;
         } catch (IOException e) {
             closeQuietly(raw);
@@ -1175,7 +1175,7 @@ public final class ArchiveBrowseUtil {
             if (type == ArchiveType.GZIP) return new GzipCompressorInputStream(raw, true);
             if (type == ArchiveType.BZIP2) return new BZip2CompressorInputStream(raw, true);
             if (type == ArchiveType.ZSTD) return new MpZstdInputStream(raw);
-            if (type == ArchiveType.LZ4) return new FramedLZ4CompressorInputStream(raw, true);
+            if (type == ArchiveType.LZ4) return Lz4Streams.open(raw);
             return new XZCompressorInputStream(raw, true);
         } catch (IOException e) {
             closeQuietly(raw);

@@ -117,6 +117,8 @@
     <string name="so_editor_search_cancel">CANCEL</string>
     <string name="so_editor_search_ok">OK</string>
     <string name="so_editor_search_invalid_hex">Invalid hex pattern</string>
+    <string name="so_editor_search_function_hex_hint">Search hex bytes or text</string>
+    <string name="so_editor_search_function_disasm_hint">Search instructions, bytes, or VA</string>
 
     <string name="so_editor_no_strings">No strings found</string>
     <string name="so_editor_no_insns">No instructions</string>
@@ -276,4 +278,27 @@
     <string name="so_editor_field_replacement_bytes">Replacement bytes</string>
     <string name="so_editor_field_state">State</string>
     <string name="so_editor_field_label">Label</string>
+
+    <!-- Dynamic entry editing -->
+    <string name="so_editor_dynamic_edit_title">Edit %1$s</string>
+    <string name="so_editor_dynamic_edit_string_label">String value</string>
+    <string name="so_editor_dynamic_edit_value_label">Numeric value</string>
+    <string name="so_editor_dynamic_edit_string_hint">Text</string>
+    <string name="so_editor_dynamic_edit_value_hint">Decimal or 0x hex</string>
+    <string name="so_editor_dynamic_edit_string_help">Maximum %1$d bytes including the terminating NUL character.</string>
+    <string name="so_editor_dynamic_edit_decimal_help">Current decimal value: %1$s</string>
+    <string name="so_editor_dynamic_edit_failed">Cannot edit dynamic entry: %1$s</string>
+    <string name="so_editor_dynamic_not_editable">This dynamic tag cannot be edited in place.</string>
+    <string name="so_editor_dynamic_missing_string">The dynamic string table does not contain a valid string for this entry.</string>
+    <string name="so_editor_dynamic_stale">The dynamic table changed. Reload the structure and try again.</string>
+    <string name="so_editor_dynamic_missing_entry">The dynamic entry no longer exists.</string>
+    <string name="so_editor_dynamic_invalid_type">This entry cannot be edited.</string>
+
+    <!-- Search result groups -->
+    <string name="so_editor_search_group_function">Function · %1$s</string>
+    <string name="so_editor_search_group_function_meta">VA %1$s · %2$d matches</string>
+    <string name="so_editor_search_group_section">Section · %1$s</string>
+    <string name="so_editor_search_group_section_meta">%1$d matches</string>
+    <string name="so_editor_search_group_unknown">Unknown section</string>
+    <string name="so_editor_search_nav_failed">Cannot open result: %1$s</string>
 </resources>

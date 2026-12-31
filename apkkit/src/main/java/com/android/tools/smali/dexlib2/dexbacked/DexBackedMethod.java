@@ -207,9 +207,9 @@ public class DexBackedMethod extends BaseMethodReference implements Method {
     public Set<HiddenApiRestriction> getHiddenApiRestrictions() {
         if (hiddenApiRestrictions == DexBackedClassDef.NO_HIDDEN_API_RESTRICTIONS) {
             return Collections.emptySet();
-        } else {
-            return EnumSet.copyOf(HiddenApiRestriction.getAllFlags(hiddenApiRestrictions));
         }
+        Set<HiddenApiRestriction> flags = HiddenApiRestriction.getAllFlags(hiddenApiRestrictions);
+        return flags.isEmpty() ? Collections.emptySet() : EnumSet.copyOf(flags);
     }
 
     @Nullable

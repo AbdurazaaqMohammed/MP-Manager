@@ -2335,7 +2335,7 @@ public class FileOpener {
             // staged from an elevated folder, keep the original parent as the
             // base dir instead of the staging cache.
             withReadableCopy(file, readable -> {
-                if (checksumDialogs != null) checksumDialogs.showHashVerifyDialog(readable, file.getParentFile());
+                if (checksumDialogs != null) checksumDialogs.showHashVerifyDialog(readable, file.getParentFile(), fileName);
                 else openWithDefaultOrDialog(readable, fileName);
             });
         } else if (lowerName.endsWith(".xml") || lowerName.endsWith(".axml")

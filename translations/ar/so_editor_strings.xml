@@ -239,4 +239,25 @@
     <string name="so_editor_field_replacement_bytes">بايت الاستبدال</string>
     <string name="so_editor_field_state">الحالة</string>
     <string name="so_editor_field_label">ملصق</string>
+    <string name="so_editor_dynamic_edit_decimal_help">القيمة العشرية الحالية: %1$s</string>
+    <string name="so_editor_dynamic_edit_failed">تعذر تعديل الإدخال الديناميكي: %1$s</string>
+    <string name="so_editor_dynamic_edit_string_help">الحد الأقصى %1$d بايت بما في ذلك حرف NUL الختامي.</string>
+    <string name="so_editor_dynamic_edit_string_hint">نص</string>
+    <string name="so_editor_dynamic_edit_string_label">قيمة النص</string>
+    <string name="so_editor_dynamic_edit_title">تعديل %1$s</string>
+    <string name="so_editor_dynamic_edit_value_hint">عشري أو hex بصيغة 0x</string>
+    <string name="so_editor_dynamic_edit_value_label">القيمة الرقمية</string>
+    <string name="so_editor_dynamic_invalid_type">لا يمكن تعديل هذا الإدخال.</string>
+    <string name="so_editor_dynamic_missing_entry">لم يعد الإدخال الديناميكي موجودًا.</string>
+    <string name="so_editor_dynamic_missing_string">لا يحتوي جدول النصوص الديناميكي على نص صالح لهذا الإدخال.</string>
+    <string name="so_editor_dynamic_not_editable">لا يمكن تعديل هذا الوسم الديناميكي في مكانه.</string>
+    <string name="so_editor_dynamic_stale">تغيّر الجدول الديناميكي. أعد تحميل البنية وحاول مجددًا.</string>
+    <string name="so_editor_search_function_disasm_hint">ابحث في التعليمات أو البايتات أو VA</string>
+    <string name="so_editor_search_function_hex_hint">ابحث في بايتات hex أو النص</string>
+    <string name="so_editor_search_group_function">دالة · %1$s</string>
+    <string name="so_editor_search_group_function_meta">VA %1$s · %2$d تطابقات</string>
+    <string name="so_editor_search_group_section">قسم · %1$s</string>
+    <string name="so_editor_search_group_section_meta">%1$d تطابقات</string>
+    <string name="so_editor_search_group_unknown">قسم غير معروف</string>
+    <string name="so_editor_search_nav_failed">تعذر فتح النتيجة: %1$s</string>
 </resources>

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
 
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.misc.BitmapUtils;
 
 import android.R;
 import android.content.Context;
@@ -11,7 +12,6 @@ import android.content.res.AssetManager;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Shader;
@@ -631,21 +631,6 @@ public final class ApkDrawableRenderer {
     /** Decodes an image entry from an archive (used for the non-XML thumbnail path). */
     public static Bitmap decodeImageEntry(File archive, String entryPath, int maxPx) {
         byte[] data = readEntryBytes(archive, entryPath, 24 * 1024 * 1024);
-        if (data == null) return null;
-        try {
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-            if (opts.outWidth <= 0 || opts.outHeight <= 0) return null;
-            int scale = 1;
-            while (opts.outWidth / scale > maxPx * 2 && opts.outHeight / scale > maxPx * 2) {
-                scale *= 2;
-            }
-            opts.inJustDecodeBounds = false;
-            opts.inSampleSize = scale;
-            return BitmapFactory.decodeByteArray(data, 0, data.length, opts);
-        } catch (Throwable t) {
-            return null;
-        }
+        return data == null ? null : BitmapUtils.decodeSampled(data, maxPx);
     }
 }

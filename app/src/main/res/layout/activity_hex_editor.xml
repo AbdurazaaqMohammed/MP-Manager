@@ -18,12 +18,6 @@
         app:title="Hex Editor" />
 
     <include
-        android:id="@+id/searchPanel"
-        layout="@layout/view_hex_search"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
-    <include
         android:id="@+id/hexHeader"
         layout="@layout/item_hex_row" />
 
@@ -124,6 +118,13 @@
             android:textDirection="ltr"
             android:textSize="14sp" />
     </LinearLayout>
+
+    <include
+        android:id="@+id/searchPanel"
+        layout="@layout/view_hex_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
     </LinearLayout>
 
     <include

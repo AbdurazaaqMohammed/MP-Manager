@@ -4781,4 +4781,16 @@ Layout Inspector
     <string name="cortex_runtime_missing">Cortex 此版本中缺少运行时库</string>
     <string name="cortex_unsupported">该设备无法运行 Cortex：它需要 64 位或 32 位 ARM CPU 和 Android 7.0 或更高版本</string>
     <string name="cortex_exit_code">退出代码 %1$d</string>
+    <string name="checksum_generate_crc32">生成 .crc32</string>
+    <string name="checksum_generate_sha1">生成 .sha1</string>
+    <string name="checksum_generate_sha256">生成 .sha256</string>
+    <string name="checksum_generate_sha512">生成 .sha512</string>
+    <string name="hex_search_match_position">第 %1$d 个，共 %2$d 个</string>
+    <string name="hex_search_matches">%1$d 个匹配项</string>
+    <string name="hex_search_matches_capped">%1$d+ 个匹配项</string>
+    <string name="hex_search_no_matches">没有匹配项</string>
+    <string name="hex_search_scanning">正在搜索…</string>
+    <string name="web_resources_load_failed">部分在线资源无法加载（%1$d）。请检查网络连接并重试。</string>
+    <string name="web_retry_hint">点按“重试”以重新加载页面。</string>
+    <string name="web_ssl_error">无法建立安全连接。</string>
 </resources>
