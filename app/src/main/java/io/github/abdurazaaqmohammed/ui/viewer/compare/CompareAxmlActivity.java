@@ -26,10 +26,14 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -242,8 +246,64 @@ public class CompareAxmlActivity extends BaseActivity {
     }
 
     private void updateSummaryDetail(AxmlArchiveResult compared) {
-        CompareAxmlVerifyHelper.updateSummaryDetail(
+        updateSummaryDetail(
                 this, summaryDetailView, compared, verifying, textIdentical.size());
+    }
+
+    /**
+     * Helper for background AXML verification, decoding, and summary updates.
+     */
+    private static void updateSummaryDetail(Context context, TextView summaryDetailView,
+                                            AxmlArchiveResult compared, boolean verifying,
+                                            int identicalCount) {
+        if (compared == null || summaryDetailView == null) return;
+        summaryDetailView.setText(context.getString(R.string.axml_file_summary_detail,
+                compared.added, compared.removed, compared.modified, compared.unchanged));
+        if (compared.hasChanges()) {
+            summaryDetailView.append("\n" + context.getString(R.string.axml_file_hint));
+        }
+        if (verifying) {
+            summaryDetailView.append("\n" + context.getString(R.string.axml_verifying));
+        } else if (identicalCount > 0) {
+            summaryDetailView.append("\n" + context.getString(R.string.axml_verified, identicalCount));
+        }
+    }
+
+    private static void verify(AxmlComparePort axmlCompare,
+                               AxmlSourceSession left,
+                               AxmlSourceSession right,
+                               List<AxmlFileChange> targets,
+                               BooleanSupplier isDestroyed,
+                               BooleanSupplier isAborted,
+                               Runnable onAborted,
+                               Consumer<Set<String>> onComplete,
+                               IntConsumer progress) {
+        if (left == null || right == null || isDestroyed.getAsBoolean() || isAborted.getAsBoolean()) {
+            if (!isDestroyed.getAsBoolean()) onAborted.run();
+            return;
+        }
+        Set<String> equal = axmlCompare.verifyModifiedEntries(
+                left, right, targets, () -> isDestroyed.getAsBoolean() || isAborted.getAsBoolean(), progress);
+        if (isDestroyed.getAsBoolean()) return;
+        if (isAborted.getAsBoolean()) {
+            // Stop without publishing a partial set so rows do not shift while opening a file.
+            onAborted.run();
+            return;
+        }
+        onComplete.accept(equal);
+    }
+
+    private static FilePair decodePair(AxmlComparePort axmlCompare,
+                                       File cacheDir,
+                                       AxmlSourceSession left,
+                                       AxmlSourceSession right,
+                                       AxmlFileChange change,
+                                       String name1,
+                                       String name2) throws Exception {
+        if (left == null || right == null) {
+            throw new IOException("AXML source unavailable");
+        }
+        return axmlCompare.decodeEntryToTempFiles(cacheDir, left, right, change, name1, name2);
     }
 
     private void clearVerifyingUi() {
@@ -310,7 +370,7 @@ public class CompareAxmlActivity extends BaseActivity {
         verifyAborted = false;
         verifying = true;
         applyResult(compared);
-        runWithSources(() -> CompareAxmlVerifyHelper.verify(
+        runWithSources(() -> verify(
                 axmlCompare, source1, source2, targets,
                 () -> destroyed, () -> verifyAborted,
                 this::clearVerifyingUi, this::publish, AxmlVerifyProgress.callback(this, summaryDetailView, targets.size())), error -> {
@@ -349,7 +409,7 @@ public class CompareAxmlActivity extends BaseActivity {
 
     private void decodeAndOpen(AxmlFileChange change) {
         try {
-            FilePair pair = CompareAxmlVerifyHelper.decodePair(
+            FilePair pair = decodePair(
                     axmlCompare, getCacheDir(), source1, source2, change, name1, name2);
             if (destroyed) return;
             AppExecutors.runOnUiIfAlive(this, () -> {

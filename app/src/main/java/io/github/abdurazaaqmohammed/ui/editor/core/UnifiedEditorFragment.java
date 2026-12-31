@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
@@ -60,6 +61,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -94,6 +96,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import com.zerostudio.idea.widget.editor.symbolinput.v2.SymbolDrawerView;
@@ -1638,7 +1642,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private Boolean lastObservedPrefWordWrap;
 
     private boolean resolveEffectiveWordWrap() {
-        return UnifiedEditorLargeFileHelper.resolveEffectiveWordWrap(
+        return resolveEffectiveWordWrap(
                 editor != null ? editor.getText() : null, sessionWordWrapOverride,
                 largeFileMode, hasUltraLongLine, editorPrefs, () -> resolveWordWrapEnabled(editorPrefs));
     }
@@ -1648,9 +1652,62 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void applyWordWrapPreferenceFor(@Nullable Content content) {
-        UnifiedEditorLargeFileHelper.applyWordWrapFor(
+        applyWordWrapFor(
                 editor, content, sessionWordWrapOverride, largeFileMode, hasUltraLongLine,
                 editorPrefs, () -> resolveWordWrapEnabled(editorPrefs));
+    }
+
+    static final int AUTO_WORD_WRAP_MAX_CHARS = EditorSafetyRules.AUTO_WORD_WRAP_MAX_CHARS;
+    static final int AUTO_WORD_WRAP_ULTRA_LONG_MAX_LINES = 256;
+
+    static boolean resolveEffectiveWordWrap(@Nullable Content content,
+                                            @Nullable Boolean sessionOverride,
+                                            boolean largeFileMode,
+                                            boolean hasUltraLongLine,
+                                            @Nullable UiStorePort.Store prefs,
+                                            BooleanSupplier defaultWrapSupplier) {
+        if (sessionOverride != null) return sessionOverride;
+        int docLen = content != null ? content.length() : 0;
+        int lineCount = content != null ? content.getLineCount() : 0;
+        // Auto-wrap minified ultra-long buffers; keep normal multi-line source files unwrapped.
+        if (hasUltraLongLine && docLen <= AUTO_WORD_WRAP_MAX_CHARS
+                && lineCount <= AUTO_WORD_WRAP_ULTRA_LONG_MAX_LINES) {
+            return true;
+        }
+        if (largeFileMode && docLen > AUTO_WORD_WRAP_MAX_CHARS) return false;
+        return defaultWrapSupplier.getAsBoolean();
+    }
+
+    static void applyWordWrapFor(@Nullable CodeEditor editor,
+                                 @Nullable Content content,
+                                 @Nullable Boolean sessionOverride,
+                                 boolean largeFileMode,
+                                 boolean hasUltraLongLine,
+                                 @Nullable UiStorePort.Store prefs,
+                                 BooleanSupplier defaultWrapSupplier) {
+        if (editor == null) return;
+        boolean antiWordBreak = prefs == null
+                || prefs.getBoolean("pref_wrap_without_splitting_words", true);
+        boolean wrap = resolveEffectiveWordWrap(
+                content, sessionOverride, largeFileMode, hasUltraLongLine, prefs, defaultWrapSupplier);
+        if (editor.isWordwrap() != wrap || (wrap && editor.isAntiWordBreaking() != antiWordBreak)) {
+            editor.setWordwrap(wrap, antiWordBreak, true);
+        }
+    }
+
+    static void applyLargeFileSyntax(@Nullable CodeEditor editor,
+                                     @Nullable String autoScope,
+                                     boolean hasUltraLongLine,
+                                     Consumer<String> applySyntax) {
+        int docLength = editor != null && editor.getText() != null ? editor.getText().length() : 0;
+        if (FastSyntaxRegistry.supportsScope(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS) {
+            applySyntax.accept(autoScope);
+        } else if (EditorSafetyRules.defaultInstance.shouldApplyScopeInLargeFile(
+                autoScope, docLength, hasUltraLongLine)) {
+            applySyntax.accept(autoScope);
+        } else {
+            applySyntax.accept(null);
+        }
     }
 
     /** Keep expensive grammars, whole-document wrapping and IME extraction off large buffers. */
@@ -2018,7 +2075,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     break;
                 case LEGACY_ACTION_FIND_REPLACE:
                     // Buttons created before the options feature behaved as regex + match case
-                    UnifiedEditorFragmentMergeHelper.performFindAndReplace(
+                    performFindAndReplace(
                             this, editor, text, secondText, options == null ? "rc" : options,
                             this::showInvalidRegexError);
                     break;
@@ -2636,8 +2693,166 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
+    /** Builds the syntax chooser dialog. */
     public void showSyntaxDialog() {
-        UnifiedEditorDialogHelper.showSyntaxDialog(this);
+        Context ctx = requireContext();
+        List<SyntaxEntry> entries = buildVisibleSyntaxEntries(ctx);
+        String activeScope = currentEffectiveScope(ctx);
+        final int[] selectedIndex = { indexOfSyntaxScope(entries, activeScope) };
+        final AlertDialog[] hostDialog = new AlertDialog[1];
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(ctx);
+        Context dialogContext = builder.getContext();
+
+        ArrayAdapter<SyntaxEntry> adapter = new ArrayAdapter<SyntaxEntry>(dialogContext, 0, entries) {
+            @NonNull
+            @Override
+            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                Context itemCtx = parent.getContext();
+                LinearLayout row;
+                SyntaxRowHolder holder;
+                if (convertView instanceof LinearLayout && convertView.getTag() instanceof SyntaxRowHolder) {
+                    row = (LinearLayout) convertView;
+                    holder = (SyntaxRowHolder) convertView.getTag();
+                } else {
+                    row = new LinearLayout(itemCtx);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPaddingRelative(dpToPx(itemCtx, 16), dpToPx(itemCtx, 4),
+                            dpToPx(itemCtx, 8), dpToPx(itemCtx, 4));
+                    row.setMinimumHeight(dpToPx(itemCtx, 48));
+                    int rowBg = resolveThemeResource(itemCtx, android.R.attr.selectableItemBackground);
+                    if (rowBg != 0) row.setBackgroundResource(rowBg);
+
+                    RadioButton radio = new RadioButton(itemCtx);
+                    radio.setLayoutParams(new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    radio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+                    AppFont.applyTo(radio);
+                    radio.setTextColor(resolveThemeColor(itemCtx, android.R.attr.textColorPrimary, 0xFF000000));
+                    radio.setClickable(false);
+                    radio.setFocusable(false);
+                    radio.setFocusableInTouchMode(false);
+                    radio.setBackground(null);
+
+                    int iconColor = resolveThemeColor(itemCtx, android.R.attr.textColorSecondary, 0xFF757575);
+                    int borderlessBg = resolveThemeResource(
+                            itemCtx, android.R.attr.selectableItemBackgroundBorderless);
+                    ImageButton btnExport = createSyntaxActionButton(
+                            itemCtx, R.drawable.save_24px, R.string.syntax_export, iconColor, borderlessBg);
+                    ImageButton btnDelete = createSyntaxActionButton(
+                            itemCtx, R.drawable.baseline_delete_24, R.string.syntax_delete, iconColor, borderlessBg);
+
+                    row.addView(radio);
+                    row.addView(btnExport);
+                    row.addView(btnDelete);
+                    holder = new SyntaxRowHolder(radio, btnExport, btnDelete);
+                    row.setTag(holder);
+                }
+
+                SyntaxEntry entry = getItem(position);
+                if (entry == null) return row;
+
+                holder.radio.setText(entry.label);
+                holder.radio.setChecked(position == selectedIndex[0]);
+                int actionVisibility = entry.scope != null ? View.VISIBLE : View.GONE;
+                holder.btnExport.setVisibility(actionVisibility);
+                holder.btnDelete.setVisibility(actionVisibility);
+
+                row.setOnClickListener(v -> {
+                    selectedIndex[0] = position;
+                    if (hostDialog[0] != null) hostDialog[0].dismiss();
+                    applySyntax(entry.scope);
+                    if (getActivity() != null) {
+                        MpFeedback.show(requireActivity(),
+                                getString(R.string.syntax_set_to, entry.label), null);
+                    }
+                });
+                holder.btnExport.setOnClickListener(v -> showExportFormatDialog(entry));
+                holder.btnDelete.setOnClickListener(v ->
+                        confirmDeleteSyntax(entry, entries, selectedIndex, this));
+                return row;
+            }
+        };
+
+        LinearLayout headerRow = new LinearLayout(dialogContext);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        headerRow.setPaddingRelative(dpToPx(dialogContext, 24), dpToPx(dialogContext, 18),
+                dpToPx(dialogContext, 16), dpToPx(dialogContext, 8));
+
+        TextView titleView = new TextView(dialogContext);
+        titleView.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleView.setText(R.string.choose_syntax);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        titleView.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        AppFont.applyTo(titleView);
+        titleView.setTextColor(resolveThemeColor(dialogContext, android.R.attr.textColorPrimary, 0xFF000000));
+        headerRow.addView(titleView);
+
+        int accentColor = resolveThemeColor(dialogContext, androidx.appcompat.R.attr.colorPrimary,
+                resolveThemeColor(dialogContext, android.R.attr.colorAccent, 0xFF1976D2));
+        LinearLayout importBtn = new LinearLayout(dialogContext);
+        importBtn.setOrientation(LinearLayout.HORIZONTAL);
+        importBtn.setGravity(Gravity.CENTER_VERTICAL);
+        importBtn.setClickable(true);
+        importBtn.setFocusable(true);
+        importBtn.setMinimumHeight(dpToPx(dialogContext, 48));
+        importBtn.setContentDescription(getString(R.string.syntax_import));
+        importBtn.setPaddingRelative(dpToPx(dialogContext, 10), dpToPx(dialogContext, 6),
+                dpToPx(dialogContext, 12), dpToPx(dialogContext, 6));
+        int itemBg = resolveThemeResource(dialogContext, android.R.attr.selectableItemBackground);
+        if (itemBg != 0) importBtn.setBackgroundResource(itemBg);
+
+        ImageView importIcon = new ImageView(dialogContext);
+        int iconSize = dpToPx(dialogContext, 18);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconLp.setMarginEnd(dpToPx(dialogContext, 4));
+        importIcon.setLayoutParams(iconLp);
+        importIcon.setImageResource(R.drawable.add_24px);
+        importIcon.setColorFilter(accentColor);
+        importBtn.addView(importIcon);
+
+        TextView importLabel = new TextView(dialogContext);
+        importLabel.setText(R.string.imports);
+        importLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        importLabel.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        AppFont.applyTo(importLabel);
+        importLabel.setTextColor(accentColor);
+        importBtn.addView(importLabel);
+
+        importBtn.setOnClickListener(v -> {
+            pendingSyntaxImportRefresh = () -> {
+                Context aliveCtx = getContext();
+                if (aliveCtx == null) return;
+                entries.clear();
+                entries.addAll(buildVisibleSyntaxEntries(aliveCtx));
+                selectedIndex[0] = indexOfSyntaxScope(entries, currentEffectiveScope(aliveCtx));
+                adapter.notifyDataSetChanged();
+            };
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.setType("*/*");
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            try {
+                syntaxImportLauncher.launch(intent);
+            } catch (Exception e) {
+                Log.e("UnifiedEditor", "Failed to launch syntax import picker", e);
+                if (getActivity() != null) {
+                    String reason = Exceptions.briefMessage(e);
+                    MpFeedback.show(requireActivity(),
+                            getString(R.string.syntax_import_failed, reason), null);
+                }
+            }
+        });
+        headerRow.addView(importBtn);
+
+        hostDialog[0] = DialogUtil.showHorizontal(builder.setCustomTitle(headerRow)
+                .setAdapter(adapter, null)
+                .setNegativeButton(R.string.close, null)
+                .setOnDismissListener(d -> pendingSyntaxImportRefresh = null));
+        applyMessageDialogChrome(hostDialog[0]);
     }
 
     ImageButton createSyntaxActionButton(@NonNull Context context, int iconRes,
@@ -2667,7 +2882,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setItems(formats, (d, which) -> launchSyntaxExport(entry, which == 1))
                 .setNegativeButton(R.string.cancel, null));
         applyMessageDialogChrome(dialog);
-        UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
+        applyFontToListRows(dialog);
     }
 
     private void launchSyntaxExport(@NonNull SyntaxEntry entry, boolean asMtsx) {
@@ -2831,7 +3046,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (arscResourceSyntax) { applyArscResourceSyntax(); return; }
         String autoScope = resolveAutoScope();
         if (largeFileMode) {
-            UnifiedEditorLargeFileHelper.applyLargeFileSyntax(
+            applyLargeFileSyntax(
                     editor, autoScope, hasUltraLongLine, this::applySyntax);
             return;
         }
@@ -3065,7 +3280,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void showCharsetDialog(boolean reload) {
-        UnifiedEditorFragmentMergeHelper.showCharsetDialog(requireContext(), getActivity(), reload);
+        showCharsetDialog(requireContext(), getActivity(), reload);
     }
 
     private void showLinebreakDialog() {
@@ -3523,7 +3738,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 })
                 .setNegativeButton(android.R.string.cancel, null));
         applyMessageDialogChrome(dialog);
-        UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
+        applyFontToListRows(dialog);
     }
 
     public static void clearCache() {
@@ -3672,6 +3887,131 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
             }
             return null;
+        }
+    }
+
+    /**
+     * Static UI helper methods extracted from {@link UnifiedEditorFragment}.
+     * Callers pass context, activity, and editor instances as explicit parameters.
+     */
+    public static void performFindAndReplace(Fragment fragment, CodeEditor editor, String findText,
+            String replaceWith, String options, Consumer<PatternSyntaxException> invalidRegexHandler) {
+        if (TextUtils.isEmpty(findText)) return;
+        Cursor cursor = editor.getCursor();
+        Content content = editor.getText();
+        boolean regex = options != null && options.indexOf('r') >= 0;
+        boolean matchCase = options != null && options.indexOf('c') >= 0;
+        boolean replaceAll = options != null && options.indexOf('a') >= 0;
+
+        String allText = content.toString();
+        try {
+            String pattern = regex ? findText : Pattern.quote(findText);
+            int flags = Pattern.MULTILINE | (matchCase ? 0 : Pattern.CASE_INSENSITIVE);
+            Matcher m = Pattern.compile(pattern, flags).matcher(allText);
+            String replacementSource = replaceWith == null ? "" : replaceWith;
+
+            if (replaceAll) {
+                StringBuffer sb = new StringBuffer();
+                int count = 0;
+                while (m.find()) {
+                    m.appendReplacement(sb, regex ? replacementSource : Matcher.quoteReplacement(replacementSource));
+                    count++;
+                }
+                if (count == 0) {
+                    MpFeedback.show(fragment.requireActivity(), fragment.getString(R.string.no_matches_found), null);
+                    return;
+                }
+                m.appendTail(sb);
+                int lastLine = content.getLineCount() - 1;
+                content.beginBatchEdit();
+                content.replace(0, 0, lastLine, content.getColumnCount(lastLine), sb.toString());
+                content.endBatchEdit();
+                // jumpToLine moves the caret to (line, 0); always re-apply the
+                // exact caret AFTER it or the position is silently lost.
+                editor.jumpToLine(0);
+                editor.setSelection(0, 0);
+                MpFeedback.show(fragment.requireActivity(), fragment.getString(R.string.symbol_replaced_matches, count), null);
+                return;
+            }
+
+            // Replace next: the caret is left at the END of the previous replacement, and the
+            // next search starts from there, so a replacement that still matches the pattern
+            // (e.g. const/4 v0 -> const/4 v0, 0x1#) is never re-matched on the same spot.
+            int from = Math.min(cursor.getRight(), allText.length());
+            boolean found = m.find(from);
+            if (!found && from > 0) found = m.find(0); // wrap around to the start once
+            if (!found) {
+                MpFeedback.show(fragment.requireActivity(), fragment.getString(R.string.no_matches_found), null);
+                return;
+            }
+            String replacement;
+            if (regex) {
+                StringBuffer sb = new StringBuffer();
+                m.appendReplacement(sb, replacementSource);
+                replacement = sb.substring(m.start()); // strip the untouched prefix
+            } else {
+                replacement = replacementSource;
+            }
+            CharPosition start = content.getIndexer().getCharPosition(m.start());
+            CharPosition end = content.getIndexer().getCharPosition(m.end());
+            content.beginBatchEdit();
+            content.replace(start.line, start.column, end.line, end.column, replacement);
+            content.endBatchEdit();
+            // Caret after the replacement + scroll there, so repeated taps walk forward.
+            // Select the replacement exactly like EditorSearcher.gotoNext() selects a
+            // match (position 6 = caret at the region end): identical snap/scroll
+            // animation to the regular search arrows, and cursor.getRight() — the
+            // anchor of the next search below — lands at the END of the replacement
+            // so the next press continues after it instead of re-replacing this one.
+            CharPosition newEnd = content.getIndexer().getCharPosition(
+                    m.start() + replacement.length());
+            editor.setSelectionRegion(start.line, start.column, newEnd.line, newEnd.column, 6);
+        } catch (PatternSyntaxException e) {
+            invalidRegexHandler.accept(e);
+        } catch (Exception e) {
+            new ErrorUtil(fragment.getActivity()).showError(e);
+        }
+    }
+
+    public static void showCharsetDialog(Context context, Activity hostActivity, boolean reload) {
+        if (!(hostActivity instanceof TextEditorActivity)) return;
+        TextEditorActivity activity = (TextEditorActivity) hostActivity;
+        io.github.abdurazaaqmohammed.util.misc.TextFileEncoding current = activity.getTextFileEncoding();
+        if (current == null) return;
+        List<io.github.abdurazaaqmohammed.util.misc.TextFileEncoding> encodings =
+                io.github.abdurazaaqmohammed.util.misc.TextFileEncoding.choices();
+        if (!encodings.contains(current)) encodings.add(0, current);
+        String[] labels = new String[encodings.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
+        final MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(context.getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
+                .setSingleChoiceItems(labels, encodings.indexOf(current), (d, which) -> {
+                    d.dismiss();
+                    activity.changeTextFileEncoding(encodings.get(which), reload);
+                })
+                .setNeutralButton(R.string.info, (d, which) -> DialogUtil.showHorizontal(
+                        BaseDialog.builder(builder.getContext())
+                                .setMessage(R.string.editor_encoding_detection_hint)
+                                .setPositiveButton(android.R.string.ok, null)))
+                .setNegativeButton(android.R.string.cancel, null));
+        applyFontToListRows(dialog);
+    }
+
+    public static void applyFontToListRows(AlertDialog dialog) {
+        ListView list = dialog.getListView();
+        if (list == null) return;
+        list.post(() -> applyAppFontToTextViews(list));
+    }
+
+    public static void applyAppFontToTextViews(View view) {
+        if (view instanceof TextView textView) {
+            AppFont.applyTo(textView);
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyAppFontToTextViews(group.getChildAt(i));
+            }
         }
     }
 
