@@ -49,6 +49,7 @@ public final class CompareTextActivityMergeHelperSelection {
 
     /** Wires canvas zoom, row selection overlay, and the shared horizontal scroll controller. */
     public static void setupDiffZoomAndSelection(CompareTextActivity host) {
+        io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay.attach(host.diffCanvasView);
         host.diffCanvasView.setWordWrap(host.wordWrap);
         host.diffCanvasView.setZoomScale(host.zoomScale);
         host.diffCanvasView.setOnZoomChangeListener((scale, finished) -> {
