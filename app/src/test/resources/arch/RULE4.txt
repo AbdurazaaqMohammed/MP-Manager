@@ -1,47 +1,4 @@
 # Exact-pair allow-list for RULE4.
 # The test prunes stale entries and fails once; commit the file and rerun.
 # Never grow. One entry per line: path -> fully.qualified.Target
-io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> android.view.ViewGroup
-io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> android.widget.LinearLayout
-io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> android.widget.ScrollView
-io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> android.widget.TextView
-io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> com.google.android.material.button.MaterialButton
-io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> com.google.android.material.color.MaterialColors
-io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> com.google.android.material.dialog.MaterialAlertDialogBuilder
-io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java -> android.view.View
-io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java -> android.widget.TextView
-io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java -> com.google.android.material.chip.Chip
-io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java -> com.google.android.material.color.MaterialColors
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> android.view.LayoutInflater
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> android.view.View
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> android.widget.CheckBox
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> android.widget.LinearLayout
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> android.widget.TextView
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> androidx.recyclerview.widget.RecyclerView
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> com.google.android.material.dialog.MaterialAlertDialogBuilder
-io/github/abdurazaaqmohammed/feature/apk/ApkResultHandlerHost.java -> android.view.View
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.view.Gravity
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.view.View
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.view.ViewGroup
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.widget.Filter
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.widget.Filterable
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.widget.ImageView
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.widget.LinearLayout
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> android.widget.TextView
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> androidx.recyclerview.widget.RecyclerView
-io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> com.google.android.material.color.MaterialColors
-io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> android.widget.EditText
-io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> android.widget.LinearLayout
-io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> android.widget.TextView
-io/github/abdurazaaqmohammed/feature/system/ScreenCaptureService.java -> android.app.Notification
-io/github/abdurazaaqmohammed/feature/system/ScreenCaptureService.java -> android.app.NotificationChannel
-io/github/abdurazaaqmohammed/feature/system/ScreenCaptureService.java -> android.app.NotificationManager
-io/github/abdurazaaqmohammed/feature/system/ScreenCaptureService.java -> android.app.Service
-io/github/abdurazaaqmohammed/feature/webpreview/engine/WebViewEngine.java -> android.view.View
-io/github/abdurazaaqmohammed/feature/webpreview/engine/WebViewEngine.java -> android.view.ViewGroup
-io/github/abdurazaaqmohammed/feature/webpreview/engine/WebViewEngine.java -> android.view.ViewParent
-io/github/abdurazaaqmohammed/mcp/McpServerService.java -> android.app.Notification
-io/github/abdurazaaqmohammed/mcp/McpServerService.java -> android.app.NotificationChannel
-io/github/abdurazaaqmohammed/mcp/McpServerService.java -> android.app.NotificationManager
-io/github/abdurazaaqmohammed/mcp/McpServerService.java -> android.app.PendingIntent
 io/github/abdurazaaqmohammed/mcp/McpServerService.java -> android.app.Service
