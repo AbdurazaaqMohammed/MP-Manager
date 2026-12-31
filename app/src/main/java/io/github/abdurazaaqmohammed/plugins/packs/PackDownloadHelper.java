@@ -47,6 +47,13 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  */
 public final class PackDownloadHelper {
 
+    /** Pack download texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PackDownloadTexts> texts =
+            () -> { throw new IllegalStateException("PackDownloadTexts not bound"); };
+
+    /** Binds the pack download texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PackDownloadTexts> supplier) { texts = supplier; }
+
     private static final long LANG_PACK_TIMEOUT_MS = 2L * 60L * 1000L;
 
     private static final AtomicBoolean DOWNLOAD_RUNNING = new AtomicBoolean(false);
@@ -72,7 +79,7 @@ public final class PackDownloadHelper {
                 Activity host = hostRef.get();
                 if (!isAlive(host)) return;
                 if (missingTools.isEmpty() && !needMupdf && !needAapt2 && !needCodec && missingLangs.isEmpty()) {
-                    MpFeedback.show(host, host.getString(R.string.packs_nothing_missing), host.findViewById(R.id.bottomBar));
+                    MpFeedback.show(host, texts.get().packsNothingMissing(), host.findViewById(R.id.bottomBar));
                     if (onDone != null) onDone.run();
                     return;
                 }
@@ -90,19 +97,19 @@ public final class PackDownloadHelper {
 
     public static void downloadSingleMupdf(Activity activity, Runnable onDone) {
         List<SelectionItem> items = new ArrayList<>();
-        items.add(new SelectionItem(activity.getString(R.string.packs_item_mupdf), SelectionItem.Kind.MUPDF, null, null));
+        items.add(new SelectionItem(texts.get().packsItemMupdf(), SelectionItem.Kind.MUPDF, null, null));
         downloadSelected(activity, items, onDone);
     }
 
     public static void downloadSingleAapt2(Activity activity, Runnable onDone) {
         List<SelectionItem> items = new ArrayList<>();
-        items.add(new SelectionItem(activity.getString(R.string.packs_item_aapt2), SelectionItem.Kind.AAPT2, null, null));
+        items.add(new SelectionItem(texts.get().packsItemAapt2(), SelectionItem.Kind.AAPT2, null, null));
         downloadSelected(activity, items, onDone);
     }
 
     public static void downloadSingleCodec(Activity activity, Runnable onDone) {
         List<SelectionItem> items = new ArrayList<>();
-        items.add(new SelectionItem(activity.getString(R.string.packs_item_codec), SelectionItem.Kind.CODEC, null, null));
+        items.add(new SelectionItem(texts.get().packsItemCodec(), SelectionItem.Kind.CODEC, null, null));
         downloadSelected(activity, items, onDone);
     }
 
@@ -171,13 +178,13 @@ public final class PackDownloadHelper {
             toolItems.add(new SelectionItem(label, SelectionItem.Kind.TOOL_PACK, pack, null));
         }
         if (needMupdf) {
-            toolItems.add(new SelectionItem(dialogContext.getString(R.string.packs_item_mupdf), SelectionItem.Kind.MUPDF, null, null));
+            toolItems.add(new SelectionItem(texts.get().packsItemMupdf(), SelectionItem.Kind.MUPDF, null, null));
         }
         if (needAapt2) {
-            toolItems.add(new SelectionItem(dialogContext.getString(R.string.packs_item_aapt2), SelectionItem.Kind.AAPT2, null, null));
+            toolItems.add(new SelectionItem(texts.get().packsItemAapt2(), SelectionItem.Kind.AAPT2, null, null));
         }
         if (needCodec) {
-            toolItems.add(new SelectionItem(dialogContext.getString(R.string.packs_item_codec), SelectionItem.Kind.CODEC, null, null));
+            toolItems.add(new SelectionItem(texts.get().packsItemCodec(), SelectionItem.Kind.CODEC, null, null));
         }
 
         List<SelectionItem> langItems = new ArrayList<>();
@@ -204,9 +211,9 @@ public final class PackDownloadHelper {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         langsCol.setLayoutParams(langColLp);
 
-        TextView toolsHeader = buildSectionHeader(dialogContext, R.string.packs_section_tools);
+        TextView toolsHeader = buildSectionHeader(dialogContext, texts.get().packsSectionTools());
         toolsCol.addView(toolsHeader);
-        TextView langsHeader = buildSectionHeader(dialogContext, R.string.packs_section_languages);
+        TextView langsHeader = buildSectionHeader(dialogContext, texts.get().packsSectionLanguages());
         langsCol.addView(langsHeader);
 
         List<MaterialCheckBox> allBoxes = new ArrayList<>();
@@ -249,9 +256,9 @@ public final class PackDownloadHelper {
         scrollView.addView(columns);
 
         AlertDialog dialog = DialogUtil.showStyled(builder
-                .setTitle(R.string.packs_select_title)
+                .setTitle(texts.get().packsSelectTitle())
                 .setView(scrollView)
-                .setPositiveButton(R.string.packs_download_selected, (d, w) -> {
+                .setPositiveButton(texts.get().packsDownloadSelected(), (d, w) -> {
                     List<SelectionItem> chosen = new ArrayList<>();
                     for (int i = 0; i < allBoxes.size(); i++) {
                         if (allBoxes.get(i).isChecked()) {
@@ -259,7 +266,7 @@ public final class PackDownloadHelper {
                         }
                     }
                     if (chosen.isEmpty()) {
-                        MpFeedback.show(activity, activity.getString(R.string.packs_none_selected),
+                        MpFeedback.show(activity, texts.get().packsNoneSelected(),
                                 activity.findViewById(R.id.bottomBar));
                         if (onDone != null) onDone.run();
                         return;
@@ -271,9 +278,9 @@ public final class PackDownloadHelper {
                 }));
     }
 
-    private static TextView buildSectionHeader(Context context, int titleRes) {
+    private static TextView buildSectionHeader(Context context, String title) {
         TextView header = new TextView(context);
-        header.setText(titleRes);
+        header.setText(title);
         header.setTypeface(header.getTypeface(), Typeface.BOLD);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         header.setPadding(0, 0, 0, UiButtons.dp(context, 4));
@@ -298,7 +305,7 @@ public final class PackDownloadHelper {
         pm.setShowItemCounterInTitle(true);
         pm.setControllable(true);
         pm.setConfirmCancel(false);
-        pm.setOperation(R.string.packs_downloading_all);
+        pm.setOperation(texts.get().packsDownloadingAll());
         pm.setProgress(0, items.size());
         pm.show();
         TransferControl control = pm.control();
@@ -397,11 +404,11 @@ public final class PackDownloadHelper {
                 if (!isAlive(host)) return;
                 if (wasCancelled) {
                     MpFeedback.show(host,
-                            host.getString(R.string.packs_download_cancelled, ready),
+                            String.format(texts.get().packsDownloadCancelled(), ready),
                             host.findViewById(R.id.bottomBar));
                 } else if (failedNames.isEmpty()) {
                     MpFeedback.show(host,
-                            host.getString(R.string.packs_download_finished, ready, 0),
+                            String.format(texts.get().packsDownloadFinished(), ready, 0),
                             host.findViewById(R.id.bottomBar));
                 } else {
                     StringBuilder list = new StringBuilder();
@@ -410,8 +417,8 @@ public final class PackDownloadHelper {
                         list.append("- ").append(name);
                     }
                     AlertDialog report = DialogUtil.showStyled(BaseDialog.builder(host)
-                            .setTitle(R.string.packs_settings_title)
-                            .setMessage(host.getString(R.string.packs_download_finished_failed, ready, list))
+                            .setTitle(texts.get().packsSettingsTitle())
+                            .setMessage(String.format(texts.get().packsDownloadFinishedFailed(), ready, list))
                             .setPositiveButton(android.R.string.ok, null));
                 }
                 if (onDone != null) onDone.run();

@@ -18,6 +18,13 @@ import io.github.abdurazaaqmohammed.domain.files.MenuOrderRules;
 
 public final class ApkMoreMenuOrder {
 
+    /** More-menu texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.ApkMoreMenuTexts> texts =
+            () -> { throw new IllegalStateException("ApkMoreMenuTexts not bound"); };
+
+    /** Binds the more-menu texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.ApkMoreMenuTexts> supplier) { texts = supplier; }
+
     public static final String SIGN = "sign";
     public static final String OPT = "opt";
     public static final String AAPT2_OPT = "aapt2_opt";
@@ -129,31 +136,31 @@ public final class ApkMoreMenuOrder {
     public static String labelFor(Context context, String id) {
         if (id == null) return "";
         switch (id) {
-            case SIGN: return context.getString(R.string.sign_apk);
-            case OPT: return context.getString(R.string.optimize_apk);
-            case AAPT2_OPT: return context.getString(R.string.aapt2_optimize);
-            case DECOMPILE: return context.getString(R.string.decompile);
-            case JADX_JAVA: return context.getString(R.string.decompile_to_java_jadx);
-            case REFACTOR: return context.getString(R.string.refactor_obfuscated_resource_names);
-            case PROTECT: return context.getString(R.string.protect_reandroid_apkeditor);
-            case CLONE: return context.getString(R.string.clone_apk);
-            case ADD_TOAST: return context.getString(R.string.add_toast_dialog);
-            case REMOVE_TOASTS: return context.getString(R.string.remove_all_toasts);
-            case LOG_INJECT: return context.getString(R.string.log_inject_title);
-            case SIG_HEALTH: return context.getString(R.string.signature_health);
-            case QUICK_EDIT: return context.getString(R.string.quick_edit);
-            case XML_TRANSLATION: return context.getString(R.string.xml_translation_mode);
-            case MANIFEST_TOGGLES: return context.getString(R.string.manifest_toggles);
-            case HARDEN: return context.getString(R.string.hardening_title);
-            case PERMISSIONS: return context.getString(R.string.permissions);
-            case XPOSED_PATCH: return context.getString(R.string.npatch_integrated);
-            case MULTIPLEX: return context.getString(R.string.multiplex_apk);
-            case IL2CPP: return context.getString(R.string.il2cpp_dump_native);
-            case PATCH_LIBS: return context.getString(R.string.patch_native_libs);
-            case FLUTTER: return context.getString(R.string.flutter_tools);
-            case FRIDA: return context.getString(R.string.frida_gadget);
-            case JIAGU: return context.getString(R.string.jiagu_unpack);
-            case PRIVACY: return context.getString(R.string.privacy_audit_title);
+            case SIGN: return texts.get().signApk();
+            case OPT: return texts.get().optimizeApk();
+            case AAPT2_OPT: return texts.get().aapt2Optimize();
+            case DECOMPILE: return texts.get().decompile();
+            case JADX_JAVA: return texts.get().decompileToJavaJadx();
+            case REFACTOR: return texts.get().refactorObfuscatedResourceNames();
+            case PROTECT: return texts.get().protectReandroidApkeditor();
+            case CLONE: return texts.get().cloneApk();
+            case ADD_TOAST: return texts.get().addToastDialog();
+            case REMOVE_TOASTS: return texts.get().removeAllToasts();
+            case LOG_INJECT: return texts.get().logInjectTitle();
+            case SIG_HEALTH: return texts.get().sigHealth();
+            case QUICK_EDIT: return texts.get().quickEdit();
+            case XML_TRANSLATION: return texts.get().xmlTranslationMode();
+            case MANIFEST_TOGGLES: return texts.get().manifestToggles();
+            case HARDEN: return texts.get().hardeningTitle();
+            case PERMISSIONS: return texts.get().permissions();
+            case XPOSED_PATCH: return texts.get().npatchIntegrated();
+            case MULTIPLEX: return texts.get().multiplexApk();
+            case IL2CPP: return texts.get().il2cppDumpNative();
+            case PATCH_LIBS: return texts.get().patchNativeLibs();
+            case FLUTTER: return texts.get().flutterTools();
+            case FRIDA: return texts.get().fridaGadget();
+            case JIAGU: return texts.get().jiaguUnpack();
+            case PRIVACY: return texts.get().privacyAuditTitle();
             default: {
                 for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {
                     if (ext != null && id.equals(ext.id())) {

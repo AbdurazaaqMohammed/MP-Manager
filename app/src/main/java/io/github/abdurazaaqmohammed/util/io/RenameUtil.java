@@ -81,6 +81,7 @@ import java.util.regex.PatternSyntaxException;
 
 
 public class RenameUtil {
+    public static volatile java.util.function.Supplier<RenameTexts> texts = () -> { throw new IllegalStateException("RenameTexts not bound"); };
 
     private static void feedback(android.app.Activity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -106,7 +107,7 @@ public class RenameUtil {
             } else if (i != 0) items.add(values[i]); // position 0 is ".."
         }
         if (items.isEmpty()) {
-            feedback(context, R.string.rename_no_files_selected);
+            feedback(context, texts.get().renameNoFilesSelected());
             return;
         }
 
@@ -212,11 +213,11 @@ public class RenameUtil {
             root.addView(signRow);
         }
 
-        builder.setTitle(context.rss.getString(R.string.rename_numitems, items.size()))
+        builder.setTitle(String.format(texts.get().renameNumItems(), items.size()))
                 .setView(view)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.preview, null)
-                .setPositiveButton(R.string.rename, null);
+                .setNeutralButton(texts.get().preview(), null)
+                .setPositiveButton(texts.get().rename(), null);
         AlertDialog dialog = DialogUtil.showStyled(builder);
         KeyboardUtil.resizeForIme(dialog);
 
@@ -257,10 +258,10 @@ public class RenameUtil {
         container.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (420 * context.getResources().getDisplayMetrics().density + 0.5f)));
         container.addView(listView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        builder.setTitle(dialogContext.getString(R.string.rename_preview))
+        builder.setTitle(texts.get().renamePreview())
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(dialogContext.getString(R.string.rename),
+                .setPositiveButton(texts.get().rename(),
                         (d, w) -> executeRename(context, plans, pane1, currentZipPath, sign));
         DialogUtil.showStyled(builder);
     }
@@ -273,14 +274,14 @@ public class RenameUtil {
         RenameConflicts.resolve(plans);
         for (RenamePlan p : plans) {
             if (p.error != null) {
-                feedback(context, R.string.invalid_names);
+                feedback(context, texts.get().invalidNames());
                 return;
             }
         }
         boolean any = false;
         for (RenamePlan p : plans) if (!p.noop) any = true;
         if (!any) {
-            feedback(context, R.string.no_files_need_renaming);
+            feedback(context, texts.get().noFilesNeedRenaming());
             return;
         }
         if (plans.get(0).item instanceof ZipEntryInfo) executeRenameZip(context, plans, currentZipPath, pane1, sign);
@@ -294,7 +295,7 @@ public class RenameUtil {
     private static void executeRenameFiles(MainActivity context, List<RenamePlan> plans, boolean pane1) {
         File parent = ((File) plans.get(0).item).getParentFile();
         if (parent == null) {
-            feedback(context, R.string.rename_failed_generic);
+            feedback(context, texts.get().renameFailedGeneric());
             return;
         }
         int totalSteps = 0;
@@ -304,7 +305,7 @@ public class RenameUtil {
         final int maxSteps = Math.max(1, totalSteps * 2);
         ProgressManager pm = new ProgressManager(context, false)
                 .setCancellable(true)
-                .setOperation(context.getString(R.string.renaming))
+                .setOperation(texts.get().renaming())
                 .show();
         Handler handler = context.handler;
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
@@ -337,14 +338,14 @@ public class RenameUtil {
                         }
                         throw new TransferCancelledException("Batch rename cancelled");
                     }
-                    pm.setText(context.getString(R.string.renaming));
+                    pm.setText(texts.get().renaming());
                     pm.setFile(e.getKey().getName());
                     if (!e.getKey().renameTo(e.getValue())) {
                         for (int i = movedToTemp.size() - 1; i >= 0; i--) {
                             Map.Entry<File, File> r = movedToTemp.get(i);
                             r.getValue().renameTo(r.getKey());
                         }
-                        throw new IOException(context.getString(R.string.rename_failed, e.getKey().getName()));
+                        throw new IOException(String.format(texts.get().renameFailed(), e.getKey().getName()));
                     }
                     movedToTemp.add(e);
                     doneSteps++;
@@ -363,7 +364,7 @@ public class RenameUtil {
                         }
                         throw new TransferCancelledException("Batch rename cancelled");
                     }
-                    pm.setText(context.getString(R.string.renaming));
+                    pm.setText(texts.get().renaming());
                     pm.setFile(e.getValue().getName());
                     if (!e.getKey().renameTo(e.getValue())) {
                         for (int i = movedToFinal.size() - 1; i >= 0; i--) {
@@ -374,7 +375,7 @@ public class RenameUtil {
                             Map.Entry<File, File> r = movedToTemp.get(i);
                             r.getValue().renameTo(r.getKey());
                         }
-                        throw new IOException(context.getString(R.string.rename_failed, e.getKey().getName()));
+                        throw new IOException(String.format(texts.get().renameFailed(), e.getKey().getName()));
                     }
                     movedToFinal.add(e);
                     doneSteps++;
@@ -391,7 +392,7 @@ public class RenameUtil {
                 });
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                    handler.post(() -> feedback(context, texts.get().cancelled()));
                 } else {
                     new ErrorUtil(context).showError(e);
                 }
@@ -417,13 +418,13 @@ public class RenameUtil {
     public static void renameZipEntry(MainActivity context, ZipEntryInfo entry, String newName,
                                       String currentZipPath, boolean pane1, Runnable onDone) {
         if (entry == null || entry.getZipFile() == null || entry.getFullPath() == null) {
-            feedback(context, R.string.invalid_names);
+            feedback(context, texts.get().invalidNames());
             return;
         }
         RenamePlan plan = new RenamePlan(entry, entry.getName(), newName);
         RenameConflicts.resolve(Collections.singletonList(plan));
         if (plan.error != null) {
-            feedback(context, R.string.invalid_names);
+            feedback(context, texts.get().invalidNames());
             return;
         }
         executeRenameZip(context, Collections.singletonList(plan), currentZipPath, pane1, onDone);
@@ -465,11 +466,11 @@ public class RenameUtil {
         if (context == null || zipFile == null || wrapper == null) return;
         ProgressManager pm = new ProgressManager(context, false)
                 .setCancellable(true)
-                .setOperation(context.getString(R.string.signing_card))
+                .setOperation(texts.get().signingCard())
                 .setFile(zipFile.getName())
                 .setProgress(0, 100)
                 .show();
-        pm.setText(context.getString(R.string.signing, zipFile.getName()));
+        pm.setText(String.format(texts.get().signing(), zipFile.getName()));
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 pm.control().checkpoint();
@@ -483,7 +484,7 @@ public class RenameUtil {
                 });
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    context.handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                    context.handler.post(() -> feedback(context, texts.get().cancelled()));
                 } else {
                     new ErrorUtil(context).showError(e);
                 }
@@ -526,7 +527,7 @@ public class RenameUtil {
                         context.highlightAndFocusItems(pane1, newNames);
                         if (pending > 0) {
                             feedback(context,
-                                    context.getString(R.string.archive_staged_notice, pending));
+                                    String.format(texts.get().archiveStagedNotice(), pending));
                         }
                         if (onDone != null) onDone.run();
                     });
@@ -538,7 +539,7 @@ public class RenameUtil {
         }
         ProgressManager pm = new ProgressManager(context, false)
                 .setCancellable(true)
-                .setOperation(context.getString(R.string.renaming))
+                .setOperation(texts.get().renaming())
                 .setFile(zipFile.getName())
                 .setProgress(0, 100)
                 .show();
@@ -591,7 +592,7 @@ public class RenameUtil {
                 if (!oldToTemp.isEmpty()) {
                     pm.control().checkpoint();
                     pm.setProgress(20, 100);
-                    pm.setText(context.getString(R.string.renaming));
+                    pm.setText(texts.get().renaming());
                     zf.renameFiles(oldToTemp);
                     pm.setProgress(50, 100);
                     if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
@@ -615,7 +616,7 @@ public class RenameUtil {
                 });
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    handler.post(() -> feedback(context, context.getString(R.string.cancelled)));
+                    handler.post(() -> feedback(context, texts.get().cancelled()));
                 } else {
                     handler.post(() -> new ErrorUtil(context).showError(e));
                 }
@@ -630,8 +631,8 @@ public class RenameUtil {
     // Build the field error text for an invalid regex pattern.
     private static String invalidRegexMessage(Context context, PatternSyntaxException e) {
         return e.getIndex() >= 0
-                ? context.getString(R.string.invalid_regex_at_index, e.getIndex())
-                : context.getString(R.string.invalid_regex);
+                ? String.format(texts.get().invalidRegexAtIndex(), e.getIndex())
+                : texts.get().invalidRegex();
     }
 
     // Compile the pattern one time.
@@ -653,7 +654,7 @@ public class RenameUtil {
         try {
             BatchTextReplaceEngine.validateRegexReplacement(pattern, replace == null ? "" : replace);
         } catch (IllegalArgumentException e) {
-            replaceInput.setError(activity.getString(R.string.batch_replace_invalid_replacement));
+            replaceInput.setError(texts.get().batchReplaceInvalidReplacement());
             return null;
         }
         return pattern;
@@ -724,9 +725,9 @@ public class RenameUtil {
                                    File src, File dest, String newName, boolean pane1,
                                    Runnable onDone) {
         dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
-                .setTitle(activity.rss.getString(R.string.rename_taken_title))
-                .setMessage(activity.rss.getString(R.string.rename_taken_msg, dest.getName()))
-                .setPositiveButton(activity.rss.getString(R.string.swap_names), (d, w) -> {
+                .setTitle(texts.get().renameTakenTitle())
+                .setMessage(String.format(texts.get().renameTakenMsg(), dest.getName()))
+                .setPositiveButton(texts.get().swapNames(), (d, w) -> {
                     AppExecutors.io().execute(() -> {
                         String err = swapNames(activity, src, dest);
                         activity.handler.post(() -> {
@@ -800,9 +801,9 @@ public class RenameUtil {
             int position = holder.getBindingAdapterPosition();
             if (position == RecyclerView.NO_POSITION) return;
             PopupMenus.show(holder.handle, menu -> {
-                menu.add(Menu.NONE, R.id.rename_order_move_up, 0, R.string.plugin_move_up)
+                menu.add(Menu.NONE, R.id.rename_order_move_up, 0, texts.get().pluginMoveUp())
                         .setEnabled(position > 0);
-                menu.add(Menu.NONE, R.id.rename_order_move_down, 1, R.string.plugin_move_down)
+                menu.add(Menu.NONE, R.id.rename_order_move_down, 1, texts.get().pluginMoveDown())
                         .setEnabled(position < rows.size() - 1);
             }, item -> moveBy(holder, item.getItemId() == R.id.rename_order_move_up ? -1 : 1));
         }
@@ -818,8 +819,8 @@ public class RenameUtil {
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             holder.name.setText(RenameRules.itemNameOf(rows.get(position)));
             holder.position.setText(String.valueOf(position + 1));
-            holder.handle.setContentDescription(holder.handle.getContext().getString(
-                    R.string.batch_rename_reorder_item, RenameRules.itemNameOf(rows.get(position)), position + 1, rows.size()));
+            holder.handle.setContentDescription(String.format(
+                    texts.get().batchRenameReorderItem(), RenameRules.itemNameOf(rows.get(position)), position + 1, rows.size()));
             holder.handle.setEnabled(rows.size() > 1);
             holder.handle.setOnClickListener(v -> showMoveMenu(holder));
             ViewCompat.removeAccessibilityAction(holder.handle, R.id.rename_order_move_up);
@@ -827,13 +828,13 @@ public class RenameUtil {
             if (position > 0) {
                 ViewCompat.replaceAccessibilityAction(holder.handle,
                         new AccessibilityActionCompat(R.id.rename_order_move_up, null),
-                        holder.handle.getContext().getString(R.string.plugin_move_up),
+                        texts.get().pluginMoveUp(),
                         (v, arguments) -> moveBy(holder, -1));
             }
             if (position < rows.size() - 1) {
                 ViewCompat.replaceAccessibilityAction(holder.handle,
                         new AccessibilityActionCompat(R.id.rename_order_move_down, null),
-                        holder.handle.getContext().getString(R.string.plugin_move_down),
+                        texts.get().pluginMoveDown(),
                         (v, arguments) -> moveBy(holder, 1));
             }
             holder.handle.setOnTouchListener((v, event) -> {
@@ -887,14 +888,14 @@ public class RenameUtil {
             RenamePlan p = plans.get(position);
             oldView.setText(p.originalName);
             if (p.error != null) {
-                newView.setText(ctx.getString(R.string.error_x, p.error));
+                newView.setText(String.format(texts.get().errorX(), p.error));
                 newView.setTextColor(MaterialColors.getColor(ctx,
                         com.google.android.material.R.attr.colorError, Color.RED));
             } else if (p.noop) {
-                newView.setText(ctx.getString(R.string.x_unchanged, p.newName));
+                newView.setText(String.format(texts.get().xUnchanged(), p.newName));
                 newView.setTextColor(defaultColor);
             } else {
-                newView.setText(ctx.getString(R.string.newName, p.newName));
+                newView.setText(String.format(texts.get().newNameFmt(), p.newName));
                 newView.setTextColor(defaultColor);
             }
             return convertView;

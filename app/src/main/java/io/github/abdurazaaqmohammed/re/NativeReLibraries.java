@@ -28,7 +28,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import io.github.abdurazaaqmohammed.re.api.ReNativeDetail;
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -104,6 +103,7 @@ public final class NativeReLibraries {
     // A failed native load cannot safely be replaced in this process (RiveRuntimeLibs model).
     private static Throwable capstoneLoadFailure;
     private static Throwable ghidraLoadFailure;
+    public static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.re.NativeReTexts> texts = () -> { throw new IllegalStateException("NativeReTexts not bound"); };
 
     private NativeReLibraries() {
     }
@@ -613,7 +613,7 @@ public final class NativeReLibraries {
         ProgressManager progress = new ProgressManager(activity, false);
         progress.setControllable(true);
         progress.setConfirmCancel(false);
-        progress.setText(activity.getString(R.string.re_native_download_title));
+        progress.setText(texts.get().downloadTitle());
         if (total > 0) progress.setBytes(0, total);
         AtomicReference<Thread> worker = new AtomicReference<>();
         // ProgressManager cancellation only flips its TransferControl flag, so
@@ -654,7 +654,7 @@ public final class NativeReLibraries {
             final boolean downloadFailed = failed;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (downloadFailed && !wasCancelled) {
-                    ui.feedback(activity.getString(R.string.re_native_download_failed));
+                    ui.feedback(texts.get().downloadFailed());
                 }
                 proceedOnce.run();
             });

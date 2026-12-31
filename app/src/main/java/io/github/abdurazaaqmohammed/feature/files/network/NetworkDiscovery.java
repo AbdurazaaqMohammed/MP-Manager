@@ -15,7 +15,7 @@ import com.hierynomus.smbj.SMBClient;
 import com.hierynomus.smbj.SmbConfig;
 import com.hierynomus.smbj.connection.Connection;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import okhttp3.HttpUrl;
 
@@ -47,6 +47,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** SMB-tab discovery: mDNS, Windows WS-Discovery and a bounded SMB2/3 negotiation scan. */
 public final class NetworkDiscovery implements Closeable {
+
+    /** Discovery status texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.network.NetworkDiscoveryTexts> texts =
+            () -> { throw new IllegalStateException("NetworkDiscoveryTexts not bound"); };
+
+    /** Binds the discovery status texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.network.NetworkDiscoveryTexts> supplier) { texts = supplier; }
     public interface Listener {
         void found(NetworkProfile profile);
         void status(String message);
@@ -82,14 +89,14 @@ public final class NetworkDiscovery implements Closeable {
                 multicastLock.acquire();
             }
         } catch (RuntimeException ignored) { /* Ethernet and filtered Wi-Fi can still use unicast probes. */ }
-        if (nsd == null) { listener.status(context.getString(R.string.network_discovery_unavailable)); return; }
+        if (nsd == null) { listener.status(texts.get().discoveryUnavailable()); return; }
         for (String type : new String[]{"_smb._tcp.", "_webdav._tcp.", "_webdavs._tcp."}) {
             NsdManager.DiscoveryListener discovery = new NsdManager.DiscoveryListener() {
                 @Override public void onDiscoveryStarted(String serviceType) {}
                 @Override public void onDiscoveryStopped(String serviceType) {}
                 @Override public void onServiceLost(NsdServiceInfo service) {}
                 @Override public void onStartDiscoveryFailed(String serviceType, int error) {
-                    post(() -> listener.status(context.getString(R.string.network_discovery_unavailable)));
+                    post(() -> listener.status(texts.get().discoveryUnavailable()));
                 }
                 @Override public void onStopDiscoveryFailed(String serviceType, int error) {}
                 @Override public void onServiceFound(NsdServiceInfo service) {
@@ -101,7 +108,7 @@ public final class NetworkDiscovery implements Closeable {
             };
             discoveries.add(discovery);
             try { nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, discovery); }
-            catch (RuntimeException e) { listener.status(context.getString(R.string.network_discovery_unavailable)); }
+            catch (RuntimeException e) { listener.status(texts.get().discoveryUnavailable()); }
         }
     }
 
@@ -171,10 +178,10 @@ public final class NetworkDiscovery implements Closeable {
         Lan lan = findLan();
         if (lan == null) {
             scanning.set(false);
-            listener.status(context.getString(R.string.network_discovery_no_lan));
+            listener.status(texts.get().discoveryNoLan());
             return;
         }
-        listener.status(context.getString(R.string.network_discovery_scanning));
+        listener.status(texts.get().discoveryScanning());
         List<String> targets = DiscoverySubnet.hosts(lan.address.getAddress(), lan.address.getPrefixLength());
         submitProbe(() -> scanWindows(lan));
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
@@ -187,7 +194,7 @@ public final class NetworkDiscovery implements Closeable {
             finally {
                 if (remaining.decrementAndGet() == 0) post(() -> {
                     scanning.set(false);
-                    listener.status(context.getString(R.string.network_discovery_finished));
+                    listener.status(texts.get().discoveryFinished());
                 });
             }
         });

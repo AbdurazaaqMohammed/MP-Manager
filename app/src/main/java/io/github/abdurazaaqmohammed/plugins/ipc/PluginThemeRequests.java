@@ -6,7 +6,6 @@ import android.content.Intent;
 
 import androidx.appcompat.app.AlertDialog;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -20,6 +19,13 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** An action result may request its own installed theme, never silently select one. */
 public final class PluginThemeRequests {
+
+    /** Theme request texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PluginThemeTexts> texts =
+            () -> { throw new IllegalStateException("PluginThemeTexts not bound"); };
+
+    /** Binds the theme request texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PluginThemeTexts> supplier) { texts = supplier; }
     // shortcut: ordered single-thread imports with a 4-entry abort-on-full
     // queue need its own executor; upgrade when AppExecutors supports
     // bounded queues with an abort policy.
@@ -55,8 +61,8 @@ public final class PluginThemeRequests {
         }
         String digest = PluginHost.certDigest(activity, packageName);
         if (digest == null) return;
-        AlertDialog applyDialog = DialogUtil.showStyled(BaseDialog.builder(activity).setTitle(R.string.plugin_apply_theme)
-                .setMessage(activity.getString(R.string.plugin_apply_theme_message, packageName, id))
+        AlertDialog applyDialog = DialogUtil.showStyled(BaseDialog.builder(activity).setTitle(texts.get().applyTheme())
+                .setMessage(String.format(texts.get().applyThemeMessage(), packageName, id))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     Context app = activity.getApplicationContext();
@@ -76,12 +82,12 @@ public final class PluginThemeRequests {
                             boolean success = imported;
                             AppExecutors.runOnUiIfAlive(activity, () -> {
                                 if (!success && !activity.isFinishing() && !activity.isDestroyed()) {
-                                    MpFeedback.show(activity, activity.getString(R.string.plugin_apply_theme_failed), null);
+                                    MpFeedback.show(activity, texts.get().applyThemeFailed(), null);
                                 }
                             });
                         });
                     } catch (Exception ignored) {
-                        MpFeedback.show(activity, activity.getString(R.string.plugin_apply_theme_failed), null);
+                        MpFeedback.show(activity, texts.get().applyThemeFailed(), null);
                     }
                 }));
         DialogUtil.applyAppFont(applyDialog);

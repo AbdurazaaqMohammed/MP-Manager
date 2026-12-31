@@ -10,10 +10,13 @@ import android.os.Handler;
 import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.privilege.StartupPrivilegeTexts;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import rikka.shizuku.Shizuku;
+
+import java.util.function.Supplier;
 
 /**
  * Startup privilege handling (root / Shizuku working mode).
@@ -27,6 +30,13 @@ public final class StartupPrivileges {
 
     private StartupPrivileges() {
     }
+
+    /** Startup texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile Supplier<StartupPrivilegeTexts> texts =
+            () -> { throw new IllegalStateException("StartupPrivilegeTexts not bound"); };
+
+    /** Binds the startup texts at the composition root. */
+    public static void setTexts(Supplier<StartupPrivilegeTexts> supplier) { texts = supplier; }
 
     private static void feedback(Activity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -64,7 +74,7 @@ public final class StartupPrivileges {
                 gotRoot = true;
                 handler.post(() -> {
                     try {
-                        feedback(activity, R.string.root_detected_enabled);
+                        feedback(activity, texts.get().rootDetectedEnabled());
                         refreshSidebar.run();
                     } catch (Exception ignored) {
                     }

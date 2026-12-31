@@ -14,9 +14,11 @@ import java.util.List;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.re.DexDialogTexts;
 import io.github.abdurazaaqmohammed.re.apk.DexAntiConfuse;
 import io.github.abdurazaaqmohammed.re.apk.DexStringUtil;
 import io.github.abdurazaaqmohammed.re.apk.DexStringDecryptor;
@@ -62,9 +64,9 @@ public class DexDialogApiImpl implements DexDialogApi {
                 names,
                 selectedItems,
                 context.context().getString(android.R.string.selectAll),
-                context.context().getString(R.string.invert_selection));
+                texts.get().invertSelection());
         var dialog = DialogUtil.showStyled(builder
-                .setTitle(context.context().getString(R.string.fo_multidex))
+                .setTitle(texts.get().foMultidex())
                 .setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, which) -> onConfirm.accept(selectedItems)));
@@ -78,17 +80,17 @@ public class DexDialogApiImpl implements DexDialogApi {
         var builder = BaseDialog.builder(context.context());
         Context dialogContext = builder.getContext();
         TextInputLayout findLayout = MpFields.outlinedText(dialogContext,
-                dialogContext.getString(R.string.find), null, false);
+                texts.get().find(), null, false);
         com.google.android.material.textfield.TextInputEditText findInput =
                 (com.google.android.material.textfield.TextInputEditText) findLayout.getEditText();
         findInput.setSingleLine(true);
         TextInputLayout replaceLayout = MpFields.outlinedText(dialogContext,
-                dialogContext.getString(R.string.replace_with), null, false);
+                texts.get().replaceWith(), null, false);
         com.google.android.material.textfield.TextInputEditText replaceInput =
                 (com.google.android.material.textfield.TextInputEditText) replaceLayout.getEditText();
         replaceInput.setSingleLine(true);
         com.google.android.material.checkbox.MaterialCheckBox matchCase = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.match_case), true, null);
+                texts.get().matchCase(), true, null);
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = UiButtons.dp(dialogContext, 16);
@@ -99,12 +101,12 @@ public class DexDialogApiImpl implements DexDialogApi {
         showDialog(builder
                 .setTitle(dexFile.getName())
                 .setView(layout)
-                .setPositiveButton(context.context().getString(R.string.replace), (d, w) -> {
+                .setPositiveButton(texts.get().replace(), (d, w) -> {
                     String find = findInput.getText().toString();
                     String replacement = replaceInput.getText().toString();
                     boolean cs = matchCase.isChecked();
                     if (find.isEmpty()) {
-                        feedback(context.context().getString(R.string.fo_enter_find));
+                        feedback(texts.get().foEnterFind());
                         return;
                     }
                     runDexStringReplace(dexFile, zipFileOrNull, find, replacement, cs);
@@ -135,7 +137,7 @@ public class DexDialogApiImpl implements DexDialogApi {
         layout.addView(methodLayout);
 
         showDialog(builder
-                .setTitle(context.context().getString(R.string.dex_decrypt_strings))
+                .setTitle(texts.get().dexDecryptStrings())
                 .setView(layout)
                 .setPositiveButton("Decrypt", (d, w) -> {
                     String custom = methodInput.getText().toString().trim();
@@ -169,8 +171,8 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     private void runDexAntiConfuse(File dexFile, File zipFileOrNull) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
+                .setOperation(texts.get().loading())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -189,8 +191,8 @@ public class DexDialogApiImpl implements DexDialogApi {
                     File noopOut = tmpOut;
                     tmpOut = null;
                     noopOut.delete();
-                    context.uiHandler().post(() -> feedback(context.context().getString(
-                            R.string.dex_anti_confuse_noop, result.methodsScanned)));
+                    context.uiHandler().post(() -> feedback(String.format(
+                            texts.get().dexAntiConfuseNoop(), result.methodsScanned)));
                     return;
                 }
                 final File applyOut = tmpOut;
@@ -200,7 +202,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                 context.uiHandler().post(() -> {
                     var resultDialog = DialogUtil.showStyled(BaseDialog.builder(context.context())
                             .setMessage(result.summary())
-                            .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> {
+                            .setPositiveButton(texts.get().apply(), (d2, w2) -> {
                                 applied.set(true);
                                 applyDexStringReplace(dexFile, zipFileOrNull, applyOut);
                             })
@@ -230,6 +232,13 @@ public class DexDialogApiImpl implements DexDialogApi {
                 .setPositiveButton(android.R.string.ok, null)));
     }
 
+    /** Dialog texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile Supplier<DexDialogTexts> texts =
+            () -> { throw new IllegalStateException("DexDialogTexts not bound"); };
+
+    /** Binds the dex dialog texts at the composition root. */
+    public static void setTexts(Supplier<DexDialogTexts> supplier) { texts = supplier; }
+
     private void feedback(CharSequence message) {
         android.app.Activity activity =
                 context == null ? null : (android.app.Activity) context.context();
@@ -247,8 +256,8 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     private void runDexStringReplace(File dexFile, File zipFileOrNull, String find, String replacement, boolean matchCase) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
+                .setOperation(texts.get().loading())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -263,8 +272,8 @@ public class DexDialogApiImpl implements DexDialogApi {
                 }
                 final File finalTmp = tmpOut;
                 context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
-                        .setMessage(context.context().getString(R.string.fo_replacements_apply, count))
-                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
+                        .setMessage(String.format(texts.get().foReplacementsApply(), count))
+                        .setPositiveButton(texts.get().apply(), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
                         .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));
             } catch (Exception e) {
                 if (tmpOut != null) tmpOut.delete();
@@ -281,8 +290,8 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     private void applyDexStringReplace(File dexFile, File zipFileOrNull, File tmpOut) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                .setOperation(R.string.saving)
-                .setText(context.context().getString(R.string.saving))
+                .setOperation(texts.get().saving())
+                .setText(texts.get().saving())
                 .setBytes(0, tmpOut.length())
                 .setCancellable(true)
                 .setHideable(false)
@@ -304,7 +313,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                     //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();
                     context.uiHandler().post(() -> {
-                        feedback(context.context().getString(R.string.fo_replaced, dexFile.getName()));
+                        feedback(String.format(texts.get().foReplaced(), dexFile.getName()));
                         context.loadFolderInPane(dexFile.getParentFile(), pane1);
                     });
                 }
@@ -312,7 +321,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                     //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();
-                    context.uiHandler().post(() -> feedback(context.context().getString(R.string.cancelled)));
+                    context.uiHandler().post(() -> feedback(texts.get().cancelled()));
                     return;
                 }
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
@@ -328,8 +337,8 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     private void runDexStringDecrypt(File dexFile, File zipFileOrNull, String customSig) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
+                .setOperation(texts.get().loading())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -344,13 +353,13 @@ public class DexDialogApiImpl implements DexDialogApi {
                 }
                 if (count == 0) {
                     tmpOut.delete();
-                    context.uiHandler().post(() -> feedback(context.context().getString(R.string.dex_no_strings_decrypted)));
+                    context.uiHandler().post(() -> feedback(texts.get().dexNoStringsDecrypted()));
                     return;
                 }
                 final File finalTmp = tmpOut;
                 context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
-                        .setMessage(context.context().getString(R.string.dex_decrypted_n, count, dexFile.getName()))
-                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
+                        .setMessage(String.format(texts.get().dexDecryptedN(), count, dexFile.getName()))
+                        .setPositiveButton(texts.get().apply(), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
                         .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));
             } catch (Exception e) {
                 if (tmpOut != null) tmpOut.delete();

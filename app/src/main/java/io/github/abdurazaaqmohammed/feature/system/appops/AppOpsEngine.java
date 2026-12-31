@@ -45,7 +45,7 @@ import static io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsOpNames.hum
 import static io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsOpNames.mapPermToOp;
 
 public class AppOpsEngine {
-
+    public static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsTexts> texts = () -> { throw new IllegalStateException("AppOpsTexts not bound"); };
     /** Timeout for one elevated read command. */
     private static final int READ_TIMEOUT_SECONDS = 30;
     /** Timeout for one elevated mutating command. */
@@ -176,29 +176,29 @@ public class AppOpsEngine {
         boolean dhizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU);
         // Root
         if (!rootEnabled) {
-            lines.add(context.getString(R.string.privilege_status_root_disabled));
+            lines.add(texts.get().statusRootDisabled());
         } else if (PrivilegeManager.Root.isRootAvailable(context)) {
-            lines.add(context.getString(R.string.privilege_status_root_ready));
+            lines.add(texts.get().statusRootReady());
         } else {
-            lines.add(context.getString(R.string.privilege_status_root_unavailable));
+            lines.add(texts.get().statusRootUnavailable());
         }
         // Shizuku
         if (!shizukuEnabled) {
-            lines.add(context.getString(R.string.privilege_status_shizuku_disabled));
+            lines.add(texts.get().statusShizukuDisabled());
         } else if (!PrivilegeManager.Shizuku.ready()) {
-            lines.add(context.getString(R.string.privilege_status_shizuku_not_ready));
+            lines.add(texts.get().statusShizukuNotReady());
         } else {
-            lines.add(context.getString(R.string.privilege_status_shizuku_ready));
+            lines.add(texts.get().statusShizukuReady());
         }
         // Dhizuku
         if (!PrivilegeManager.Dhizuku.isAvailable(context)) {
-            lines.add(context.getString(R.string.privilege_status_dhizuku_not_installed));
+            lines.add(texts.get().statusDhizukuNotInstalled());
         } else if (!dhizukuEnabled) {
-            lines.add(context.getString(R.string.privilege_status_dhizuku_disabled));
+            lines.add(texts.get().statusDhizukuDisabled());
         } else if (!PrivilegeManager.Dhizuku.isPermissionGranted(context)) {
-            lines.add(context.getString(R.string.privilege_status_dhizuku_not_granted));
+            lines.add(texts.get().statusDhizukuNotGranted());
         } else {
-            lines.add(context.getString(R.string.privilege_status_dhizuku_owner_only));
+            lines.add(texts.get().statusDhizukuOwnerOnly());
         }
         return lines;
     }

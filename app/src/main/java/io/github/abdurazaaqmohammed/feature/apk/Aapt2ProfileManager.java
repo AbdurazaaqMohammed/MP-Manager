@@ -16,7 +16,14 @@ import io.github.abdurazaaqmohammed.privilege.internal.NativeToolManager;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 
 /** Persists AAPT2 filter profiles and the last used selection. */
-final class Aapt2ProfileManager {
+public final class Aapt2ProfileManager {
+
+    /** Profile texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.Aapt2ProfileTexts> texts =
+            () -> { throw new IllegalStateException("Aapt2ProfileTexts not bound"); };
+
+    /** Binds the profile texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.Aapt2ProfileTexts> supplier) { texts = supplier; }
     private static final String PREFS_NAME = "Aapt2Profiles";
     private static final String PROFILES_KEY = "profiles";
     private static final String LAST_USED_KEY = "last_used";
@@ -71,7 +78,7 @@ final class Aapt2ProfileManager {
     }
 
     private String deviceProfileName() {
-        return context.getString(io.github.abdurazaaqmohammed.MPManager.R.string.aapt2_profile_this_device);
+        return texts.get().thisDevice();
     }
 
     static String localeQualifier(Locale locale) {

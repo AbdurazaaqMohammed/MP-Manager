@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.MultiDexContainer;
 import com.reandroid.apk.APKLogger;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.domain.apk.OverlayAdvancedSmali;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayDialogSmali;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayFontWalkSmali;
@@ -47,6 +47,13 @@ import java.util.regex.Pattern;
 /** Patch runner helpers moved out of OverlayInjectorUtil.java (SE.md card 3 rows 14-24). */
 public class OverlayPatchRunner {
 
+    /** Patch log texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.OverlayPatchTexts> texts =
+            () -> { throw new IllegalStateException("OverlayPatchTexts not bound"); };
+
+    /** Binds the patch log texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.OverlayPatchTexts> supplier) { texts = supplier; }
+
     /**
      * Moved from OverlayInjectorUtil.java:2571-2578.
      * 11-arg core lands in SE-3b-i-m7 of this chain.
@@ -80,7 +87,7 @@ public class OverlayPatchRunner {
         writeFile(out, content);
         patchedFiles.add(out);
         if (logger != null && context != null) {
-            logger.logMessage(context.getString(R.string.logger_generated, descriptor));
+            logger.logMessage(String.format(texts.get().generated(), descriptor));
         }
     }
 
@@ -100,14 +107,14 @@ public class OverlayPatchRunner {
         if (!protectCode && (content.contains("onCreate$mpmanager")
                 || content.contains("onResume$mpmanager")
                 || content.contains("mpResumeOnce"))) {
-            if (logger != null && context != null) logger.logMessage(context.getString(R.string.logger_skipped_patched, className));
+            if (logger != null && context != null) logger.logMessage(String.format(texts.get().skippedPatched(), className));
             return false;
         }
         Matcher clsHeaderMatcher = Pattern.compile("(?m)^\\s*\\.class\\s+([^\\r\\n]+)").matcher(content);
         if (clsHeaderMatcher.find()) {
             String header = " " + clsHeaderMatcher.group(1) + " ";
             if (header.contains(" interface ") || header.contains(" abstract ")) {
-                if (logger != null && context != null) logger.logMessage(context.getString(R.string.logger_skipped_abstract, className));
+                if (logger != null && context != null) logger.logMessage(String.format(texts.get().skippedAbstract(), className));
                 return false;
             }
         }
@@ -128,7 +135,7 @@ public class OverlayPatchRunner {
             Pattern methodPattern = Pattern.compile("(?m)^(\\s*\\.method\\s+)(.*)\\bonCreate\\(Landroid/os/Bundle;\\)V\\s*$");
             matcher = methodPattern.matcher(content);
             if (!matcher.find()) {
-                if (logger != null && context != null) logger.logMessage(context.getString(R.string.logger_no_oncreate, className));
+                if (logger != null && context != null) logger.logMessage(String.format(texts.get().noOncreate(), className));
                 debugLog.accept("no onCreate(Bundle) in " + smaliFile.getName());
                 return false;
             }
@@ -136,7 +143,7 @@ public class OverlayPatchRunner {
             flags = matcher.group(2).trim();
         }
         if (hasOrigMethod && flags.contains("abstract")) {
-            if (logger != null && context != null) logger.logMessage(context.getString(R.string.logger_skipped_abstract, className));
+            if (logger != null && context != null) logger.logMessage(String.format(texts.get().skippedAbstract(), className));
             return false;
         }
 
@@ -268,7 +275,7 @@ public class OverlayPatchRunner {
         patchedFiles.add(smaliFile);
         debugLog.accept("patched " + smaliFile.getName() + ", generated smali:\n" + OverlaySmaliText.shorten(insert.toString()));
         if (logger != null && context != null) {
-            logger.logMessage(context.getString(R.string.logger_injected_overlay, className));
+            logger.logMessage(String.format(texts.get().injectedOverlay(), className));
         }
         return true;
     }
@@ -292,7 +299,7 @@ public class OverlayPatchRunner {
                 }
             }
         }
-        if (logger != null && context != null) logger.logMessage(context.getString(R.string.logger_target_dex, result.size()));
+        if (logger != null && context != null) logger.logMessage(String.format(texts.get().targetDex(), result.size()));
         return result;
     }
 

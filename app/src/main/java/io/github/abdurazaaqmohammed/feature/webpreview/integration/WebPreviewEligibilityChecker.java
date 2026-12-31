@@ -6,7 +6,7 @@ import android.os.Environment;
 import java.io.File;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
@@ -16,6 +16,13 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
  * web preview target and reports missing-dependency warnings for incomplete projects.
  */
 public final class WebPreviewEligibilityChecker {
+
+    /** Eligibility texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.tools.WebPreviewTexts> texts =
+            () -> { throw new IllegalStateException("WebPreviewTexts not bound"); };
+
+    /** Binds the eligibility texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.tools.WebPreviewTexts> supplier) { texts = supplier; }
 
     public static final class EligibilityResult {
         public final boolean eligible;
@@ -131,6 +138,6 @@ public final class WebPreviewEligibilityChecker {
         if (deps.size() > shown) {
             preview.append("…");
         }
-        return context.getString(R.string.wp_open_incomplete_warning, deps.size(), preview.toString());
+        return String.format(texts.get().wpOpenIncompleteWarning(), deps.size(), preview.toString());
     }
 }

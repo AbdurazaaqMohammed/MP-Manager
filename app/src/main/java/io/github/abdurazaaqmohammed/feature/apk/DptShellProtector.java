@@ -15,7 +15,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import java.io.File;
 import java.io.IOException;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
 
 /**
@@ -26,6 +26,13 @@ import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
  * the cache directory and writes the protected APK next to the source APK.</p>
  */
 public final class DptShellProtector {
+
+    /** DPT texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.DptShellTexts> texts =
+            () -> { throw new IllegalStateException("DptShellTexts not bound"); };
+
+    /** Binds the DPT texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.DptShellTexts> supplier) { texts = supplier; }
 
     private static final String WORK_DIR = "dpt-work";
     private static final String OUTPUT_SUFFIX = "_dpt.apk";
@@ -70,7 +77,7 @@ public final class DptShellProtector {
                 ? options.outputFile : generateOutputFile(options.inputFile);
         if (output.exists()) {
             if (!options.force) {
-                throw new IOException(context.getString(R.string.dpt_output_exists, output.getName()));
+                throw new IOException(String.format(texts.get().outputExists(), output.getName()));
             }
             //noinspection ResultOfMethodCallIgnored
             output.delete();
@@ -116,7 +123,7 @@ public final class DptShellProtector {
 
     private static void prepareRuntime(Context context) throws IOException {
         if (!DptShellPack.isInstalled(context)) {
-            throw new IOException(context.getString(R.string.dpt_pack_missing));
+            throw new IOException(texts.get().packMissing());
         }
         File base = DptShellPack.runtimeBase(context);
         File work = new File(ServiceLocator.get().filesDirs().cacheDir(), WORK_DIR);

@@ -14,7 +14,7 @@ import android.widget.TextView;
 import com.android.apksig.ApkVerifier;
 import com.reandroid.apk.APKLogger;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.re.ApkSignToolsTexts;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -26,6 +26,7 @@ import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
+import java.util.function.Supplier;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -44,15 +45,18 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
         this.pane1 = pane1;
     }
 
+    /** Dialog texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile Supplier<ApkSignToolsTexts> texts =
+            () -> { throw new IllegalStateException("ApkSignToolsTexts not bound"); };
+
+    /** Binds the signature texts at the composition root. */
+    public static void setTexts(Supplier<ApkSignToolsTexts> supplier) { texts = supplier; }
+
     private void feedback(CharSequence message) {
         if (context == null) return;
         android.app.Activity activity = (android.app.Activity) context.context();
         if (activity.isFinishing() || activity.isDestroyed()) return;
         dialogPort.showSignFeedback(context, message);
-    }
-
-    private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(context.context().getString(resId));
     }
 
 
@@ -63,7 +67,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
     public void batchSignApks(List<File> apks) {
         SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), sw -> {
             ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                    .setOperation(R.string.signing_card)
+                    .setOperation(texts.get().signingCard())
                     .setCancellable(true)
                     .setHideable(false)
                     .show();
@@ -80,7 +84,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                         pm.control().checkpoint();
                         if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                         File apk = apks.get(i);
-                        String msg = context.rss().getString(R.string.signing, apk.getName());
+                        String msg = String.format(texts.get().signing(), apk.getName());
                         pm.setFile(apk.getName());
                         pm.setText(msg);
                         logger.logMessage(msg);
@@ -106,18 +110,18 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                     context.uiHandler().post(() -> {
                         if (cancelled) {
                             if (signedCount > 0) {
-                                feedback(context.rss().getString(R.string.signed, signedCount + " APKs"));
+                                feedback(String.format(texts.get().signed(), signedCount + " APKs"));
                                 context.refreshAllPanes();
                             } else {
-                                feedback(context.rss().getString(R.string.op_cancelled));
+                                feedback(texts.get().opCancelled());
                             }
                             return;
                         }
-                        feedback(context.rss().getString(R.string.signed, total + " APKs"));
+                        feedback(String.format(texts.get().signed(), total + " APKs"));
                         context.refreshAllPanes();
                     });
                 } catch (TransferCancelledException e) {
-                    context.uiHandler().post(() -> feedback(R.string.cancelled));
+                    context.uiHandler().post(() -> feedback(texts.get().cancelled()));
                 } catch (Exception e) {
                     AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> new ErrorUtil((android.app.Activity) context.context()).showError(e));
                 } finally {
@@ -140,8 +144,8 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
 
     public void removeSignature(File apk) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                .setOperation(R.string.signature)
-                .setText(context.rss().getString(R.string.loading))
+                .setOperation(texts.get().signature())
+                .setText(texts.get().loading())
                 .setProgress(0, 3)
                 .setCancellable(true)
                 .setHideable(false)
@@ -169,12 +173,12 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                 }
                 pm.setProgress(3, 3);
                 context.uiHandler().post(() -> {
-                    feedback(context.rss().getString(done ? R.string.signature_removed : R.string.failed_to_remove_signature));
+                    feedback(done ? texts.get().signatureRemoved() : texts.get().failedToRemoveSignature());
                     if (done) context.refreshAllPanes();
                 });
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    context.uiHandler().post(() -> feedback(R.string.cancelled));
+                    context.uiHandler().post(() -> feedback(texts.get().cancelled()));
                     return;
                 }
                 context.uiHandler().post(() -> new ErrorUtil((android.app.Activity) context.context()).showError(e));
@@ -190,8 +194,8 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
     @Override
     public void showSignatureHealthDialog(File apk) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.signature_health)
-                .setText(context.rss().getString(R.string.loading))
+                .setOperation(texts.get().signatureHealth())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -210,14 +214,14 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                     ScrollView scroll = new ScrollView(context.context());
                     scroll.addView(tv);
                     dialogPort.showStyledDialog(dialogPort.getDialogBuilder()
-                            .setTitle(R.string.signature_health)
+                            .setTitle(texts.get().signatureHealth())
                             .setView(scroll)
                             .setNegativeButton(android.R.string.ok, null)
-                            .setNeutralButton(R.string.re_sign, (d, w) -> dialogPort.showSignatureKeyDialog(context, apk, false))
-                            .setPositiveButton(R.string.fix_alignment, (d, w) -> {
+                            .setNeutralButton(texts.get().reSign(), (d, w) -> dialogPort.showSignatureKeyDialog(context, apk, false))
+                            .setPositiveButton(texts.get().fixAlignment(), (d, w) -> {
                                 ProgressManager pm2 = new ProgressManager((android.app.Activity) context.context(), false)
-                                        .setOperation(R.string.fix_alignment)
-                                        .setText(context.rss().getString(R.string.loading))
+                                        .setOperation(texts.get().fixAlignment())
+                                        .setText(texts.get().loading())
                                         .setProgress(0, 2)
                                         .setCancellable(true)
                                         .setHideable(false)
@@ -242,7 +246,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                                         pm2.setProgress(2, 2);
                                         context.uiHandler().post(() -> {
                                             if (changed && hadSig) {
-                                                feedback(context.rss().getString(R.string.sig_aligned_resign_required));
+                                                feedback(texts.get().sigAlignedResignRequired());
                                                 dialogPort.showSignatureKeyDialog(context, apk, false);
                                             } else {
                                                 showSignatureHealthDialog(apk);
@@ -250,7 +254,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                                         });
                                     } catch (Exception e) {
                                         if (TransferCancelledException.isCancellation(e) || pm2.isCancelling()) {
-                                            context.uiHandler().post(() -> feedback(R.string.cancelled));
+                                            context.uiHandler().post(() -> feedback(texts.get().cancelled()));
                                             return;
                                         }
                                         context.uiHandler().post(() -> new ErrorUtil((android.app.Activity) context.context()).showError(e));

@@ -30,6 +30,13 @@ import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPo
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class DnsManager {
+
+    /** DNS texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<DnsTexts> texts =
+            () -> { throw new IllegalStateException("DnsTexts not bound"); };
+
+    /** Binds the DNS texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<DnsTexts> supplier) { texts = supplier; }
     public static final String APPLY_ACTION = "io.github.abdurazaaqmohammed.MPManager.APPLY_DNS_PROFILE";
     public static final String EXTRA_PROFILE_ID = "profile_id";
     private static final String PREFS_CUSTOM = "dns_custom_profiles";
@@ -289,28 +296,28 @@ public class DnsManager {
 
     public static void pinShortcut(Activity activity, DnsProfile profile) {
         if (Build.VERSION.SDK_INT < 26 || profile == null) {
-            feedback(activity, R.string.dns_shortcut_o);
+            feedback(activity, texts.get().shortcutO());
             return;
         }
         try {
             ShortcutManager sm = (ShortcutManager) activity.getSystemService(Context.SHORTCUT_SERVICE);
             if (sm == null || !sm.isRequestPinShortcutSupported()) {
-                feedback(activity, R.string.dns_pinned_unsupported);
+                feedback(activity, texts.get().pinnedUnsupported());
                 return;
             }
             Intent intent = new Intent(APPLY_ACTION);
             intent.setClassName(activity.getPackageName(), "io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity");
             intent.putExtra(EXTRA_PROFILE_ID, profile.id);
             ShortcutInfo info = new ShortcutInfo.Builder(activity, "dns_" + profile.id)
-                    .setShortLabel(activity.getString(R.string.dns_applied, profile.name))
-                    .setLongLabel(activity.getString(R.string.qs_private_dns_x, profile.name) + " (" + profile.describe() + ")")
+                    .setShortLabel(String.format(texts.get().applied(), profile.name))
+                    .setLongLabel(String.format(texts.get().qsPrivateDnsX(), profile.name) + " (" + profile.describe() + ")")
                     .setIcon(io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.create(
                             activity, R.drawable.wifi_24px, R.mipmap.ic_launcher))
                     .setIntent(intent)
                     .build();
             sm.requestPinShortcut(info, null);
         } catch (Exception e) {
-            feedback(activity, R.string.dns_shortcut_failed);
+            feedback(activity, texts.get().shortcutFailed());
         }
     }
 

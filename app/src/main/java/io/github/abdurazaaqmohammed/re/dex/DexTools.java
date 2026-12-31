@@ -6,6 +6,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexToolsRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.domain.re.DexToolsTexts;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.DexAntiConfuse;
@@ -33,6 +34,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 
 import android.content.Context;
@@ -141,15 +143,18 @@ public class DexTools {
         cleanupDexWorkDirs(context.context());
     }
 
+    /** Dialog texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile Supplier<DexToolsTexts> texts =
+            () -> { throw new IllegalStateException("DexToolsTexts not bound"); };
+
+    /** Binds the dex tools texts at the composition root. */
+    public static void setTexts(Supplier<DexToolsTexts> supplier) { texts = supplier; }
+
     private void feedback(CharSequence message) {
         android.app.Activity activity =
                 context == null ? null : (android.app.Activity) context.context();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
-    }
-
-    private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(context.context().getString(resId));
     }
 
 
@@ -158,14 +163,14 @@ public class DexTools {
     }
 
     private void showArscOpenWith(File arscFile, File zipFile, String entryPath) {
-        String[] options = {context.context().getString(R.string.arsc_editor_plus), context.context().getString(R.string.arsc_editor), context.context().getString(R.string.translation_mode), context.context().getString(R.string.querier_title)};
+        String[] options = {texts.get().arscEditorPlus(), texts.get().arscEditor(), texts.get().translationMode(), texts.get().querierTitle()};
         String[] modes = {
                 ReContract.ARSC_MODE_PLUS,
                 ReContract.ARSC_MODE_EDITOR,
                 ReContract.ARSC_MODE_TRANSLATE,
                 ReContract.ARSC_MODE_QUERIER};
         showDialog(BaseDialog.builder(context.context())
-                .setTitle(context.context().getString(R.string.open_with))
+                .setTitle(texts.get().openWith())
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
                     dialog.dismiss();
                     if (ReContract.ARSC_MODE_TRANSLATE.equals(modes[which])) {
@@ -193,17 +198,17 @@ public class DexTools {
 
     public void showDexOptionsDialog(File dexFile, File zipFile, String entryPath, String displayName) {
         String[] options = {
-                context.context().getString(R.string.dex_editor_plus),
-                context.context().getString(R.string.repair_dex),
-                context.context().getString(R.string.dex_properties),
-                context.context().getString(R.string.dex_to_smali),
-                context.context().getString(R.string.dex_to_java),
-                context.context().getString(R.string.translation_mode),
-                context.context().getString(R.string.dex_replace_strings),
-                context.context().getString(R.string.dex_decrypt_strings),
+                texts.get().dexEditorPlus(),
+                texts.get().repairDex(),
+                texts.get().dexProperties(),
+                texts.get().dexToSmali(),
+                texts.get().dexToJava(),
+                texts.get().translationMode(),
+                texts.get().dexReplaceStrings(),
+                texts.get().dexDecryptStrings(),
                 "Anti Confuse (remove array-payload junk)",
-                context.context().getString(R.string.dex_merge),
-                context.context().getString(R.string.dex_browser)};
+                texts.get().dexMerge(),
+                texts.get().dexBrowser()};
         showDialog(BaseDialog.builder(context.context())
                 .setTitle(displayName)
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
@@ -256,7 +261,7 @@ public class DexTools {
                 return;
             }
             if (dexFiles.isEmpty()) {
-                feedback(R.string.no_files_found);
+                feedback(texts.get().noFilesFound());
                 return;
             }
             if (dexFiles.size() == 1) {
@@ -592,7 +597,7 @@ public class DexTools {
             return;
         }
         if (dexFiles.isEmpty()) {
-            feedback(R.string.no_files_found);
+            feedback(texts.get().noFilesFound());
             return;
         }
         if (dexFiles.size() == 1) {
@@ -654,21 +659,21 @@ public class DexTools {
             return;
         }
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                .setOperation(R.string.loading)
+                .setOperation(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
         int total = Math.max(1, selectedNames.size());
         pm.setProgress(0, total);
         pm.setItems(0, selectedNames.size());
-        pm.setText(context.context().getString(R.string.extracting, selectedNames.get(0)));
+        pm.setText(String.format(texts.get().extracting(), selectedNames.get(0)));
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 while (waitSession.done.getCount() > 0 && !pm.isCancelling()) {
                     int done = Math.min(waitSession.extracted, total);
                     pm.setProgress(done, total);
                     pm.setItems(done, selectedNames.size());
-                    pm.setText(context.context().getString(R.string.extracting, done + "/" + total));
+                    pm.setText(String.format(texts.get().extracting(), done + "/" + total));
                     try {
                         Thread.sleep(150);
                     } catch (InterruptedException ignored) {
@@ -682,7 +687,7 @@ public class DexTools {
             context.uiHandler().post(() -> {
                 try {
                     if (pm.isCancelling()) {
-                        feedback(context.context().getString(R.string.op_cancelled));
+                        feedback(texts.get().opCancelled());
                         return;
                     }
                     if (waitSession.error != null) {
@@ -722,7 +727,7 @@ public class DexTools {
             }
         }
         if (missing != null || selectedPaths.isEmpty()) {
-            feedback(missing != null ? missing : context.context().getString(R.string.file_no_longer_available));
+            feedback(missing != null ? missing : texts.get().fileNoLongerAvailable());
             return;
         }
         if (openTab != null && openTab == 3) {
@@ -735,8 +740,8 @@ public class DexTools {
 
     private void repairDex(File dexFile, File zipFile) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
+                .setOperation(texts.get().loading())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -776,12 +781,12 @@ public class DexTools {
                     context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(dexFile)));
                 } else {
                     context.uiHandler().post(() -> {
-                        feedback(context.context().getString(R.string.repaired_to, dexFile.getName()));
+                        feedback(String.format(texts.get().repairedTo(), dexFile.getName()));
                         context.loadFolderInPane(dexFile.getParentFile(), pane1);
                     });
                 }
             } catch (TransferCancelledException ignored) {
-                context.uiHandler().post(() -> feedback(context.context().getString(R.string.op_cancelled)));
+                context.uiHandler().post(() -> feedback(texts.get().opCancelled()));
             } catch (Exception e) {
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
             } finally {
@@ -793,8 +798,8 @@ public class DexTools {
 
     private void showDexProperties(File dexFile) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
+                .setOperation(texts.get().loading())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -804,7 +809,7 @@ public class DexTools {
                 byte[] head = new byte[64];
                 try (FileInputStream fis = new FileInputStream(dexFile)) {
                     int n = fis.read(head);
-                    if (n < 32) throw new IOException(context.context().getString(R.string.dex_not_dex));
+                    if (n < 32) throw new IOException(texts.get().dexNotDex());
                 }
                 String version = new String(head, 4, 3, StandardCharsets.US_ASCII);
                 int api;
@@ -865,8 +870,8 @@ public class DexTools {
         String dexBaseName = dexFile.getName().replaceFirst("\\.[^.]+$", "");
         File outZip = FileUtils.getUnusedFile(new File(base, dexBaseName + "_smali.zip"));
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
+                .setOperation(texts.get().loading())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -964,12 +969,12 @@ public class DexTools {
                     for (Future<?> classFuture : classFutures) classFuture.cancel(true);
                     writerFuture.cancel(true);
                     outZip.delete();
-                    context.uiHandler().post(() -> feedback(context.context().getString(R.string.op_cancelled)));
+                    context.uiHandler().post(() -> feedback(texts.get().opCancelled()));
                     return;
                 }
 
                 context.uiHandler().post(() -> {
-                    feedback(context.context().getString(R.string.smali_saved_to, outZip.getName()));
+                    feedback(String.format(texts.get().smaliSavedTo(), outZip.getName()));
                     context.loadFolderInPane(outZip.getParentFile(), pane1);
                     if (context.paneFolder(true) != null && context.paneFolder(true).equals(context.paneFolder(false))) {
                         context.loadFolderInPane(outZip.getParentFile(), !pane1);
@@ -977,7 +982,7 @@ public class DexTools {
                 });
             } catch (TransferCancelledException | InterruptedException ignored) {
                 outZip.delete();
-                context.uiHandler().post(() -> feedback(context.context().getString(R.string.op_cancelled)));
+                context.uiHandler().post(() -> feedback(texts.get().opCancelled()));
             } catch (Exception e) {
                 if (pm.isCancelling()) {
                     outZip.delete();
@@ -1174,8 +1179,8 @@ public class DexTools {
 
     private void mergeDexOption(File dexFile, File zipFile) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
+                .setOperation(texts.get().loading())
+                .setText(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -1202,7 +1207,7 @@ public class DexTools {
                             names = names.subList(0, 20);
                         }
                         if (names.size() < 2) {
-                            context.uiHandler().post(() -> feedback(context.context().getString(R.string.fo_need_dex)));
+                            context.uiHandler().post(() -> feedback(texts.get().foNeedDex()));
                             return;
                         }
                         for (String n : names) {
@@ -1238,7 +1243,7 @@ public class DexTools {
                         }
                     }
                     if (inputs.size() < 2) {
-                        context.uiHandler().post(() -> feedback(context.context().getString(R.string.dex_need_two_to_merge)));
+                        context.uiHandler().post(() -> feedback(texts.get().dexNeedTwoToMerge()));
                         return;
                     }
                     pm.control().checkpoint();
@@ -1252,8 +1257,8 @@ public class DexTools {
                     final List<File> finalGenerated = generated;
                     context.uiHandler().post(() -> {
                         String msg = finalGenerated.size() > 1
-                                ? context.context().getString(R.string.fo_merged_n, inputs.size()) + " (" + finalGenerated.size() + " DEX)"
-                                : context.context().getString(R.string.fo_merged_n, inputs.size());
+                                ? String.format(texts.get().foMergedN(), inputs.size()) + " (" + finalGenerated.size() + " DEX)"
+                                : String.format(texts.get().foMergedN(), inputs.size());
                         feedback(msg);
                         context.loadFolderInPane(dir, pane1);
                     });

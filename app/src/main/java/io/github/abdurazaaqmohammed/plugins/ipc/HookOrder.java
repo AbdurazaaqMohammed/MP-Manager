@@ -19,6 +19,13 @@ import java.util.List;
 
 /** Ordering and visibility for native hook slots without an existing menu customizer. */
 public final class HookOrder {
+
+    /** Hook manager texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PluginHookTexts> texts =
+            () -> { throw new IllegalStateException("PluginHookTexts not bound"); };
+
+    /** Binds the hook manager texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PluginHookTexts> supplier) { texts = supplier; }
     private static final String PREFS = "plugin_hook_order";
     private static final Gson GSON = new Gson();
 
@@ -85,24 +92,24 @@ public final class HookOrder {
         String[] labels = new String[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
             ExternalActions.Entry entry = entries.get(i);
-            labels[i] = activity.getString(isHidden(activity, entry.hookId, entry.id)
-                            ? io.github.abdurazaaqmohammed.MPManager.R.string.plugin_action_hidden
-                            : io.github.abdurazaaqmohammed.MPManager.R.string.plugin_action_slot,
+            labels[i] = String.format(isHidden(activity, entry.hookId, entry.id)
+                            ? texts.get().pluginActionHidden()
+                            : texts.get().pluginActionSlot(),
                     entry.title, entry.hookId);
         }
         AlertDialog managerDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
-                .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_hook_actions)
+                .setTitle(texts.get().pluginHookActions())
                 .setItems(labels, (dialog, which) -> {
                     ExternalActions.Entry entry = entries.get(which);
                     boolean hidden = isHidden(activity, entry.hookId, entry.id);
                     List<String> actions = new ArrayList<>();
-                    actions.add(activity.getString(hidden
-                            ? io.github.abdurazaaqmohammed.MPManager.R.string.plugin_show_action
-                            : io.github.abdurazaaqmohammed.MPManager.R.string.plugin_hide_action));
+                    actions.add(hidden
+                            ? texts.get().pluginShowAction()
+                            : texts.get().pluginHideAction());
                     if (PluginContracts.HOOK_TOOLBAR_ACTIONS.equals(entry.hookId)
                             || PluginContracts.HOOK_ELF_DIALOG_EXTRA.equals(entry.hookId)) {
-                        actions.add(activity.getString(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_move_up));
-                        actions.add(activity.getString(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_move_down));
+                        actions.add(texts.get().pluginMoveUp());
+                        actions.add(texts.get().pluginMoveDown());
                     }
                     AlertDialog entryDialog = DialogUtil.showStyled(BaseDialog.builder(activity).setTitle(entry.title)
                             .setItems(actions.toArray(new String[0]), (d, action) -> {

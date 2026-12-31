@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
@@ -50,6 +50,13 @@ import java.util.regex.Pattern;
 
 public class OverlayInjectorUtil {
 
+    /** Injection log texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.OverlayInjectTexts> texts =
+            () -> { throw new IllegalStateException("OverlayInjectTexts not bound"); };
+
+    /** Binds the injection log texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.OverlayInjectTexts> supplier) { texts = supplier; }
+
     public static final String TOAST_HELPER = OverlayOptions.TOAST_HELPER;
     public static final String DIALOG_HELPER = OverlayOptions.DIALOG_HELPER;
     public static final String DONTSHOW_KEY = OverlayOptions.DONTSHOW_KEY;
@@ -87,7 +94,7 @@ public class OverlayInjectorUtil {
                 fontAssets.put(path, shared != null ? shared.nextFontAssetName() : ("mpfont_" + (fi++) + ".ttf"));
             }
             if (!fontAssets.isEmpty() && logger != null) {
-                logger.logMessage(context.getString(R.string.logger_embedding_fonts, fontAssets.size()));
+                logger.logMessage(String.format(texts.get().embeddingFonts(), fontAssets.size()));
             }
             Set<String> descriptors = new LinkedHashSet<>();
             for (String className : activityClassNames) {
@@ -119,7 +126,7 @@ public class OverlayInjectorUtil {
                     }
                     additions.put("assets/" + videoAsset, vid);
                     if (logger != null) {
-                        logger.logMessage(context.getString(R.string.logger_embedding_video, vid.getName()));
+                        logger.logMessage(String.format(texts.get().embeddingVideo(), vid.getName()));
                     }
                 }
                 if (OverlayPatchModel.hasAudio(dialog) && !OverlayPatchModel.hasVideo(dialog)) {
@@ -135,7 +142,7 @@ public class OverlayInjectorUtil {
                     // without relying on cache extraction or file extensions.
                     additionMethods.put("assets/" + audioAsset, 0);
                     if (logger != null) {
-                        logger.logMessage(context.getString(R.string.logger_embedding_audio, aud.getName()));
+                        logger.logMessage(String.format(texts.get().embeddingAudio(), aud.getName()));
                     }
                 }
                 BaksmaliOptions baksmaliOptions =
@@ -176,7 +183,7 @@ public class OverlayInjectorUtil {
                         fos.write(merged);
                     }
                     replacements.put(entry, mergedFile);
-                    if (logger != null) logger.logMessage(context.getString(R.string.logger_injected_overlay, entry));
+                    if (logger != null) logger.logMessage(String.format(texts.get().injectedOverlay(), entry));
                 }
                 if (replacements.isEmpty()) {
                     throw new IOException("Could not patch any dex file (activities may already be patched)");
@@ -187,7 +194,7 @@ public class OverlayInjectorUtil {
                         additionMethods.isEmpty() ? null : additionMethods,
                         additions,
                         additions.isEmpty() ? null : additions.keySet());
-                if (logger != null) logger.logMessage(context.getString(R.string.logger_saved_to, outputFile.getName()));
+                if (logger != null) logger.logMessage(String.format(texts.get().savedTo(), outputFile.getName()));
                 return outputFile;
             } finally {
                 OverlayPatchRunner.deleteDirectory(workDir);

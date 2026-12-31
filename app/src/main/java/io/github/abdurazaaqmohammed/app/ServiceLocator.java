@@ -62,6 +62,8 @@ public final class ServiceLocator {
             }
         }
         io.github.abdurazaaqmohammed.util.misc.ErrorUtil.setModeLabelSupplier(() -> io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs.get(context).label);
+        io.github.abdurazaaqmohammed.app.RbTextBindings.bind(context);
+        io.github.abdurazaaqmohammed.app.RbTextBindingsT2.bind(context);
         return instance;
     }
     public static ServiceLocator get() {
@@ -632,7 +634,7 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort cryptoFilePort() {
-        return new io.github.abdurazaaqmohammed.feature.crypto.CryptoFilePortAdapter();
+        return new io.github.abdurazaaqmohammed.feature.crypto.CryptoFilePortAdapter(new io.github.abdurazaaqmohammed.domain.crypto.CryptoFileTexts(appContext.getString(io.github.abdurazaaqmohammed.MPManager.R.string.crypto_entry_not_found), appContext.getString(io.github.abdurazaaqmohammed.MPManager.R.string.crypto_extract_blocked_entry)));
     }
 
     public io.github.abdurazaaqmohammed.domain.files.FolderSortPrefsPort folderSortPrefs() {

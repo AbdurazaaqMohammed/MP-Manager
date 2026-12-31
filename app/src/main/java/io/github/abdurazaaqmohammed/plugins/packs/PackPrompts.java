@@ -33,6 +33,13 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  */
 public final class PackPrompts {
 
+    /** Pack prompt texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PackPromptTexts> texts =
+            () -> { throw new IllegalStateException("PackPromptTexts not bound"); };
+
+    /** Binds the pack prompt texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.plugins.PackPromptTexts> supplier) { texts = supplier; }
+
     private static final Set<String> DOWNLOADING = new HashSet<>();
 
     public static synchronized boolean isDownloading(String packId) {
@@ -123,8 +130,7 @@ public final class PackPrompts {
 
     private static void startDownload(Activity activity, PackDescriptor pack, Runnable onInstalled, View action) {
         if (!pack.supportsDevice()) {
-            MpFeedback.show(activity, activity.getString(
-                    io.github.abdurazaaqmohammed.MPManager.R.string.tools_hub_min_sdk, pack.minSdk()), null);
+            MpFeedback.show(activity, String.format(texts.get().toolsHubMinSdk(), pack.minSdk()), null);
             return;
         }
         if (!pack.hasChecksum()) {

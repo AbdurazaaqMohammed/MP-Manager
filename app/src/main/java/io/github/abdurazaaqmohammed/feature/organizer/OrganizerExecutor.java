@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.feature.organizer;
 import android.content.Context;
 import android.os.Handler;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -23,6 +23,13 @@ import java.util.Set;
  * Supports a preview pass (no writes) and cooperative cancellation.
  */
 public final class OrganizerExecutor {
+
+    /** Organizer texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.files.OrganizerTexts> texts =
+            () -> { throw new IllegalStateException("OrganizerTexts not bound"); };
+
+    /** Binds the organizer texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.files.OrganizerTexts> supplier) { texts = supplier; }
 
     /** One planned file operation, shown in preview and consumed by execute(). */
     public static final class Plan {
@@ -107,7 +114,7 @@ public final class OrganizerExecutor {
                 callback.onPlan(result);
                 callback.onFinished(stopRequested, result.size(), error == null ? 0 : 1, 0, true);
                 if (error != null) {
-                    callback.onLog(context.getString(R.string.organizer_log_fail,
+                    callback.onLog(String.format(texts.get().logFail(),
                             String.valueOf(rule.sourceDir), error));
                 }
             });
@@ -133,7 +140,7 @@ public final class OrganizerExecutor {
                     else skipped++;
                 } catch (Exception e) {
                     failed++;
-                    log(context.getString(R.string.organizer_log_fail, plan.displayName,
+                    log(String.format(texts.get().logFail(), plan.displayName,
                             e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
                 }
                 // Progress counts every handled plan so the bar can reach total,
@@ -194,7 +201,7 @@ public final class OrganizerExecutor {
                 plan.enabled = false;
                 plan.skipReason = resolved.skipReason != null
                         ? resolved.skipReason
-                        : context.getString(R.string.organizer_skip_exists);
+                        : texts.get().skipExists();
             }
             plans.add(plan);
         }
@@ -294,14 +301,14 @@ public final class OrganizerExecutor {
                 // mapped to the same target in this batch, or the target file
                 // is already on disk. Both stay visible but disabled in preview.
                 String reason = claimed
-                        ? context.getString(R.string.organizer_skip_name_clash)
-                        : context.getString(R.string.organizer_skip_exists);
+                        ? texts.get().skipNameClash()
+                        : texts.get().skipExists();
                 return new Dest(dest, true, reason);
             case AUTO_RENAME:
                 String unique = uniquePath(dest, claimedDest);
                 if (unique == null) {
                     return new Dest(dest, true,
-                            context.getString(R.string.organizer_skip_conflict_limit));
+                            texts.get().skipConflictLimit());
                 }
                 return new Dest(unique, false);
             case OVERWRITE:
@@ -395,30 +402,30 @@ public final class OrganizerExecutor {
                 // ".trash" folder next to it, so a wrong run stays undoable.
                 String trash = trashPathFor(plan.srcAbs);
                 if (trash == null) {
-                    log(context.getString(R.string.organizer_log_conflict_limit,
+                    log(String.format(texts.get().logConflictLimit(),
                             plan.displayName));
                     return false;
                 }
                 boolean trashElevated = PrivilegeManager.Files.needsElevated(context, trash);
                 ensureParent(trash, trashElevated);
-                log(context.getString(R.string.organizer_log_trash, plan.displayName));
+                log(String.format(texts.get().logTrash(), plan.displayName));
                 PrivilegeManager.Files.move(context, plan.srcAbs, trash, srcElevated || trashElevated);
                 return true;
             }
-            log(context.getString(R.string.organizer_log_delete, plan.displayName));
+            log(String.format(texts.get().logDelete(), plan.displayName));
             PrivilegeManager.Files.delete(context, plan.srcAbs, srcElevated);
             return true;
         }
         // Never let MOVE/COPY/RENAME resolve onto the source itself; OVERWRITE
         // would otherwise delete the source before moving it.
         if (plan.destAbs == null || plan.destAbs.equals(plan.srcAbs)) {
-            log(context.getString(R.string.organizer_log_same, plan.displayName));
+            log(String.format(texts.get().logSame(), plan.displayName));
             return false;
         }
         // A SKIP-collision plan stays visible in preview but is disabled. Even
         // if the user re-checks it, never write over an occupied target.
         if (plan.skipReason != null) {
-            log(context.getString(R.string.organizer_log_skip, plan.displayName));
+            log(String.format(texts.get().logSkip(), plan.displayName));
             return false;
         }
         // The preview can be stale: a destination may appear between the scan
@@ -428,13 +435,13 @@ public final class OrganizerExecutor {
         if (PrivilegeManager.Files.exists(context, dest)) {
             switch (rule.conflict) {
                 case SKIP -> {
-                    log(context.getString(R.string.organizer_log_skip, plan.displayName));
+                    log(String.format(texts.get().logSkip(), plan.displayName));
                     return false;
                 }
                 case AUTO_RENAME -> {
                     String unique = uniquePath(dest, new HashSet<>());
                     if (unique == null) {
-                        log(context.getString(R.string.organizer_log_conflict_limit,
+                        log(String.format(texts.get().logConflictLimit(),
                                 plan.displayName));
                         return false;
                     }
@@ -448,15 +455,15 @@ public final class OrganizerExecutor {
         prepareDest(dest, destElevated);
         switch (rule.action) {
             case MOVE -> {
-                log(context.getString(R.string.organizer_log_move, plan.displayName));
+                log(String.format(texts.get().logMove(), plan.displayName));
                 PrivilegeManager.Files.move(context, plan.srcAbs, dest, transferElevated);
             }
             case COPY -> {
-                log(context.getString(R.string.organizer_log_copy, plan.displayName));
+                log(String.format(texts.get().logCopy(), plan.displayName));
                 PrivilegeManager.Files.copyFile(context, plan.srcAbs, dest, transferElevated);
             }
             case RENAME -> {
-                log(context.getString(R.string.organizer_log_rename, plan.displayName));
+                log(String.format(texts.get().logRename(), plan.displayName));
                 PrivilegeManager.Files.rename(context, plan.srcAbs, dest, transferElevated);
             }
         }

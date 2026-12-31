@@ -13,7 +13,7 @@ import android.system.ErrnoException;
 import android.system.OsConstants;
 import android.widget.TextView;
 
-import androidx.annotation.StringRes;
+
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -48,6 +48,13 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 public class ErrorUtil {
+
+    /** Error texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<ErrorTexts> texts =
+            () -> { throw new IllegalStateException("ErrorTexts not bound"); };
+
+    /** Binds the error texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<ErrorTexts> supplier) { texts = supplier; }
     private static final int MAX_CLIPBOARD_CHARS = 65536;
     private static final int MAX_CAUSE_DEPTH = 16;
     private static final int MAX_TECHNICAL_CHARS = 32_000;
@@ -74,23 +81,47 @@ public class ErrorUtil {
     }
 
     private enum ErrorKind {
-        PERMISSION(R.string.err_title_permission, R.string.err_summary_permission),
-        NO_SPACE(R.string.err_title_no_space, R.string.err_summary_no_space),
-        NOT_FOUND(R.string.err_title_not_found, R.string.err_summary_not_found),
-        PATH_ISSUE(R.string.err_title_path_issue, R.string.err_summary_path_issue),
-        ARCHIVE_FORMAT(R.string.err_title_archive_format, R.string.err_summary_archive_format),
-        NETWORK(R.string.err_title_network, R.string.err_summary_network),
-        MEMORY(R.string.err_title_memory, R.string.err_summary_memory),
-        NO_APP(R.string.err_title_no_app, R.string.err_summary_no_app),
-        CANCELLED(R.string.err_title_cancelled, R.string.err_summary_cancelled),
-        GENERIC(R.string.err_title_generic, R.string.err_summary_generic);
+        PERMISSION,
+        NO_SPACE,
+        NOT_FOUND,
+        PATH_ISSUE,
+        ARCHIVE_FORMAT,
+        NETWORK,
+        MEMORY,
+        NO_APP,
+        CANCELLED,
+        GENERIC;
 
-        @StringRes final int titleRes;
-        @StringRes final int summaryRes;
+        /** Resolves the display title from the bound error texts. */
+        String title(ErrorTexts t) {
+            return switch (this) {
+                case PERMISSION -> t.errTitlePermission();
+                case NO_SPACE -> t.errTitleNoSpace();
+                case NOT_FOUND -> t.errTitleNotFound();
+                case PATH_ISSUE -> t.errTitlePathIssue();
+                case ARCHIVE_FORMAT -> t.errTitleArchiveFormat();
+                case NETWORK -> t.errTitleNetwork();
+                case MEMORY -> t.errTitleMemory();
+                case NO_APP -> t.errTitleNoApp();
+                case CANCELLED -> t.errTitleCancelled();
+                case GENERIC -> t.errTitleGeneric();
+            };
+        }
 
-        ErrorKind(@StringRes int titleRes, @StringRes int summaryRes) {
-            this.titleRes = titleRes;
-            this.summaryRes = summaryRes;
+        /** Resolves the display summary from the bound error texts. */
+        String summary(ErrorTexts t) {
+            return switch (this) {
+                case PERMISSION -> t.errSummaryPermission();
+                case NO_SPACE -> t.errSummaryNoSpace();
+                case NOT_FOUND -> t.errSummaryNotFound();
+                case PATH_ISSUE -> t.errSummaryPathIssue();
+                case ARCHIVE_FORMAT -> t.errSummaryArchiveFormat();
+                case NETWORK -> t.errSummaryNetwork();
+                case MEMORY -> t.errSummaryMemory();
+                case NO_APP -> t.errSummaryNoApp();
+                case CANCELLED -> t.errSummaryCancelled();
+                case GENERIC -> t.errSummaryGeneric();
+            };
         }
     }
 
@@ -105,17 +136,13 @@ public class ErrorUtil {
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
     }
 
-    private void feedback(@StringRes int resId) {
-        if (context == null || context.isFinishing() || context.isDestroyed()) return;
-        feedback(context.getString(resId));
-    }
 
     private void copyText(CharSequence text) {
         if (text == null) return;
         try {
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null) {
-                feedback(R.string.failed);
+                feedback(texts.get().failed());
                 return;
             }
             CharSequence toCopy = text;
@@ -123,10 +150,10 @@ public class ErrorUtil {
                 toCopy = text.subSequence(0, MAX_CLIPBOARD_CHARS) + TRUNCATION_MARKER;
             }
             cm.setPrimaryClip(ClipData.newPlainText("log", toCopy));
-            feedback(R.string.copied);
+            feedback(texts.get().copied());
         } catch (RuntimeException ignored) {
             try {
-                feedback(R.string.failed);
+                feedback(texts.get().failed());
             } catch (RuntimeException ignored2) {
             }
         }
@@ -146,7 +173,7 @@ public class ErrorUtil {
             showFormattedDialog(kind != null ? kind : ErrorKind.GENERIC, tech.toString());
             return;
         }
-        showDialog(R.string.error, s);
+        showDialog(texts.get().error(), s);
     }
 
     public void showError(Throwable e) {
@@ -208,18 +235,18 @@ public class ErrorUtil {
     }
 
     private void showFormattedDialog(ErrorKind kind, String technicalDetails) {
-        String body = context.getString(kind.summaryRes)
+        String body = kind.summary(texts.get())
                 + "\n\n"
                 + technicalDetails;
-        showDialog(kind.titleRes, body);
+        showDialog(kind.title(texts.get()), body);
     }
 
-    private void showDialog(@StringRes int titleRes, String body) {
+    private void showDialog(String title, String body) {
         MaterialAlertDialogBuilder b = BaseDialog.builder(context)
-                .setTitle(titleRes)
+                .setTitle(title)
                 .setMessage(body)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.copy_log, (dialog, which) -> copyText(body));
+                .setNeutralButton(texts.get().copyLog(), (dialog, which) -> copyText(body));
         AppExecutors.runOnUiIfAlive(context, () -> applyDialogChrome(DialogUtil.showStyled(b)));
     }
 

@@ -7,12 +7,19 @@ import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 
 public class ProfileManager {
+
+    /** FTP profile texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.network.FtpProfileTexts> texts =
+            () -> { throw new IllegalStateException("FtpProfileTexts not bound"); };
+
+    /** Binds the FTP profile texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.network.FtpProfileTexts> supplier) { texts = supplier; }
     private static final String PREFS_NAME = "FtpProfiles";
     private static final String PROFILES_KEY = "profiles";
     private final String DEFAULT_SERVER_PROFILE;
@@ -25,8 +32,8 @@ public class ProfileManager {
     public ProfileManager(Context context) {
         this.context = context.getApplicationContext();
         prefs = uiStore().open(PREFS_NAME);
-        DEFAULT_SERVER_PROFILE = context.getString(R.string.default_server);
-        DEFAULT_CLIENT_PROFILE = context.getString(R.string.default_client);
+        DEFAULT_SERVER_PROFILE = texts.get().defaultServer();
+        DEFAULT_CLIENT_PROFILE = texts.get().defaultClient();
         gson = new Gson();
         loadProfiles();
         ensureDefaultProfiles();

@@ -17,6 +17,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.re.SignToolsTexts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -52,6 +53,7 @@ import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.Executor;
+import java.util.function.Supplier;
 
 public class SignWrapper {
 
@@ -132,14 +134,16 @@ public class SignWrapper {
         this(pathToSignatureFile, password, true, true, true, false);
     }
 
+    /** Dialog texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile Supplier<SignToolsTexts> texts =
+            () -> { throw new IllegalStateException("SignToolsTexts not bound"); };
+
+    /** Binds the signing texts at the composition root. */
+    public static void setTexts(Supplier<SignToolsTexts> supplier) { texts = supplier; }
+
     private static void feedback(AppCompatActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
-    }
-
-    private static void feedback(AppCompatActivity activity, @androidx.annotation.StringRes int resId) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        feedback(activity, activity.getString(resId));
     }
 
     /** The saved password, or {@code null} when the stored blob can no longer be decrypted (AndroidKeyStore key invalidated). A stale blob is dropped so it is not retried (and, in prefill code, shown) on every operation. */
@@ -181,7 +185,7 @@ public class SignWrapper {
         try {
             keyPath = prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath());
         } catch (IOException e) {
-            feedback(activity, activity.getString(R.string.sig_default_key_failed, String.valueOf(e.getMessage())));
+            feedback(activity, String.format(texts.get().defaultKeyFailed(), String.valueOf(e.getMessage())));
             onAbandoned.run();
             return;
         }
@@ -196,7 +200,7 @@ public class SignWrapper {
 
         boolean isDebugKey = keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
         if (!isDebugKey && !keyFile.isFile()) {
-            feedback(activity, activity.getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
+            feedback(activity, String.format(texts.get().keyFileMissing(), keyFile.getAbsolutePath()));
             onAbandoned.run();
             return;
         }
@@ -227,11 +231,11 @@ public class SignWrapper {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         android.content.Context dialogContext = builder.getContext();
-        TextInputLayout pwBox = MpFields.outlinedText(dialogContext, activity.getString(R.string.enter_password), null, false);
+        TextInputLayout pwBox = MpFields.outlinedText(dialogContext, texts.get().enterPassword(), null, false);
         EditText pwInput = pwBox.getEditText();
         pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
-        cbRemember.setText(activity.getString(R.string.remember_password));
+        cbRemember.setText(texts.get().rememberPassword());
         cbRemember.setChecked(prefs.getBoolean("save_password", false));
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -246,7 +250,7 @@ public class SignWrapper {
             }
         };
         androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(builder
-                .setTitle(activity.getString(R.string.enter_password))
+                .setTitle(texts.get().enterPassword())
                 .setView(layout)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
@@ -258,20 +262,20 @@ public class SignWrapper {
                 .setOnClickListener(v -> {
                     String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
                     if (TextUtils.isEmpty(password)) {
-                        pwInput.setError(activity.getString(R.string.no_password_entered));
-                        feedback(activity, R.string.no_password_entered);
+                        pwInput.setError(texts.get().noPasswordEntered());
+                        feedback(activity, texts.get().noPasswordEntered());
                         return;
                     }
                     if (!keyFile.isFile()) {
-                        feedback(activity, activity.getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
+                        feedback(activity, String.format(texts.get().keyFileMissing(), keyFile.getAbsolutePath()));
                         abandonOnce.run();
                         dialog.dismiss();
                         return;
                     }
                     String verified = resolveVerifiedPassword(keyFile, password);
                     if (verified == null) {
-                        pwInput.setError(activity.getString(R.string.invalid_password));
-                        feedback(activity, R.string.invalid_password);
+                        pwInput.setError(texts.get().invalidPassword());
+                        feedback(activity, texts.get().invalidPassword());
                         pwInput.requestFocus();
                         return;
                     }
@@ -294,7 +298,7 @@ public class SignWrapper {
             @Override
             public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
                 super.onAuthenticationError(errorCode, errString);
-                feedback(activity, activity.getString(R.string.sig_auth_error, errString));
+                feedback(activity, String.format(texts.get().authError(), errString));
                 onAbandoned.run();
             }
 
@@ -307,12 +311,12 @@ public class SignWrapper {
             @Override
             public void onAuthenticationFailed() {
                 super.onAuthenticationFailed();
-                feedback(activity, activity.getString(R.string.sig_auth_failed));
+                feedback(activity, texts.get().authFailed());
             }
         });
         BiometricPrompt.PromptInfo.Builder auth = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle(activity.getString(R.string.auth_sign))
-                .setSubtitle(activity.getString(R.string.auth_sign_msg));
+                .setTitle(texts.get().authSign())
+                .setSubtitle(texts.get().authSignMsg());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             auth.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
         } else auth.setDeviceCredentialAllowed(true);

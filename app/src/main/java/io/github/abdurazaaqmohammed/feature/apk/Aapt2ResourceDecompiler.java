@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -29,6 +29,13 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
  * are left out; for a full editable project use the REAndroid engine.
  */
 public final class Aapt2ResourceDecompiler {
+
+    /** Decompiler texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.Aapt2DecompileTexts> texts =
+            () -> { throw new IllegalStateException("Aapt2DecompileTexts not bound"); };
+
+    /** Binds the decompiler texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.Aapt2DecompileTexts> supplier) { texts = supplier; }
     private Aapt2ResourceDecompiler() {
     }
 
@@ -76,7 +83,7 @@ public final class Aapt2ResourceDecompiler {
         }
         return decompile(binary, Aapt2BinaryManager.mainOffset(context),
                 ServiceLocator.get().filesDirs().cacheDir(),
-                input, logger, control, context.getString(R.string.aapt2_decompile_no_resources));
+                input, logger, control, texts.get().noResources());
     }
 
     /**
@@ -101,7 +108,7 @@ public final class Aapt2ResourceDecompiler {
         return decompileInternal(binary, Aapt2BinaryManager.mainOffset(context),
                 ServiceLocator.get().filesDirs().cacheDir(),
                 input, decompiledFolder, new File(decompiledFolder, "res"), false,
-                logger, control, context.getString(R.string.aapt2_decompile_no_resources));
+                logger, control, texts.get().noResources());
     }
 
     static Result decompile(File binary, long mainOffset, File cacheDir, File input,

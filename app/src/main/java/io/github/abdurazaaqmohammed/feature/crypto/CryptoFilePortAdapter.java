@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.domain.crypto.CryptoAnalysis;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoBytes;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoExtractResult;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort;
+import io.github.abdurazaaqmohammed.domain.crypto.CryptoFileTexts;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoProgress;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoResult;
@@ -21,7 +22,10 @@ import net.lingala.zip4j.model.FileHeader;
 /** Storage and stream adapter delegating crypto algorithms to {@link FileCryptoEngine}. */
 public final class CryptoFilePortAdapter implements CryptoFilePort {
 
-    public CryptoFilePortAdapter() {
+    private final CryptoFileTexts texts;
+
+    public CryptoFilePortAdapter(CryptoFileTexts texts) {
+        this.texts = texts;
     }
 
     @Override
@@ -91,7 +95,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
                 }
             }
         }
-        throw new IOException(io.github.abdurazaaqmohammed.app.ServiceLocator.get().appContext().getString(io.github.abdurazaaqmohammed.MPManager.R.string.crypto_entry_not_found));
+        throw new IOException(texts.entryNotFound());
     }
 
     @Override
@@ -187,7 +191,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
                     if (safe.isEmpty()) continue;
                     File target = new File(outDir, safe);
                     if (!target.getCanonicalPath().startsWith(canonicalOut)) {
-                        throw new IOException(io.github.abdurazaaqmohammed.app.ServiceLocator.get().appContext().getString(io.github.abdurazaaqmohammed.MPManager.R.string.crypto_extract_blocked_entry, h.getFileName()));
+                        throw new IOException(String.format(texts.extractBlockedEntry(), h.getFileName()));
                     }
                     File parent = target.getParentFile();
                     if (parent != null) parent.mkdirs();

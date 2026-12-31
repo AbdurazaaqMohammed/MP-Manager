@@ -42,6 +42,13 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 public class StorageUtil {
 
+    /** Storage texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<StorageTexts> texts =
+            () -> { throw new IllegalStateException("StorageTexts not bound"); };
+
+    /** Binds the storage texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<StorageTexts> supplier) { texts = supplier; }
+
     /** Authority of Android's physical external storage DocumentsProvider. */
     public static final String EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents";
 
@@ -220,7 +227,7 @@ public class StorageUtil {
         StorageInfo si = new StorageInfo();
         si.path = dir.getAbsolutePath();
         si.volumeUuid = isPrimary ? null : uuid;
-        si.name = label != null ? label : ctx.getString(R.string.storage);
+        si.name = label != null ? label : texts.get().storage();
         si.grantedTreeUri = isPrimary ? null : findGrantedTreeUriForVolume(ctx, uuid);
         boolean usable = isDirectFolderUsable(dir)
                 || PrivilegeManager.Files.fileOpsOn(ctx);
@@ -230,8 +237,8 @@ public class StorageUtil {
             si.totalBytes = -1;
             si.usedBytes = -1;
             si.freeBytes = -1;
-            si.description = ctx.getString(si.grantedTreeUri != null
-                    ? R.string.storage_documents_backed : R.string.storage_grant_access_hint);
+            si.description = si.grantedTreeUri != null
+                    ? texts.get().documentsBacked() : texts.get().grantAccessHint();
         }
         out.add(si);
     }
@@ -264,14 +271,14 @@ public class StorageUtil {
 
                     String label;
                     if (isPrimary) {
-                        label = ctx.getString(R.string.internal_storage);
+                        label = texts.get().internalStorage();
                     } else {
                         CharSequence desc = null;
                         try {
                             desc = vol.getDescription(ctx);
                         } catch (Exception ignored) {
                         }
-                        label = TextUtils.isEmpty(desc) ? ctx.getString(R.string.storage) : desc.toString();
+                        label = TextUtils.isEmpty(desc) ? texts.get().storage() : desc.toString();
                     }
                     addVolumeInfo(ctx, list, dir, uuid, isPrimary, label);
                 }
@@ -290,7 +297,7 @@ public class StorageUtil {
         } else {
             // Fallback for older devices (basic)
             StorageInfo internal = new StorageInfo();
-            internal.name = ctx.getString(R.string.internal_storage);
+            internal.name = texts.get().internalStorage();
             internal.path = Environment.getExternalStorageDirectory().getPath();
             StatFs s = new StatFs(internal.path);
             long bs = s.getBlockSizeLong();
@@ -301,7 +308,7 @@ public class StorageUtil {
 
             File rootDirectory = Environment.getRootDirectory();
             StorageInfo sys = new StorageInfo();
-            sys.name = ctx.getString(R.string.system);
+            sys.name = texts.get().system();
             sys.path = rootDirectory.getPath();
             StatFs s2 = new StatFs(sys.path);
             long bs2 = s2.getBlockSizeLong();
@@ -413,7 +420,7 @@ public class StorageUtil {
         if (infos.isEmpty()) {
             TextView tv = new TextView(ctx);
             AppFont.applyTo(tv);
-            tv.setText(R.string.no_mounted_storage_found);
+            tv.setText(texts.get().noMountedStorageFound());
             storageContainer.addView(tv);
             return;
         }
@@ -423,10 +430,10 @@ public class StorageUtil {
             row.setOnClickListener(v -> ctx.runFromDrawer(GravityCompat.START, () ->
                     ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1)));
             row.setOnLongClickListener(v -> {
-                String s = ctx.rss.getString(R.string.manage_storage);
+                String s = texts.get().manageStorage();
                 PopupMenus.show(v, menu -> {
                     menu.add(s);
-                    menu.add(ctx.rss.getString(R.string.open_location));
+                    menu.add(texts.get().openLocation());
                 }, item -> {
                     if (s.equals(item.getTitle().toString())) {
                         ctx.runFromDrawer(GravityCompat.START, () ->
@@ -448,13 +455,13 @@ public class StorageUtil {
             tvName.setText(si.name);
             pb.setProgress(si.usedPercent());
 
-            tvUsedFree.setText(ctx.rss.getString(R.string.used, FileSize.getHumanReadableFileSize(si.usedBytes), FileSize.getHumanReadableFileSize(si.freeBytes)));
+            tvUsedFree.setText(String.format(texts.get().used(), FileSize.getHumanReadableFileSize(si.usedBytes), FileSize.getHumanReadableFileSize(si.freeBytes)));
             TextView tvPercent = row.findViewById(R.id.tvUsedPercent);
             AppFont.applyTo(tvPercent);
 
             int usedPct = si.usedPercent();
             pb.setProgress(usedPct);
-            tvPercent.setText(ctx.rss.getString(R.string.usedpt, usedPct));
+            tvPercent.setText(String.format(texts.get().usedPct(), usedPct));
             storageContainer.addView(row);
         }
     }

@@ -46,8 +46,9 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.re.FastDexPatchTexts;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -59,6 +60,13 @@ public final class FastDexPatch {
 
     private FastDexPatch() {
     }
+
+    /** Patch log texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile Supplier<FastDexPatchTexts> texts =
+            () -> { throw new IllegalStateException("FastDexPatchTexts not bound"); };
+
+    /** Binds the patch log texts at the composition root. */
+    public static void setTexts(Supplier<FastDexPatchTexts> supplier) { texts = supplier; }
 
     /** Upper bound for the disassembly pool and for Smali assembly jobs. */
     private static final int MAX_PARALLEL_WORKERS = 8;
@@ -199,7 +207,7 @@ public final class FastDexPatch {
         }
         if (logger != null) {
             String message = context != null
-                    ? context.getString(R.string.logger_disassembled, classDef.getType())
+                    ? String.format(texts.get().disassembled(), classDef.getType())
                     : "Disassembled " + classDef.getType();
             synchronized (logLock) {
                 logger.logMessage(message);
@@ -257,7 +265,7 @@ public final class FastDexPatch {
         options.jobs = Math.max(1, Math.min(MAX_PARALLEL_WORKERS, Runtime.getRuntime().availableProcessors()));
         options.apiLevel = api;
         if (logger != null) {
-            if (context != null) logger.logMessage(context.getString(R.string.logger_assembling));
+            if (context != null) logger.logMessage(texts.get().assembling());
             else logger.logMessage("Assembling patched classes ...");
         }
         String errOut = assembleWithErrCapture(options, smaliDir.getPath());

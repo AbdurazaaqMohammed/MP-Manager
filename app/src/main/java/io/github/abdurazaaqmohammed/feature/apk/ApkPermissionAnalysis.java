@@ -30,6 +30,13 @@ import io.github.abdurazaaqmohammed.domain.apk.PermissionRiskRules;
  */
 public final class ApkPermissionAnalysis {
 
+    /** Permission texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.ApkPermissionAnalysisTexts> texts =
+            () -> { throw new IllegalStateException("ApkPermissionAnalysisTexts not bound"); };
+
+    /** Binds the permission texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.ApkPermissionAnalysisTexts> supplier) { texts = supplier; }
+
     public enum Risk {
         HIGH(R.string.perm_risk_high),
         MEDIUM(R.string.perm_risk_medium),
@@ -271,23 +278,23 @@ public final class ApkPermissionAnalysis {
             return context.getString(curatedRes);
         }
         if (perm.startsWith("android.permission.FOREGROUND_SERVICE_")) {
-            return context.getString(R.string.perm_desc_foreground_service);
+            return texts.get().descForegroundService();
         }
         if (perm.endsWith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")) {
-            return context.getString(R.string.perm_desc_dynamic_receiver);
+            return texts.get().descDynamicReceiver();
         }
         if (perm.endsWith(".C2D_MESSAGE")) {
-            return context.getString(R.string.perm_desc_push);
+            return texts.get().descPush();
         }
         if (perm.contains(".BADGE_")) {
-            return context.getString(R.string.perm_desc_badge);
+            return texts.get().descBadge();
         }
         if (perm.startsWith("android.hardware.")) {
-            return context.getString(R.string.perm_desc_hardware);
+            return texts.get().descHardware();
         }
-        return context.getString(declaredByApk
-                ? R.string.perm_desc_declared_by_apk
-                : R.string.perm_desc_custom_fallback);
+        return declaredByApk
+                ? texts.get().descDeclaredByApk()
+                : texts.get().descCustomFallback();
     }
 
     @NonNull
@@ -295,27 +302,27 @@ public final class ApkPermissionAnalysis {
                                                    @Nullable PermissionInfo sysInfo,
                                                    boolean declaredByApk) {
         if (sysInfo == null) {
-            return context.getString(declaredByApk
-                    ? R.string.perm_prot_apk_declared
-                    : R.string.perm_prot_custom);
+            return declaredByApk
+                    ? texts.get().protApkDeclared()
+                    : texts.get().protCustom();
         }
         int base = sysInfo.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE;
         String baseLabel;
         if (base == PermissionInfo.PROTECTION_DANGEROUS) {
-            baseLabel = context.getString(R.string.perm_prot_dangerous);
+            baseLabel = texts.get().protDangerous();
         } else if (base == PermissionInfo.PROTECTION_SIGNATURE
                 || base == PermissionInfo.PROTECTION_SIGNATURE_OR_SYSTEM) {
-            baseLabel = context.getString(R.string.perm_prot_signature);
+            baseLabel = texts.get().protSignature();
         } else {
-            baseLabel = context.getString(R.string.perm_prot_normal);
+            baseLabel = texts.get().protNormal();
         }
 
         List<String> extras = new ArrayList<>(2);
         if ((sysInfo.protectionLevel & PermissionInfo.PROTECTION_FLAG_PRIVILEGED) != 0) {
-            extras.add(context.getString(R.string.perm_prot_privileged));
+            extras.add(texts.get().protPrivileged());
         }
         if ((sysInfo.protectionLevel & PermissionInfo.PROTECTION_FLAG_APPOP) != 0) {
-            extras.add(context.getString(R.string.perm_prot_appop));
+            extras.add(texts.get().protAppop());
         }
         if (extras.isEmpty()) return baseLabel;
         return baseLabel + " (" + TextUtils.join(", ", extras) + ")";
