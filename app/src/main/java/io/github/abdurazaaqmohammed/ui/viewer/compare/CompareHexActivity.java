@@ -8,6 +8,8 @@ import android.text.InputType;
 import android.text.SpannableString;
 import android.text.style.BackgroundColorSpan;
 import android.text.format.Formatter;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -24,7 +26,6 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -43,9 +44,11 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.compare.hex.HexDiffResult;
 import io.github.abdurazaaqmohammed.domain.compare.hex.HexRun;
 import io.github.abdurazaaqmohammed.domain.compare.rules.CompareRules;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -55,15 +58,6 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.HexPageCache;
 
-/**
- * Side-by-side hex comparator. Reads two files, aligns them at byte level and
- * shows the result as 8-byte rows with one line per side. Rows that belong to
- * a changed run carry a red left tint and a green right tint; individual
- * differing bytes inside a replacement get a stronger tint.
- *
- * <p>The view is read-only. Alignment is produced by the hex comparison port,
- * which anchors content-defined chunks and refines the gaps between them.
- */
 public class CompareHexActivity extends BaseActivity {
 
     private static final String EXTRA_FILE1 = "file1";
@@ -99,7 +93,6 @@ public class CompareHexActivity extends BaseActivity {
     private String name1 = "";
     private String name2 = "";
 
-    private MaterialToolbar toolbar;
     private TextView summaryView;
     private TextView detailView;
     private TextView emptyView;
@@ -126,7 +119,6 @@ public class CompareHexActivity extends BaseActivity {
     private int offsetWidth = 8;
 
     private volatile boolean compareStarted;
-    /** Owned by this activity so destruction can dismiss and cancel it. */
     private ProgressManager progressManager;
     private volatile boolean destroyed;
 
@@ -138,22 +130,18 @@ public class CompareHexActivity extends BaseActivity {
             restoredScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
             restoredScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
         }
-        setContentView(R.layout.activity_compare_hex);
-
-        toolbar = findViewById(R.id.compare_hex_toolbar);
-        setSupportActionBar(toolbar);
+        ListPageScaffold scaffold = ListPageScaffold.bind(this, getString(R.string.compare_hex));
+        setSupportActionBar(scaffold.toolbar());
+        scaffold.toolbar().setId(R.id.compare_hex_toolbar);
         ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null) {
-            actionBar.setDisplayHomeAsUpEnabled(true);
-            actionBar.setHomeAsUpIndicator(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        }
-        toolbar.setNavigationOnClickListener(v -> finish());
-
-        summaryView = findViewById(R.id.hex_diff_summary);
-        detailView = findViewById(R.id.hex_diff_detail);
-        emptyView = findViewById(R.id.hex_diff_empty);
-        progressBar = findViewById(R.id.hex_diff_progress);
-        listView = findViewById(R.id.hex_diff_list);
+        emptyView = scaffold.emptyView();
+        emptyView.setId(R.id.hex_diff_empty);
+        listView = scaffold.list();
+        listView.setId(R.id.hex_diff_list);
+        listView.setVisibility(View.VISIBLE);
+        emptyView.setVisibility(View.GONE);
+        buildHeader(scaffold);
+        scaffold.setOnUp(this::finish);
 
         int errorColor = MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorError, FALLBACK_ERROR_BASE);
@@ -164,10 +152,7 @@ public class CompareHexActivity extends BaseActivity {
         tintRight = ColorUtils.setAlphaComponent(addedColor, 0x55);
         tintRightSoft = ColorUtils.setAlphaComponent(addedColor, 0x22);
 
-        layoutManager = new LinearLayoutManager(this);
-        listView.setLayoutManager(layoutManager);
-        listView.setHasFixedSize(true);
-        listView.setItemAnimator(null);
+        layoutManager = (LinearLayoutManager) listView.getLayoutManager();
         adapter = new HexDiffAdapter();
         listView.setAdapter(adapter);
 
@@ -200,7 +185,35 @@ public class CompareHexActivity extends BaseActivity {
         return slash >= 0 && slash + 1 < path.length() ? path.substring(slash + 1) : path;
     }
 
-    // ------------------------------------------------------------------ loading
+    private void buildHeader(ListPageScaffold scaffold) {
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
+        summaryView = buildHeaderText(header, 14f, true, scaffold.onSurfaceColor());
+        detailView = buildHeaderText(header, 12f, false, scaffold.onSurfaceColor());
+        detailView.setId(R.id.hex_diff_detail);
+        View divider = new View(this);
+        TypedValue dividerAttr = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.listDivider, dividerAttr, true);
+        if (dividerAttr.resourceId != 0) divider.setBackgroundResource(dividerAttr.resourceId);
+        header.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                (int) (1 * getResources().getDisplayMetrics().density)));
+        progressBar = new ProgressBar(this);
+        header.addView(progressBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL));
+    }
+
+    private TextView buildHeaderText(LinearLayout header, float sizeSp, boolean bold, int fallback) {
+        TextView view = new TextView(this);
+        view.setTextColor(MaterialColors.getColor(this, bold
+                ? com.google.android.material.R.attr.colorOnSurface
+                : com.google.android.material.R.attr.colorOnSurfaceVariant, fallback));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        AppFont.setBold(view, bold);
+        header.addView(view, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return view;
+    }
 
     private void startCompare() {
         if (compareStarted) return;
@@ -213,7 +226,6 @@ public class CompareHexActivity extends BaseActivity {
         }
         progressBar.setVisibility(View.VISIBLE);
         final ProgressManager progress = new ProgressManager(this, false);
-        // The engine checkpoints this control, so pause/cancel are real.
         progress.setControllable(true);
         progress.setText(getString(R.string.hex_diff_loading));
         progressManager = progress;
@@ -320,8 +332,6 @@ public class CompareHexActivity extends BaseActivity {
                 Formatter.formatShortFileSize(this, result.removedBytes())));
     }
 
-    // ------------------------------------------------------------------ menu
-
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_compare_hex, menu);
@@ -366,8 +376,6 @@ public class CompareHexActivity extends BaseActivity {
         }
         return super.onOptionsItemSelected(item);
     }
-
-    // ------------------------------------------------------------------ navigation
 
     private void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
@@ -452,7 +460,6 @@ public class CompareHexActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, 0);
 
-        // Standard outlined fields, matching the hex editor's goto dialog.
         TextInputLayout leftField = MpFields.outlinedText(dialogContext,
                 getString(R.string.hex_diff_offset_left), null, false);
         EditText leftInput = leftField.getEditText();
@@ -485,8 +492,6 @@ public class CompareHexActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null));
         KeyboardUtil.resizeForIme(gotoDialog);
     }
-
-    // ------------------------------------------------------------------ rows
 
     private int findRun(long row) {
         int low = 0;
@@ -664,14 +669,9 @@ public class CompareHexActivity extends BaseActivity {
         asciiView.setText(ascii);
     }
 
-    // ------------------------------------------------------------------ lifecycle
-
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        // Explicit keys because install is async and positions live in
-        // filtered space when the filter is on; RecyclerView hierarchy
-        // state alone cannot restore this reliably.
         outState.putBoolean(KEY_DIFF_ONLY, differencesOnly);
         int pos = layoutManager == null ? -1 : layoutManager.findFirstVisibleItemPosition();
         outState.putInt(KEY_SCROLL_POS, pos);
@@ -687,10 +687,6 @@ public class CompareHexActivity extends BaseActivity {
     protected void onDestroy() {
         destroyed = true;
         if (progressManager != null) {
-            // Cancel first so the worker unwinds at its next checkpoint
-            // instead of finishing a comparison nobody will see, then
-            // dismiss so the ticker and static live-instance registration
-            // stop retaining this activity.
             progressManager.control().cancel();
             dismissProgress(progressManager);
         }

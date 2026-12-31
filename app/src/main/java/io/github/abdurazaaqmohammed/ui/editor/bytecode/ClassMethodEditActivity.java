@@ -11,10 +11,8 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
@@ -23,6 +21,8 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.io.IOException;
@@ -36,7 +36,7 @@ import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -48,7 +48,10 @@ public class ClassMethodEditActivity extends BaseActivity {
     private static final String STATE_TOKEN = "jasm_draft_token";
     private static final String STATE_METHOD = "jasm_draft_method";
 
-    private Spinner methodSpinner;
+    private TextInputLayout methodBox;
+    private MaterialAutoCompleteTextView methodInput;
+    private String[] methodEntries = new String[0];
+    private final int[] methodPos = {-1};
     private EditText editor;
     private MenuItem saveItem;
     private EditorState state;
@@ -204,9 +207,9 @@ public class ClassMethodEditActivity extends BaseActivity {
         toolbar.setTitle(label == null || label.isEmpty()
                 ? file == null ? getString(R.string.class_viewer) : file.getName() : label);
 
-        methodSpinner = new Spinner(this);
-        methodSpinner.setSaveEnabled(false);
-        root.addView(methodSpinner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        methodBox = MpFields.exposedSelect(this, null, new String[0], 0, null);
+        methodBox.setSaveEnabled(false);
+        root.addView(methodBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         editor = new EditText(this);
         editor.setSaveEnabled(false);
         editor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -273,32 +276,22 @@ public class ClassMethodEditActivity extends BaseActivity {
             for (JasmTools.MethodInfo entry : state.methods) {
                 labels.add(entry.signature() + (entry.editable ? "" : "  [" + entry.reason + "]"));
             }
-            ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels) {
-                @Override public android.view.View getView(int position, android.view.View recycled, ViewGroup parent) {
-                    android.view.View row = super.getView(position, recycled, parent);
-                    if (row instanceof android.widget.TextView) AppFont.applyTo((android.widget.TextView) row);
-                    return row;
-                }
-                @Override public android.view.View getDropDownView(int position, android.view.View recycled, ViewGroup parent) {
-                    android.view.View row = super.getDropDownView(position, recycled, parent);
-                    if (row instanceof android.widget.TextView) AppFont.applyTo((android.widget.TextView) row);
-                    return row;
-                }
-            };
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            methodSpinner.setAdapter(adapter);
-            methodSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-                @Override public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) {
-                    if (position == state.position) return;
-                    if (state.position >= 0) methodSpinner.setSelection(state.position);
-                    if (!state.loading && !state.saving) confirmDraft(() -> state.select(position));
-                }
-                @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            methodInput = (MaterialAutoCompleteTextView) methodBox.getEditText();
+            methodEntries = labels.toArray(new String[0]);
+            methodPos[0] = state.position >= 0 && state.position < methodEntries.length ? state.position : 0;
+            MpFields.bindExposedSelect(methodBox, methodInput, methodEntries, methodPos[0], position -> {
+                methodPos[0] = position;
+                if (position == state.position) return;
+                if (state.position >= 0) methodInput.setText(methodEntries[state.position], false);
+                if (!state.loading && !state.saving) confirmDraft(() -> state.select(position));
             });
         }
-        if (state.position >= 0 && methodSpinner.getSelectedItemPosition() != state.position) methodSpinner.setSelection(state.position);
+        if (methodInput != null && state.position >= 0 && methodPos[0] != state.position) {
+            methodPos[0] = state.position;
+            methodInput.setText(methodEntries[state.position], false);
+        }
         boolean busy = state.loading || state.saving;
-        methodSpinner.setEnabled(!busy);
+        methodBox.setEnabled(!busy);
         editor.setEnabled(!busy && state.draft != null);
         saveItem.setEnabled(!busy && state.draft != null && state.draft.dirty());
         String body = state.draft != null ? state.draft.text()

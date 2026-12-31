@@ -76,6 +76,7 @@ import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatPort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -84,7 +85,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 /**
  * Logcat viewer over {@link LogcatService}, plus a lite LogFox-style
@@ -144,9 +144,8 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         }
     };
 
-    private FastScrollerRecyclerView list;
+    private RecyclerView list;
     private RecyclerView crashList;
-    private LinearLayoutManager layoutManager;
     private MaterialToolbar toolbar;
     private TextView emptyView;
     private TextView emptyCrashesView;
@@ -222,22 +221,16 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         if (savedInstanceState != null) {
             notificationPermissionPrompted = savedInstanceState.getBoolean(KEY_NOTIF_PROMPTED, false);
         }
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(MaterialColors.getColor(this,
-                com.google.android.material.R.attr.colorSurface, Color.WHITE));
-
-        toolbar = new MaterialToolbar(this);
-        toolbar.setTitle(getString(R.string.sidebar_logcat));
+        ListPageScaffold scaffold = ListPageScaffold.bind(this, getString(R.string.sidebar_logcat));
+        toolbar = scaffold.toolbar();
         toolbar.setSubtitle(modeSubtitle());
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
         }
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         setSupportActionBar(toolbar);
-        toolbar.setNavigationOnClickListener(v -> finish());
-        root.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
 
         banner = new TextView(this);
         banner.setTextSize(12);
@@ -246,7 +239,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         AppFont.applyTo(banner);
         banner.setText(R.string.logcat_starting);
-        root.addView(banner, new LinearLayout.LayoutParams(
+        header.addView(banner, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Tabs: Logs | Crashes - same feature ("Logcat"), two views.
@@ -258,7 +251,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         tabCrashes = tabButton(getString(R.string.logcat_tab_crashes), false, v -> selectTab(1));
         tabRow.addView(tabLogs, rowWeight(false));
         tabRow.addView(tabCrashes, rowWeight(true));
-        root.addView(tabRow, new LinearLayout.LayoutParams(
+        header.addView(tabRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout filterRow = new LinearLayout(this);
@@ -297,37 +290,28 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 ViewGroup.LayoutParams.WRAP_CONTENT, 0.55f);
         levelLp.setMarginStart(dp(8));
         filterRow.addView(levelField, levelLp);
-        root.addView(filterRow, new LinearLayout.LayoutParams(
+        header.addView(filterRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        FrameLayout listHost = new FrameLayout(this);
-        layoutManager = new LinearLayoutManager(this);
-        layoutManager.setStackFromEnd(true);
-        list = new FastScrollerRecyclerView(this);
-        list.setLayoutManager(layoutManager);
+        list = scaffold.list();
+        // bind() hides the list for a fresh zero-item scaffold; pin it visible.
+        list.setVisibility(View.VISIBLE);
+        emptyView = scaffold.emptyView();
+        scaffold.setEmptyText(getString(R.string.logcat_empty));
+        emptyView.setVisibility(View.GONE);
+        ((LinearLayoutManager) list.getLayoutManager()).setStackFromEnd(true);
         // Default add/remove animations re-layout every insert; during log
         // bursts they draw on top of each other. Kills the overlapping text.
         list.setItemAnimator(null);
         list.setAdapter(adapter);
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
-                int last = layoutManager.findLastCompletelyVisibleItemPosition();
+                LinearLayoutManager lm = (LinearLayoutManager) rv.getLayoutManager();
+                int last = lm != null ? lm.findLastCompletelyVisibleItemPosition() : -1;
                 autoScroll = last < 0 || last >= adapter.getItemCount() - 2;
             }
         });
-        list.setId(View.generateViewId());
-        listHost.addView(list, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        emptyView = new TextView(this);
-        emptyView.setText(R.string.logcat_empty);
-        emptyView.setTextColor(MaterialColors.getColor(this,
-                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-        AppFont.applyTo(emptyView);
-        emptyView.setGravity(Gravity.CENTER);
-        emptyView.setId(View.generateViewId());
-        emptyView.setVisibility(View.GONE);
-        listHost.addView(emptyView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        FrameLayout listHost = (FrameLayout) list.getParent();
 
         crashList = new RecyclerView(this);
         crashList.setLayoutManager(new LinearLayoutManager(this));
@@ -357,8 +341,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         emptyCrashesView.setVisibility(View.GONE);
         listHost.addView(emptyCrashesView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        root.addView(listHost, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout controls = new LinearLayout(this);
         controlsBar = controls;
@@ -375,9 +357,8 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         controls.addView(recordBtn, rowWeight(true));
         controls.addView(controlButton(getString(R.string.logcat_clear), v -> clearActiveTab()), rowWeight(true));
         controls.addView(controlButton(getString(R.string.logcat_save), v -> saveLogs()), rowWeight(true));
-        root.addView(controls, new LinearLayout.LayoutParams(
+        scaffold.root().addView(controls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(root);
         ParkedLogcatState parked = takeParkedState(ParkedLogcatState.class);
         if (parked == null && savedInstanceState != null) {
             parked = new ParkedLogcatState(
@@ -948,8 +929,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         });
     }
 
-
-
     private void showCrashDetail(AppCrash crash) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
@@ -1194,8 +1173,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
-
-
 
     private final class LogcatAdapter extends RecyclerView.Adapter<LogcatAdapter.Holder> {
 

@@ -25,7 +25,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.DividerItemDecoration;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
@@ -56,6 +55,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeXrefInfo;
 import io.github.abdurazaaqmohammed.re.api.ReNativeDetailHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.NativeReRowAdapter;
@@ -359,20 +359,13 @@ public class NativeReActivity extends BaseActivity {
     // ------------------------------------------------------------------- UI
 
     private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int bg = MaterialColors.getColor(root, android.R.attr.colorBackground, 0xFF121212);
-        root.setBackgroundColor(bg);
-
-        toolbar = new Toolbar(this);
-        toolbar.setTitle(R.string.native_re_title);
-        toolbar.setNavigationIcon(R.drawable.ic_back);
-        toolbar.setNavigationContentDescription(
-                androidx.appcompat.R.string.abc_action_bar_up_description);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        ListPageScaffold scaffold = ListPageScaffold.bind(
+                this, getString(R.string.native_re_title));
+        toolbar = scaffold.toolbar();
         setSupportActionBar(toolbar);
-        root.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
 
         LinearLayout fileBar = new LinearLayout(this);
         fileBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -393,7 +386,8 @@ public class NativeReActivity extends BaseActivity {
                 UiButtons.Variant.TEXT);
         pick.setOnClickListener(v -> pickFile());
         fileBar.addView(pick);
-        root.addView(fileBar);
+        header.addView(fileBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         this.fileLabel = fileLabel;
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
@@ -402,24 +396,22 @@ public class NativeReActivity extends BaseActivity {
         tabStrip.setOrientation(LinearLayout.HORIZONTAL);
         tabStrip.setPadding(dp(8), 0, dp(8), 0);
         tabScroll.addView(tabStrip);
-        root.addView(tabScroll, new LinearLayout.LayoutParams(
+        header.addView(tabScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setVisibility(View.GONE);
-        root.addView(progress, new LinearLayout.LayoutParams(
+        header.addView(progress, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
 
-        list = new RecyclerView(this);
-        list.setLayoutManager(new LinearLayoutManager(this));
+        list = scaffold.list();
+        list.setVisibility(View.VISIBLE);
+        scaffold.emptyView().setVisibility(View.GONE);
         list.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
-        list.setClipToPadding(false);
         int titleColor = MaterialColors.getColor(list, android.R.attr.textColorPrimary, 0xFFFFFFFF);
         adapter = new NativeReRowAdapter(this, titleColor, dim);
         list.setAdapter(adapter);
-        root.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         status = new TextView(this);
         status.setTextSize(11);
@@ -427,10 +419,9 @@ public class NativeReActivity extends BaseActivity {
         AppFont.applyTo(status);
         status.setTextColor(dim);
         status.setPadding(dp(14), dp(6), dp(14), dp(6));
-        root.addView(status, new LinearLayout.LayoutParams(
+        scaffold.root().addView(status, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        setContentView(root);
         buildTabStrip();
     }
 

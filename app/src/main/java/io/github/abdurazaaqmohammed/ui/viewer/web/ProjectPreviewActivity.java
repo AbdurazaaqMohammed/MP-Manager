@@ -1,15 +1,21 @@
 package io.github.abdurazaaqmohammed.ui.viewer.web;
 
 import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -19,10 +25,11 @@ import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.view.GravityCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 
 import java.io.File;
@@ -34,20 +41,24 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import androidx.core.widget.TextViewCompat;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsController;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
 /**
- * Tool D: Project Preview — dedicated multi-page project previewer with an integrated
+ * Tool D: Project Preview - dedicated multi-page project previewer with an integrated
  * Project File Explorer drawer, HTML entry switcher, structure inspection, and relative path navigation.
  */
 public class ProjectPreviewActivity extends BaseActivity {
@@ -67,14 +78,21 @@ public class ProjectPreviewActivity extends BaseActivity {
 
     private DrawerLayout drawer;
     private MaterialToolbar toolbar;
-    private ImageButton erudaBtn;
     private ProgressBar progressBar;
+    private ImageButton erudaBtn;
+    private TextView emptyState;
+    private TextView explorerEmpty;
+    private MaterialCardView erudaCloseChip;
+    private boolean pendingRestoreEruda;
     private TextView currentPageLabel;
-    private View emptyState;
-    private View explorerEmpty;
-    private View erudaCloseChip;
-    private ExplorerAdapter explorerAdapter;
+    private WebView webView;
+    private MaterialButton btnEx;
+    private MaterialButton btnSwitchEntry;
+    private MaterialButton btnInspect;
+    private ProjectPreviewExplorerAdapter explorerAdapter;
     private MenuItem erudaOverflowItem;
+
+    private ListPageScaffold scaffold;
 
     private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
     private WebViewEngine engine;
@@ -84,16 +102,12 @@ public class ProjectPreviewActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_web_project_preview);
+        scaffold = ListPageScaffold.bind(this, getString(R.string.tool_web_project_preview_title));
+        scaffold.setOnUp(this::handleBack);
 
-        drawer = findViewById(R.id.pp_drawer);
-        toolbar = findViewById(R.id.pp_toolbar);
-        erudaBtn = findViewById(R.id.pp_btn_eruda);
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> handleBack());
-        if (erudaBtn != null) {
-            erudaBtn.setOnClickListener(v -> toggleEruda());
-        }
+        // ---- toolbar ----
+        toolbar = scaffold.toolbar();
+        toolbar.setId(R.id.pp_toolbar);
         toolbar.getMenu().add(0, MENU_REFRESH, 0, R.string.wp_lr_manual_refresh)
                 .setIcon(R.drawable.ic_refresh).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         toolbar.getMenu().add(0, MENU_SWITCH_PROJECT, 1, R.string.wp_switch_project).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
@@ -140,13 +154,195 @@ public class ProjectPreviewActivity extends BaseActivity {
         PopupMenus.installOverflowButtonLongClick(toolbar,
                 () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
 
-        progressBar = findViewById(R.id.pp_progress);
-        currentPageLabel = findViewById(R.id.pp_current_page);
-        emptyState = findViewById(R.id.pp_empty_state);
-        explorerEmpty = findViewById(R.id.pp_explorer_empty);
-        erudaCloseChip = findViewById(R.id.pp_eruda_close_chip);
+        // ---- eruda toolbar button ----
+        erudaBtn = new ImageButton(this);
+        erudaBtn.setId(R.id.pp_btn_eruda);
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true);
+        erudaBtn.setBackgroundResource(tv.resourceId);
+        int touchTarget = getResources().getDimensionPixelSize(R.dimen.mp_touch_target);
+        erudaBtn.setLayoutParams(new ViewGroup.LayoutParams(touchTarget, touchTarget));
+        erudaBtn.setVisibility(View.GONE);
+        toolbar.addView(erudaBtn, new MaterialToolbar.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END));
 
-        WebView webView = findViewById(R.id.pp_webview);
+        // ---- header ----
+        scaffold.header().setVisibility(View.VISIBLE);
+        int headerPad = UiButtons.dimen(this, R.dimen.mp_space_md);
+        scaffold.header().setPaddingRelative(headerPad, headerPad, headerPad, UiButtons.dimen(this, R.dimen.mp_space_sm));
+
+        // progress bar
+        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setId(R.id.pp_progress);
+        progressBar.setMax(100);
+        progressBar.setProgressTintList(ColorStateList.valueOf(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, 0)));
+        int barH = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 3, getResources().getDisplayMetrics());
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, barH);
+        barLp.topMargin = UiButtons.dimen(this, R.dimen.mp_space_xxs);
+        barLp.bottomMargin = UiButtons.dimen(this, R.dimen.mp_space_xxs);
+        progressBar.setVisibility(View.GONE);
+        scaffold.header().addView(progressBar, barLp);
+
+        // button row
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        btnRow.setGravity(Gravity.CENTER_VERTICAL);
+        int btnPad = UiButtons.dimen(this, R.dimen.mp_space_sm);
+        btnRow.setPadding(btnPad, UiButtons.dimen(this, R.dimen.mp_space_xs),
+                btnPad, UiButtons.dimen(this, R.dimen.mp_space_xs));
+        int btnRowBg = MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorSurfaceContainerLow, 0);
+        btnRow.setBackgroundColor(btnRowBg);
+        LinearLayout.LayoutParams btnRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnRowLp.topMargin = UiButtons.dimen(this, R.dimen.mp_space_sm);
+        btnRowLp.bottomMargin = UiButtons.dimen(this, R.dimen.mp_space_sm);
+        scaffold.header().addView(btnRow, btnRowLp);
+
+        // explorer toggle button
+        btnEx = UiButtons.create(this, R.string.wp_pp_explorer, R.drawable.ic_web_layers_24, UiButtons.Variant.TONAL);
+        btnEx.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0f));
+        btnRow.addView(btnEx);
+
+        // current page label
+        currentPageLabel = new TextView(this);
+        currentPageLabel.setId(R.id.pp_current_page);
+        currentPageLabel.setSingleLine(true);
+        currentPageLabel.setEllipsize(TextUtils.TruncateAt.START);
+        currentPageLabel.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        currentPageLabel.setPadding(btnPad, 0, btnPad, 0);
+        btnRow.addView(currentPageLabel);
+
+        // switch entry button
+        btnSwitchEntry = UiButtons.create(this, R.string.wp_pp_switch_entry, UiButtons.Variant.TONAL);
+        btnSwitchEntry.setId(R.id.pp_btn_switch_entry);
+        btnSwitchEntry.setText(R.string.wp_pp_switch_entry);
+        btnSwitchEntry.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0f));
+        btnRow.addView(btnSwitchEntry);
+
+        // inspect button
+        btnInspect = UiButtons.create(this, R.string.wp_pp_inspect, R.drawable.ic_inspect, UiButtons.Variant.TONAL);
+        btnInspect.setId(R.id.pp_btn_inspect);
+        btnInspect.setText(R.string.wp_pp_inspect);
+        btnInspect.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0f));
+        btnRow.addView(btnInspect);
+
+        // ---- body chrome (drawer) ----
+        ViewGroup host = (ViewGroup) scaffold.list().getParent();
+        host.removeAllViews();
+
+        drawer = new DrawerLayout(this);
+        drawer.setId(R.id.pp_drawer);
+
+        // main frame
+        FrameLayout mainFrame = new FrameLayout(this);
+
+        // webview
+        webView = new WebView(this);
+        webView.setId(R.id.pp_webview);
+        mainFrame.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // eruda close chip
+        erudaCloseChip = new MaterialCardView(this);
+        erudaCloseChip.setId(R.id.pp_eruda_close_chip);
+        int chipRadius = getResources().getDimensionPixelSize(R.dimen.mp_space_sm);
+        erudaCloseChip.setRadius(chipRadius);
+        erudaCloseChip.setCardBackgroundColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorSurfaceContainerHigh, 0));
+        erudaCloseChip.setElevation(0);
+        TextView closeText = new TextView(this);
+        closeText.setText(R.string.wp_eruda_close);
+        int chipPad = UiButtons.dimen(this, R.dimen.mp_space_sm);
+        closeText.setPadding(chipPad, chipPad, chipPad, chipPad);
+        erudaCloseChip.addView(closeText, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams chipLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chipLp.gravity = Gravity.BOTTOM | Gravity.END;
+        chipLp.bottomMargin = UiButtons.dimen(this, R.dimen.mp_space_xl);
+        chipLp.rightMargin = UiButtons.dimen(this, R.dimen.mp_space_xl);
+        erudaCloseChip.setLayoutParams(chipLp);
+        erudaCloseChip.setVisibility(View.GONE);
+        mainFrame.addView(erudaCloseChip);
+
+        // empty state (for main webview area)
+        emptyState = new TextView(this);
+        emptyState.setId(R.id.pp_empty_state);
+        emptyState.setGravity(Gravity.CENTER);
+        TextViewCompat.setTextAppearance(emptyState, R.style.TextAppearance_MPManager_BodyMedium);
+        emptyState.setTextColor(MaterialColors.getColor(emptyState,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF666666));
+        int emptyPad = UiButtons.dimen(this, R.dimen.mp_space_lg);
+        emptyState.setPaddingRelative(emptyPad, emptyPad, emptyPad, emptyPad);
+        emptyState.setText(R.string.no_items_to_display);
+        AppFont.applyTo(emptyState);
+        mainFrame.addView(emptyState, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        drawer.addView(mainFrame, new DrawerLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // start panel
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setLayoutParams(new DrawerLayout.LayoutParams(
+                UiButtons.dimen(this, R.dimen.mp_drawer_width), ViewGroup.LayoutParams.MATCH_PARENT, GravityCompat.START));
+        panel.setBackgroundColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorSurfaceContainerLow, 0));
+        TextView panelTitle = new TextView(this);
+        panelTitle.setText(R.string.wp_pp_explorer);
+        panelTitle.setTextSize(16f);
+        panelTitle.setPadding(UiButtons.dimen(this, R.dimen.mp_space_md),
+                UiButtons.dimen(this, R.dimen.mp_space_md),
+                UiButtons.dimen(this, R.dimen.mp_space_md),
+                UiButtons.dimen(this, R.dimen.mp_space_xs));
+        panel.addView(panelTitle);
+
+        // divider
+        View divider = new View(this);
+        divider.setBackgroundColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOutlineVariant, 0));
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        divLp.leftMargin = UiButtons.dimen(this, R.dimen.mp_space_md);
+        divLp.rightMargin = UiButtons.dimen(this, R.dimen.mp_space_md);
+        panel.addView(divider, divLp);
+
+        // reparent scaffold list into panel
+        RecyclerView list = scaffold.list();
+        list.setId(R.id.pp_explorer_list);
+        list.setPadding(UiButtons.dimen(this, R.dimen.mp_space_md),
+                UiButtons.dimen(this, R.dimen.mp_space_xs),
+                UiButtons.dimen(this, R.dimen.mp_space_md),
+                UiButtons.dimen(this, R.dimen.mp_space_xs));
+        ((ViewGroup) list.getParent()).removeView(list);
+        panel.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // explorer empty
+        explorerEmpty = new TextView(this);
+        explorerEmpty.setId(R.id.pp_explorer_empty);
+        explorerEmpty.setGravity(Gravity.CENTER);
+        TextViewCompat.setTextAppearance(explorerEmpty, R.style.TextAppearance_MPManager_BodyMedium);
+        explorerEmpty.setTextColor(MaterialColors.getColor(explorerEmpty,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF666666));
+        int emptyPad2 = UiButtons.dimen(this, R.dimen.mp_space_lg);
+        explorerEmpty.setPaddingRelative(emptyPad2, emptyPad2, emptyPad2, emptyPad2);
+        explorerEmpty.setText(R.string.no_items_to_display);
+        AppFont.applyTo(explorerEmpty);
+        explorerEmpty.setVisibility(View.GONE);
+        panel.addView(explorerEmpty);
+
+        drawer.addView(panel);
+        host.addView(drawer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // ---- wire engine ----
         engine = new WebViewEngine(this, webView, null);
         erudaController = new ErudaDevToolsController(engine, ErudaDevToolsController.LayoutMode.DOCKED_PANEL);
         erudaController.setStateListener(this::updateErudaUiState);
@@ -180,17 +376,15 @@ public class ProjectPreviewActivity extends BaseActivity {
             }
         });
 
-        RecyclerView explorerList = findViewById(R.id.pp_explorer_list);
-        explorerList.setLayoutManager(new LinearLayoutManager(this));
-        explorerAdapter = new ExplorerAdapter();
-        explorerList.setAdapter(explorerAdapter);
+        explorerAdapter = new ProjectPreviewExplorerAdapter(this::feedback, drawer, engine);
+        list.setAdapter(explorerAdapter);
 
-        findViewById(R.id.pp_btn_explorer).setOnClickListener(v -> {
+        btnEx.setOnClickListener(v -> {
             if (drawer.isDrawerOpen(GravityCompat.START)) drawer.closeDrawer(GravityCompat.START);
             else drawer.openDrawer(GravityCompat.START);
         });
 
-        findViewById(R.id.pp_btn_switch_entry).setOnClickListener(v -> {
+        btnSwitchEntry.setOnClickListener(v -> {
             if (currentProject == null) return;
             WebPreviewUiHelper.showEntryPointChooser(this, currentProject.availableEntries,
                     engine.getCurrentRelativePath(), chosen -> {
@@ -200,7 +394,7 @@ public class ProjectPreviewActivity extends BaseActivity {
                     });
         });
 
-        findViewById(R.id.pp_btn_inspect).setOnClickListener(v -> {
+        btnInspect.setOnClickListener(v -> {
             if (currentProject == null) return;
             AppExecutors.io().execute(() -> {
                 ProjectStructureReport report = webPreviewPort.rescanProject(currentProject);
@@ -235,8 +429,6 @@ public class ProjectPreviewActivity extends BaseActivity {
         }
         loadProject(initial);
     }
-
-    private boolean pendingRestoreEruda;
 
     @Override
     protected String getMinimizeTitle() {
@@ -317,9 +509,6 @@ public class ProjectPreviewActivity extends BaseActivity {
         feedback(getString(messageRes));
     }
 
-
-
-
     private void toggleEruda() {
         if (currentProject == null) {
             feedback(R.string.wp_no_project_selected);
@@ -391,79 +580,5 @@ public class ProjectPreviewActivity extends BaseActivity {
         if (erudaController != null) erudaController.destroy();
         if (engine != null) engine.destroy();
         super.onDestroy();
-    }
-
-    private final class ExplorerAdapter extends RecyclerView.Adapter<ExplorerAdapter.VH> {
-        private final List<String> files = new ArrayList<>();
-        private String activePath = "";
-
-        void submit(List<String> list) {
-            files.clear();
-            files.addAll(list);
-            notifyDataSetChanged();
-        }
-
-        void setActivePath(String path) {
-            activePath = path == null ? "" : path;
-            notifyDataSetChanged();
-        }
-
-        @NonNull
-        @Override
-        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_project_explorer, parent, false);
-            return new VH(v);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull VH h, int position) {
-            String rel = files.get(position);
-            boolean isHtml = webPreviewPort.isHtmlFileName(rel);
-            h.path.setText(rel);
-
-            int primary = MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32);
-            int normal = MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorOnSurface, 0xFF000000);
-            int muted = MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF666666);
-
-            boolean isActive = rel.equals(activePath);
-            h.path.setTextColor(isActive ? primary : (isHtml ? normal : muted));
-            if (isHtml) {
-                h.icon.setVisibility(View.GONE);
-                AnimatedBadgeViewHelper.bindGlobeOnlyIcon(h.composeIcon, 20, null);
-            } else {
-                AnimatedBadgeViewHelper.clearIcon(h.composeIcon);
-                h.icon.setVisibility(View.VISIBLE);
-                h.icon.setImageResource(R.drawable.baseline_insert_drive_file_24);
-                h.icon.setColorFilter(isActive ? primary : muted);
-            }
-
-            h.itemView.setOnClickListener(v -> {
-                if (isHtml) {
-                    engine.loadEntry(rel);
-                    drawer.closeDrawer(GravityCompat.START);
-                } else {
-                    ProjectPreviewActivity.this.feedback(
-                            rel + " (" + webPreviewPort.guessMimeType(rel) + ")");
-                }
-            });
-        }
-
-        @Override
-        public int getItemCount() {
-            return files.size();
-        }
-
-        static final class VH extends RecyclerView.ViewHolder {
-            final ImageView icon;
-            final ImageView composeIcon;
-            final TextView path;
-
-            VH(View v) {
-                super(v);
-                icon = v.findViewById(R.id.explorer_file_icon);
-                composeIcon = v.findViewById(R.id.explorer_file_compose_icon);
-                path = v.findViewById(R.id.explorer_file_path);
-            }
-        }
     }
 }

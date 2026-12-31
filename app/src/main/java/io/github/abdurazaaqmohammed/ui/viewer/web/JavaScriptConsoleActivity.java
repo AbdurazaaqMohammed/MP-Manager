@@ -3,15 +3,23 @@ package io.github.abdurazaaqmohammed.ui.viewer.web;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
-import android.view.LayoutInflater;
+import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -21,19 +29,19 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -41,7 +49,9 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewConsolePort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -88,11 +98,14 @@ public class JavaScriptConsoleActivity extends BaseActivity {
     private WebViewEngine engine;
     private WebProject currentProject;
 
+    private ListPageScaffold scaffold;
     private MaterialToolbar toolbar;
     private ProgressBar progressBar;
-    private View previewContainer;
-    private View previewEmpty;
+    private FrameLayout previewContainer;
+    private TextView previewEmpty;
     private TextView consoleEmpty;
+    private ChipGroup filters;
+    private TextInputEditText searchInput;
     private ConsoleAdapter adapter;
 
     private ConsoleLogEntry.LogLevel activeLevelFilter = null;
@@ -123,11 +136,11 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             pendingScrollState = savedInstanceState.getParcelable(KEY_SCROLL_STATE);
             pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
         }
-        setContentView(R.layout.activity_web_js_console);
+        scaffold = ListPageScaffold.bind(this, getString(R.string.tool_web_console_title));
+        scaffold.setOnUp(this::finish);
 
-        toolbar = findViewById(R.id.jc_toolbar);
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar = scaffold.toolbar();
+        toolbar.setId(R.id.jc_toolbar);
         toolbar.getMenu().add(0, 1, 0, R.string.wp_lr_manual_refresh)
                 .setIcon(R.drawable.ic_refresh).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         toolbar.getMenu().add(0, 2, 1, R.string.wp_jc_toggle_preview).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
@@ -163,12 +176,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         PopupMenus.installOverflowButtonLongClick(toolbar,
                 () -> MinimizedEditors.minimize(this, getMinimizeTitle()));
 
-        progressBar = findViewById(R.id.jc_progress);
-        previewContainer = findViewById(R.id.jc_preview_container);
-        previewEmpty = findViewById(R.id.jc_preview_empty);
-        consoleEmpty = findViewById(R.id.jc_empty);
-
-        WebView webView = findViewById(R.id.jc_webview);
+        WebView webView = buildHeader();
         engine = new WebViewEngine(this, webView, null);
         console.bindSharedConsole(engine.getConsole());
         engine.setCallbacks(new WebViewEngine.EngineCallbacks() {
@@ -184,40 +192,25 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             }
         });
 
-        logList = findViewById(R.id.jc_log_list);
-        logList.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new ConsoleAdapter();
+        consoleEmpty = scaffold.emptyView();
+        consoleEmpty.setId(R.id.jc_empty);
+        scaffold.setEmptyText(getString(R.string.wp_jc_empty));
+        consoleEmpty.setVisibility(View.GONE);
+
+        logList = scaffold.list();
+        logList.setId(R.id.jc_log_list);
+        // The screen manages its own empty state inside refreshLogs(), so
+        // pin the scaffold's empty/content defaults to the list-visible shape.
+        logList.setVisibility(View.VISIBLE);
+        logList.setPaddingRelative(dp(10), 0, dp(10), dp(12));
+        adapter = new ConsoleAdapter(this::showEntryDetailsDialog);
         logList.setAdapter(adapter);
-
-        ChipGroup filters = findViewById(R.id.jc_filter_chips);
-        filters.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (checkedIds.isEmpty()) return;
-            int id = checkedIds.get(0);
-            if (id == R.id.jc_chip_log) activeLevelFilter = ConsoleLogEntry.LogLevel.LOG;
-            else if (id == R.id.jc_chip_warn) activeLevelFilter = ConsoleLogEntry.LogLevel.WARN;
-            else if (id == R.id.jc_chip_error) activeLevelFilter = ConsoleLogEntry.LogLevel.ERROR;
-            else if (id == R.id.jc_chip_network) activeLevelFilter = ConsoleLogEntry.LogLevel.NETWORK;
-            else activeLevelFilter = null;
-            refreshLogs();
-        });
-
-        findViewById(R.id.jc_clear_btn).setOnClickListener(v -> console.clear());
-
-        TextInputEditText searchInput = findViewById(R.id.jc_search_input);
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                activeSearchQuery = s == null ? "" : s.toString();
-                refreshLogs();
-            }
-            @Override public void afterTextChanged(Editable s) {}
-        });
 
         previewEmpty.setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, null));
 
         EditorLongPressHints.showMinimizeOnlyHint(this, "js_console", R.string.tool_web_console_title);
-        ParkedConsoleState parked = takeParkedState(ParkedConsoleState.class);
+        JavaScriptConsoleState.ParkedConsoleState parked = takeParkedState(JavaScriptConsoleState.ParkedConsoleState.class);
         console.addListener(consoleListener);
         if (parked != null) {
             activeLevelFilter = parked.levelFilter;
@@ -252,6 +245,132 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         }
         refreshLogs();
         loadProject(resolveInitialProjectFromIntent());
+    }
+
+    /** Programmatic replacement for the above-list part of the old layout. */
+    private WebView buildHeader() {
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
+
+        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setId(R.id.jc_progress);
+        progressBar.setMax(100);
+        progressBar.setVisibility(View.GONE);
+        header.addView(progressBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
+
+        previewContainer = new FrameLayout(this);
+        previewContainer.setId(R.id.jc_preview_container);
+        WebView webView = new WebView(this);
+        webView.setId(R.id.jc_webview);
+        previewContainer.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        previewEmpty = new TextView(new ContextThemeWrapper(this, R.style.Widget_MPManager_EmptyState));
+        previewEmpty.setId(R.id.jc_preview_empty);
+        previewEmpty.setText(R.string.wp_no_project_selected);
+        previewEmpty.setVisibility(View.GONE);
+        previewContainer.addView(previewEmpty, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER));
+        // The old layout gave the preview 45% of the page below the toolbar;
+        // the scaffold header has no weighted slot, so pin the same ratio
+        // against the screen height.
+        int previewHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.45f);
+        header.addView(previewContainer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, previewHeight));
+
+        View divider = new View(this);
+        divider.setBackgroundColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
+        header.addView(divider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setGravity(Gravity.CENTER_VERTICAL);
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.setVerticalScrollBarEnabled(false);
+        ContextThemeWrapper chipTheme =
+                new ContextThemeWrapper(this, R.style.Widget_MPManager_Chip_Filter);
+        filters = new ChipGroup(this);
+        filters.setId(R.id.jc_filter_chips);
+        filters.setSingleSelection(true);
+        filters.setSelectionRequired(true);
+        filters.setSingleLine(true);
+        filters.addView(createFilterChip(chipTheme, R.id.jc_chip_all, R.string.wp_jc_filter_all, true));
+        filters.addView(createFilterChip(chipTheme, R.id.jc_chip_log, R.string.wp_jc_filter_log, false));
+        filters.addView(createFilterChip(chipTheme, R.id.jc_chip_warn, R.string.wp_jc_filter_warn, false));
+        filters.addView(createFilterChip(chipTheme, R.id.jc_chip_error, R.string.wp_jc_filter_error, false));
+        filters.addView(createFilterChip(chipTheme, R.id.jc_chip_network, R.string.wp_jc_filter_network, false));
+        chipScroll.addView(filters, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        chipRow.addView(chipScroll, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        MaterialButton clearButton =
+                UiButtons.create(this, R.string.wp_jc_clear, UiButtons.Variant.TEXT);
+        clearButton.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorError, Color.TRANSPARENT));
+        clearButton.setMinWidth(0);
+        clearButton.setOnClickListener(v -> console.clear());
+        chipRow.addView(clearButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.addView(chipRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextInputLayout searchLayout = new TextInputLayout(
+                new ContextThemeWrapper(this, R.style.Widget_MPManager_SearchField), null, 0);
+        searchLayout.setHint(R.string.wp_jc_search_hint);
+        searchInput = new TextInputEditText(searchLayout.getContext());
+        searchInput.setId(R.id.jc_search_input);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        searchInput.setSingleLine(true);
+        searchLayout.addView(searchInput, new TextInputLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int sideMargin = getResources().getDimensionPixelSize(R.dimen.mp_space_md_sm);
+        int rowMargin = getResources().getDimensionPixelSize(R.dimen.mp_space_xs);
+        searchLp.setMargins(sideMargin, rowMargin, sideMargin, rowMargin);
+        header.addView(searchLayout, searchLp);
+
+        filters.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            int id = checkedIds.get(0);
+            if (id == R.id.jc_chip_log) activeLevelFilter = ConsoleLogEntry.LogLevel.LOG;
+            else if (id == R.id.jc_chip_warn) activeLevelFilter = ConsoleLogEntry.LogLevel.WARN;
+            else if (id == R.id.jc_chip_error) activeLevelFilter = ConsoleLogEntry.LogLevel.ERROR;
+            else if (id == R.id.jc_chip_network) activeLevelFilter = ConsoleLogEntry.LogLevel.NETWORK;
+            else activeLevelFilter = null;
+            refreshLogs();
+        });
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                activeSearchQuery = s == null ? "" : s.toString();
+                refreshLogs();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+
+        return webView;
+    }
+
+    private Chip createFilterChip(@NonNull ContextThemeWrapper themed,
+                                  int id, @StringRes int labelRes, boolean checked) {
+        Chip chip = new Chip(themed);
+        chip.setId(id);
+        chip.setText(labelRes);
+        chip.setCheckable(true);
+        chip.setChecked(checked);
+        return chip;
+    }
+
+    private int dp(int v) {
+        return (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
     }
 
     @Override
@@ -351,30 +470,11 @@ public class JavaScriptConsoleActivity extends BaseActivity {
 
     @Override
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
-        return new ParkedConsoleState(
+        return new JavaScriptConsoleState.ParkedConsoleState(
                 currentProject,
                 activeLevelFilter,
                 activeSearchQuery,
                 previewContainer != null && previewContainer.getVisibility() == View.VISIBLE);
-    }
-
-    private static final class ParkedConsoleState implements MinimizedEditors.ParkedState {
-        final WebProject project;
-        final ConsoleLogEntry.LogLevel levelFilter;
-        final String searchQuery;
-        final boolean previewVisible;
-
-        ParkedConsoleState(WebProject project, ConsoleLogEntry.LogLevel levelFilter,
-                           String searchQuery, boolean previewVisible) {
-            this.project = project;
-            this.levelFilter = levelFilter;
-            this.searchQuery = searchQuery;
-            this.previewVisible = previewVisible;
-        }
-
-        @Override
-        public void discard() {
-        }
     }
 
     private void loadProject(@Nullable WebProject project) {
@@ -491,87 +591,5 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         console.removeListener(consoleListener);
         if (engine != null) engine.destroy();
         super.onDestroy();
-    }
-
-    private final class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.VH> {
-        static final SimpleDateFormat TIME_FMT = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
-        private final List<ConsoleLogEntry> items = new ArrayList<>();
-        private final Set<Long> expandedIds = new HashSet<>();
-
-        void submit(List<ConsoleLogEntry> list) {
-            items.clear();
-            items.addAll(list);
-            notifyDataSetChanged();
-        }
-
-        @NonNull
-        @Override
-        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_console_log, parent, false);
-            return new VH(v);
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull VH h, int position) {
-            ConsoleLogEntry e = items.get(position);
-            h.badge.setText(e.level.name());
-            int badgeColor = switch (e.level) {
-                case ERROR -> 0xFFB3261E;
-                case WARN -> 0xFFE6A100;
-                case NETWORK -> 0xFF8E24AA;
-                case LOG -> 0xFF2E7D32;
-            };
-            h.badge.setTextColor(badgeColor);
-            h.timestamp.setText(TIME_FMT.format(new Date(e.timestampMs)));
-
-            String src = e.sourceUrl;
-            if (!src.isEmpty() && e.lineNumber > 0) src += ":" + e.lineNumber;
-            h.source.setText(src);
-            h.message.setText(e.message);
-
-            boolean expanded = expandedIds.contains(e.id);
-            boolean hasExtra = !e.stackTrace.isEmpty() || e.httpStatus != 0 || !e.requestType.isEmpty();
-            if (expanded && hasExtra) {
-                StringBuilder extra = new StringBuilder();
-                if (!e.requestType.isEmpty()) extra.append("Type: ").append(e.requestType).append("  ");
-                if (e.httpStatus != 0) extra.append("Code: ").append(e.httpStatus);
-                if (!e.stackTrace.isEmpty()) {
-                    if (extra.length() > 0) extra.append("\n");
-                    extra.append(e.stackTrace);
-                }
-                h.stackPreview.setText(extra.toString());
-                h.stackPreview.setVisibility(View.VISIBLE);
-            } else {
-                h.stackPreview.setVisibility(View.GONE);
-            }
-
-            h.itemView.setOnClickListener(v -> {
-                if (expandedIds.contains(e.id)) expandedIds.remove(e.id);
-                else expandedIds.add(e.id);
-                notifyItemChanged(h.getBindingAdapterPosition());
-            });
-            h.itemView.setOnLongClickListener(v -> {
-                showEntryDetailsDialog(e);
-                return true;
-            });
-        }
-
-        @Override
-        public int getItemCount() {
-            return items.size();
-        }
-
-        static final class VH extends RecyclerView.ViewHolder {
-            final TextView badge, timestamp, source, message, stackPreview;
-
-            VH(View v) {
-                super(v);
-                badge = v.findViewById(R.id.console_level_badge);
-                timestamp = v.findViewById(R.id.console_timestamp);
-                source = v.findViewById(R.id.console_source);
-                message = v.findViewById(R.id.console_message);
-                stackPreview = v.findViewById(R.id.console_stack_preview);
-            }
-        }
     }
 }

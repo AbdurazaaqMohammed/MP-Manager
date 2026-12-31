@@ -2,18 +2,25 @@ package io.github.abdurazaaqmohammed.ui.system.appops;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.LruCache;
+import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
+import android.view.inputmethod.EditorInfo;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -22,9 +29,11 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +43,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsItemInfo;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class AppOpsActivity extends BaseActivity {
@@ -44,9 +54,9 @@ public class AppOpsActivity extends BaseActivity {
     private final AppOpsPort appOpsPort = ServiceLocator.get().toolAppOpsPort();
     private final LruCache<String, Drawable> iconCache = new LruCache<>(MAX_ICON_CACHE);
 
-    private MaterialToolbar toolbar;
+    private ListPageScaffold scaffold;
     private ChipGroup chipGroup;
-    private EditText searchInput;
+    private TextInputEditText searchInput;
     private ProgressBar progressBar;
     private TextView emptyText;
     private RecyclerView recyclerView;
@@ -74,18 +84,20 @@ public class AppOpsActivity extends BaseActivity {
             pendingScrollState = savedInstanceState.getParcelable(KEY_SCROLL_STATE);
             pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
         }
-        setContentView(R.layout.activity_app_ops);
 
-        toolbar = findViewById(R.id.app_ops_toolbar);
-        toolbar.setNavigationOnClickListener(v -> finish());
+        scaffold = ListPageScaffold.bind(this, getString(R.string.app_ops));
+        scaffold.setOnUp(this::finish);
+        buildHeader();
 
-        chipGroup = findViewById(R.id.chip_group_filters);
-        searchInput = findViewById(R.id.app_ops_search);
-        progressBar = findViewById(R.id.app_ops_progress);
-        emptyText = findViewById(R.id.app_ops_empty);
-        recyclerView = findViewById(R.id.app_ops_recycler);
+        // This screen manages its own empty state in filterList(), so pin
+        // the scaffold's empty/content defaults to the list-visible shape.
+        emptyText = scaffold.emptyView();
+        scaffold.setEmptyText(getString(R.string.app_ops_no_apps));
+        emptyText.setVisibility(View.GONE);
 
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView = scaffold.list();
+        recyclerView.setId(R.id.app_ops_recycler);
+        recyclerView.setVisibility(View.VISIBLE);
         recyclerView.setHasFixedSize(true);
         recyclerView.setItemViewCacheSize(25);
         adapter = new AppAdapter();
@@ -93,6 +105,94 @@ public class AppOpsActivity extends BaseActivity {
 
         setupListeners();
         loadApps();
+    }
+
+    /** Programmatic replacement for the old activity_app_ops header XML. */
+    private void buildHeader() {
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
+
+        ContextThemeWrapper themed =
+                new ContextThemeWrapper(this, com.google.android.material.R.style.Widget_Material3_Chip_Filter);
+
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.setPadding(0, 0, 0, dp(6));
+        chipGroup = new ChipGroup(themed);
+        chipGroup.setId(R.id.chip_group_filters);
+        chipGroup.setSingleSelection(true);
+        chipGroup.addView(createFilterChip(themed, R.id.chip_all, R.string.app_ops_chip_all, true));
+        chipGroup.addView(createFilterChip(themed, R.id.chip_user, R.string.app_ops_chip_user, false));
+        chipGroup.addView(createFilterChip(themed, R.id.chip_system, R.string.app_ops_chip_system, false));
+        chipGroup.addView(createFilterChip(themed, R.id.chip_disabled, R.string.app_ops_chip_disabled, false));
+        chipGroup.addView(createFilterChip(themed, R.id.chip_hidden, R.string.app_ops_chip_hidden, false));
+        chipScroll.addView(chipGroup, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.addView(chipScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        MaterialCardView searchCard = new MaterialCardView(this);
+        searchCard.setRadius(getResources().getDimensionPixelSize(R.dimen.mp_radius_xl));
+        searchCard.setCardElevation(0f);
+        searchCard.setStrokeWidth(dp(1));
+        searchCard.setStrokeColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOutline, Color.TRANSPARENT));
+        searchCard.setCardBackgroundColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
+
+        LinearLayout searchBox = new LinearLayout(this);
+        searchBox.setOrientation(LinearLayout.HORIZONTAL);
+        searchBox.setGravity(Gravity.CENTER_VERTICAL);
+        searchBox.setPadding(dp(14), 0, dp(14), 0);
+
+        ImageView searchIcon = new ImageView(this);
+        searchIcon.setImageResource(R.drawable.baseline_search_24);
+        searchIcon.setColorFilter(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT));
+        searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        searchBox.addView(searchIcon, new LinearLayout.LayoutParams(dp(20), dp(20)));
+
+        searchInput = new TextInputEditText(this);
+        searchInput.setId(R.id.app_ops_search);
+        searchInput.setHint(R.string.app_ops_search_hint);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        searchInput.setTextSize(14f);
+        searchInput.setBackgroundColor(Color.TRANSPARENT);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        inputLp.setMarginStart(dp(8));
+        searchBox.addView(searchInput, inputLp);
+
+        searchCard.addView(searchBox, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        cardLp.bottomMargin = dp(8);
+        header.addView(searchCard, cardLp);
+
+        progressBar = new ProgressBar(this);
+        progressBar.setId(R.id.app_ops_progress);
+        progressBar.setVisibility(View.GONE);
+        LinearLayout.LayoutParams progressLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        progressLp.gravity = Gravity.CENTER_HORIZONTAL;
+        header.addView(progressBar, progressLp);
+    }
+
+    private Chip createFilterChip(@NonNull ContextThemeWrapper themed,
+                                  int id, int labelRes, boolean checked) {
+        Chip chip = new Chip(themed);
+        chip.setId(id);
+        chip.setText(labelRes);
+        chip.setCheckable(true);
+        chip.setChecked(checked);
+        return chip;
+    }
+
+    private int dp(int v) {
+        return (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
     }
 
     private void setupListeners() {

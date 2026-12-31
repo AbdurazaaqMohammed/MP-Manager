@@ -13,7 +13,6 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -21,7 +20,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
@@ -31,11 +32,11 @@ import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -73,15 +74,12 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 public class ToolsHubActivity extends BaseActivity {
-    private RecyclerView grid;
-    private EditText searchInput;
     private ToolAdapter adapter;
     private List<ToolInfo> allTools = new ArrayList<>();
     private List<PackDescriptor> catalog = new ArrayList<>();
-    private MaterialToolbar toolbar;
+    private ListPageScaffold scaffold;
     private String currentQuery = "";
     private final List<PluginHost.ExternalPlugin> installedExternal = new ArrayList<>();
-    private TextView emptyState;
     private int spanCount;
 
     private static volatile List<PluginHost.ExternalPlugin> sCachedExternalPlugins;
@@ -94,16 +92,11 @@ public class ToolsHubActivity extends BaseActivity {
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_tools_hub);
-        toolbar = findViewById(R.id.tools_toolbar);
-        toolbar.setTitle(R.string.sidebar_tools);
-        toolbar.setNavigationIcon(R.drawable.ic_back);
-        toolbar.setNavigationIconTint(MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorOnSurface, 0));
-        toolbar.setNavigationOnClickListener(v -> finish());
-        toolbar.getMenu().add(0, 1, 0, R.string.tools_hub_theme).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-        toolbar.getMenu().add(0, 3, 2, R.string.plugin_info).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
-        toolbar.setOnMenuItemClickListener(item -> {
+        scaffold = ListPageScaffold.bind(this, getString(R.string.sidebar_tools));
+        setSupportActionBar(scaffold.toolbar());
+        scaffold.toolbar().getMenu().add(0, 1, 0, R.string.tools_hub_theme).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        scaffold.toolbar().getMenu().add(0, 3, 2, R.string.plugin_info).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        scaffold.toolbar().setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 3) {
                 AlertDialog infoDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.plugin_info)
@@ -115,9 +108,14 @@ public class ToolsHubActivity extends BaseActivity {
             ThemeDialogs.showThemeChooser(ToolsHubActivity.this);
             return true;
         });
-        searchInput = findViewById(R.id.tools_search);
-        emptyState = findViewById(R.id.tools_empty);
-        grid = findViewById(R.id.tools_grid);
+        scaffold.list().setId(R.id.tools_grid);
+        scaffold.emptyView().setId(R.id.tools_empty);
+        scaffold.emptyView().setText(R.string.tools_hub_no_results);
+        TextInputLayout searchField = MpFields.searchField(this, getString(R.string.tools_hub_search), null);
+        searchField.getEditText().setId(R.id.tools_search);
+        scaffold.header().addView(searchField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scaffold.header().setVisibility(View.VISIBLE);
         float widthDp = getResources().getDisplayMetrics().widthPixels
                 / getResources().getDisplayMetrics().density;
         float fontScale = Math.max(1f, getResources().getConfiguration().fontScale);
@@ -129,7 +127,7 @@ public class ToolsHubActivity extends BaseActivity {
                 return type == 1 || type == 4 ? 1 : spanCount;
             }
         });
-        grid.setLayoutManager(layout);
+        scaffold.list().setLayoutManager(layout);
         allTools = ServiceLocator.get().toolCatalog().visibleTools();
         catalog = sCachedCatalog != null ? new ArrayList<>(sCachedCatalog) : new ArrayList<>();
         if (sCachedExternalPlugins != null && sCachedExternalEpoch == PackageMetaCache.packageEpoch()) {
@@ -137,9 +135,9 @@ public class ToolsHubActivity extends BaseActivity {
             installedExternal.addAll(sCachedExternalPlugins);
         }
         adapter = new ToolAdapter(displayRows());
-        grid.setAdapter(adapter);
-        grid.setItemAnimator(null);
-        searchInput.addTextChangedListener(new TextWatcher() {
+        scaffold.list().setAdapter(adapter);
+        scaffold.list().setItemAnimator(null);
+        searchField.getEditText().addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
             public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -154,7 +152,7 @@ public class ToolsHubActivity extends BaseActivity {
         String requested = getIntent().getStringExtra(ToolLauncher.EXTRA_HUB_TOOL);
         if (requested != null) {
             getIntent().removeExtra(ToolLauncher.EXTRA_HUB_TOOL);
-            grid.post(() -> ToolLauncher.open(this, requested));
+            scaffold.list().post(() -> ToolLauncher.open(this, requested));
         }
     }
 
@@ -216,7 +214,7 @@ public class ToolsHubActivity extends BaseActivity {
     private void updateRows() {
         List<Object> rows = displayRows();
         adapter.setRows(rows);
-        emptyState.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+        scaffold.emptyView().setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     /** External plugins installed on the device, deduped by package. */
@@ -388,7 +386,7 @@ public class ToolsHubActivity extends BaseActivity {
                 }
             }
         }
-        toolbar.setSubtitle(getString(R.string.tools_hub_summary, allTools.size() + installedTools));
+        scaffold.toolbar().setSubtitle(getString(R.string.tools_hub_summary, allTools.size() + installedTools));
     }
 
     private static List<PluginHost.ExternalPlugin> loadExternalPlugins(android.content.Context context) {
@@ -569,7 +567,6 @@ public class ToolsHubActivity extends BaseActivity {
             return false;
         });
     }
-
 
     private class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private List<Object> rows;

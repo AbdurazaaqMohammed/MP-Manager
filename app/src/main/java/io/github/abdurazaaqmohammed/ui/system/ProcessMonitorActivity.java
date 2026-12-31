@@ -14,13 +14,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
@@ -29,6 +29,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ import io.github.abdurazaaqmohammed.domain.tools.process.ProcessMetricsPort;
 import io.github.abdurazaaqmohammed.domain.tools.process.ProcessSnapshot;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -105,24 +107,11 @@ public class ProcessMonitorActivity extends BaseActivity {
             pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
         }
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        MaterialToolbar toolbar = new MaterialToolbar(this);
-        toolbar.setTitle(R.string.process_monitor_title);
-        toolbar.setNavigationIcon(R.drawable.ic_back);
-        toolbar.setNavigationOnClickListener(v -> finish());
-        root.addView(toolbar);
+        ListPageScaffold scaffold = ListPageScaffold.bind(this, getString(R.string.process_monitor_title));
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
 
         int pad = dp(12);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(pad, dp(4), pad, pad);
-        content.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         MaterialCardView summaryCard = new MaterialCardView(this);
         summaryCard.setUseCompatPadding(true);
         LinearLayout summaryBox = new LinearLayout(this);
@@ -177,7 +166,7 @@ public class ProcessMonitorActivity extends BaseActivity {
         summaryBox.addView(controlsRow, ctrlLp);
 
         summaryCard.addView(summaryBox);
-        content.addView(summaryCard);
+        header.addView(summaryCard);
 
         ChipGroup filterGroup = new ChipGroup(this);
         filterGroup.setSingleSelection(true);
@@ -199,18 +188,16 @@ public class ProcessMonitorActivity extends BaseActivity {
             }
             applyFilter();
         });
-        content.addView(filterGroup);
+        header.addView(filterGroup);
 
         TextView visibilityNotice = new TextView(this);
         visibilityNotice.setText(R.string.process_visibility_notice);
         visibilityNotice.setTextSize(12f);
         visibilityNotice.setAlpha(0.75f);
-        content.addView(visibilityNotice);
+        header.addView(visibilityNotice);
 
-        TextInputLayout searchLayout = new TextInputLayout(this);
-        searchLayout.setHint(getString(R.string.search));
-        TextInputEditText searchInput = new TextInputEditText(this);
-        searchInput.setSingleLine(true);
+        TextInputLayout searchLayout = MpFields.searchField(this, getString(R.string.search), null);
+        EditText searchInput = searchLayout.getEditText();
         searchInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -220,25 +207,19 @@ public class ProcessMonitorActivity extends BaseActivity {
             @Override public void afterTextChanged(Editable s) {}
         });
         searchLayout.addView(searchInput);
-        content.addView(searchLayout);
+        header.addView(searchLayout);
 
-        RecyclerView rv = new RecyclerView(this);
-        list = rv;
-        rv.setLayoutManager(new LinearLayoutManager(this));
+        list = scaffold.list();
+        // bind() hides the list for a fresh zero-item scaffold; pin it visible.
+        list.setVisibility(View.VISIBLE);
+        scaffold.emptyView().setVisibility(View.GONE);
         adapter = new ProcessAdapter();
-        rv.setAdapter(adapter);
-        LinearLayout.LayoutParams rvLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        rvLp.topMargin = dp(6);
-        content.addView(rv, rvLp);
+        list.setAdapter(adapter);
 
         if (pendingQuery != null && !pendingQuery.isEmpty()) {
             searchInput.setText(pendingQuery);
             pendingQuery = null;
         }
-
-        root.addView(content);
-        setContentView(root);
 
         permissionChip.setText(R.string.process_priv_standard);
         refreshProcesses();

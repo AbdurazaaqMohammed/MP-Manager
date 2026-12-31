@@ -6,9 +6,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -20,8 +22,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
@@ -36,10 +36,12 @@ import android.content.Context;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -83,17 +85,42 @@ public class DocumentsBrowserActivity extends BaseActivity {
         if (savedInstanceState != null) {
             pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
         }
-        setContentView(R.layout.activity_documents_browser);
-        MaterialToolbar toolbar = findViewById(R.id.docs_toolbar);
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> finish());
-        list = findViewById(R.id.docs_list);
-        list.setLayoutManager(new LinearLayoutManager(this));
+        ListPageScaffold scaffold = ListPageScaffold.bind(this,
+                getString(R.string.docs_browser_title));
+        setSupportActionBar(scaffold.toolbar());
+        scaffold.setOnUp(this::finish);
+        list = scaffold.list();
+        // The instrumented dialogs test looks the list up by its old id.
+        list.setId(R.id.docs_list);
+        // The screen renders its own empty state; loadLocations toggles views.
+        // Pin the pre-load state the old layout started with.
+        list.setVisibility(View.VISIBLE);
+        emptyView = scaffold.emptyView();
+        emptyView.setId(R.id.docs_empty);
+        emptyView.setVisibility(View.GONE);
+        scaffold.setEmptyText(getString(R.string.docs_empty));
         list.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
-        emptyView = findViewById(R.id.docs_empty);
-        progress = findViewById(R.id.docs_progress);
-        MaterialButton add = findViewById(R.id.docs_add);
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
+        LinearLayout addBar = new LinearLayout(this);
+        addBar.setOrientation(LinearLayout.HORIZONTAL);
+        addBar.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        int padH = UiButtons.dp(this, 12);
+        int padV = UiButtons.dp(this, 4);
+        addBar.setPaddingRelative(padH, padV, padH, padV);
+        View add = UiButtons.create(this, R.string.docs_add_location, UiButtons.Variant.TONAL);
         add.setOnClickListener(v -> pickTree());
+        addBar.addView(add, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.addView(addBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(true);
+        progress.setVisibility(View.GONE);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        progressParams.gravity = Gravity.CENTER_HORIZONTAL;
+        header.addView(progress, progressParams);
         adapter = new RowAdapter();
         list.setAdapter(adapter);
         SafFs.init(this);

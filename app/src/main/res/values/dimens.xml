@@ -12,4 +12,5 @@
          across rows. A longer localized label truncates; long-press shows
          the full text. -->
     <dimen name="action_select_button_width">124dp</dimen>
+    <dimen name="mp_drawer_width">300dp</dimen>
 </resources>

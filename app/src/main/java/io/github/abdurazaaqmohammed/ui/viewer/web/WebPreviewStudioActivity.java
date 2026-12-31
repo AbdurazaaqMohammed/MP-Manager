@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -25,7 +26,6 @@ import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
@@ -52,11 +52,13 @@ import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeVie
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -77,7 +79,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
     private WebPreviewPort webPreviewPort;
     private LibraryAdapter libraryAdapter;
     private RecentAdapter recentAdapter;
-    private View recentSection;
+    private LinearLayout recentSection;
     private TextView emptyView;
     private static final String KEY_QUERY = "studio_search_query";
     private String currentQuery = "";
@@ -120,62 +122,49 @@ public class WebPreviewStudioActivity extends BaseActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         String restoredQuery = savedInstanceState == null ? null : savedInstanceState.getString(KEY_QUERY);
-        setContentView(R.layout.activity_web_preview_studio);
         webPreviewPort = ServiceLocator.get().webPreviewPort();
-
-        MaterialToolbar toolbar = findViewById(R.id.wp_studio_toolbar);
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description);
-        toolbar.setNavigationOnClickListener(v -> finish());
-
-        MaterialButton addProjectBtn = findViewById(R.id.btn_add_web_project);
+        ListPageScaffold scaffold = ListPageScaffold.bind(this,
+                getString(R.string.web_preview_studio_title));
+        scaffold.toolbar().setId(R.id.wp_studio_toolbar);
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
+        header.addView(WebPreviewStudioViews.hint(this), WebPreviewStudioViews.matchWrap());
+        MaterialButton addProjectBtn = UiButtons.create(this, R.string.wp_add_web_project,
+                R.drawable.add_24px, UiButtons.Variant.TONAL);
+        addProjectBtn.setId(R.id.btn_add_web_project);
         addProjectBtn.setOnClickListener(v -> showImportMethodDialog());
-
-        findViewById(R.id.card_tool_live_reload).setOnClickListener(v ->
-                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD,
-                        resolveLaunchProject()));
-        findViewById(R.id.card_tool_responsive).setOnClickListener(v ->
-                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR,
-                        resolveLaunchProject()));
-        findViewById(R.id.card_tool_js_console).setOnClickListener(v ->
-                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE,
-                        resolveLaunchProject()));
-        findViewById(R.id.card_tool_project_preview).setOnClickListener(v ->
-                WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW,
-                        resolveLaunchProject()));
+        header.addView(addProjectBtn, WebPreviewStudioViews.matchWrap());
+        header.addView(WebPreviewStudioViews.sectionHeader(this, R.string.wp_independent_tools));
+        WebPreviewStudioViews.addToolGrid(header, this, this::launchStudioTool);
         AnimatedBadgeViewHelper.bindGlobeOnlyIcon(
-                findViewById(R.id.icon_tool_project_preview),
+                header.findViewById(R.id.icon_tool_project_preview),
                 28,
                 getString(R.string.tool_web_project_preview_title));
 
-        recentSection = findViewById(R.id.recent_section);
-        RecyclerView recentList = findViewById(R.id.recent_projects_list);
+        recentSection = new LinearLayout(this);
+        recentSection.setOrientation(LinearLayout.VERTICAL);
+        recentSection.setVisibility(View.GONE);
+        recentSection.addView(WebPreviewStudioViews.sectionHeader(this, R.string.wp_recent_previews));
+        RecyclerView recentList = new RecyclerView(this);
+        recentList.setId(R.id.recent_projects_list);
+        recentList.setPaddingRelative(UiButtons.dp(this, 12), 0, UiButtons.dp(this, 12), 0);
+        recentList.setClipToPadding(false);
         recentList.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         recentAdapter = new RecentAdapter();
         recentList.setAdapter(recentAdapter);
+        recentSection.addView(recentList, WebPreviewStudioViews.matchWrap());
+        header.addView(recentSection, WebPreviewStudioViews.matchWrap());
 
-        RecyclerView libraryList = findViewById(R.id.wp_library_list);
-        libraryList.setLayoutManager(new LinearLayoutManager(this));
-        libraryAdapter = new LibraryAdapter();
-        libraryList.setAdapter(libraryAdapter);
-
-        emptyView = findViewById(R.id.wp_library_empty);
-        // MpFields builds the outlined field (app font applied inside
-        // MpFields); the container hosts it.
-        ViewGroup searchContainer = findViewById(R.id.wp_library_search_container);
+        header.addView(WebPreviewStudioViews.sectionHeader(this, R.string.wp_library_title));
         TextInputLayout searchLayout = MpFields.outlinedText(this,
                 getString(R.string.wp_library_search_hint), null, false);
         searchLayout.setStartIconDrawable(R.drawable.baseline_search_24);
-        // No setBoxCornerRadius* setters in this Material version; the
-        // MpFields template's default corner radius applies (the former
-        // XML field's 20dp pill corners are not reproduced).
         TextInputEditText searchInput = (TextInputEditText) searchLayout.getEditText();
         // MpFields uniquifies ids; this page has a single such field, and the
         // stable id keeps view-state restoration and test lookups working.
         searchInput.setId(R.id.wp_library_search);
         searchInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        searchContainer.addView(searchLayout, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.addView(searchLayout, WebPreviewStudioViews.matchWrap());
         // attach() installs the dropdown-arrow end icon (replacing the former
         // clear_text icon, as on the other attached search fields).
         SearchHistoryDropdown.attach(searchLayout, searchInput,
@@ -201,17 +190,29 @@ public class WebPreviewStudioActivity extends BaseActivity {
             }
             @Override public void afterTextChanged(Editable s) {}
         });
-        // Explicit bundle query instead of relying on view-state + watcher
-        // timing: re-apply after the watcher is attached so it syncs
-        // currentQuery and filters before the initial refresh below.
-        // Framework view-restore afterwards reapplies the same text.
+        // Explicit bundle query: re-apply after the watcher is attached so it
+        // syncs currentQuery and filters before the initial refresh below.
         if (restoredQuery != null && !restoredQuery.isEmpty()) {
             searchInput.setText(restoredQuery);
         }
 
+        scaffold.list().setId(R.id.wp_library_list);
+        // The scaffold hides its list while empty; this page pins it visible.
+        scaffold.list().setVisibility(View.VISIBLE);
+        scaffold.list().setPaddingRelative(UiButtons.dp(this, 10), 0, UiButtons.dp(this, 10), 0);
+        libraryAdapter = new LibraryAdapter();
+        scaffold.list().setAdapter(libraryAdapter);
+        emptyView = scaffold.emptyView();
+        emptyView.setId(R.id.wp_library_empty);
+        scaffold.setEmptyText(getString(R.string.wp_library_empty));
+
         refreshLibraryLists();
         EditorLongPressHints.showIfNeeded(this, "web_preview_studio", R.string.web_preview_studio_title,
                 EditorLongPressHints.hint(R.string.lp_target_web_project_row, R.string.lp_action_web_project_menu));
+    }
+
+    private void launchStudioTool(WebPreviewManager.ToolTarget target) {
+        WebPreviewManager.launchTool(this, target, resolveLaunchProject());
     }
 
     @Override
@@ -624,9 +625,4 @@ public class WebPreviewStudioActivity extends BaseActivity {
             }
         }
     }
-
-
-
-
-
 }
