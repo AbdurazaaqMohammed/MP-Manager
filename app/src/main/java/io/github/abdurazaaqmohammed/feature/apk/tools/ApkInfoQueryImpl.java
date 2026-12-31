@@ -3,8 +3,8 @@ package io.github.abdurazaaqmohammed.feature.apk.tools;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterDetector;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveFacts;
@@ -42,8 +42,7 @@ public final class ApkInfoQueryImpl implements ApkInfoQuery {
             ApplicationInfo ai = pi.applicationInfo;
             String label = pi.packageName;
             try {
-                PackageManager pm = appContext.getPackageManager();
-                CharSequence l = ai.loadLabel(pm);
+                CharSequence l = ServiceLocator.get().apkPackageSource().loadApplicationLabel(ai);
                 if (l != null) label = l.toString();
             } catch (Exception ignored) {
             }

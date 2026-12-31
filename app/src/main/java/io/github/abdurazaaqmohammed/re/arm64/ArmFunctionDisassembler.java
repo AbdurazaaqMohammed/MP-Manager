@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.arm64;
 
+import io.github.abdurazaaqmohammed.re.api.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.AsmStatement;

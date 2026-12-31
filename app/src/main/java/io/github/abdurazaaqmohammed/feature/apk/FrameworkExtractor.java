@@ -152,13 +152,11 @@ public final class FrameworkExtractor {
                     "Framework resources are needed to decompile but cannot be downloaded "
                             + "without an application context.");
         }
-        Context app = context.getApplicationContext();
-        if (app == null) app = context;
         File frameworks = uiPrefs().frameworkDir();
         if (!frameworks.isDirectory() && !frameworks.mkdirs() && !frameworks.isDirectory()) {
             throw new UnavailableException("Cannot create the frameworks directory.");
         }
-        File cacheDir = app.getCacheDir();
+        File cacheDir = ServiceLocator.get().filesDirs().cacheDir();
         if (cacheDir == null || (!cacheDir.isDirectory() && !cacheDir.mkdirs() && !cacheDir.isDirectory())) {
             throw new UnavailableException("Cannot create the framework download cache directory.");
         }

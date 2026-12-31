@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 
 /**

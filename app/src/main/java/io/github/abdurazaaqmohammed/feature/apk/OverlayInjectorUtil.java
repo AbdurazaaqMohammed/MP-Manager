@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -165,7 +166,6 @@ public class OverlayInjectorUtil {
         c.topDp = w.topDp;
         return c;
     }
-
     public static File addOverlayToActivities(Context context, File inputApk,
                                               List<String> activityClassNames,
                                               ToastOptions toast, DialogOptions dialog,
@@ -197,7 +197,7 @@ public class OverlayInjectorUtil {
             for (String className : activityClassNames) {
                 descriptors.add("L" + className.replace('.', '/') + ";");
             }
-            File workDir = new File(context.getCacheDir(), "add_overlay_" + System.currentTimeMillis());
+            File workDir = new File(ServiceLocator.get().filesDirs().cacheDir(), "add_overlay_" + System.currentTimeMillis());
             workDir.mkdirs();
             try {
                 Map<String, File> replacements = new LinkedHashMap<>();

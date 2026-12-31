@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.database.realm;
 
-import androidx.annotation.Nullable;
 
 import java.io.Closeable;
 import java.io.File;
@@ -42,7 +41,7 @@ public final class RealmEditor implements Closeable {
         this(file, null);
     }
 
-    public RealmEditor(File file, @Nullable byte[] encryptionKey) {
+    public RealmEditor(File file, byte[] encryptionKey) {
         if (file == null) throw new IllegalArgumentException("file == null");
         this.file = file;
         this.encryptionKey = encryptionKey;
@@ -116,7 +115,7 @@ public final class RealmEditor implements Closeable {
         public final List<Field> fields;
         public final String primaryKey;
 
-        ClassInfo(String name, boolean embedded, List<Field> fields, @Nullable String primaryKey) {
+        ClassInfo(String name, boolean embedded, List<Field> fields, String primaryKey) {
             this.name = name;
             this.embedded = embedded;
             this.fields = Collections.unmodifiableList(fields);

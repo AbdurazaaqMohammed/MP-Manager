@@ -1,8 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.integration;
 
-import android.content.Context;
-import android.text.format.Formatter;
-
 import java.io.File;
 import java.util.Locale;
 
@@ -63,15 +60,19 @@ public final class FileTypeResolver {
                 || kind == FileKind.ZIP_ARCHIVE;
     }
 
-    public static String formatSubtitle(Context context, File file, FileKind kind) {
-        if (context == null || file == null || kind == null) return "";
+    /** Plain subtitle plan. The UI resolves strings and formats the size. */
+    public record SubtitlePlan(int stringRes, long sizeBytes) {
+    }
+
+    public static SubtitlePlan subtitlePlan(File file, FileKind kind) {
+        if (file == null || kind == null) return new SubtitlePlan(0, 0L);
         long len = file.isFile() ? Math.max(0L, file.length()) : 0L;
-        String sizeText = Formatter.formatShortFileSize(context, len);
-        return switch (kind) {
-            case HTML_FILE -> context.getString(R.string.wp_open_subtitle_html, sizeText);
-            case FOLDER -> context.getString(R.string.wp_open_subtitle_folder);
-            case ZIP_ARCHIVE -> context.getString(R.string.wp_open_subtitle_zip, sizeText);
-            default -> sizeText;
+        int res = switch (kind) {
+            case HTML_FILE -> R.string.wp_open_subtitle_html;
+            case FOLDER -> R.string.wp_open_subtitle_folder;
+            case ZIP_ARCHIVE -> R.string.wp_open_subtitle_zip;
+            default -> 0;
         };
+        return new SubtitlePlan(res, len);
     }
 }

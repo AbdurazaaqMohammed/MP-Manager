@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 /**
  * Pure-Java remembered foreground state fed by UsageStats activity events.
@@ -36,8 +34,8 @@ public final class ForegroundStateTracker {
     private DumpsysActivityParser.Component lastDumpsysComponent;
 
     /** Records an activity resume. Returns true when the foreground changed. */
-    public synchronized boolean onActivityResumed(@Nullable String pkg,
-                                                  @Nullable String cls,
+    public synchronized boolean onActivityResumed(String pkg,
+                                                  String cls,
                                                   long timestampMs) {
         if (!isUsable(pkg, cls) || !advanceCursor(timestampMs, "R", pkg, cls)) return false;
         if (pkg.equals(currentPackage) && cls.equals(currentClass)) return false;
@@ -52,8 +50,8 @@ public final class ForegroundStateTracker {
      * activity clears it; pauses of other activities are ignored.
      * Returns true when the remembered foreground was cleared.
      */
-    public synchronized boolean onActivityPaused(@Nullable String pkg,
-                                                 @Nullable String cls,
+    public synchronized boolean onActivityPaused(String pkg,
+                                                 String cls,
                                                  long timestampMs) {
         if (pkg == null || pkg.isEmpty() || !advanceCursor(timestampMs, "P", pkg, cls)) return false;
         if (currentPackage == null) return false;
@@ -68,7 +66,6 @@ public final class ForegroundStateTracker {
     }
 
     /** The remembered foreground component, or {@code null} when none is trusted. */
-    @Nullable
     public synchronized DumpsysActivityParser.Component currentComponent() {
         if (!isUsable(currentPackage, currentClass)) return null;
         return new DumpsysActivityParser.Component(currentPackage, currentClass);
@@ -87,7 +84,7 @@ public final class ForegroundStateTracker {
      * component resets the spacing to {@link #DUMPSYS_INITIAL_INTERVAL_MS}.
      */
     public synchronized void recordDumpsysAttempt(long nowMs,
-                                                  @Nullable DumpsysActivityParser.Component found) {
+                                                  DumpsysActivityParser.Component found) {
         boolean changed = found != null && !sameComponent(found, lastDumpsysComponent);
         if (found != null) lastDumpsysComponent = found;
         if (changed) dumpsysIntervalMs = DUMPSYS_INITIAL_INTERVAL_MS;
@@ -127,7 +124,7 @@ public final class ForegroundStateTracker {
      * delivery order.
      */
     private boolean advanceCursor(long timestampMs, String type,
-                                  @Nullable String pkg, @Nullable String cls) {
+                                  String pkg, String cls) {
         if (timestampMs < lastEventTimestamp) return false;
         String key = type + '|' + pkg + '|' + cls + '@' + timestampMs;
         if (timestampMs == lastEventTimestamp && key.equals(lastEventKey)) return false;
@@ -136,12 +133,12 @@ public final class ForegroundStateTracker {
         return true;
     }
 
-    private static boolean isUsable(@Nullable String pkg, @Nullable String cls) {
+    private static boolean isUsable(String pkg, String cls) {
         return pkg != null && !pkg.isEmpty() && cls != null && !cls.isEmpty();
     }
 
-    private static boolean sameComponent(@NonNull DumpsysActivityParser.Component a,
-                                         @Nullable DumpsysActivityParser.Component b) {
+    private static boolean sameComponent(DumpsysActivityParser.Component a,
+                                         DumpsysActivityParser.Component b) {
         return b != null
                 && a.packageName.equals(b.packageName)
                 && a.activityName.equals(b.activityName);

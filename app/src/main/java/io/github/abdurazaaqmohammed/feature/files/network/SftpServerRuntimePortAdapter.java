@@ -10,6 +10,7 @@ import java.io.File;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerRuntimePort;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerStatus;
+import io.github.abdurazaaqmohammed.ui.files.network.SftpServerService;
 
 /** Runs the SFTP server service behind the domain runtime port. */
 public final class SftpServerRuntimePortAdapter implements SftpServerRuntimePort {

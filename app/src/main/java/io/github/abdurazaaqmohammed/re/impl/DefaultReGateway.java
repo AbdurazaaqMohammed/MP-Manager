@@ -19,6 +19,8 @@ import io.github.abdurazaaqmohammed.re.api.DexSanitizeService;
 import io.github.abdurazaaqmohammed.re.api.TranslationExportService;
 import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
+import io.github.abdurazaaqmohammed.re.api.ElfSaveService;
+import io.github.abdurazaaqmohammed.re.api.ElfStructureService;
 import io.github.abdurazaaqmohammed.re.api.FridaGadgetApi;
 import io.github.abdurazaaqmohammed.re.api.JasmTools;
 import io.github.abdurazaaqmohammed.re.api.JsonTranslationService;
@@ -26,13 +28,12 @@ import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
-import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity;
+import io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
-import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 
 /**
  * Default in-module gateway: the domain and the host ship in the same APK, so
@@ -53,6 +54,8 @@ final class DefaultReGateway implements ReGateway {
     private volatile ApkSigningApi apkSigningApi;
     private volatile ApkInspectionApi apkInspectionApi;
     private volatile FridaGadgetApi fridaGadgetApi;
+    private volatile ElfSaveService elfSaveService;
+    private volatile ElfStructureService elfStructureService;
 
     @Override
     public ApkSigningApi apkSigningApi() {
@@ -100,6 +103,18 @@ final class DefaultReGateway implements ReGateway {
     public FridaGadgetApi fridaGadgetApi() {
         if (fridaGadgetApi == null) fridaGadgetApi = new FridaGadgetApiImpl();
         return fridaGadgetApi;
+    }
+
+    @Override
+    public ElfSaveService elfSaveService() {
+        if (elfSaveService == null) elfSaveService = new ElfSaveServiceImpl();
+        return elfSaveService;
+    }
+
+    @Override
+    public ElfStructureService elfStructureService() {
+        if (elfStructureService == null) elfStructureService = new ElfStructureServiceImpl();
+        return elfStructureService;
     }
 
     @Override
@@ -154,14 +169,10 @@ final class DefaultReGateway implements ReGateway {
         File orig = originalFile != null ? originalFile : file;
         File stagedArchive = archive != null ? archive
                 : DexTools.archiveForStagedFile(orig.getPath());
-        Intent intent = new Intent(context, SOEditorActivity.class)
-                .putExtra(SOEditorActivity.EXTRA_SO_PATH, file.getAbsolutePath())
-                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH, orig.getAbsolutePath());
-        if (stagedArchive != null) {
-            intent.putExtra(SOEditorActivity.EXTRA_ZIP_PATH, stagedArchive.getAbsolutePath());
-        }
-        if (entry != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_ENTRY, entry);
-        return intent;
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host == null) return null;
+        return host.soEditorIntentForFile(file, orig, stagedArchive, entry, -1L);
     }
 
     @Override

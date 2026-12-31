@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.re.disasm;
 
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 
@@ -737,7 +738,6 @@ public final class NativeAnalyzer {
         for (Xref x : xrefs) out.computeIfAbsent(x.from, k -> new ArrayList<>()).add(x);
         return out;
     }
-
     /** All functions sorted by address (defensive copy). */
     public static List<Function> sorted(List<Function> functions) {
         List<Function> copy = new ArrayList<>(functions);

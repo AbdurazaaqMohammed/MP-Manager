@@ -262,6 +262,57 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
         return FileCryptoEngine.hexToBytes(hex);
     }
 
+    /** Assembles the legacy status prose from a typed engine status code. */
+    private static String statusText(FileCryptoEngine.Status status, String encoding, String type) {
+        if (status == null) return "Unknown";
+        switch (status) {
+            case ENCRYPTED_ZIP_PASSWORD: return "Encrypted ZIP - Password required";
+            case SCAN_LIMIT_EXCEEDED: return "Exceeds scan limit";
+            case ENTRY_READ_FAILED: return "Failed to read entry";
+            case ARCHIVE_OPEN_FAILED: return "Failed to open archive";
+            case SCAN_FAILED: return "Scan failed";
+            case EMPTY_FILE: return "Empty file";
+            case ENCODED_DECODABLE: return "Encoded (" + encoding + ") - Decodable";
+            case ARCHIVE_INSPECTABLE: return "Inspectable archive";
+            case COMPRESSED_DECODABLE: return "Compressed (" + type + ") - Decodable";
+            case ENCRYPTED_REQUIRES_KEY: return "Encrypted - Requires key";
+            case KNOWN_UNENCRYPTED: return "Known unencrypted file";
+            case PLAIN_TEXT: return "Plain text";
+            case TRANSFORM_POTENTIAL: return "Potential text transform (" + encoding + ")";
+            case XOR_HEURISTIC: return "Potential XOR - Heuristic guess";
+            case ENCRYPTION_POTENTIAL: return "Potential encryption - Requires key/info";
+            case DENSE_UNKNOWN: return "Dense unknown data";
+            case UNENCRYPTED_BINARY: return "Unencrypted binary data";
+            default: return "Unknown";
+        }
+    }
+
+    /** Maps restored prose back to a typed engine status code. */
+    private static FileCryptoEngine.Status statusFromProse(String prose) {
+        if (prose == null) return FileCryptoEngine.Status.UNKNOWN;
+        switch (prose) {
+            case "Encrypted ZIP - Password required": return FileCryptoEngine.Status.ENCRYPTED_ZIP_PASSWORD;
+            case "Exceeds scan limit": return FileCryptoEngine.Status.SCAN_LIMIT_EXCEEDED;
+            case "Failed to read entry": return FileCryptoEngine.Status.ENTRY_READ_FAILED;
+            case "Failed to open archive": return FileCryptoEngine.Status.ARCHIVE_OPEN_FAILED;
+            case "Scan failed": return FileCryptoEngine.Status.SCAN_FAILED;
+            case "Empty file": return FileCryptoEngine.Status.EMPTY_FILE;
+            case "Inspectable archive": return FileCryptoEngine.Status.ARCHIVE_INSPECTABLE;
+            case "Encrypted - Requires key": return FileCryptoEngine.Status.ENCRYPTED_REQUIRES_KEY;
+            case "Known unencrypted file": return FileCryptoEngine.Status.KNOWN_UNENCRYPTED;
+            case "Plain text": return FileCryptoEngine.Status.PLAIN_TEXT;
+            case "Potential XOR - Heuristic guess": return FileCryptoEngine.Status.XOR_HEURISTIC;
+            case "Potential encryption - Requires key/info": return FileCryptoEngine.Status.ENCRYPTION_POTENTIAL;
+            case "Dense unknown data": return FileCryptoEngine.Status.DENSE_UNKNOWN;
+            case "Unencrypted binary data": return FileCryptoEngine.Status.UNENCRYPTED_BINARY;
+            default: break;
+        }
+        if (prose.startsWith("Encoded (")) return FileCryptoEngine.Status.ENCODED_DECODABLE;
+        if (prose.startsWith("Compressed (")) return FileCryptoEngine.Status.COMPRESSED_DECODABLE;
+        if (prose.startsWith("Potential text transform (")) return FileCryptoEngine.Status.TRANSFORM_POTENTIAL;
+        return FileCryptoEngine.Status.UNKNOWN;
+    }
+
     private static CryptoFinding wrap(FileCryptoEngine.Finding f) {
         return f == null ? null : new FindingView(f);
     }
@@ -276,7 +327,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
         out.type = f.type();
         out.encoding = f.encoding();
         out.cipher = f.cipher();
-        out.status = f.status();
+        out.status = statusFromProse(f.status());
         out.detail = f.detail();
         out.archivePath = f.archivePath();
         out.entryName = f.entryName();
@@ -338,7 +389,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
 
         @Override
         public String status() {
-            return engine.status;
+            return statusText(engine.status, engine.encoding, engine.type);
         }
 
         @Override
@@ -418,7 +469,8 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
 
         @Override
         public String shortLabel() {
-            return engine.shortLabel();
+            return engine.name + "  ·  " + engine.type + "  ·  "
+                    + statusText(engine.status, engine.encoding, engine.type);
         }
     }
 

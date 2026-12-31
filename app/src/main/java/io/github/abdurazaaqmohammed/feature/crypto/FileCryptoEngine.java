@@ -1,8 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.crypto;
 
-import android.os.Parcel;
-import android.os.Parcelable;
-
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
@@ -53,18 +50,22 @@ public final class FileCryptoEngine {
 
     public enum Kind { TEXT, ENCODING, COMPRESSION, ENCRYPTION, ARCHIVE, BINARY, UNKNOWN }
 
+    public enum Status { UNKNOWN, EMPTY_FILE, SCAN_FAILED, ARCHIVE_OPEN_FAILED, ENTRY_READ_FAILED,
+        SCAN_LIMIT_EXCEEDED, ENCRYPTED_ZIP_PASSWORD, ENCODED_DECODABLE, ARCHIVE_INSPECTABLE,
+        COMPRESSED_DECODABLE, ENCRYPTED_REQUIRES_KEY, KNOWN_UNENCRYPTED, PLAIN_TEXT, TRANSFORM_POTENTIAL,
+        XOR_HEURISTIC, ENCRYPTION_POTENTIAL, DENSE_UNKNOWN, UNENCRYPTED_BINARY }
     public interface Progress {
         void onProgress(String message, int done, int total);
     }
 
-    public static final class Finding implements Parcelable {
+    public static final class Finding {
         public String path = "";
         public String name = "";
         public String container = "";
         public String type = "Unknown";
         public String encoding = "";
         public String cipher = "";
-        public String status = "Unknown";
+        public Status status = Status.UNKNOWN;
         public String detail = "";
         public String archivePath = "";
         public String entryName = "";
@@ -87,83 +88,6 @@ public final class FileCryptoEngine {
         }
 
         public Finding() {
-        }
-
-        private Finding(Parcel in) {
-            path = readString(in);
-            name = readString(in);
-            container = readString(in);
-            type = readString(in);
-            encoding = readString(in);
-            cipher = readString(in);
-            status = readString(in);
-            detail = readString(in);
-            archivePath = readString(in);
-            entryName = readString(in);
-            textPreview = readString(in);
-            int kindOrdinal = in.readInt();
-            kind = kindOrdinal >= 0 && kindOrdinal < Kind.values().length
-                    ? Kind.values()[kindOrdinal] : Kind.UNKNOWN;
-            size = in.readLong();
-            entropy = in.readDouble();
-            confidence = in.readInt();
-            encoded = in.readByte() != 0;
-            compressed = in.readByte() != 0;
-            encrypted = in.readByte() != 0;
-            needsKey = in.readByte() != 0;
-            zipEncrypted = in.readByte() != 0;
-            tooLarge = in.readByte() != 0;
-        }
-
-        private static String readString(Parcel in) {
-            String value = in.readString();
-            return value != null ? value : "";
-        }
-
-        @Override
-        public void writeToParcel(Parcel dest, int flags) {
-            dest.writeString(path);
-            dest.writeString(name);
-            dest.writeString(container);
-            dest.writeString(type);
-            dest.writeString(encoding);
-            dest.writeString(cipher);
-            dest.writeString(status);
-            dest.writeString(detail);
-            dest.writeString(archivePath);
-            dest.writeString(entryName);
-            dest.writeString(textPreview);
-            dest.writeInt(kind == null ? -1 : kind.ordinal());
-            dest.writeLong(size);
-            dest.writeDouble(entropy);
-            dest.writeInt(confidence);
-            dest.writeByte(encoded ? (byte) 1 : (byte) 0);
-            dest.writeByte(compressed ? (byte) 1 : (byte) 0);
-            dest.writeByte(encrypted ? (byte) 1 : (byte) 0);
-            dest.writeByte(needsKey ? (byte) 1 : (byte) 0);
-            dest.writeByte(zipEncrypted ? (byte) 1 : (byte) 0);
-            dest.writeByte(tooLarge ? (byte) 1 : (byte) 0);
-        }
-
-        @Override
-        public int describeContents() {
-            return 0;
-        }
-
-        public static final Creator<Finding> CREATOR = new Creator<>() {
-            @Override
-            public Finding createFromParcel(Parcel in) {
-                return new Finding(in);
-            }
-
-            @Override
-            public Finding[] newArray(int size) {
-                return new Finding[size];
-            }
-        };
-
-        public String shortLabel() {
-            return name + "  ·  " + type + "  ·  " + status;
         }
     }
 
@@ -254,7 +178,7 @@ public final class FileCryptoEngine {
                     f.type = "Encrypted ZIP";
                     f.encrypted = true;
                     f.needsKey = true;
-                    f.status = "Encrypted ZIP - Password required";
+                    f.status = Status.ENCRYPTED_ZIP_PASSWORD;
                     f.detail = "Encrypted compressed archive entry. Requires valid password.";
                     f.confidence = 100;
                     out.add(f);
@@ -263,7 +187,7 @@ public final class FileCryptoEngine {
                 if (entry.getSize() > MAX_SCAN_BYTES) {
                     f.tooLarge = true;
                     f.type = "Large entry";
-                    f.status = "Exceeds scan limit";
+                    f.status = Status.SCAN_LIMIT_EXCEEDED;
                     f.detail = "Size: " + formatSize(entry.getSize()) + "; header inspected.";
                     if (includeAll) out.add(f);
                     continue;
@@ -278,7 +202,7 @@ public final class FileCryptoEngine {
                 } catch (Exception e) {
                     f.kind = Kind.ENCRYPTION;
                     f.type = "Unreadable entry";
-                    f.status = "Failed to read entry";
+                    f.status = Status.ENTRY_READ_FAILED;
                     f.detail = Exceptions.briefMessage(e);
                     f.encrypted = true;
                     f.needsKey = true;
@@ -293,7 +217,7 @@ public final class FileCryptoEngine {
             f.path = archive.getAbsolutePath();
             f.name = archive.getName();
             f.type = "Archive";
-            f.status = "Failed to open archive";
+            f.status = Status.ARCHIVE_OPEN_FAILED;
             f.detail = Exceptions.briefMessage(e);
             out.add(f);
         }
@@ -323,7 +247,7 @@ public final class FileCryptoEngine {
             Finding f = new Finding();
             f.path = file.getAbsolutePath();
             f.name = file.getName();
-            f.status = "Scan failed";
+            f.status = Status.SCAN_FAILED;
             f.detail = Exceptions.briefMessage(e);
             return f;
         }
@@ -338,7 +262,7 @@ public final class FileCryptoEngine {
         f.container = container == null ? "" : container;
         f.size = data == null ? 0 : data.length;
         if (data == null || data.length == 0) {
-            f.status = "Empty file";
+            f.status = Status.EMPTY_FILE;
             return f;
         }
         f.entropy = entropy(data);
@@ -351,7 +275,7 @@ public final class FileCryptoEngine {
             f.encoding = encoded.name;
             f.encoded = true;
             f.confidence = encoded.confidence;
-            f.status = "Encoded (" + encoded.name + ") - Decodable";
+            f.status = Status.ENCODED_DECODABLE;
             f.detail = "Detected encoding from content. "
                     + "Expected output: " + detectType(encoded.data, "") + ".";
             f.type = "Encoded text (" + encoded.name + ")";
@@ -361,7 +285,7 @@ public final class FileCryptoEngine {
 
         if (isZipType(f.type)) {
             f.kind = Kind.ARCHIVE;
-            f.status = "Inspectable archive";
+            f.status = Status.ARCHIVE_INSPECTABLE;
             f.confidence = 90;
             f.detail = "ZIP/APK archive. Entries can be inspected and extracted.";
             return f;
@@ -369,7 +293,7 @@ public final class FileCryptoEngine {
         if (isCompressionType(f.type)) {
             f.kind = Kind.COMPRESSION;
             f.compressed = true;
-            f.status = "Compressed (" + f.type + ") - Decodable";
+            f.status = Status.COMPRESSED_DECODABLE;
             f.confidence = 90;
             f.detail = "Known compression signature. Does not require key.";
             return f;
@@ -380,20 +304,20 @@ public final class FileCryptoEngine {
             f.needsKey = true;
             f.cipher = f.type;
             f.confidence = 85;
-            f.status = "Encrypted - Requires key";
+            f.status = Status.ENCRYPTED_REQUIRES_KEY;
             f.detail = "Detected cryptographic wrapper. Requires correct password/key and IV.";
             return f;
         }
         if (isKnownBinaryType(f.type)) {
             f.kind = Kind.BINARY;
-            f.status = "Known unencrypted file";
+            f.status = Status.KNOWN_UNENCRYPTED;
             f.confidence = 80;
             f.detail = "Identified type from magic header signature.";
             return f;
         }
         if (isPlainText(data)) {
             f.kind = Kind.TEXT;
-            f.status = "Plain text";
+            f.status = Status.PLAIN_TEXT;
             f.confidence = 75;
             f.detail = "Readable plain text content without detected encryption.";
             String transformed = likelyTransform(data);
@@ -401,7 +325,7 @@ public final class FileCryptoEngine {
                 f.kind = Kind.ENCODING;
                 f.encoding = transformed;
                 f.encoded = true;
-                f.status = "Potential text transform (" + transformed + ")";
+                f.status = Status.TRANSFORM_POTENTIAL;
                 f.confidence = 55;
                 f.detail = "Possible lightweight transform. Use decoding to confirm.";
             }
@@ -414,7 +338,7 @@ public final class FileCryptoEngine {
             f.cipher = "XOR (Key " + xor.key + ")";
             f.encoded = true;
             f.confidence = xor.score;
-            f.status = "Potential XOR - Heuristic guess";
+            f.status = Status.XOR_HEURISTIC;
             f.detail = "Best candidate key: " + xor.key + ". Requires verification.";
             return f;
         }
@@ -424,20 +348,20 @@ public final class FileCryptoEngine {
             f.needsKey = true;
             f.cipher = "Unknown (high entropy)";
             f.confidence = 60;
-            f.status = "Potential encryption - Requires key/info";
+            f.status = Status.ENCRYPTION_POTENTIAL;
             f.detail = "Entropy: " + String.format(Locale.US, "%.2f", f.entropy)
                     + "/8.0. May be encrypted or compressed.";
             return f;
         }
         if (f.entropy >= 6.8) {
             f.kind = Kind.UNKNOWN;
-            f.status = "Dense unknown data";
+            f.status = Status.DENSE_UNKNOWN;
             f.confidence = 40;
             f.detail = "May be compressed, encrypted, or proprietary format.";
             return f;
         }
         f.kind = Kind.BINARY;
-        f.status = "Unencrypted binary data";
+        f.status = Status.UNENCRYPTED_BINARY;
         f.confidence = 35;
         f.detail = "No known signature or cryptographic indicator.";
         return f;

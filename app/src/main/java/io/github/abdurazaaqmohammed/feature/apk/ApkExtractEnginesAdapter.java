@@ -1,11 +1,14 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
+import android.content.pm.PackageInfo;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -14,8 +17,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractedIndexPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkIconEnginePort;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkIcon;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInfoEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailConfigPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailItemInfo;
@@ -53,33 +58,60 @@ public final class ApkExtractEnginesAdapter implements ApkIconEnginePort, ApkExt
     // ---- Icon cache and archive icons ----
 
     @Override
-    public Bitmap getMemoryIcon(String packageName, int versionCode) {
+    public ApkIcon getMemoryIcon(String packageName, int versionCode) {
         Drawable d = ICON_CACHE.getMemory(packageName, versionCode);
-        return d != null ? ExtractorIconCache.toBitmap(d) : null;
+        return d != null ? encode(ExtractorIconCache.toBitmap(d), 0) : null;
     }
 
     @Override
-    public Bitmap getDiskIcon(String packageName, int versionCode) {
+    public ApkIcon getDiskIcon(String packageName, int versionCode) {
         Drawable d = ICON_CACHE.getDisk(appContext, packageName, versionCode);
-        return d != null ? ExtractorIconCache.toBitmap(d) : null;
+        return d != null ? encode(ExtractorIconCache.toBitmap(d), 0) : null;
     }
 
     @Override
-    public void cacheIcon(String packageName, int versionCode, Bitmap icon) {
+    public void cacheIcon(String packageName, int versionCode, ApkIcon icon) {
         if (icon == null || packageName == null || appContext == null) return;
-        ICON_CACHE.put(appContext, packageName, versionCode,
-                new BitmapDrawable(appContext.getResources(), icon));
+        Bitmap bm = decode(icon);
+        if (bm != null) {
+            ICON_CACHE.put(appContext, packageName, versionCode,
+                    new BitmapDrawable(appContext.getResources(), bm));
+        }
     }
 
     @Override
-    public Bitmap toBitmap(Drawable drawable) {
-        return ExtractorIconCache.toBitmap(drawable);
+    public ApkIcon loadSystemIcon(String packageName) {
+        if (packageName == null || appContext == null) return null;
+        try {
+            PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                    .getInstalledPackageInfo(packageName, 0);
+            if (pi == null || pi.applicationInfo == null) return null;
+            return encode(ExtractorIconCache.toBitmap(ServiceLocator.get().apkPackageSource()
+                    .loadApplicationIcon(pi.applicationInfo, null)), pi.versionCode);
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     @Override
-    public Bitmap getApkIconBitmap(String path) {
+    public ApkIcon getApkIcon(String path) {
         Drawable d = ApkIconHelper.getApkIcon(appContext, path);
-        return d != null ? ExtractorIconCache.toBitmap(d) : null;
+        return d != null ? encode(ExtractorIconCache.toBitmap(d), 0) : null;
+    }
+
+    private static ApkIcon encode(Bitmap bm, int versionCode) {
+        if (bm == null) return null;
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            if (!bm.compress(Bitmap.CompressFormat.PNG, 100, out)) return null;
+            return new ApkIcon(out.toByteArray(), versionCode);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static Bitmap decode(ApkIcon icon) {
+        if (icon == null || icon.png() == null) return null;
+        return BitmapFactory.decodeByteArray(icon.png(), 0, icon.png().length);
     }
 
     // ---- Extracted APKs index ----

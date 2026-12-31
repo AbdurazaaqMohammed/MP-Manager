@@ -18,20 +18,20 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
+import io.github.abdurazaaqmohammed.re.api.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
-import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
+import io.github.abdurazaaqmohammed.re.api.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
-import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
-import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
-import io.github.abdurazaaqmohammed.re.dart.DartObjectPool;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.api.CfgGraph;
+import io.github.abdurazaaqmohammed.re.api.DartAotParser;
+import io.github.abdurazaaqmohammed.re.api.DartFunctionInfo;
+import io.github.abdurazaaqmohammed.re.api.DartObjectPool;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
 import io.github.abdurazaaqmohammed.re.pseudocode.DecompilerEngine;
-import io.github.abdurazaaqmohammed.re.strings.MultiEncodingStringScanner;
+import io.github.abdurazaaqmohammed.re.api.MultiEncodingStringScanner;
 import java.nio.channels.FileChannel;
 
 /**

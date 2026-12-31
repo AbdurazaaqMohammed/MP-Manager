@@ -41,10 +41,10 @@ import java.security.Security;
 import java.util.Collections;
 
 /** Minimal SSH server exposing only SFTP, with a virtual filesystem rooted at one shared folder. */
-final class SftpServer implements AutoCloseable {
+public final class SftpServer implements AutoCloseable {
     private final SshServer sshServer;
 
-    SftpServer(SftpServerConfig config, File hostKeyFile) {
+    public SftpServer(SftpServerConfig config, File hostKeyFile) {
         try {
             java.nio.file.Path hostKeyPath = hostKeyFile.getCanonicalFile().toPath();
             if (hostKeyPath.startsWith(config.root.toPath())) {
@@ -231,7 +231,7 @@ final class SftpServer implements AutoCloseable {
                 .withFileSystemAccessor(safeAccessor).build()));
     }
 
-    void start() throws IOException {
+    public void start() throws IOException {
         sshServer.start();
     }
 

@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,14 +13,14 @@ import java.nio.ByteOrder;
 public final class FontMetricsHelper {
 
     public static final class SfntInfo {
-        @NonNull public final String format;
+        public final String format;
         public final int tableCount;
         public final int unitsPerEm;
         public final int hheaAscent;
         public final int hheaDescent;
         public final int hheaLineGap;
 
-        public SfntInfo(@NonNull String format,
+        public SfntInfo(String format,
                         int tableCount,
                         int unitsPerEm,
                         int hheaAscent,
@@ -40,8 +38,7 @@ public final class FontMetricsHelper {
     private FontMetricsHelper() {
     }
 
-    @Nullable
-    public static SfntInfo readSfntInfo(@Nullable File fontFile) {
+    public static SfntInfo readSfntInfo(File fontFile) {
         if (fontFile == null || !fontFile.isFile() || fontFile.length() < 12) {
             return null;
         }

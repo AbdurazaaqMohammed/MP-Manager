@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.feature.apk.DptShellPack;
 
 import android.content.Context;
@@ -118,7 +119,7 @@ public final class DptShellProtector {
             throw new IOException(context.getString(R.string.dpt_pack_missing));
         }
         File base = DptShellPack.runtimeBase(context);
-        File work = new File(context.getCacheDir(), WORK_DIR);
+        File work = new File(ServiceLocator.get().filesDirs().cacheDir(), WORK_DIR);
         if (!work.exists() && !work.mkdirs()) {
             throw new IOException("Cannot create work directory");
         }

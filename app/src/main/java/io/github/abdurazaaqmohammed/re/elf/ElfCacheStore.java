@@ -14,6 +14,9 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.re.api.ElfStructureData;
+import io.github.abdurazaaqmohammed.re.api.ElfStructureReader;
+
 /**
  * SQLite-backed lazy cache for parsed SO editor structure data. The key
  * includes the absolute path, file size and modification time, so any edit to

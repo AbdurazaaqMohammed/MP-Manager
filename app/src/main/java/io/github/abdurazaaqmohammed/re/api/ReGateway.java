@@ -82,6 +82,12 @@ public interface ReGateway {
     /** ARSC write-back API used by translation screens. */
     ArscWriteBackService arscWriteBackService();
 
+    /** ELF patch-apply and safe-save API used by the SO editor screens. */
+    ElfSaveService elfSaveService();
+
+    /** ELF structure inspection API used by the SO editor screens. */
+    ElfStructureService elfStructureService();
+
     /** APK string export API used by the translation export screen. */
     TranslationExportService translationExportService();
 

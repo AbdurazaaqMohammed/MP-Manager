@@ -1,4 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.SidebarController;
+import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.RightMenuHost;
 import io.github.abdurazaaqmohammed.ui.files.OperationTasksDialog;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;

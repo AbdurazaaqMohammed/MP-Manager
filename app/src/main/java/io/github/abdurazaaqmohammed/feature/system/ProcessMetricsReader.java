@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -41,10 +39,9 @@ public final class ProcessMetricsReader {
         public final int pid;
         public final int uid;
         public final long rssKb;
-        @NonNull
         public final String name;
 
-        public RawProcess(int pid, int uid, long rssKb, @NonNull String name) {
+        public RawProcess(int pid, int uid, long rssKb, String name) {
             this.pid = pid;
             this.uid = uid;
             this.rssKb = Math.max(0L, rssKb);
@@ -55,11 +52,8 @@ public final class ProcessMetricsReader {
     public static final class ProcessEntry {
         public final int pid;
         public final int uid;
-        @NonNull
         public final String processName;
-        @NonNull
         public final String packageName;
-        @NonNull
         public final String displayName;
         public final long pssKb;
         public final long vmRssKb;
@@ -68,9 +62,9 @@ public final class ProcessMetricsReader {
 
         public ProcessEntry(int pid,
                             int uid,
-                            @NonNull String processName,
-                            @NonNull String packageName,
-                            @NonNull String displayName,
+                            String processName,
+                            String packageName,
+                            String displayName,
                             long pssKb,
                             long vmRssKb,
                             long javaHeapKb,
@@ -90,8 +84,7 @@ public final class ProcessMetricsReader {
     private ProcessMetricsReader() {
     }
 
-    @NonNull
-    public static MemSummary parseMemInfo(@Nullable String memInfoText) {
+    public static MemSummary parseMemInfo(String memInfoText) {
         if (memInfoText == null || memInfoText.isEmpty()) {
             return new MemSummary(0L, 0L);
         }
@@ -121,17 +114,16 @@ public final class ProcessMetricsReader {
         return new MemSummary(total, available);
     }
 
-    @NonNull
     public static MemSummary readSystemMemInfo() {
         String content = readFileText(new File("/proc/meminfo"), 8192);
         return parseMemInfo(content);
     }
 
-    public static long parseVmRssKb(@Nullable String procStatusText) {
+    public static long parseVmRssKb(String procStatusText) {
         return parseFieldKb(procStatusText, "VmRSS:");
     }
 
-    public static int parseUid(@Nullable String procStatusText) {
+    public static int parseUid(String procStatusText) {
         if (procStatusText == null || procStatusText.isEmpty()) {
             return -1;
         }
@@ -152,7 +144,7 @@ public final class ProcessMetricsReader {
         return -1;
     }
 
-    public static long parseSmapsPssKb(@Nullable String smapsRollupText) {
+    public static long parseSmapsPssKb(String smapsRollupText) {
         return parseFieldKb(smapsRollupText, "Pss:");
     }
 
@@ -168,8 +160,7 @@ public final class ProcessMetricsReader {
         return parseSmapsPssKb(readFileText(new File("/proc/" + pid + "/smaps_rollup"), 4096));
     }
 
-    @NonNull
-    public static List<RawProcess> parsePsOutput(@Nullable String psOutput) {
+    public static List<RawProcess> parsePsOutput(String psOutput) {
         if (psOutput == null || psOutput.trim().isEmpty()) {
             return Collections.emptyList();
         }
@@ -200,7 +191,7 @@ public final class ProcessMetricsReader {
         return out;
     }
 
-    private static int parseAndroidUid(@NonNull String token) {
+    private static int parseAndroidUid(String token) {
         try {
             return Integer.parseInt(token);
         } catch (NumberFormatException ignored) {
@@ -223,10 +214,9 @@ public final class ProcessMetricsReader {
         return -1;
     }
 
-    @NonNull
-    public static List<ProcessEntry> filterAndSort(@NonNull List<ProcessEntry> entries,
-                                                   @NonNull ProcessFilter filter,
-                                                   @Nullable String query) {
+    public static List<ProcessEntry> filterAndSort(List<ProcessEntry> entries,
+                                                   ProcessFilter filter,
+                                                   String query) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         List<ProcessEntry> out = new ArrayList<>();
         for (ProcessEntry e : entries) {
@@ -246,7 +236,6 @@ public final class ProcessMetricsReader {
         return out;
     }
 
-    @NonNull
     public static String formatKb(long kb) {
         if (kb <= 0L) return "0 KB";
         if (kb < 1024L) return kb + " KB";
@@ -258,7 +247,7 @@ public final class ProcessMetricsReader {
         return String.format(Locale.US, "%.2f GB", gb);
     }
 
-    private static long parseFieldKb(@Nullable String text, @NonNull String prefix) {
+    private static long parseFieldKb(String text, String prefix) {
         if (text == null || text.isEmpty()) return 0L;
         String[] lines = text.split("\n");
         for (String line : lines) {
@@ -269,7 +258,7 @@ public final class ProcessMetricsReader {
         return 0L;
     }
 
-    private static long parseKbValue(@NonNull String line) {
+    private static long parseKbValue(String line) {
         int colon = line.indexOf(':');
         String rest = colon >= 0 ? line.substring(colon + 1).trim() : line.trim();
         String[] parts = rest.split("\\s+");
@@ -281,8 +270,7 @@ public final class ProcessMetricsReader {
         }
     }
 
-    @NonNull
-    private static String readFileText(@NonNull File file, int maxBytes) {
+    private static String readFileText(File file, int maxBytes) {
         StringBuilder sb = new StringBuilder();
         try {
             if (!file.isFile() || !file.canRead()) return "";

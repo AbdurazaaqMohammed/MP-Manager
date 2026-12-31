@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import io.github.abdurazaaqmohammed.ui.files.SidebarAdapter;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
@@ -35,7 +36,7 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.feature.files.RightMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 
@@ -630,7 +631,6 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         final ImageButton closeButton;
         final ImageButton hideButton;
         final ImageView dragHandle;
-
         ViewHolder(@NonNull View itemView, int viewType) {
             super(itemView);
             this.viewType = viewType;

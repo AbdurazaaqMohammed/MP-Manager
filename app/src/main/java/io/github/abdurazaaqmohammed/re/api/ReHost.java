@@ -9,6 +9,8 @@ import java.io.File;
 
 import androidx.annotation.Nullable;
 
+import io.github.abdurazaaqmohammed.re.api.CfgGraph;
+
 /**
  * The slice of host capability the reverse-engineering domain needs from the
  * file-manager shell. Declared here so domain classes depend on this
@@ -46,6 +48,21 @@ public interface ReHost {
     default android.content.Intent nativeReIntentForFile(java.io.File file, java.io.File originalFile,
                                                          java.io.File archive, String entry) {
         return null;
+    }
+
+    /**
+     * Intent for the SO editor screen with full context; null when
+     * unsupported. The host owns the extras and the function target.
+     */
+    @Nullable
+    default android.content.Intent soEditorIntentForFile(java.io.File soFile, @Nullable java.io.File originalFile,
+                                                         @Nullable java.io.File archive, @Nullable String entry,
+                                                         long functionAddress) {
+        return null;
+    }
+
+    /** Shows the native CFG dialog for a built graph; no-op when unsupported. */
+    default void showNativeCfgDialog(android.app.Activity activity, String title, CfgGraph cfg) {
     }
 
     /** Show a drawable preview dialog with an "edit source" fallback action. */

@@ -17,11 +17,10 @@ import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFunctionInfo;
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.re.api.ReNativeDetail;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.api.CfgLegacyAdapter;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;
-import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
-import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 
 /**
  * Adapts {@link ReNativeDetail} to the disassembly, pseudocode, decompiler,
@@ -79,7 +78,12 @@ final class ReNativeDetailImpl implements ReNativeDetail {
     @Override
     public void showCfg(android.app.Activity activity, NativeFunctionInfo function,
                         @Nullable CfgSnapshot cfg) {
-        CfgDialog.show(activity, toLegacy(function, cfg));
+        NativeAnalyzer.Function legacy = toLegacy(function, cfg);
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host == null) return;
+        host.showNativeCfgDialog(activity, legacy.displayName + " · CFG",
+                CfgLegacyAdapter.fromFunction(legacy));
     }
 
     @Override
@@ -87,17 +91,13 @@ final class ReNativeDetailImpl implements ReNativeDetail {
                                  long functionAddress, @Nullable String zipFilePath,
                                  @Nullable String zipEntryPath) {
         if (soFile == null) return null;
-        Intent intent = new Intent(context, SOEditorActivity.class)
-                .putExtra(SOEditorActivity.EXTRA_SO_PATH, soFile.getAbsolutePath())
-                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH,
-                        originalPath != null ? originalPath : soFile.getAbsolutePath())
-                .putExtra(SOEditorActivity.EXTRA_FUNCTION_ADDRESS, functionAddress);
-        if (zipFilePath != null) {
-            intent.putExtra(SOEditorActivity.EXTRA_ZIP_PATH, zipFilePath);
-            intent.putExtra("zf", zipFilePath);
-        }
-        if (zipEntryPath != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_ENTRY, zipEntryPath);
-        return intent;
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host == null) return null;
+        java.io.File origFile = originalPath != null ? new java.io.File(originalPath) : soFile;
+        java.io.File zipFile = zipFilePath != null ? new java.io.File(zipFilePath) : null;
+        return host.soEditorIntentForFile(soFile, origFile, zipFile, zipEntryPath,
+                functionAddress);
     }
 
     /** Adapts the domain snapshot to the legacy analyzer model. */

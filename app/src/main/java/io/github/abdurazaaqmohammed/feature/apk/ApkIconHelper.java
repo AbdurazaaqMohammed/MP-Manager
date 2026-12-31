@@ -9,8 +9,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.text.TextUtils;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.io.StoragePathChecks;
 
 import java.io.File;
@@ -106,15 +106,11 @@ public final class ApkIconHelper {
 
     private static Drawable loadFromPlainApk(Context context, String path) {
         try {
-            PackageManager pm = context.getPackageManager();
-            PackageInfo pi = pm.getPackageArchiveInfo(path, PackageManager.GET_ACTIVITIES);
+            PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                    .getArchivePackageInfo(path, PackageManager.GET_ACTIVITIES);
             if (pi == null || pi.applicationInfo == null) return null;
             ApplicationInfo ai = pi.applicationInfo;
-            if (TextUtils.isEmpty(ai.sourceDir) || TextUtils.isEmpty(ai.publicSourceDir)) {
-                ai.sourceDir = path;
-                ai.publicSourceDir = path;
-            }
-            return ai.loadIcon(pm);
+            return ServiceLocator.get().apkPackageSource().loadApplicationIcon(ai, path);
         } catch (Exception ignored) { return null; }
     }
 
@@ -168,7 +164,7 @@ public final class ApkIconHelper {
             if (firstApkEntry == null) return null;
             File tmp = null;
             try {
-                File dir = new File(context.getCacheDir(), "apk_icon_tmp");
+                File dir = new File(ServiceLocator.get().filesDirs().cacheDir(), "apk_icon_tmp");
                 dir.mkdirs();
                 tmp = File.createTempFile("inner_", ".apk", dir);
                 InputStream is = null;
@@ -197,7 +193,7 @@ public final class ApkIconHelper {
 
     private static File diskCacheFile(Context context, String path, long mtime, long size) {
         try {
-            File dir = new File(context.getCacheDir(), "apk_icon_cache");
+            File dir = new File(ServiceLocator.get().filesDirs().cacheDir(), "apk_icon_cache");
             dir.mkdirs();
             int h = (path + "|" + mtime + "|" + size).hashCode();
             String name = Integer.toHexString(h) + ".png";

@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.database;
 
-import androidx.annotation.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -95,7 +94,7 @@ public final class DatabaseFingerprint {
         if (!sameAs(current)) throw new MismatchException(this, current);
     }
 
-    public boolean sameAs(@Nullable DatabaseFingerprint other) {
+    public boolean sameAs(DatabaseFingerprint other) {
         return other != null
                 && sqlite == other.sqlite
                 && directory == other.directory
@@ -109,8 +108,7 @@ public final class DatabaseFingerprint {
                 + size + '|' + modified + '|' + files + '|' + digest;
     }
 
-    @Nullable
-    public static DatabaseFingerprint decode(@Nullable String encoded) {
+    public static DatabaseFingerprint decode(String encoded) {
         if (encoded == null) return null;
         String[] parts = encoded.split("\\|", -1);
         if (parts.length != 6 || !VERSION.equals(parts[0])) return null;

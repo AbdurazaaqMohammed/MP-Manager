@@ -9,6 +9,7 @@ import com.reandroid.apk.APKLogger;
 import java.io.File;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageInfo;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
@@ -80,7 +81,11 @@ public final class OverlayEngineAdapter implements OverlayEnginePort {
     }
 
     @Override
-    public PackageInfo packageInfo(File apkFile) {
-        return ApkInfoUtil.getPackageInfo(appContext, apkFile);
+    public InstallPackageInfo packageInfo(File apkFile) {
+        PackageInfo pi = ApkInfoUtil.getPackageInfo(appContext, apkFile);
+        if (pi == null) return null;
+        String pkg = pi.packageName != null ? pi.packageName
+                : (pi.applicationInfo != null ? pi.applicationInfo.packageName : null);
+        return new InstallPackageInfo(pkg);
     }
 }

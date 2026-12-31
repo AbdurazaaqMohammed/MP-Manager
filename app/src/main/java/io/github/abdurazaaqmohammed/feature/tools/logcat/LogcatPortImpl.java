@@ -14,7 +14,7 @@ import io.github.abdurazaaqmohammed.domain.tools.logcat.LogLineEntry;
 import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatCaptureMode;
 import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatFilter;
 import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatPort;
-import io.github.abdurazaaqmohammed.feature.system.LogcatService;
+import io.github.abdurazaaqmohammed.ui.system.LogcatService;
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
 /** Logcat logic adapter reusing the LogcatReader line parser and existing level/query rules. */

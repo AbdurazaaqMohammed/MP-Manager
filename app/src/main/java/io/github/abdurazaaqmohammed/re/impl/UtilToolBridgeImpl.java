@@ -7,8 +7,8 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.reandroid.apk.APKLogger;
 
 import io.github.abdurazaaqmohammed.re.api.UtilToolBridge;
-import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
-import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity;
+import io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 
 import java.io.File;

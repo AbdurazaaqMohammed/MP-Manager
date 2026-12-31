@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.ftp;
 
 import io.github.abdurazaaqmohammed.domain.files.RemoteEntry;
 
-import androidx.annotation.NonNull;
 
 import com.lilincpp.github.libezftp.EZFtpFile;
 import com.lilincpp.github.libezftp.IEZFtpClient;
@@ -54,7 +53,6 @@ public class FTPFileWrapper extends File implements RemoteEntry {
         return ftpFile;
     }
 
-    @NonNull
     @Override
     public String getName() {
         return ftpFile.getName();

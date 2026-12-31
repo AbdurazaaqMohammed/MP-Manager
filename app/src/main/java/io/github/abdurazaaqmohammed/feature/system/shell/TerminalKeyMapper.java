@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system.shell;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 /**
  * Pure-Java key sequence, font-zoom, exit-code formatting, and Termux / {@code /data/local/tmp}
@@ -36,8 +34,7 @@ public final class TerminalKeyMapper {
     private TerminalKeyMapper() {
     }
 
-    @NonNull
-    public static String escapeSequenceFor(@NonNull Key key) {
+    public static String escapeSequenceFor(Key key) {
         switch (key) {
             case ESC:
                 return "\u001B";
@@ -67,8 +64,7 @@ public final class TerminalKeyMapper {
     }
 
     /** xterm modifiers: Alt adds 2, Ctrl adds 4 to the default modifier value of 1. */
-    @NonNull
-    public static String escapeSequenceFor(@NonNull Key key, boolean ctrl, boolean alt) {
+    public static String escapeSequenceFor(Key key, boolean ctrl, boolean alt) {
         if (!ctrl && !alt) return escapeSequenceFor(key);
         int modifier = 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
         switch (key) {
@@ -86,13 +82,11 @@ public final class TerminalKeyMapper {
         }
     }
 
-    @Nullable
     public static String applyModifiers(char ch, boolean ctrl, boolean alt) {
         String seq = ctrl ? applyCtrl(ch) : String.valueOf(ch);
         return seq != null && alt ? applyAlt(seq) : seq;
     }
 
-    @Nullable
     public static String applyCtrl(char ch) {
         char upper = Character.toUpperCase(ch);
         if (upper >= 'A' && upper <= 'Z') {
@@ -117,8 +111,7 @@ public final class TerminalKeyMapper {
         }
     }
 
-    @NonNull
-    public static String applyAlt(@Nullable String input) {
+    public static String applyAlt(String input) {
         return input == null ? "\u001B" : ("\u001B" + input);
     }
 
@@ -126,13 +119,11 @@ public final class TerminalKeyMapper {
         return Math.max(MIN_FONT_SP, Math.min(MAX_FONT_SP, sp));
     }
 
-    @NonNull
     public static String formatExitBadge(int exitCode) {
         return "EXIT " + exitCode;
     }
 
-    @NonNull
-    public static String[] buildTermuxArguments(@Nullable String command) {
+    public static String[] buildTermuxArguments(String command) {
         String safe = (command == null || command.trim().isEmpty()) ? "pwd && ls -la" : command.trim();
         return new String[]{"-c", safe};
     }

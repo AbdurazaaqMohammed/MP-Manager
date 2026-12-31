@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -34,17 +32,16 @@ public final class DumpsysActivityParser {
 
     /** A resolved foreground package/activity pair. */
     public static final class Component {
-        @NonNull public final String packageName;
-        @NonNull public final String activityName;
+        public final String packageName;
+        public final String activityName;
 
-        public Component(@NonNull String packageName, @NonNull String activityName) {
+        public Component(String packageName, String activityName) {
             this.packageName = packageName;
             this.activityName = activityName.startsWith(".")
                     ? packageName + activityName
                     : activityName;
         }
 
-        @NonNull
         public String getComponentString() {
             return packageName + "/" + activityName;
         }
@@ -55,8 +52,7 @@ public final class DumpsysActivityParser {
      * resolving a leading-dot activity name against its package, or
      * {@code null} when the output contains no such component.
      */
-    @Nullable
-    public static Component parse(@Nullable String dumpsysOutput) {
+    public static Component parse(String dumpsysOutput) {
         if (dumpsysOutput == null || dumpsysOutput.isEmpty()) return null;
         for (Pattern pattern : PRIORITY_PATTERNS) {
             Matcher m = pattern.matcher(dumpsysOutput);

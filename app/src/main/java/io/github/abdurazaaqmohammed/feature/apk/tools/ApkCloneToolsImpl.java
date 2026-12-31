@@ -106,8 +106,8 @@ public final class ApkCloneToolsImpl implements ApkCloneTools {
     }
 
     private static ApkCloneReport toReport(ApkCoexistenceCloner.CloneReport r) {
-        return new ApkCloneReport(r.originalPackage, r.clonedPackage, r.updatedAuthorities,
-                r.updatedPermissions, r.expandedComponents, r.validStructure,
-                r.validationWarnings == null ? List.of() : new ArrayList<>(r.validationWarnings));
+        return new ApkCloneReport(r.originalPackage(), r.clonedPackage(), r.updatedAuthorities(),
+                r.updatedPermissions(), r.expandedComponents(), r.validStructure(),
+                r.validationWarnings() == null ? List.of() : new ArrayList<>(r.validationWarnings()));
     }
 }

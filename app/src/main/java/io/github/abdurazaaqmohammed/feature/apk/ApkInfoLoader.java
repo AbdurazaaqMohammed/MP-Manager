@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.apk;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.text.TextUtils;
@@ -13,6 +12,7 @@ import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoCacheStore;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoSnapshot;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPackageSourcePort;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSignatureDetails;
 import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterDetector;
@@ -140,10 +140,10 @@ public final class ApkInfoLoader {
     /** Warm path: parse once to reload an icon that is never cached. */
     private Drawable loadIcon() {
         try {
-            PackageManager pm = context.getPackageManager();
-            PackageInfo pi = pm.getPackageArchiveInfo(path, 0);
+            PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                    .getArchivePackageInfo(path, 0);
             if (pi == null || pi.applicationInfo == null) return null;
-            return loadIcon(pi.applicationInfo, pm);
+            return loadIcon(pi.applicationInfo, path);
         } catch (Exception e) {
             Log.d(ApkInfoCache.PERF_TAG, "icon parse failed: " + e.getMessage());
             return null;
@@ -151,11 +151,9 @@ public final class ApkInfoLoader {
     }
 
     /** Cold path reuses the already parsed ApplicationInfo — no second parse. */
-    private Drawable loadIcon(ApplicationInfo ai, PackageManager pm) {
+    private Drawable loadIcon(ApplicationInfo ai, String sourceDir) {
         try {
-            if (TextUtils.isEmpty(ai.sourceDir)) ai.sourceDir = path;
-            if (TextUtils.isEmpty(ai.publicSourceDir)) ai.publicSourceDir = path;
-            return ai.loadIcon(pm);
+            return ServiceLocator.get().apkPackageSource().loadApplicationIcon(ai, sourceDir);
         } catch (Exception e) {
             Log.d(ApkInfoCache.PERF_TAG, "icon load failed: " + e.getMessage());
             return null;
@@ -166,11 +164,11 @@ public final class ApkInfoLoader {
         long started = SystemClock.elapsedRealtime();
         Basic basic = new Basic();
         long t = SystemClock.elapsedRealtime();
-        PackageManager pm = context.getPackageManager();
+        ApkPackageSourcePort source = ServiceLocator.get().apkPackageSource();
         PackageInfo packageInfo;
         try {
             // Flags 0 is sufficient for label/icon/version/package/SDK rows.
-            packageInfo = pm.getPackageArchiveInfo(path, 0);
+            packageInfo = source.getArchivePackageInfo(path, 0);
             if (packageInfo == null || packageInfo.applicationInfo == null) {
                 if (live()) listener.onInvalid();
                 return;
@@ -192,14 +190,14 @@ public final class ApkInfoLoader {
 
         t = SystemClock.elapsedRealtime();
         try {
-            basic.label = String.valueOf(appInfo.loadLabel(pm));
+            basic.label = String.valueOf(source.loadApplicationLabel(appInfo));
         } catch (Exception e) {
             Log.d(ApkInfoCache.PERF_TAG, "label load failed: " + e.getMessage());
             basic.label = basic.packageName;
         }
         debug("label", t);
         t = SystemClock.elapsedRealtime();
-        basic.icon = loadIcon(appInfo, pm);
+        basic.icon = loadIcon(appInfo, path);
         debug("icon", t);
         if (!live()) return;
         // Publish all cheap fields immediately; entry counting must not delay them.

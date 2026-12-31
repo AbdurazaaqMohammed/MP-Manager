@@ -15,6 +15,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -73,7 +74,8 @@ public final class Aapt2ResourceDecompiler {
             }
             throw new IOException("AAPT2 is not installed on this device");
         }
-        return decompile(binary, Aapt2BinaryManager.mainOffset(context), context.getCacheDir(),
+        return decompile(binary, Aapt2BinaryManager.mainOffset(context),
+                ServiceLocator.get().filesDirs().cacheDir(),
                 input, logger, control, context.getString(R.string.aapt2_decompile_no_resources));
     }
 
@@ -96,7 +98,8 @@ public final class Aapt2ResourceDecompiler {
         if (decompiledFolder == null || !decompiledFolder.isDirectory()) {
             throw new IOException("Decompile output folder is unavailable");
         }
-        return decompileInternal(binary, Aapt2BinaryManager.mainOffset(context), context.getCacheDir(),
+        return decompileInternal(binary, Aapt2BinaryManager.mainOffset(context),
+                ServiceLocator.get().filesDirs().cacheDir(),
                 input, decompiledFolder, new File(decompiledFolder, "res"), false,
                 logger, control, context.getString(R.string.aapt2_decompile_no_resources));
     }

@@ -1006,7 +1006,7 @@ public class AppOpsEngine {
         if (out.contains("success")) return true;
         // No clear verdict in the output: trust the package manager.
         try {
-            context.getPackageManager().getPackageInfo(packageName, 0);
+            io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, 0);
             return false;
         } catch (PackageManager.NameNotFoundException gone) {
             return true;

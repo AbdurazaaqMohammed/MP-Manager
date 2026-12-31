@@ -22,11 +22,11 @@ import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFunctionInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeXrefInfo;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
+import io.github.abdurazaaqmohammed.re.api.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.api.CfgGraph;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.elf.ElfRelocation;
 

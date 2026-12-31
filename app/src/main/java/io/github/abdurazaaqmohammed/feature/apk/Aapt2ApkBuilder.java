@@ -81,7 +81,7 @@ public final class Aapt2ApkBuilder {
             throw new IOException("Cannot replace existing output: " + output.getPath());
         }
         long offset = Aapt2BinaryManager.mainOffset(context);
-        File work = new File(context.getCacheDir(), "aapt2-build-" + UUID.randomUUID());
+        File work = new File(ServiceLocator.get().filesDirs().cacheDir(), "aapt2-build-" + UUID.randomUUID());
         if (!work.mkdirs() && !work.isDirectory()) {
             throw new IOException("Cannot create AAPT2 build workspace");
         }

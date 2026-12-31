@@ -111,7 +111,8 @@ public final class Aapt2BinaryManager {
     }
 
     private static File cacheFile(Context context, Abi abi) {
-        return new File(new File(context.getNoBackupFilesDir(), "aapt2/" + abi.abi), BINARY_NAME);
+        return new File(new File(ServiceLocator.get().filesDirs().noBackupFilesDir(),
+                "aapt2/" + abi.abi), BINARY_NAME);
     }
 
     public static boolean isReady(Context context) {
@@ -168,8 +169,8 @@ public final class Aapt2BinaryManager {
             throw new IOException("Cannot create AAPT2 storage directory");
         }
 
-        File archive = File.createTempFile("aapt2-", ".tar.xz", context.getCacheDir());
-        File extracted = File.createTempFile("aapt2-bin-", ".part", context.getCacheDir());
+        File archive = File.createTempFile("aapt2-", ".tar.xz", ServiceLocator.get().filesDirs().cacheDir());
+        File extracted = File.createTempFile("aapt2-bin-", ".part", ServiceLocator.get().filesDirs().cacheDir());
         try {
             CancellableHttp.download(baseUrl(context), archive, MAX_ARCHIVE, control,
                     progress == null ? null : progress::onProgress);

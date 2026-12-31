@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import java.util.List;
 import java.util.regex.Pattern;
@@ -24,11 +22,11 @@ public final class BatchPrivilegeFileOps {
     private BatchPrivilegeFileOps() {
     }
 
-    public static boolean isValidOctalMode(@Nullable String mode) {
+    public static boolean isValidOctalMode(String mode) {
         return mode != null && OCTAL_MODE_PATTERN.matcher(mode.trim()).matches();
     }
 
-    public static boolean isValidOwnerSpec(@Nullable String owner) {
+    public static boolean isValidOwnerSpec(String owner) {
         if (owner == null) return false;
         String trimmed = owner.trim();
         // Defense in depth on top of the pattern: reject option-like input
@@ -37,13 +35,11 @@ public final class BatchPrivilegeFileOps {
         return OWNER_PATTERN.matcher(trimmed).matches();
     }
 
-    @NonNull
-    public static String buildSymlinkCommand(@NonNull String targetPath, @NonNull String linkPath) {
+    public static String buildSymlinkCommand(String targetPath, String linkPath) {
         return buildSymlinkCommand(targetPath, linkPath, false);
     }
 
-    @NonNull
-    public static String buildSymlinkCommand(@NonNull String targetPath, @NonNull String linkPath,
+    public static String buildSymlinkCommand(String targetPath, String linkPath,
                                              boolean overwrite) {
         String t = targetPath.trim();
         String l = linkPath.trim();
@@ -57,9 +53,8 @@ public final class BatchPrivilegeFileOps {
                 + ShellQuote.escapeShellArg(t) + " " + ShellQuote.escapeShellArg(l);
     }
 
-    @NonNull
-    public static String buildBatchChmodCommand(@NonNull String octalMode,
-                                                @NonNull List<String> paths,
+    public static String buildBatchChmodCommand(String octalMode,
+                                                List<String> paths,
                                                 boolean recursive) {
         String mode = octalMode.trim();
         if (!isValidOctalMode(mode)) {
@@ -79,9 +74,8 @@ public final class BatchPrivilegeFileOps {
         return sb.toString();
     }
 
-    @NonNull
-    public static String buildBatchChownCommand(@NonNull String ownerSpec,
-                                                @NonNull List<String> paths,
+    public static String buildBatchChownCommand(String ownerSpec,
+                                                List<String> paths,
                                                 boolean recursive) {
         String owner = ownerSpec.trim();
         if (!isValidOwnerSpec(owner)) {

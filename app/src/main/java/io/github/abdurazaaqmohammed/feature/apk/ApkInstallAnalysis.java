@@ -229,7 +229,7 @@ public final class ApkInstallAnalysis {
                     long stamp = System.currentTimeMillis();
                     int index = 0;
                     for (java.util.zip.ZipEntry ze : apkEntries) {
-                        File extracted = new File(context.getCacheDir(),
+                        File extracted = new File(ServiceLocator.get().filesDirs().cacheDir(),
                                 "analysis_" + stamp + "_" + (index++) + ".apk");
                         try (InputStream is = zf.getInputStream(ze);
                              FileOutputStream fos = new FileOutputStream(extracted)) {
@@ -260,9 +260,8 @@ public final class ApkInstallAnalysis {
             try {
                 // GET_PERMISSIONS here lets the scan reuse this fetch for the
                 // base APK instead of fetching its permissions a second time.
-                archive = context.getPackageManager()
-                        .getPackageArchiveInfo(effectiveApk.getAbsolutePath(),
-                                PackageManager.GET_PERMISSIONS);
+                archive = ServiceLocator.get().apkPackageSource()
+                        .getArchivePackageInfo(effectiveApk.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
                 if (archive != null) {
                     pkg = archive.packageName;
                     versionName = archive.versionName;
@@ -327,7 +326,8 @@ public final class ApkInstallAnalysis {
 
             PackageInfo installedInfo;
             try {
-                installedInfo = context.getPackageManager().getPackageInfo(pkg, signingFlags());
+                installedInfo = ServiceLocator.get().apkPackageSource()
+                        .getInstalledPackageInfo(pkg, signingFlags());
             } catch (Throwable e) {
                 String checksum = shouldComputeChecksums(infoMode, false, SIGNER_UNKNOWN, VERSION_DIFFERENT, unsignedScan)
                         ? sha256(effectiveApk) : "";
@@ -450,8 +450,8 @@ public final class ApkInstallAnalysis {
                 continue;
             }
             try {
-                PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(
-                        candidate.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
+                PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                        .getArchivePackageInfo(candidate.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
                 if (pi != null && pkg.equals(pi.packageName)) {
                     out.add(candidate);
                     fetchedByPath.put(candidate.getAbsolutePath(), pi);
@@ -484,8 +484,8 @@ public final class ApkInstallAnalysis {
                     }
                     if (pi == null) {
                         try {
-                            pi = context.getPackageManager().getPackageArchiveInfo(
-                                    path, PackageManager.GET_PERMISSIONS);
+                            pi = ServiceLocator.get().apkPackageSource()
+                                    .getArchivePackageInfo(path, PackageManager.GET_PERMISSIONS);
                         } catch (Throwable ignored) {
                         }
                     }

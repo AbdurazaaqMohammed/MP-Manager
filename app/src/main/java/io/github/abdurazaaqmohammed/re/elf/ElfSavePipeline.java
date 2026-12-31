@@ -9,6 +9,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.re.api.ElfPatch;
+import io.github.abdurazaaqmohammed.re.api.ElfStructureReader;
+
 /**
  * Secure save pipeline for patched ELF files:
  * validate patches, create a verified backup, build a temp copy with applied

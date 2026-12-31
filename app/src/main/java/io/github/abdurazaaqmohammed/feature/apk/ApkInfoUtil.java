@@ -11,13 +11,15 @@ import net.lingala.zip4j.model.FileHeader;
 
 import java.io.File;
 import java.util.List;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.VersionCodeRules;
 
 public class ApkInfoUtil {
 
     public static PackageInfo getPackageInfo(Context context, File apkFile) {
-        PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(apkFile.getPath(),
-                PackageManager.GET_ACTIVITIES | PackageManager.GET_PERMISSIONS);
+        PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                .getArchivePackageInfo(apkFile.getPath(),
+                        PackageManager.GET_ACTIVITIES | PackageManager.GET_PERMISSIONS);
         if (pi == null) return null;
         if (pi.applicationInfo == null) pi.applicationInfo = new ApplicationInfo();
         pi.applicationInfo.sourceDir = apkFile.getPath();
@@ -27,7 +29,7 @@ public class ApkInfoUtil {
 
     public static boolean isInstalled(Context context, String packageName) {
         try {
-            context.getPackageManager().getPackageInfo(packageName, 0);
+            ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, 0);
             return true;
         } catch (PackageManager.NameNotFoundException e) {
             return false;
@@ -36,7 +38,8 @@ public class ApkInfoUtil {
 
     public static boolean isDowngrade(Context context, PackageInfo archive) {
         try {
-            PackageInfo installed = context.getPackageManager().getPackageInfo(archive.packageName, 0);
+            PackageInfo installed = ServiceLocator.get().apkPackageSource()
+                    .getInstalledPackageInfo(archive.packageName, 0);
             return getVersionCode(installed) > getVersionCode(archive);
         } catch (PackageManager.NameNotFoundException e) {
             return false;
@@ -45,7 +48,8 @@ public class ApkInfoUtil {
 
     public static String getInstalledVersion(Context context, String packageName) {
         try {
-            PackageInfo installed = context.getPackageManager().getPackageInfo(packageName, 0);
+            PackageInfo installed = ServiceLocator.get().apkPackageSource()
+                    .getInstalledPackageInfo(packageName, 0);
             return (installed.versionName == null ? "" : installed.versionName) + " (" + getVersionCode(installed) + ")";
         } catch (PackageManager.NameNotFoundException e) {
             return null;

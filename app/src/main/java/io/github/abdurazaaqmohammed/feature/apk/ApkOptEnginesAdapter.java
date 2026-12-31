@@ -3,10 +3,13 @@ package io.github.abdurazaaqmohammed.feature.apk;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import androidx.preference.PreferenceManager;
+
 import com.luoye.dpt.util.ProgressListener;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkBundle;
 import com.reandroid.apkeditor.compile.BuildOptions;
+import io.github.abdurazaaqmohammed.ui.apk.MergeUtil;
 
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
@@ -277,15 +280,19 @@ public final class ApkOptEnginesAdapter implements ApkMergeEnginePort, ApkOptBui
     // ---- ApkOptimizer optimize engine ----
 
     @Override
-    public File optimize(File apk, boolean deleteFiles, SharedPreferences settings, APKLogger logger,
+    public File optimize(File apk, boolean deleteFiles, APKLogger logger,
                          TransferControl control, ApkZipAlignUtil.ProgressCallback progress)
             throws Exception {
-        return ApkOptimizer.optimize(appContext, apk, deleteFiles, settings, logger,
+        return ApkOptimizer.optimize(appContext, apk, deleteFiles, defaultSettings(), logger,
                 control, progress);
     }
 
     @Override
-    public Set<String> resolveFilesToDelete(SharedPreferences settings) {
-        return ApkOptimizer.resolveFilesToDelete(settings);
+    public Set<String> resolveFilesToDelete() {
+        return ApkOptimizer.resolveFilesToDelete(defaultSettings());
+    }
+
+    private SharedPreferences defaultSettings() {
+        return PreferenceManager.getDefaultSharedPreferences(appContext);
     }
 }

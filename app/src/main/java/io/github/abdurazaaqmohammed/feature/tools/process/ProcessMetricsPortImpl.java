@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.tools.process;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Debug;
 
@@ -11,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.tools.process.DumpsysComponent;
 import io.github.abdurazaaqmohammed.domain.tools.process.MemSummary;
 import io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode;
@@ -210,7 +212,6 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
         if (rawList.isEmpty()) return Collections.emptyList();
 
         String suName = elevatedSuName();
-        PackageManager pm = appContext.getPackageManager();
         Map<String, ApplicationInfo> appCache = new HashMap<>();
         List<ProcessEntry> out = new ArrayList<>(rawList.size());
         for (ProcessMetricsReader.RawProcess raw : rawList) {
@@ -233,14 +234,17 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
                     ai = appCache.get(pkg);
                 } else {
                     try {
-                        ai = pm.getApplicationInfo(pkg, 0);
+                        PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                                .getInstalledPackageInfo(pkg, 0);
+                        ai = pi != null ? pi.applicationInfo : null;
                     } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
                         ai = null;
                     }
                     appCache.put(pkg, ai);
                 }
                 if (ai != null) {
-                    CharSequence cs = pm.getApplicationLabel(ai);
+                    CharSequence cs = ServiceLocator.get().apkPackageSource()
+                            .loadApplicationLabel(ai);
                     if (cs != null && cs.length() > 0) label = cs.toString();
                     isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                             || (raw.uid >= 0 && ProcessMetricsReader.isSystemUid(raw.uid));
@@ -278,7 +282,6 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
             // Processes can exit or have restricted memory details during a refresh.
         }
 
-        PackageManager pm = appContext.getPackageManager();
         List<ProcessEntry> out = new ArrayList<>(procs.size());
         for (int i = 0; i < procs.size(); i++) {
             android.app.ActivityManager.RunningAppProcessInfo info = procs.get(i);
@@ -292,8 +295,12 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
             String label = pkg;
             boolean isSystem = ProcessMetricsReader.isSystemUid(info.uid);
             try {
-                ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-                CharSequence cs = pm.getApplicationLabel(ai);
+                PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                        .getInstalledPackageInfo(pkg, 0);
+                ApplicationInfo ai = pi != null ? pi.applicationInfo : null;
+                if (ai == null) throw new PackageManager.NameNotFoundException(pkg);
+                CharSequence cs = ServiceLocator.get().apkPackageSource()
+                        .loadApplicationLabel(ai);
                 if (cs != null && cs.length() > 0) label = cs.toString();
                 isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                         || ProcessMetricsReader.isSystemUid(info.uid);

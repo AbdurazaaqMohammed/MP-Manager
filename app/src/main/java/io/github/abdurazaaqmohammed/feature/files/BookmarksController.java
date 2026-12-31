@@ -33,7 +33,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.BookmarksAdapter;
+import io.github.abdurazaaqmohammed.ui.files.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.util.ViewPagers;
 import io.github.abdurazaaqmohammed.ui.common.views.DirectionLockSwipeLayout;
@@ -756,7 +756,7 @@ public class BookmarksController {
                     }
                 });
             });
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+        DialogUtil.showStyled(builder);
     }
 
     private void confirmDeleteGroup(String group) {
@@ -766,7 +766,7 @@ public class BookmarksController {
                 .setMessage(host.hostContext().getString(R.string.confirm_delete_group, group))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (d, w) -> deleteBookmarkGroup(group));
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+        DialogUtil.showStyled(builder);
     }
 
     private void deleteBookmarkGroup(String group) {
@@ -1067,7 +1067,7 @@ public class BookmarksController {
                                 host.findViewById(R.id.bottomBar));
                     }
                 });
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+        DialogUtil.showStyled(builder);
     }
 
     private boolean clearNavigationHistory() {
@@ -1204,7 +1204,7 @@ public class BookmarksController {
                                 host.findViewById(R.id.bottomBar));
                     }
                 });
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+        DialogUtil.showStyled(builder);
     }
 
     private void batchCopyOrMove(boolean copy) {
