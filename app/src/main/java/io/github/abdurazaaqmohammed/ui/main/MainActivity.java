@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.viewer.elf.SOEditorActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.CfgDialog;
+import io.github.abdurazaaqmohammed.re.api.CfgGraph;
 import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UpdateController;
@@ -11,7 +14,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
 import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
-import io.github.abdurazaaqmohammed.feature.files.BookmarksAdapter;
+import io.github.abdurazaaqmohammed.ui.files.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.ui.files.FtpController;
@@ -20,18 +23,18 @@ import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
 import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
-import io.github.abdurazaaqmohammed.feature.files.SidebarController;
+import io.github.abdurazaaqmohammed.ui.files.SidebarController;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
+import io.github.abdurazaaqmohammed.ui.files.network.SftpServerService;
 import io.github.abdurazaaqmohammed.feature.files.network.SmbClient;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
+import io.github.abdurazaaqmohammed.ui.files.FtpForegroundService;
 import io.github.abdurazaaqmohammed.ui.system.CacheCleaner;
 import io.github.abdurazaaqmohammed.ui.system.DeadManProtectedRulesDialog;
-import io.github.abdurazaaqmohammed.feature.system.LogcatService;
+import io.github.abdurazaaqmohammed.ui.system.LogcatService;
 import io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService;
 import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
@@ -221,6 +224,7 @@ import io.github.abdurazaaqmohammed.domain.main.StartupRestoreRules;
 import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
 import io.github.abdurazaaqmohammed.domain.main.BackExitRules;
 import io.github.abdurazaaqmohammed.domain.main.ExitConfirmRules;
+import io.github.abdurazaaqmohammed.domain.main.ElevatedListingPolicy;
 import io.github.abdurazaaqmohammed.domain.player.media.MediaQueueBuilder;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -230,12 +234,12 @@ import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost, io.github.abdurazaaqmohammed.feature.media.BatchImageTools.Host,
-        io.github.abdurazaaqmohammed.feature.files.FileOpener.Host, io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools.Host,
+        io.github.abdurazaaqmohammed.ui.files.FileOpener.Host, io.github.abdurazaaqmohammed.ui.apk.ApkOverlayTools.Host,
         io.github.abdurazaaqmohammed.feature.files.BookmarksController.Host,
-        io.github.abdurazaaqmohammed.feature.files.SidebarController.Host,
-        io.github.abdurazaaqmohammed.feature.files.RightMenuHost,
+        io.github.abdurazaaqmohammed.ui.files.SidebarController.Host,
+        io.github.abdurazaaqmohammed.ui.files.RightMenuHost,
         io.github.abdurazaaqmohammed.feature.files.SettingsHost,
-        io.github.abdurazaaqmohammed.feature.apk.MergeUtilHost,
+        io.github.abdurazaaqmohammed.ui.apk.MergeUtilHost,
         io.github.abdurazaaqmohammed.feature.apk.ApkResultHandlerHost,
         io.github.abdurazaaqmohammed.feature.files.network.NetworkController.Host {
     /** Row metric and folder behavior prefs through the domain port. */
@@ -308,7 +312,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override public Context hostContext() { return this; }
     @Override public Resources rss() { return rss; }
     @Override public void setImagePickCallback(java.util.function.Consumer<android.net.Uri> callback) { overlayImageCallback = callback == null ? null : callback::accept; }
-    @Override public void showAntisplitDialog(File file) { io.github.abdurazaaqmohammed.feature.apk.MergeUtil.showAntisplitDialog(file, this); }
+    @Override public void showAntisplitDialog(File file) { io.github.abdurazaaqmohammed.ui.apk.MergeUtil.showAntisplitDialog(file, this); }
     @Override public BookmarksAdapter createBookmarksAdapter(ArrayList<File> values, BookmarksAdapter.Callbacks callbacks) { return new BookmarksAdapter(this, values, callbacks); }
     @Override public void showBookmarkShortcutDialog(File file, String label) { new io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog(this, file, label).show(); }
     @Override public <T extends View> T hostViewById(int id) { return findViewById(id); }
@@ -3106,8 +3110,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
 
         // 4. Fallback to Shizuku if app-uid listing returned empty/null on an unreadable path and its file engine is selected.
-        boolean appListingIncomplete = files == null || (files.length == 0 && !canWriteNormally(folder));
-        if (fileEngine == PrivilegeManager.Backend.SHIZUKU && !shizukuTried && appListingIncomplete) {
+        if (ElevatedListingPolicy.defaultInstance.decide(files == null ? -1 : files.length, canWriteNormally(folder), fileEngine == PrivilegeManager.Backend.SHIZUKU && !shizukuTried) == ElevatedListingPolicy.Decision.RETRY_ELEVATED) {
             File[] viaShizuku = (folder instanceof io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile)
                     ? folder.listFiles()
                     : PrivilegeManager.Shizuku.tryList(this, folder);
@@ -3122,7 +3125,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             files = folder.listFiles(this::isNotHidden);
         }
 
-        if (files == null || (files.length == 0 && !canWriteNormally(folder))) {
+        if (!ElevatedListingPolicy.defaultInstance.isListingComplete(files == null ? -1 : files.length, canWriteNormally(folder))) {
             if (fileEngine == PrivilegeManager.Backend.SHIZUKU && restrictedAppData && !PrivilegeManager.Shizuku.ready()) {
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                     try {
@@ -5365,6 +5368,29 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     @Override
+    public void showNativeCfgDialog(android.app.Activity activity, String title, CfgGraph cfg) {
+        CfgDialog.show(activity, title, cfg);
+    }
+
+    @Override
+    public android.content.Intent soEditorIntentForFile(java.io.File soFile, java.io.File originalFile,
+                                                        java.io.File archive, String entry,
+                                                        long functionAddress) {
+        if (soFile == null) return null;
+        android.content.Intent intent = new android.content.Intent(this, SOEditorActivity.class)
+                .putExtra(SOEditorActivity.EXTRA_SO_PATH, soFile.getAbsolutePath())
+                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH,
+                        originalFile != null ? originalFile.getAbsolutePath() : soFile.getAbsolutePath());
+        if (functionAddress != -1L) intent.putExtra(SOEditorActivity.EXTRA_FUNCTION_ADDRESS, functionAddress);
+        if (archive != null) {
+            intent.putExtra(SOEditorActivity.EXTRA_ZIP_PATH, archive.getAbsolutePath());
+            intent.putExtra("zf", archive.getAbsolutePath());
+        }
+        if (entry != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_ENTRY, entry);
+        return intent;
+    }
+
+    @Override
     public void promptDecompileAction(java.util.List<java.io.File> dexFiles, @Nullable java.io.File zipFile, String baseName, Runnable onBrowseJava) {
         JadxDecompileDialogs.promptDecompileAction( this, dexFiles, zipFile, baseName, onBrowseJava);
     }
@@ -6349,7 +6375,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         ServiceLocator.get().bottomBarItems().markLegacyResetPromptHandled())
                 .show();
     }
-
     /** Re-applies the active-pane highlight style after it changes in Settings. */
     public void reloadPaneHighlight() {
         try {
@@ -6357,35 +6382,28 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
         }
     }
-
     public boolean isNotHidden(File f) {
         if (isPendingDelete(f)) return false;
         return sortFilter.isNotHidden(f);
     }
-
     private boolean isNotHidden(ZipEntryInfo e) {
         return sortFilter.isNotHidden(e);
     }
-
     public void showSortDialog() {
         sortFilter.showSortDialog();
     }
-
     private void showEditHiddenFilesDialog() {
         sortFilter.showEditHiddenFilesDialog();
     }
-
     /** Right (more-options) drawer; rows are built by RightMenuController. */
     public void refreshRightMenuDrawer() {
         rightMenu.build();
     }
-
     /** Refreshes minimized process entry placement/display across both drawers. */
     public void refreshMinimizedProcessesUi() {
         refreshRightMenuDrawer();
         sidebar.updateMinimizedProcessesVisibility();
     }
-
     private void startBatteryMonitor() {
         if (handler != null) {
             handler.removeCallbacks(batteryTicker);
@@ -6393,13 +6411,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.postDelayed(batteryTicker, 1000);
         }
     }
-
     private void stopBatteryMonitor() {
         if (handler != null) {
             handler.removeCallbacks(batteryTicker);
         }
     }
-
     private int readBatteryCurrent(BatteryManager bm, boolean isCharging) {
         int cur = 0;
         if (bm != null) {
@@ -6424,13 +6440,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         int curMa = Math.abs(cur) > 10000 ? cur / 1000 : cur;
         return isCharging ? Math.abs(curMa) : -Math.abs(curMa);
     }
-
     private void updateBatteryStatus() {
         if (batteryMonitorText == null) return;
         try {
             Intent batteryIntent = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (batteryIntent == null) return;
-
             int rawTemp = batteryIntent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
             float tempC = rawTemp / 10.0f;
             if (tempC <= 0.0f) {
@@ -6443,7 +6457,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 } catch (Exception ignored) {
                 }
             }
-
             int voltMv = batteryIntent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
             if (voltMv > 100000) voltMv /= 1000;
             if (voltMv <= 0) {
@@ -6456,15 +6469,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 } catch (Exception ignored) {
                 }
             }
-
             int status = batteryIntent.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN);
             boolean isCharging = (status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
-
             BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
             int curMa = readBatteryCurrent(bm, isCharging);
-
             float watts = (Math.abs(curMa) * (voltMv > 0 ? voltMv : 4000)) / 1000000.0f;
-
             String text = String.format(Locale.US, "%.1f\u00B0C  %d mA (%.1fW)", tempC, curMa, watts);
             batteryMonitorText.setText(text);
             if (batteryMonitorText.getVisibility() != View.VISIBLE) {
@@ -6473,7 +6482,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         } catch (Exception ignored) {
         }
     }
-
     public void showHiddenFilesMenu(View anchor) {
         UiStorePort.Store prefs = ServiceLocator.get().uiStore()
                         .open(this.getPackageName() + "_preferences");
@@ -6526,33 +6534,25 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return true;
         });
     }
-
     public void sortFiles(File[] files, String folderPath) {
         sortFilter.sortFiles(files, folderPath);
     }
-
     private void sortZipEntries(List<ZipEntryInfo> entries, String folderPath) {
         sortFilter.sortZipEntries(entries, folderPath);
     }
-
     public interface ImagePickCallback {
         void onImagePicked(Uri uri);
     }
-
     public static ImagePickCallback overlayImageCallback;
-
     public void showFtpServerDialog() {
         ftp.showFtpServerDialog();
     }
-
     public void showFtpClientDialog() {
         ftp.showFtpClientDialog();
     }
-
     public void fetchFtpDirAndLoad(String path, boolean pane1) {
         ftp.fetchFtpDirAndLoad(path, pane1);
     }
-
     private void loadFtpFolderInPane(FTPFileWrapper folder, boolean pane1) {
         guardPaneArchiveExit(pane1, null, () -> {
             invalidatePaneLoad(pane1);
