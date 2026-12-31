@@ -1,9 +1,10 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 
 import java.util.Arrays;
 import java.util.Collections;

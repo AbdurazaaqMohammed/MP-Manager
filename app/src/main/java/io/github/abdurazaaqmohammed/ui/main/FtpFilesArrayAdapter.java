@@ -47,7 +47,7 @@ import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import java.io.File;

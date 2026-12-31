@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.files.PaneHighlightView;
+
 import android.animation.ValueAnimator;
 import android.view.View;
 

@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -81,9 +84,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-
 public class FileOperationsHelper implements FileOpsPort {
-
     public static final int UPDATE_MODE_REPLACE_ALL = 0;
     public static final int UPDATE_MODE_UPDATE_AND_REPLACE = 1;
     public static final int UPDATE_MODE_SKIP_ALL = 2;
@@ -94,7 +95,6 @@ public class FileOperationsHelper implements FileOpsPort {
     private final io.github.abdurazaaqmohammed.re.api.DexToolsFacade dex;
     /** Folder path -> entry names, so planning checks cost one listing per folder. */
     private final Map<String, String[]> dirListingCache = new HashMap<>();
-
     private volatile ProgressManager activeProgress;
 
     private interface IoOperation {
@@ -1753,7 +1753,7 @@ public class FileOperationsHelper implements FileOpsPort {
             CompressionLevel compressionLevel,
             int updateMode,
             boolean createOnly) throws IOException {
-        MainActivity.ArchiveParent parent = context.archiveParentOf(zipFile.getAbsolutePath());
+        ArchiveParent parent = context.archiveParentOf(zipFile.getAbsolutePath());
         ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
                 context.getCacheDir(),
                 zipFile,

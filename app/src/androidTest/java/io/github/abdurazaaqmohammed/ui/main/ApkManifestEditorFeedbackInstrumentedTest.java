@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;

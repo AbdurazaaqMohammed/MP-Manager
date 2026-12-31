@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
+
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;

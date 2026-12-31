@@ -33,7 +33,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter;
+import io.github.abdurazaaqmohammed.feature.files.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.util.ViewPagers;
 import io.github.abdurazaaqmohammed.ui.common.views.DirectionLockSwipeLayout;
@@ -62,7 +62,6 @@ import java.util.Set;
  * Extracted from MainActivity. Persistence lives behind BookmarkPrefsPort.
  */
 public class BookmarksController {
-
     private static final String TAB_BOOKMARKS = "builtin:bookmarks";
     private static final String TAB_HISTORY = "builtin:history";
     private static final String TAB_GROUP_PREFIX = "group:";
@@ -82,10 +81,11 @@ public class BookmarksController {
         void refreshSidebarAsync(List<String> sectionOrder);
         BookmarksAdapter createBookmarksAdapter(ArrayList<File> values, BookmarksAdapter.Callbacks callbacks);
         void showBookmarkShortcutDialog(File file, String label);
+
+        int theme();
     }
     private final Host host;
     private final BookmarkPrefsPort store;
-
     private ArrayList<File> bookmarks;
     private final List<String> bookmarkGroups = new ArrayList<>();
     private final List<String> tabOrder = new ArrayList<>();
@@ -96,7 +96,6 @@ public class BookmarksController {
     private final Set<Integer> batchSelected = new HashSet<>();
     private boolean historyBatchMode;
     private final Set<Integer> historySelected = new HashSet<>();
-
     private BookmarksAdapter bookmarksAdapter;
     private TabLayout bookmarksTabs;
     private ViewPager2 bookmarksPager;
@@ -109,7 +108,6 @@ public class BookmarksController {
     private boolean drawerVisible;
     /** True once group/label metadata is loaded (views not required). */
     private boolean metaLoaded;
-
     public BookmarksController(Host host) {
         this.host = host;
         this.store = bookmarkPrefs();
@@ -134,6 +132,8 @@ public class BookmarksController {
         final ArrayList<File> items;
         final BookmarksAdapter adapter;
         ItemTouchHelper touchHelper;
+
+        @Override public int theme() { return host.theme(); }
 
         BookmarkListController(String key, RecyclerView recyclerView, ArrayList<File> items) {
             this.key = key;

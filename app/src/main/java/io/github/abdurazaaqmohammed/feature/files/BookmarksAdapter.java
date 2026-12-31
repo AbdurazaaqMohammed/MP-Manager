@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import android.graphics.Color;
@@ -31,6 +31,8 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
     public interface Callbacks {
         String labelOf(File file);
 
+        int theme();
+
         boolean isBatchMode();
 
         boolean isBatchSelected(int position);
@@ -48,12 +50,12 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
         void onDragHandleTouched(RecyclerView.ViewHolder holder);
     }
 
-    private final MainActivity context;
+    private final android.content.Context context;
     public final ArrayList<File> values;
     private final Callbacks callbacks;
     private boolean marqueeActive;
 
-    public BookmarksAdapter(MainActivity context, ArrayList<File> values, Callbacks callbacks) {
+    public BookmarksAdapter(android.content.Context context, ArrayList<File> values, Callbacks callbacks) {
         this.context = context;
         this.values = values;
         this.callbacks = callbacks;
@@ -129,7 +131,7 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
         holder.itemView.setTranslationY(0f);
 
         String label = callbacks != null ? callbacks.labelOf(file) : null;
-        bindBookmarkItem(context, file, label, holder.icon, holder.name, holder.path);
+        bindBookmarkItem(context, callbacks.theme(), file, label, holder.icon, holder.name, holder.path);
         MarqueeTextHelper.setActive(holder.name, marqueeActive);
 
         boolean batch = callbacks != null && callbacks.isBatchMode();
@@ -190,7 +192,8 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
     }
 
     public static void bindBookmarkItem(
-            MainActivity activity,
+            android.content.Context activity,
+            int theme,
             File rawFile,
             String customLabel,
             ImageView iconView,
@@ -216,7 +219,7 @@ public class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.View
         }
         iconView.setColorFilter(null);
         iconView.setImageDrawable(
-                FileIconSpec.drawableForPath(activity, file.getPath(), !file.isFile(), activity.theme));
+                FileIconSpec.drawableForPath(activity, file.getPath(), !file.isFile(), theme));
     }
 
     public static final class ViewHolder extends RecyclerView.ViewHolder {

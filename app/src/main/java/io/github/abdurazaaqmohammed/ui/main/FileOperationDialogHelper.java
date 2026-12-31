@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
@@ -43,7 +44,7 @@ final class FileOperationDialogHelper {
         if (!ArchiveBrowseUtil.isZipLike(f))
             throw new IOException("Entries can only be deleted inside zip archives");
         if (ArchiveStagingStore.shouldStage(host.context, f)) {
-            MainActivity.ArchiveParent outer = host.context.archiveParentOf(f.getAbsolutePath());
+            ArchiveParent outer = host.context.archiveParentOf(f.getAbsolutePath());
             ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
                     host.context.getCacheDir(),
                     f,

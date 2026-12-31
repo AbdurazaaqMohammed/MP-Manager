@@ -39,7 +39,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 
 import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
 import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;

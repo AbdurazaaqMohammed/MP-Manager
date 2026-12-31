@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
-import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
+import io.github.abdurazaaqmohammed.feature.files.SidebarAdapter;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 import static org.junit.Assert.assertEquals;

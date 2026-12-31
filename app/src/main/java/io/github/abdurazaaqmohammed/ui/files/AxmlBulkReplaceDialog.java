@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.files;
 import io.github.abdurazaaqmohammed.feature.files.AxmlBulkReplaceEngine;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 
 import android.content.Context;
 import android.text.InputType;
@@ -31,7 +32,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.io.BatchTextReplaceEngine;
@@ -303,7 +304,7 @@ public final class AxmlBulkReplaceDialog {
             ArchiveStagingSession stagingSession = null;
             try {
                 if (deferStage) {
-                    MainActivity.ArchiveParent parent = activity.archiveParentOf(archive.getAbsolutePath());
+                    ArchiveParent parent = activity.archiveParentOf(archive.getAbsolutePath());
                     stagingSession = ArchiveStagingStore.getOrCreateSession(
                             activity.getCacheDir(),
                             archive,

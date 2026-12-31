@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.content.SharedPreferences;

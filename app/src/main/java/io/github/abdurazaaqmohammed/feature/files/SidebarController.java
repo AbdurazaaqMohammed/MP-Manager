@@ -72,7 +72,7 @@ import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
+import io.github.abdurazaaqmohammed.feature.files.SidebarAdapter;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
 import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;

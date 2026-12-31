@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.util.io.BatchRenameNaturalSorter;
@@ -558,7 +559,7 @@ public class RenameUtil {
         if (ArchiveStagingStore.shouldStage(context, zipFile)) {
             AppExecutors.io().execute(() -> {
                 try {
-                    MainActivity.ArchiveParent outer = context.archiveParentOf(zipFile.getAbsolutePath());
+                    ArchiveParent outer = context.archiveParentOf(zipFile.getAbsolutePath());
                     ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
                             context.getCacheDir(),
                             zipFile,

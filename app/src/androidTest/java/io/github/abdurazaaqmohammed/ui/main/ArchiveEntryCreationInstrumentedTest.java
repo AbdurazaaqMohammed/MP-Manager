@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
@@ -411,7 +413,7 @@ public class ArchiveEntryCreationInstrumentedTest {
                 MainFilesArrayAdapter adapter = (MainFilesArrayAdapter)
                         ((RecyclerView) activity.findViewById(R.id.listViewPane1)).getAdapter();
                 File archive = adapter.getUpZipFile();
-                MainActivity.ArchiveParent parent = archive == null ? null : activity.archiveParentOf(archive.getPath());
+                ArchiveParent parent = archive == null ? null : activity.archiveParentOf(archive.getPath());
                 if (parent != null && outer.equals(parent.outerZip())) nested.set(adapter);
             });
             return nested.get() != null;

@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.app.Activity;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import android.app.Application;
 import android.app.Instrumentation;
 import android.content.Intent;
