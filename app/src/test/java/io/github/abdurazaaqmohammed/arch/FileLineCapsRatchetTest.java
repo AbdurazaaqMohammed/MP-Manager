@@ -112,7 +112,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/frida/FridaModuleDialog.java", 682);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/loginjection/LogInjectionDialog.java", 671);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/loginjection/LogInjector.java", 2393);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/privacy/PrivacyAuditDialog.java", 659);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/privacy/PrivacyAuditDialog.java", 656);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/privacy/PrivacyBytecodeEngine.java", 1196);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/Arm64Assembler.java", 1859);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/api/ArmFunctionDiscovery.java", 824);
