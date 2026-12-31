@@ -8,7 +8,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -16,7 +15,6 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -37,9 +35,7 @@ import com.reandroid.arsc.chunk.TypeBlock;
 import com.reandroid.arsc.container.SpecTypePair;
 import com.reandroid.arsc.model.ResourceEntry;
 
-import java.io.File;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -56,16 +52,9 @@ import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 
 import androidx.appcompat.view.ContextThemeWrapper;
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.google.android.material.color.MaterialColors;
 
-import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
-import io.github.abdurazaaqmohammed.ui.common.util.ToolbarTitlePopup;
-import io.github.abdurazaaqmohammed.ui.common.views.MyDrawerLayout;
 
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.EditorKeyEvent;
@@ -135,14 +124,7 @@ public class ArscTextActivity extends BaseActivity {
     private TypeBlock block;
     private SpecTypePair typeInfo;
     private MaterialToolbar toolbar;
-    private MyDrawerLayout drawerLayout;
-    private LinearLayout drawerPanel;
-    private MaterialToolbar drawerToolbar;
-    private ApkEditorSwitcher.DrawerSwitchRow drawerDexRowHolder;
-    private ApkEditorSwitcher.DrawerSwitchRow drawerArscRowHolder;
-    private View drawerDexRow;
-    private ApkEditorSwitcher.Target dexSwitchTarget;
-    private ToolbarTitlePopup titlePopup;
+    private ArscTextDrawerHelper drawer;
     private UnifiedEditorFragment fragment;
     private ImageButton btnUndo;
     private ImageButton btnRedo;
@@ -246,40 +228,8 @@ public class ArscTextActivity extends BaseActivity {
         // ARSC edits remain in the live fragment until Apply, so never recreate it for a theme.
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyInPlace(this);
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyEditorChrome(this);
-        applyDrawerThemeColors();
-        if (titlePopup != null) titlePopup.dismiss();
+        if (drawer != null) drawer.onThemeChanged();
         if (fragment != null) fragment.applyThemeInPlace();
-    }
-
-    private void applyDrawerThemeColors() {
-        int onSurface = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.BLACK);
-        int surfaceColor = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorSurface, android.graphics.Color.WHITE);
-        int selectedBg = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorSecondaryContainer, surfaceColor);
-        int selectedColor = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorPrimary, onSurface);
-        if (toolbar != null && toolbar.getNavigationIcon() != null) {
-            Drawable wrapped = DrawableCompat.wrap(toolbar.getNavigationIcon().mutate());
-            DrawableCompat.setTint(wrapped, onSurface);
-            toolbar.setNavigationIcon(wrapped);
-        }
-        if (drawerPanel != null) drawerPanel.setBackgroundColor(surfaceColor);
-        if (drawerToolbar != null) {
-            drawerToolbar.setBackgroundColor(surfaceColor);
-            drawerToolbar.setTitleTextColor(onSurface);
-        }
-        if (drawerDexRowHolder != null) {
-            drawerDexRowHolder.root.setBackgroundColor(surfaceColor);
-            drawerDexRowHolder.title.setTextColor(onSurface);
-            drawerDexRowHolder.icon.setImageTintList(android.content.res.ColorStateList.valueOf(onSurface));
-        }
-        if (drawerArscRowHolder != null) {
-            drawerArscRowHolder.root.setBackgroundColor(selectedBg);
-            drawerArscRowHolder.title.setTextColor(selectedColor);
-            drawerArscRowHolder.icon.setImageTintList(android.content.res.ColorStateList.valueOf(selectedColor));
-        }
     }
 
     @Override
@@ -301,24 +251,6 @@ public class ArscTextActivity extends BaseActivity {
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(title == null ? "Text" : title);
         toolbar.setSubtitle(data.arscFile() == null ? "" : data.arscFile().getName());
-        int onSurface = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.BLACK);
-        int surfaceColor = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorSurface, android.graphics.Color.WHITE);
-        int selectedBg = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorSecondaryContainer, surfaceColor);
-        int selectedColor = MaterialColors.getColor(
-                this, com.google.android.material.R.attr.colorPrimary, onSurface);
-        Drawable nav = ContextCompat.getDrawable(this, R.drawable.baseline_menu_24);
-        if (nav != null) {
-            Drawable wrapped = DrawableCompat.wrap(nav.mutate());
-            DrawableCompat.setTint(wrapped, onSurface);
-            toolbar.setNavigationIcon(wrapped);
-        }
-        toolbar.setNavigationOnClickListener(v -> {
-            if (drawerLayout != null) drawerLayout.openDrawer(GravityCompat.START);
-        });
-        titlePopup = ToolbarTitlePopup.attach(this, toolbar, () -> toolbar.getTitle());
         LinearLayout barButtons = new LinearLayout(this);
         barButtons.setOrientation(LinearLayout.HORIZONTAL);
         barButtons.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -361,69 +293,10 @@ public class ArscTextActivity extends BaseActivity {
         holder.setId(R.id.arsc_text_editor_container);
         main.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        drawerLayout = new MyDrawerLayout(this);
-        drawerLayout.addView(main, new DrawerLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        drawerPanel = new LinearLayout(this);
-        drawerPanel.setOrientation(LinearLayout.VERTICAL);
-        drawerPanel.setBackgroundColor(surfaceColor);
-        drawerPanel.setClickable(true);
-        DrawerLayout.LayoutParams drawerLp = new DrawerLayout.LayoutParams(
-                dp(280), ViewGroup.LayoutParams.MATCH_PARENT);
-        drawerLp.gravity = GravityCompat.START;
-
-        drawerToolbar = new MaterialToolbar(this);
-        drawerToolbar.setBackgroundColor(surfaceColor);
-        drawerToolbar.setTitle(R.string.arsc_editor_plus);
-        TypedValue actionBarTv = new TypedValue();
-        int actionBarHeight = getTheme().resolveAttribute(android.R.attr.actionBarSize, actionBarTv, true)
-                ? TypedValue.complexToDimensionPixelSize(actionBarTv.data, getResources().getDisplayMetrics())
-                : dp(56);
-        drawerPanel.addView(drawerToolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, actionBarHeight));
-
-        drawerDexRowHolder = ApkEditorSwitcher.buildDrawerSwitchRow(
-                this, R.string.dex_editor_plus, onSurface, surfaceColor);
-        drawerDexRow = drawerDexRowHolder.root;
-        drawerDexRow.setVisibility(View.GONE);
-        drawerDexRow.setOnClickListener(v -> {
-            if (dexSwitchTarget == null) return;
-            if (!textReady) {
-                feedback(R.string.loading);
-                return;
-            }
-            drawerLayout.closeDrawer(GravityCompat.START);
-            ApkEditorSwitcher.switchArscToDex(this, dexSwitchTarget);
-        });
-        drawerPanel.addView(drawerDexRow, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        drawerArscRowHolder = ApkEditorSwitcher.buildDrawerSwitchRow(
-                this, R.string.arsc_editor_plus, selectedColor, selectedBg);
-        drawerArscRowHolder.root.setOnClickListener(v -> {
-            drawerLayout.closeDrawer(GravityCompat.START);
-            confirmExit();
-        });
-        drawerPanel.addView(drawerArscRowHolder.root, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        drawerLayout.addView(drawerPanel, drawerLp);
-        setContentView(drawerLayout);
-
-        final File arscFileForSwitch = data.arscFile();
-        final File apkFileForSwitch = data.apkFile();
-        AppExecutors.io().execute(() -> {
-            ApkEditorSwitcher.Target target = ApkEditorSwitcher.resolveDexFromArsc(
-                    getIntent(), arscFileForSwitch, apkFileForSwitch);
-            if (target != null) {
-                AppExecutors.runOnUiIfAlive(ArscTextActivity.this, () -> {
-                    dexSwitchTarget = target;
-                    if (drawerToolbar != null) drawerToolbar.setTitle(target.displayName);
-                    if (drawerDexRow != null) drawerDexRow.setVisibility(View.VISIBLE);
-                });
-            }
-        });
+        drawer = ArscTextDrawerHelper.attach(this, toolbar, main, getIntent(),
+                data.arscFile(), data.apkFile(), () -> textReady,
+                () -> feedback(R.string.loading), this::confirmExit);
+        setContentView(drawer.rootView());
         fragment = UnifiedEditorFragment.newInstance(null, "ArscText", null, UnifiedEditorFragment.TYPE_TEXT);
         getSupportFragmentManager().beginTransaction().replace(R.id.arsc_text_editor_container, fragment).commit();
         getSupportFragmentManager().executePendingTransactions();
@@ -730,10 +603,7 @@ public class ArscTextActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            drawerLayout.closeDrawer(GravityCompat.START);
-            return;
-        }
+        if (drawer != null && drawer.closeDrawerIfOpen()) return;
         confirmExit();
     }
 
@@ -755,7 +625,7 @@ public class ArscTextActivity extends BaseActivity {
 
     private void openBlockNow(TypeBlock tb, String highlightName) {
         dismissIdPopup();
-        if (titlePopup != null) titlePopup.dismiss();
+        if (drawer != null) drawer.dismissTitlePopup();
         block = tb;
         if (session != null) session.block = tb;
         currentHighlight = highlightName;
@@ -780,12 +650,12 @@ public class ArscTextActivity extends BaseActivity {
         window.setArscIdHandler(new TextActionWindow.ArscIdHandler() {
             @Override
             public boolean isArscIdAvailable(String selectedText) {
-                return resolveArscEntry(selectedText) != null;
+                return ArscTextNavigationHelper.resolveArscEntry(data, block, selectedText) != null;
             }
 
             @Override
             public void onArscIdClick(String selectedText) {
-                ResourceEntry re = resolveArscEntry(selectedText);
+                ResourceEntry re = ArscTextNavigationHelper.resolveArscEntry(data, block, selectedText);
                 if (re == null) return;
                 try {
                     String hex = re.getHexId();
@@ -797,9 +667,9 @@ public class ArscTextActivity extends BaseActivity {
 
             @Override
             public void onArscGotoIdClick(String selectedText) {
-                ResourceEntry re = resolveArscEntry(selectedText);
+                ResourceEntry re = ArscTextNavigationHelper.resolveArscEntry(data, block, selectedText);
                 if (re == null) return;
-                String name = normalizeArscName(selectedText);
+                String name = ArscTextNavigationHelper.normalizeArscName(selectedText);
                 if (name == null) return;
                 String hex;
                 try {
@@ -828,57 +698,6 @@ public class ArscTextActivity extends BaseActivity {
                 showIdPopup(ed, re, name, hex, configs, anchorLine, anchorCol);
             }
         });
-    }
-
-    private String normalizeArscName(String sel) {
-        if (sel == null) return null;
-        String name = sel.trim();
-        if (name.length() > 1 && name.startsWith("\"") && name.endsWith("\"")) {
-            name = name.substring(1, name.length() - 1).trim();
-        }
-        if (name.isEmpty() || name.length() > 64 || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) return null;
-        return name;
-    }
-
-    private ResourceEntry resolveArscEntry(String sel) {
-        String name = normalizeArscName(sel);
-        if (name == null || data == null || block == null) return null;
-        final String resName = name;
-        ResourceEntry found = null;
-        String blockType = null;
-        try {
-            blockType = block.getTypeName();
-        } catch (Exception ignored) {
-        }
-        try {
-            Iterator<ResourceEntry> it = data.table().getResources();
-            while (it.hasNext()) {
-                ResourceEntry re;
-                try {
-                    re = it.next();
-                } catch (Exception e) {
-                    continue;
-                }
-                if (re == null) continue;
-                String rn;
-                try {
-                    rn = re.getName();
-                } catch (Exception e) {
-                    continue;
-                }
-                if (!resName.equals(rn)) continue;
-                if (found == null) found = re;
-                try {
-                    if (blockType != null && blockType.equals(re.getType())) {
-                        found = re;
-                        break;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return found;
     }
 
     private void ensureMenuSubscribed() {
@@ -964,7 +783,7 @@ public class ArscTextActivity extends BaseActivity {
                 final ArscDataPort.ConfigValue item = cv;
                 row.setOnClickListener(v -> {
                     dismissIdPopup();
-                    gotoConfig(entry, resName, item);
+                    ArscTextNavigationHelper.gotoConfig(entry, resName, item, block, fragment, this::openBlock);
                 });
                 list.addView(row);
             }
@@ -1043,85 +862,9 @@ public class ArscTextActivity extends BaseActivity {
         return row;
     }
 
-    private void gotoConfig(ResourceEntry entry, String resName, ArscDataPort.ConfigValue cv) {
-        if (entry == null || cv == null || resName == null) return;
-        TypeBlock target = null;
-        try {
-            if (cv.entry != null) target = cv.entry.getTypeBlock();
-        } catch (Exception ignored) {
-        }
-        if (target != null && sameBlock(target, block)) {
-            jumpToNameInText(resName);
-            return;
-        }
-        if (target != null) {
-            openBlock(target, resName);
-            return;
-        }
-        jumpToNameInText(resName);
-    }
-
-    private boolean sameBlock(TypeBlock a, TypeBlock b) {
-        if (a == b) return true;
-        if (a == null || b == null) return false;
-        try {
-            if (!ServiceLocator.get().arscDataLoader().configLabel(a).equals(ServiceLocator.get().arscDataLoader().configLabel(b))) return false;
-            String pa = "";
-            String pb = "";
-            try {
-                if (a.getPackageBlock() != null) pa = a.getPackageBlock().getName();
-            } catch (Exception ignored) {
-            }
-            try {
-                if (b.getPackageBlock() != null) pb = b.getPackageBlock().getName();
-            } catch (Exception ignored) {
-            }
-            return pa.equals(pb);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void jumpToNameInText(String resName) {
-        if (fragment == null || resName == null) return;
-        CodeEditor ed;
-        try {
-            ed = fragment.getEditor();
-        } catch (Exception e) {
-            return;
-        }
-        if (ed == null) return;
-        String text;
-        try {
-            text = ed.getText().toString();
-        } catch (Exception e) {
-            return;
-        }
-        if (text == null) return;
-        String key = "\"" + resName + "\"";
-        int idx = text.indexOf(key);
-        if (idx < 0) return;
-        int line = 0;
-        for (int i = 0; i < idx; i++) {
-            if (text.charAt(i) == '\n') line++;
-        }
-        int lineStart = text.lastIndexOf('\n', idx) + 1;
-        try {
-            fragment.navigateTo(line, idx - lineStart, key);
-        } catch (Exception ignored) {
-        }
-    }
-
-    @Override
-    protected void onPause() {
-        if (titlePopup != null) titlePopup.dismiss();
-        super.onPause();
-    }
-
     @Override
     protected void onDestroy() {
         dismissIdPopup();
-        if (titlePopup != null) titlePopup.dismiss();
         if (shouldDiscardStateOnDestroy()) discardSession(getIntent());
         try {
             if (fragment != null && fragment.getEditor() != null) fragment.getEditor().release();

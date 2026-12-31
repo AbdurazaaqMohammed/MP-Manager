@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.text.Layout;
 import android.text.StaticLayout;
+import android.text.TextDirectionHeuristics;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -23,6 +24,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.ActionMenuView;
 import androidx.appcompat.widget.Toolbar;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleEventObserver;
+import androidx.lifecycle.LifecycleOwner;
 
 import com.google.android.material.color.MaterialColors;
 
@@ -64,8 +68,8 @@ public final class ToolbarTitlePopup {
     private boolean toolbarTapCandidate;
     private float toolbarDownX;
     private float toolbarDownY;
-    private int shownWinX;
-    private int shownWinY;
+    private int shownX;
+    private int shownY;
     private int shownWidth;
     private int shownHeight;
     private View.OnLayoutChangeListener toolbarLayoutListener;
@@ -83,6 +87,14 @@ public final class ToolbarTitlePopup {
         this.touchSlop = vc.getScaledTouchSlop();
         this.longPressTimeout = ViewConfiguration.getLongPressTimeout();
         toolbar.setOnTouchListener(this::handleToolbarTouch);
+        if (activity instanceof LifecycleOwner owner) {
+            owner.getLifecycle().addObserver((LifecycleEventObserver) (source, event) -> {
+                if (event == Lifecycle.Event.ON_PAUSE
+                        || event == Lifecycle.Event.ON_DESTROY) {
+                    dismiss();
+                }
+            });
+        }
     }
 
     /** Attaches a title-area tap handler to {@code toolbar} using dynamic text from {@code textSupplier}. */
@@ -206,9 +218,9 @@ public final class ToolbarTitlePopup {
         });
 
         int[] loc = new int[2];
-        toolbar.getLocationInWindow(loc);
-        shownWinX = loc[0];
-        shownWinY = loc[1];
+        toolbar.getLocationOnScreen(loc);
+        shownX = loc[0];
+        shownY = loc[1];
         shownWidth = width;
         shownHeight = height;
         popup = window;
@@ -227,9 +239,9 @@ public final class ToolbarTitlePopup {
         toolbarLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
             if (popup == null) return;
             int[] loc = new int[2];
-            v.getLocationInWindow(loc);
+            v.getLocationOnScreen(loc);
             if (v.getWidth() != shownWidth || v.getHeight() != shownHeight
-                    || loc[0] != shownWinX || loc[1] != shownWinY) {
+                    || loc[0] != shownX || loc[1] != shownY) {
                 dismiss();
             }
         };
@@ -330,7 +342,7 @@ public final class ToolbarTitlePopup {
         tv.setSingleLine(false);
         tv.setHorizontallyScrolling(false);
         tv.setMaxLines(MAX_LINES);
-        tv.setTextDirection(View.TEXT_DIRECTION_LTR);
+        tv.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
         if (fits) {
             tv.setEllipsize(null);
             tv.setText(text);
@@ -372,6 +384,7 @@ public final class ToolbarTitlePopup {
         StaticLayout layout = StaticLayout.Builder
                 .obtain(text, 0, text.length(), paint, availW)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
                 .setBreakStrategy(tv.getBreakStrategy())
                 .setHyphenationFrequency(tv.getHyphenationFrequency())
                 .setIncludePad(false)

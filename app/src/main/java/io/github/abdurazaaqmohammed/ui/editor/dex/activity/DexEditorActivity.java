@@ -271,7 +271,7 @@ public class DexEditorActivity extends BaseActivity {
     private boolean isJavaMode = false;
     // --- UI Components ---
     private DrawerLayout drawerLayout;
-    private Toolbar toolbar;
+    Toolbar toolbar;
     Toolbar drawerToolbar;
     View drawerDexHome;
     View drawerArscSwitch;
@@ -280,13 +280,13 @@ public class DexEditorActivity extends BaseActivity {
     TextView drawerDexHomeTitle;
     TextView drawerArscSwitchTitle;
     private ApkEditorSwitcher.Target arscSwitchTarget;
-    private ActionBarDrawerToggle drawerToggle;
-    private ToolbarTitlePopup titlePopup;
+    ActionBarDrawerToggle drawerToggle;
+    ToolbarTitlePopup titlePopup;
     ViewPager2 viewPager;
     private TabAdapter tabAdapter;
     private FastScrollerRecyclerView tabsRecyclerView;
     private View classListContainer;
-    private ViewPager2 explorerViewPager;
+    ViewPager2 explorerViewPager;
     private FloatingActionButton fabDelete;
     private LinearLayout fabBackground;
     private volatile ProgressManager coreProgressDialog;
@@ -334,6 +334,7 @@ public class DexEditorActivity extends BaseActivity {
 
     @Override
     protected void onThemeChanged() {
+        if (titlePopup != null) titlePopup.dismiss();
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyInPlace(this);
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyEditorChrome(this);
         updateDrawerHomeState();
@@ -400,14 +401,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     @Override
-    protected void onPause() {
-        if (titlePopup != null) titlePopup.dismiss();
-        super.onPause();
-    }
-
-    @Override
     protected void onDestroy() {
-        if (titlePopup != null) titlePopup.dismiss();
         if (coreProgressDialog != null) {
             coreProgressDialog.onFinished();
             coreProgressDialog.dismiss();
@@ -649,7 +643,7 @@ public class DexEditorActivity extends BaseActivity {
         tabsRecyclerView = findViewById(R.id.tabs_recycler_view);
         toolbar = findViewById(R.id._toolbar);
         setSupportActionBar(toolbar);
-        titlePopup = ToolbarTitlePopup.attach(this, toolbar, this::fullToolbarTitleText);
+        titlePopup = ToolbarTitlePopup.attach(this, toolbar, () -> DexToolbarHelper.fullToolbarTitleText(this));
 
         drawerToolbar = findViewById(R.id.drawer_toolbar);
         drawerToolbar.setOverflowIcon(ContextCompat.getDrawable(this, R.drawable.baseline_more_vert_24));
@@ -987,47 +981,8 @@ public class DexEditorActivity extends BaseActivity {
     // Toolbar & Menu Management
     // ==========================================
 
-    private CharSequence fullToolbarTitleText() {
-        boolean editorVisible = viewPager != null && viewPager.getVisibility() == View.VISIBLE
-                && currentTabIndex >= 0 && currentTabIndex < tabs.size();
-        if (editorVisible) {
-            EditorTab tab = tabs.get(currentTabIndex);
-            String full = tab.className != null ? tab.className.replace('/', '.') : "";
-            if (full.isEmpty()) full = tab.title != null ? tab.title : "";
-            if (!TextUtils.isEmpty(tab.javaMethodName)) {
-                full = full.isEmpty() ? tab.javaMethodName : full + "." + tab.javaMethodName;
-            } else if (tab.type == 1 && !full.isEmpty() && !full.endsWith(".java")) {
-                full = full + ".java";
-            }
-            return full;
-        }
-        CharSequence t = toolbar != null ? toolbar.getTitle() : null;
-        CharSequence s = toolbar != null ? toolbar.getSubtitle() : null;
-        if (TextUtils.isEmpty(t)) return s != null ? s : "";
-        if (TextUtils.isEmpty(s)) return t;
-        return t + "\n" + s;
-    }
-
     private void updateToolbar() {
-        if (titlePopup != null) titlePopup.dismiss();
-        if (getSupportActionBar() == null) return;
-
-        boolean editorVisible = viewPager.getVisibility() == View.VISIBLE && currentTabIndex != -1 && currentTabIndex < tabs.size();
-        if (editorVisible) {
-            getSupportActionBar().setTitle(tabs.get(currentTabIndex).title);
-            getSupportActionBar().setSubtitle(null);
-        } else {
-            getSupportActionBar().setTitle(R.string.dex_editor_plus);
-            if (explorerViewPager != null && explorerViewPager.getCurrentItem() == 3 && translationCounterShown) {
-                // Keep the translation counter; it tracks the strings tab.
-                return;
-            }
-            setToolbarSubtitle(null);
-        }
-        drawerToggle.setDrawerIndicatorEnabled(true);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        drawerToggle.syncState();
-        invalidateOptionsMenu();
+        DexToolbarHelper.updateToolbar(this);
     }
 
     public void setToolbarSubtitle(String subtitle) {
