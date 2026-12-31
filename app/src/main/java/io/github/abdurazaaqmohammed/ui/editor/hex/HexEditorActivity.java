@@ -541,10 +541,6 @@ public class HexEditorActivity extends BaseActivity {
         feedback(getString(resId));
     }
 
-    static void applyDialogChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
-
     private interface TypeSelectedListener {
         void onTypeSelected(int index);
     }
@@ -559,7 +555,7 @@ public class HexEditorActivity extends BaseActivity {
         dropdown.setClickable(true);
         dropdown.setOnClickListener(v -> {
             int currentIdx = isReplace ? replaceTypeIndex : searchTypeIndex;
-            AlertDialog shownDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog shownDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(isReplace ? R.string.replace_data_type : R.string.data_type)
                     .setSingleChoiceItems(DATA_TYPES.toArray(new CharSequence[0]), currentIdx, (dialog, which) -> {
                         dropdown.setText(DATA_TYPES.get(which), false);
@@ -567,7 +563,6 @@ public class HexEditorActivity extends BaseActivity {
                         dialog.dismiss();
                     })
                     .setNegativeButton(android.R.string.cancel, null));
-            applyDialogChrome(shownDialog);
         });
     }
 
@@ -1041,10 +1036,9 @@ public class HexEditorActivity extends BaseActivity {
             actions.add(this::clearSelection);
         }
         CharSequence[] labels = items.toArray(new CharSequence[0]);
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.select))
                 .setItems(labels, (d, w) -> actions.get(w).run()));
-        applyDialogChrome(dialog);
     }
 
     /** Start of the byte range the cell menu operates on. */
@@ -1087,12 +1081,11 @@ public class HexEditorActivity extends BaseActivity {
                 getString(R.string.hex_copy_md5),
                 getString(R.string.hex_copy_crc32)
         };
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.hex_copy_as))
                 .setItems(formats, (d, w) -> {
                     copyFormatted(data, w);
                 }));
-        applyDialogChrome(dialog);
     }
 
     private static String formatBytesAs(byte[] data, int format) {
@@ -1228,7 +1221,7 @@ public class HexEditorActivity extends BaseActivity {
             return;
         }
         byte[] before = readRange(start, start + count);
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.delete))
                 .setMessage(getString(R.string.hex_delete_selection_msg, (int) count))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1241,7 +1234,6 @@ public class HexEditorActivity extends BaseActivity {
                     setCursor(Math.min(start, Math.max(0, size - 1)), false);
                     updateStatus();
                 }));
-        applyDialogChrome(dialog);
     }
 
     private boolean copyToClipboard(String text) {
@@ -1528,11 +1520,10 @@ public class HexEditorActivity extends BaseActivity {
         }
         String[] options = {getString(R.string.hex_paste_hex), getString(R.string.hex_paste_dec), getString(R.string.hex_paste_bin),
                 getString(R.string.hex_paste_ascii), getString(R.string.hex_paste_b64)};
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.hex_paste_from))
                 .setItems(options, (d, w) -> promptPasteInput(w))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
     }
 
     private void promptPasteInput(int formatIndex) {
@@ -1541,7 +1532,7 @@ public class HexEditorActivity extends BaseActivity {
         Context dc = builder.getContext();
         TextInputLayout pasteField = MpFields.outlinedText(dc,
                 getString(R.string.hex_paste_bytes), null, true);
-        EditText input = pasteField.findViewById(R.id.mp_field_input);
+        EditText input = pasteField.getEditText();
         input.setText(getClipboardText());
         DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.hex_paste_from_x, formats[formatIndex]))
@@ -1770,7 +1761,7 @@ public class HexEditorActivity extends BaseActivity {
     private void revertChanges() {
         if (busy) return;
         if (!hasUnsavedChanges()) return;
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.hex_revert))
                 .setMessage(getString(R.string.hex_revert_msg))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1783,7 +1774,6 @@ public class HexEditorActivity extends BaseActivity {
                     setCursor(Math.min(cursorPos, Math.max(0, size - 1)), false);
                     updateStatus();
                 }));
-        applyDialogChrome(dialog);
     }
 
     private void showGotoDialog() {
@@ -1791,7 +1781,7 @@ public class HexEditorActivity extends BaseActivity {
         Context dialogContext = builder.getContext();
         TextInputLayout gotoField = MpFields.outlinedText(dialogContext,
                 getString(R.string.hex_offset_hint), null, false);
-        EditText input = gotoField.findViewById(R.id.mp_field_input);
+        EditText input = gotoField.getEditText();
         input.setText(String.format(Locale.US, "%X", cursorPos));
         DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.hex_go_offset))
@@ -1813,14 +1803,13 @@ public class HexEditorActivity extends BaseActivity {
             finish();
             return;
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.hex_unsaved))
                 .setMessage(getString(R.string.hex_discard_unsaved))
                 .setNegativeButton(R.string.minimize, (d, w) ->
                         MinimizedEditors.minimize(this, R.string.hex_editor, getHexMinimizeTitle()))
                 .setPositiveButton(R.string.save, (d, w) -> saveChanges(true))
                 .setNeutralButton(R.string.delete, (d, w) -> finish()));
-        applyDialogChrome(dialog);
     }
 
     @Override
@@ -1980,7 +1969,7 @@ public class HexEditorActivity extends BaseActivity {
     private void enableEditing() {
         if (busy) return;
         if (!writable) { feedback(R.string.hex_read_only); return; }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.editor_enable_editing)
                 .setMessage(R.string.editor_enable_large_editing_warning)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1991,7 +1980,6 @@ public class HexEditorActivity extends BaseActivity {
                     invalidateOptionsMenu();
                     updateStatus();
                 }));
-        applyDialogChrome(dialog);
     }
 
     private void copyFormatted(byte[] data, int format) {

@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.editor.arsc;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -24,6 +23,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -45,7 +45,7 @@ import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.AddConfigResul
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.ConfigEntry;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.DictionaryUiHelper;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -514,11 +514,11 @@ public class ArscTranslationActivity extends BaseActivity {
     private void promptAddLanguageForPackage(@Nullable String targetPkg) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext, getString(R.string.arsc_add_language_hint), null, false);
+        EditText input = inputBox.getEditText();
         AlertDialog dialog = builder
                 .setTitle(R.string.arsc_add_language)
-                .setView(UiFields.wrap(dialogContext, input, getString(R.string.arsc_add_language_hint), 16))
+                .setView(inputBox)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();

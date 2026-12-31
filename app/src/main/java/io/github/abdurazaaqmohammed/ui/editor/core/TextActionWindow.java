@@ -37,23 +37,31 @@
 package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import android.app.Activity;
-import android.net.*;
-import android.os.*;
-import android.text.*;
-import android.util.*;
+import android.net.Uri;
+import android.os.Build;
+import android.text.TextUtils;
 import android.util.TypedValue;
-import android.view.*;
-import android.widget.*;
-import android.content.res.*;
-import android.graphics.*;
-import android.content.*;
-import android.graphics.drawable.*;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Gravity;
+import android.widget.ImageButton;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.content.res.ColorStateList;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.widget.ImageViewCompat;
 import com.google.android.material.color.MaterialColors;
-import io.github.rosemoe.sora.event.*;
+import io.github.rosemoe.sora.event.SelectionChangeEvent;
+import io.github.rosemoe.sora.event.ScrollEvent;
+import io.github.rosemoe.sora.event.HandleStateChangeEvent;
+import io.github.rosemoe.sora.event.LongPressEvent;
+import io.github.rosemoe.sora.event.Unsubscribe;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
 import io.github.rosemoe.sora.widget.CodeEditor;
@@ -64,7 +72,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -213,8 +226,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		
 		// 3. If not exists, save default config first
 		if (jsonConfig == null) {
-			jsonConfig = 
-			"[" +
+			jsonConfig = "[" +
 			"{\"id\":\"panel_btn_select_all\",\"title\":\"Select All\",\"disabled\":false}," +
 			"{\"id\":\"panel_btn_copy\",\"title\":\"Copy\",\"disabled\":false}," +
 			"{\"id\":\"panel_btn_paste\",\"title\":\"Paste\",\"disabled\":false}," +
@@ -329,8 +341,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			} catch (Exception ignored) {
 			}
 			try {
-				ExternalActions.Entry entry = ExternalActions.findById(
-						ExternalActions.editorEntries(codeEditor.getContext()), menuId);
+				ExternalActions.Entry entry = ExternalActions.findById(ExternalActions.editorEntries(codeEditor.getContext()), menuId);
 				if (entry != null && entry.title != null && !entry.title.isEmpty()) {
 					return entry.title;
 				}
@@ -405,8 +416,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 				}
 				if (ext == null) {
 					try {
-						entry = ExternalActions.findById(
-								ExternalActions.editorEntries(context), buttonId);
+						entry = ExternalActions.findById(ExternalActions.editorEntries(context), buttonId);
 					} catch (Exception ignored) {
 					}
 				}
@@ -480,10 +490,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		for (Map.Entry<String, ImageButton> entry : buttonMap.entrySet()) {
 			ImageButton button = entry.getValue();
 			if (button == null) continue;
-			ImageViewCompat.setImageTintList(
-					button,
-					isJumpButtonId(entry.getKey()) ? jumpTint : defaultTint
-			);
+			ImageViewCompat.setImageTintList(button, isJumpButtonId(entry.getKey()) ? jumpTint : defaultTint);
 		}
 	}
 
@@ -506,9 +513,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	 * light surfaces for readable contrast.
 	 */
 	public static int resolveJumpIconColor(int surfaceColor) {
-		return ThemePackEditorColors.isColorDark(surfaceColor)
-				? JUMP_ICON_DARK_MODE_COLOR
-				: JUMP_ICON_LIGHT_MODE_COLOR;
+		return ThemePackEditorColors.isColorDark(surfaceColor) ? JUMP_ICON_DARK_MODE_COLOR : JUMP_ICON_LIGHT_MODE_COLOR;
 	}
 
 	static boolean isJumpButtonId(String buttonId) {
@@ -521,13 +526,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 
 	private static ColorStateList createIconTintList(int enabledColor) {
 		int disabledColor = withAlpha(enabledColor, DISABLED_ICON_ALPHA);
-		return new ColorStateList(
-				new int[][]{
-						new int[]{-android.R.attr.state_enabled},
-						new int[0]
-				},
-				new int[]{disabledColor, enabledColor}
-		);
+		return new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[0]}, new int[]{disabledColor, enabledColor});
 	}
 
 	private static int resolveThemeAttrColor(Context context, int attr) {
@@ -612,8 +611,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			}
 			break;
 			case "customize_btn" :
-			Intent intent = new Intent(codeEditor.getContext(), EditFloatingMenusActivity.class);
-			codeEditor.getContext().startActivity(intent);
+			codeEditor.getContext().startActivity(new Intent(codeEditor.getContext(), EditFloatingMenusActivity.class));
 			break;
 			case "share_btn" :
 			if (cursor.isSelected()) {
@@ -713,8 +711,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			// message instead of an unsafe transform. Selection and full text
 			// are capped independently (150 KiB each), keeping the combined
 			// extras well under the binder budget.
-			if (selected != null && selected.getBytes(StandardCharsets.UTF_8).length
-					> PluginContracts.MAX_FULL_TEXT_BYTES) {
+			if (selected != null && selected.getBytes(StandardCharsets.UTF_8).length > PluginContracts.MAX_FULL_TEXT_BYTES) {
 				try {
 					feedback(activity, R.string.editor_selection_too_large);
 				} catch (Exception ignored) {
@@ -724,13 +721,10 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			// Shared builder picks the entry's own public action (generic hook
 			// or legacy editor action) plus plugin/hook/contract and theme
 			// extras; the same selection/full-text bounds as before apply.
-			Intent intent = ExternalActions.intent(ctx, entry,
-					PluginContracts.ACTION_EDITOR);
-			intent.putExtra(PluginContracts.EXTRA_SELECTED_TEXT,
-					selected == null ? "" : selected);
+			Intent intent = ExternalActions.intent(ctx, entry, PluginContracts.ACTION_EDITOR);
+			intent.putExtra(PluginContracts.EXTRA_SELECTED_TEXT, selected == null ? "" : selected);
 			String full = handle.fullText();
-			if (full != null && full.getBytes(StandardCharsets.UTF_8).length
-					<= PluginContracts.MAX_FULL_TEXT_BYTES) {
+			if (full != null && full.getBytes(StandardCharsets.UTF_8).length <= PluginContracts.MAX_FULL_TEXT_BYTES) {
 				intent.putExtra(PluginContracts.EXTRA_FULL_TEXT, full);
 			}
 			PluginTrust.ensureTrusted(activity, entry.plugin, () -> {
@@ -823,14 +817,11 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		int line = codeEditor.getCursor().getLeftLine();
 		int column = codeEditor.getCursor().getLeftColumn();
 		int lineLen = codeEditor.getText().getColumnCount(line);
-		String lineText = lineLen <= MAX_DESCRIPTOR_SCAN
-				? codeEditor.getText().getLine(line).toString()
-				: null;
+		String lineText = lineLen <= MAX_DESCRIPTOR_SCAN ? codeEditor.getText().getLine(line).toString() : null;
 
 		String selectionText = null;
 		if (capability == TextActionGoToHelper.GoToCapability.FULL_DEX && codeEditor.getCursor().isSelected()) {
-			int start = codeEditor.getCursor().getLeft();
-			int end = codeEditor.getCursor().getRight();
+			int start = codeEditor.getCursor().getLeft(), end = codeEditor.getCursor().getRight();
 			if (end >= start && (end - start) <= MAX_DESCRIPTOR_SCAN) {
 				selectionText = getSelectedText(codeEditor.getText(), start, end);
 			}
@@ -842,9 +833,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	}
 
 	private TextActionGoToHelper.GoToCapability getGoToCapability() {
-		return this.actionCallback != null
-				? this.actionCallback.getGoToCapability()
-				: TextActionGoToHelper.GoToCapability.NONE;
+		return this.actionCallback != null ? this.actionCallback.getGoToCapability() : TextActionGoToHelper.GoToCapability.NONE;
 	}
 
 	private void updateGoToButtonUi(String extractedText) {
@@ -1050,8 +1039,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		text.beginBatchEdit();
 		try {
 			if (cursor.isSelected()) {
-				int startLine = cursor.getLeftLine();
-				int endLine = cursor.getRightLine();
+				int startLine = cursor.getLeftLine(), endLine = cursor.getRightLine();
 				
 				// Phase 1: Check comment state (single pass)
 				boolean allCommented = true;
@@ -1061,16 +1049,14 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 					String lineStr = text.getLineString(line);
 					firstCharPositions[i] = getFirstNonWhitespace(lineStr);
 					
-					if (firstCharPositions[i] < lineStr.length() && 
-					lineStr.charAt(firstCharPositions[i]) != '#') {
+					if (firstCharPositions[i] < lineStr.length() && lineStr.charAt(firstCharPositions[i]) != '#') {
 						allCommented = false;
 					}
 				}
 				
 				// Phase 2: Apply changes (single pass)
 				for (int i = 0, line = startLine; line <= endLine; line++, i++) {
-					int firstCharPos = firstCharPositions[i];
-					String lineStr = text.getLineString(line);
+					int firstCharPos = firstCharPositions[i]; String lineStr = text.getLineString(line);
 					
 					if (firstCharPos >= lineStr.length()) continue;
 					
@@ -1225,8 +1211,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		}
 		
 		// If already starts with http:// or https://
-		if (text.toLowerCase().startsWith("http://") || 
-		text.toLowerCase().startsWith("https://")) {
+		if (text.toLowerCase().startsWith("http://") || text.toLowerCase().startsWith("https://")) {
 			return text;
 		}
 		

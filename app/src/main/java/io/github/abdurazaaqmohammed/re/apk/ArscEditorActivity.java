@@ -32,6 +32,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -215,8 +216,8 @@ public class ArscEditorActivity extends BaseActivity {
         filterWrap.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(12);
         filterWrap.setPadding(pad, pad, pad, 0);
-        TextInputLayout box = UiFields.box(this, "Filter");
-        filterInput = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout box = MpFields.outlinedText(this, "Filter", null, false);
+        filterInput = box.getEditText();
         filterInput.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { render(false); }
@@ -525,24 +526,18 @@ public class ArscEditorActivity extends BaseActivity {
         root.addView(info);
         EditText input;
         if (type == ValueType.BOOLEAN) {
-            TextInputLayout boolBox = UiFields.dropdownBox(dialogContext, "Value");
-            MaterialAutoCompleteTextView boolTv = new MaterialAutoCompleteTextView(boolBox.getContext());
-            UiFields.ensureInputPadding(boolTv);
-            boolTv.setAdapter(new ArrayAdapter<>(dialogContext, android.R.layout.simple_dropdown_item_1line, new String[]{"true", "false"}));
             boolean current = false;
             try {
                 current = e.getValueAsBoolean();
             } catch (Exception ignored) {
             }
-            boolTv.setText(Boolean.toString(current), false);
-            boolTv.setInputType(InputType.TYPE_NULL);
-            boolBox.addView(boolTv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            TextInputLayout boolBox = MpFields.exposedSelect(dialogContext, "Value", new String[]{"true", "false"}, current ? 0 : 1, null);
+            MaterialAutoCompleteTextView boolTv = (MaterialAutoCompleteTextView) boolBox.getEditText();
             root.addView(boolBox);
             input = boolTv;
         } else {
-            TextInputLayout box = UiFields.box(dialogContext, "Value");
-            EditText field = UiFields.field(box,
-                    type == ValueType.STRING ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE : InputType.TYPE_CLASS_TEXT);
+            TextInputLayout box = MpFields.outlinedText(dialogContext, "Value", null, type == ValueType.STRING);
+            EditText field = box.getEditText();
             String current = "";
             try {
                 current = e.getValueAsString();
@@ -583,12 +578,13 @@ public class ArscEditorActivity extends BaseActivity {
     private void showPoolEdit(ArscDataPort.PoolString ps) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext, "Value", null, true);
+        EditText input = inputBox.getEditText();
         input.setText(ps.text);
         input.setSingleLine(false);
         DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(String.format(Locale.US, "String %04X", ps.index & 0xFFFF))
-                .setView(UiFields.wrap(dialogContext, input, "Value", 16))
+                .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String text = input.getText() == null ? "" : input.getText().toString();
@@ -666,13 +662,13 @@ public class ArscEditorActivity extends BaseActivity {
     private void showSearchIdDialog() {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
-        input.setHint(getString(R.string.arsc_hex_hint));
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext, "Hex ID", null, false);
+        EditText input = inputBox.getEditText();
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setSingleLine(true);
         AlertDialog idDialog = builder
                 .setTitle(getString(R.string.arsc_search_id))
-                .setView(UiFields.wrap(dialogContext, input, "Hex ID", 16))
+                .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(getString(R.string.go), (d, w) -> {
                     String hex = input.getText() == null ? "" : input.getText().toString();

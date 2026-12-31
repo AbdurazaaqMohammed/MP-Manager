@@ -31,8 +31,6 @@ import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
 import io.github.abdurazaaqmohammed.re.api.ApkToolsDialogApi;
 import io.github.abdurazaaqmohammed.re.api.ApkToolsDialogHolder;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
-import io.github.abdurazaaqmohammed.ui.UiFields;
-
 import io.github.abdurazaaqmohammed.ui.apk.ApkOptimizeDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -67,7 +65,6 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
-import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -415,8 +412,8 @@ public class ApkInfoDialogs {
 
         final Map<String, TextInputEditText> offsetInputs = new LinkedHashMap<>();
         for (String type : dialogs.nativeLibPatchTypes()) {
-            TextInputLayout box = UiFields.box(context, context.getString(patchTypeLabel(type)));
-            TextInputEditText edit = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+            TextInputLayout box = MpFields.outlinedText(context, context.getString(patchTypeLabel(type)), null, false);
+            TextInputEditText edit = (TextInputEditText) box.getEditText();
             edit.setText(settings.getString("libpatcher_" + type, ""));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);

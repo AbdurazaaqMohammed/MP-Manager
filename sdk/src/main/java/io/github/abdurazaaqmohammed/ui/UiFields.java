@@ -54,20 +54,6 @@ public final class UiFields {
         return edit;
     }
 
-    public static TextInputLayout wrap(Context context, EditText edit, String hint, int padDp) {
-        if (edit.getParent() instanceof ViewGroup) {
-            ((ViewGroup) edit.getParent()).removeView(edit);
-        }
-        String useHint = hint != null ? hint : (edit.getHint() == null ? null : edit.getHint().toString());
-        edit.setHint(null);
-        TextInputLayout layout = box(context, useHint);
-        ensureInputPadding(edit);
-        layout.addView(edit, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        int p = dp(context, padDp);
-        layout.setPadding(p, p / 2, p, p / 2);
-        return layout;
-    }
-
     private static int dp(Context context, int value) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()));

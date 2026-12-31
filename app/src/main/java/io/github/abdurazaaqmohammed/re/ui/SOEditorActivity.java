@@ -48,6 +48,7 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
@@ -258,9 +259,9 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void buildUi() {
-        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -271,7 +272,7 @@ public class SOEditorActivity extends BaseActivity {
         toolbar = new Toolbar(this);
         toolbar.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
-        toolbar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        toolbar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
 
         LinearLayout toolbarRow = new LinearLayout(this);
         toolbarRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -355,7 +356,7 @@ public class SOEditorActivity extends BaseActivity {
         tabLayout = new TabLayout(this);
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
         tabLayout.setTabMode(TabLayout.MODE_FIXED);
-        tabLayout.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        tabLayout.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
         tabLayout.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
         tabLayout.addTab(tabLayout.newTab().setText(R.string.so_editor_tab_structure));
@@ -377,7 +378,7 @@ public class SOEditorActivity extends BaseActivity {
         // ---- Search bar ----
         searchBar = new LinearLayout(this);
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
-        searchBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant));
+        searchBar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceVariant, Color.TRANSPARENT));
         searchBar.setPadding(dp(12), dp(10), dp(12), dp(10));
         searchBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -431,7 +432,7 @@ public class SOEditorActivity extends BaseActivity {
         // ---- Filter & Sort Toolbar Row ----
         filterToolbar = new LinearLayout(this);
         filterToolbar.setOrientation(LinearLayout.HORIZONTAL);
-        filterToolbar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        filterToolbar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
         filterToolbar.setPadding(dp(12), dp(8), dp(12), dp(8));
         filterToolbar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -439,7 +440,7 @@ public class SOEditorActivity extends BaseActivity {
 
         // top divider
         View topDiv = new View(this);
-        topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         topDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         topDiv.setVisibility(View.GONE);
@@ -522,7 +523,7 @@ public class SOEditorActivity extends BaseActivity {
 
         // bottom divider
         View bottomDiv = new View(this);
-        bottomDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        bottomDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         bottomDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         bottomDiv.setVisibility(View.GONE);
@@ -539,7 +540,7 @@ public class SOEditorActivity extends BaseActivity {
         root.addView(metadataBar);
 
         View metaDivider = new View(this);
-        metaDivider.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        metaDivider.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         metaDivider.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         root.addView(metaDivider);
@@ -590,12 +591,12 @@ public class SOEditorActivity extends BaseActivity {
         // ---- Bottom action bar ----
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        bottomBar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
         bottomBar.setPadding(dp(12), dp(8), dp(12), dp(8));
         bottomBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
         ImageView dataIcon = new ImageView(this);
         dataIcon.setImageResource(R.drawable.ic_disk_drive_24px);
         DrawableCompat.setTint(dataIcon.getDrawable(), primary);
@@ -629,7 +630,7 @@ public class SOEditorActivity extends BaseActivity {
         bottomBar.addView(dataRow);
         View bottomBarDivider = new View(this);
         bottomBarDivider.setBackgroundColor(
-                resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         root.addView(bottomBarDivider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         root.addView(bottomBar);
@@ -649,8 +650,8 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void refreshTabTextColors() {
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
         tabLayout.setTabTextColors(onSurfaceVariant, onSurface);
     }
 
@@ -798,8 +799,8 @@ public class SOEditorActivity extends BaseActivity {
     private void buildStringTabUi() {
         if (stringUiBuilt) return;
         stringUiBuilt = true;
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         // Pinned pane for the Strings tab (fixed header + virtualized RecyclerView).
         stringPane = new LinearLayout(this);
@@ -810,7 +811,7 @@ public class SOEditorActivity extends BaseActivity {
         // ---- Search bar ----
         LinearLayout searchBar = new LinearLayout(this);
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
-        searchBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant));
+        searchBar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceVariant, Color.TRANSPARENT));
         searchBar.setPadding(dp(12), dp(10), dp(12), dp(10));
         searchBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -863,7 +864,7 @@ public class SOEditorActivity extends BaseActivity {
         stringPane.addView(searchBar);
 
         View topDiv = new View(this);
-        topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         topDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         stringPane.addView(topDiv);
@@ -871,7 +872,7 @@ public class SOEditorActivity extends BaseActivity {
         // ---- Filter & Sort Toolbar Row ----
         stringFilterToolbar = new LinearLayout(this);
         stringFilterToolbar.setOrientation(LinearLayout.HORIZONTAL);
-        stringFilterToolbar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        stringFilterToolbar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
         stringFilterToolbar.setPadding(dp(12), dp(8), dp(12), dp(8));
         stringFilterToolbar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -948,7 +949,7 @@ public class SOEditorActivity extends BaseActivity {
         stringPane.addView(stringFilterToolbar);
 
         View bottomDiv = new View(this);
-        bottomDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        bottomDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         bottomDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         stringPane.addView(bottomDiv);
@@ -1293,7 +1294,7 @@ public class SOEditorActivity extends BaseActivity {
     // ---- String sort / filter popup menus ----
 
     private void showStringSortMenu() {
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         List<String> items = new ArrayList<>();
         items.add(getString(R.string.so_editor_sort_address));
@@ -1344,9 +1345,9 @@ public class SOEditorActivity extends BaseActivity {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(16), dp(16), dp(16), dp(16));
 
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         // Header
         LinearLayout header = new LinearLayout(this);
@@ -1435,7 +1436,7 @@ public class SOEditorActivity extends BaseActivity {
             underline.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
             underline.setBackgroundColor(ti == 0 ? colorPrimary
-                    : resolveColor(com.google.android.material.R.attr.colorSurface));
+                    : MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
             underline.setTag(1000 + ti);
             tabBar.addView(underline);
         }
@@ -1452,9 +1453,9 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void refreshXrefTabs(LinearLayout tabBar, int selectedKind) {
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
+        int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
         for (int i = 0; i < tabBar.getChildCount(); i++) {
             View v = tabBar.getChildAt(i);
             Object tag = v.getTag();
@@ -1582,7 +1583,7 @@ public class SOEditorActivity extends BaseActivity {
     private void buildStructureTabUi() {
         if (structureBuilt) return;
         structureBuilt = true;
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         structureListContainer = new LinearLayout(this);
         structureListContainer.setOrientation(LinearLayout.VERTICAL);
@@ -1605,8 +1606,8 @@ public class SOEditorActivity extends BaseActivity {
     private void renderStructureTab() {
         if (structureListContainer == null) return;
         structureListContainer.removeAllViews();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         if (structureHeader == null) {
             if (structureEmptyView != null) structureEmptyView.setVisibility(View.GONE);
@@ -1854,7 +1855,7 @@ public class SOEditorActivity extends BaseActivity {
             return;
         }
         int lastCategory = -1;
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
         for (ElfStructureData.Entry e : matches) {
             if (e.category != lastCategory) {
                 lastCategory = e.category;
@@ -2357,7 +2358,7 @@ public class SOEditorActivity extends BaseActivity {
         tv.setText(getString(R.string.so_editor_show_more, remaining));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
+        tv.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT));
         AppFont.applyTo(tv);
         row.addView(tv);
         return row;
@@ -2418,8 +2419,8 @@ public class SOEditorActivity extends BaseActivity {
         MaterialAlertDialogBuilder b = BaseDialog.builder(this);
         b.setTitle(e.name == null || e.name.isEmpty() ? e.section : e.name);
         Context ctx = b.getContext();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout content = new LinearLayout(ctx);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -2478,8 +2479,8 @@ public class SOEditorActivity extends BaseActivity {
         saveBtn.setEnabled(enabled);
         saveBtn.setAlpha(enabled ? 1f : 0.6f);
         int tint = enabled
-                ? resolveColor(com.google.android.material.R.attr.colorPrimary)
-                : resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+                ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT)
+                : MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
         DrawableCompat.setTint(saveBtn.getDrawable(), tint);
     }
 
@@ -2648,8 +2649,8 @@ public class SOEditorActivity extends BaseActivity {
         overlaySaveBtn.setEnabled(enabled);
         overlaySaveBtn.setAlpha(enabled ? 1f : 0.6f);
         int tint = enabled
-                ? resolveColor(com.google.android.material.R.attr.colorPrimary)
-                : resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+                ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT)
+                : MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
         DrawableCompat.setTint(overlaySaveBtn.getDrawable(), tint);
     }
 
@@ -2665,9 +2666,9 @@ public class SOEditorActivity extends BaseActivity {
 
     private LinearLayout createOverlayScaffold(String sectionTitle, boolean useChangesMenu) {
         closeOverlayScreen();
-        int bg = resolveColor(com.google.android.material.R.attr.colorSurface);
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int bg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -2745,7 +2746,7 @@ public class SOEditorActivity extends BaseActivity {
         screen.addView(bar);
 
         View topDiv = new View(this);
-        topDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         topDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         screen.addView(topDiv);
@@ -2759,9 +2760,9 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void showGotoDialog() {
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -2988,9 +2989,9 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void openFileMarksScreen() {
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         LinearLayout screen = createOverlayScaffold("File marks", false);
 
@@ -2998,7 +2999,7 @@ public class SOEditorActivity extends BaseActivity {
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setOrientation(LinearLayout.HORIZONTAL);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchRow.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurfaceVariant));
+        searchRow.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceVariant, Color.TRANSPARENT));
         searchRow.setPadding(dp(12), dp(8), dp(12), dp(8));
 
         ImageView sIcon = new ImageView(this);
@@ -3169,8 +3170,8 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void openChangesScreen() {
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout screen = createOverlayScaffold("Changes", true);
 
@@ -3206,8 +3207,8 @@ public class SOEditorActivity extends BaseActivity {
     private void renderChangesList() {
         if (changesListContainer == null) return;
         changesListContainer.removeAllViews();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         List<ElfPatch> patches = patchQueue.all();
         if (patches.isEmpty()) {
@@ -3294,9 +3295,9 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void showCreditsDialog() {
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
@@ -3349,7 +3350,7 @@ public class SOEditorActivity extends BaseActivity {
         content.addView(createdDesc);
 
         View div = new View(this);
-        div.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        div.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1);
         dlp.bottomMargin = dp(16);
@@ -3573,7 +3574,7 @@ public class SOEditorActivity extends BaseActivity {
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         // Data text keeps the monospace family by design (UI standard section 9).
         view.setTypeface(Typeface.MONOSPACE);
-        view.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface));
+        view.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT));
         view.setTextIsSelectable(true);
         view.setPadding(dp(16), dp(12), dp(16), dp(12));
         ScrollView vertical = new ScrollView(ctx);
@@ -3859,13 +3860,13 @@ public class SOEditorActivity extends BaseActivity {
 
     private void buildSearchTabUi() {
         if (searchTabBuilt) return;
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         // ---- Search trigger bar ----
         searchTriggerBar = new LinearLayout(this);
         searchTriggerBar.setOrientation(LinearLayout.HORIZONTAL);
-        searchTriggerBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        searchTriggerBar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
         searchTriggerBar.setPadding(dp(16), dp(12), dp(16), dp(12));
         searchTriggerBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -3895,7 +3896,7 @@ public class SOEditorActivity extends BaseActivity {
         searchTriggerBar.setOnClickListener(v -> showSearchDialog());
 
         searchTriggerDiv = new View(this);
-        searchTriggerDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        searchTriggerDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         searchTriggerDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
@@ -3905,7 +3906,7 @@ public class SOEditorActivity extends BaseActivity {
         // ---- Search status / filter sub-bar ----
         searchStatusBar = new LinearLayout(this);
         searchStatusBar.setOrientation(LinearLayout.HORIZONTAL);
-        searchStatusBar.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        searchStatusBar.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
         searchStatusBar.setPadding(dp(16), dp(10), dp(16), dp(10));
         searchStatusBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -3930,7 +3931,7 @@ public class SOEditorActivity extends BaseActivity {
         searchStatusBar.addView(searchStatusText);
 
         searchStatusDiv = new View(this);
-        searchStatusDiv.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        searchStatusDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         searchStatusDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
@@ -4010,11 +4011,11 @@ public class SOEditorActivity extends BaseActivity {
         LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(20), dp(20), dp(20));
-        root.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorSurface));
+        root.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
 
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         // Title
         TextView title = new TextView(dialogContext);
@@ -4484,8 +4485,8 @@ public class SOEditorActivity extends BaseActivity {
     private void renderSearchResults(List<SearchResult> results) {
         if (searchResultsContainer == null) return;
         searchResultsContainer.removeAllViews();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         if (results.isEmpty()) {
             searchResultsContainer.setVisibility(View.GONE);
@@ -4880,8 +4881,8 @@ public class SOEditorActivity extends BaseActivity {
         @NonNull
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-            int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+            int onSurface = MaterialColors.getColor(SOEditorActivity.this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+            int onSurfaceVariant = MaterialColors.getColor(SOEditorActivity.this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
             LinearLayout row = new LinearLayout(SOEditorActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -4954,7 +4955,7 @@ public class SOEditorActivity extends BaseActivity {
                     ? R.drawable.ic_so_flutter
                     : R.drawable.code_24px);
             DrawableCompat.setTint(holder.icon.getDrawable(),
-                    resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant));
+                    MaterialColors.getColor(SOEditorActivity.this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT));
             holder.itemView.setContentDescription(fe.name + ", " + base);
             holder.itemView.setOnClickListener(v -> openDisassemblyAt(fe));
             holder.itemView.setOnLongClickListener(v -> {
@@ -5438,11 +5439,6 @@ public class SOEditorActivity extends BaseActivity {
         return String.format(Locale.US, "%08X", v & 0xFFFFFFFFL);
     }
 
-    private int resolveColor(int attr) {
-        TypedValue tv = new TypedValue();
-        getTheme().resolveAttribute(attr, tv, true);
-        return tv.data;
-    }
 
     private int dp(int d) {
         return Math.round(TypedValue.applyDimension(

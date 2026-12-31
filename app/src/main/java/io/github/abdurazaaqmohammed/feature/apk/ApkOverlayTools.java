@@ -12,7 +12,8 @@ import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -1180,8 +1181,7 @@ public class ApkOverlayTools {
             for (int i = 0; i < f.animColors.size(); i++) {
                 final int idx = i;
                 int color = f.animColors.get(idx);
-                MaterialButton chip = new MaterialButton(context);
-                chip.setText("");
+                MaterialButton chip = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
                 chip.setCornerRadius(dp(24));
                 try {
                     chip.setBackgroundTintList(ColorStateList.valueOf(color));
@@ -1208,7 +1208,7 @@ public class ApkOverlayTools {
                 });
                 f.animColorsRow.addView(chip);
             }
-            MaterialButton add = new MaterialButton(context);
+            MaterialButton add = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
             add.setBackgroundResource(R.drawable.add_24px);
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(48), dp(48));
             int am = dp(4);
@@ -1796,11 +1796,11 @@ public class ApkOverlayTools {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 return;
             }
-            EditText textInput = new EditText(context);
+            TextInputLayout textInputBox = MpFields.outlinedText(context, w.kind.equals("button")
+                    ? context.getString(R.string.button_text) : context.getString(R.string.text_html_allowed), null, false);
+            EditText textInput = textInputBox.getEditText();
             textInput.setText(w.text == null ? "" : w.text);
-            if (w.kind.equals("button")) textInput.setHint(R.string.button_text);
-            else textInput.setHint(R.string.text_html_allowed);
-            advProps.addView(UiFields.wrap(context, textInput, null, 0));
+            advProps.addView(textInputBox);
             textInput.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int b, int c) {
                 }
@@ -1813,10 +1813,11 @@ public class ApkOverlayTools {
                 public void afterTextChanged(Editable s) {
                 }
             });
-            EditText sizeInput = new EditText(context);
+            TextInputLayout sizeInputBox = MpFields.outlinedText(context, "Text size sp", null, false);
+            EditText sizeInput = sizeInputBox.getEditText();
             sizeInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
             sizeInput.setText(String.valueOf(w.textSizeSp));
-            advProps.addView(UiFields.wrap(context, sizeInput, "Text size sp", 0));
+            advProps.addView(sizeInputBox);
             sizeInput.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int b, int c) {
                 }
@@ -1928,11 +1929,11 @@ public class ApkOverlayTools {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 LinearLayout btnShapeRow = new LinearLayout(context);
                 btnShapeRow.setOrientation(LinearLayout.HORIZONTAL);
-                EditText cornerInput = new EditText(context);
+                TextInputLayout cornerInputBox = MpFields.outlinedText(context, "Corner dp", null, false);
+                EditText cornerInput = cornerInputBox.getEditText();
                 cornerInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
                 cornerInput.setText(w.btnCornerRadiusDp > 0 ? String.valueOf(w.btnCornerRadiusDp) : "");
-                cornerInput.setHint("Corner dp");
-                btnShapeRow.addView(UiFields.wrap(context, cornerInput, "Corner dp", 0),
+                btnShapeRow.addView(cornerInputBox,
                         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 cornerInput.addTextChangedListener(new TextWatcher() {
                     public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -1949,11 +1950,11 @@ public class ApkOverlayTools {
                     public void afterTextChanged(Editable s) {
                     }
                 });
-                EditText padInput = new EditText(context);
+                TextInputLayout padInputBox = MpFields.outlinedText(context, "Padding dp", null, false);
+                EditText padInput = padInputBox.getEditText();
                 padInput.setInputType(InputType.TYPE_CLASS_NUMBER);
                 padInput.setText(w.btnPaddingDp > 0 ? String.valueOf(w.btnPaddingDp) : "");
-                padInput.setHint("Pad dp");
-                btnShapeRow.addView(UiFields.wrap(context, padInput, "Padding dp", 0),
+                btnShapeRow.addView(padInputBox,
                         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 padInput.addTextChangedListener(new TextWatcher() {
                     public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -1973,11 +1974,11 @@ public class ApkOverlayTools {
                 advProps.addView(btnShapeRow);
                 LinearLayout btnBorderRow = new LinearLayout(context);
                 btnBorderRow.setOrientation(LinearLayout.HORIZONTAL);
-                EditText borderInput = new EditText(context);
+                TextInputLayout borderInputBox = MpFields.outlinedText(context, "Border dp", null, false);
+                EditText borderInput = borderInputBox.getEditText();
                 borderInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
                 borderInput.setText(w.btnBorderWidthDp > 0 ? String.valueOf(w.btnBorderWidthDp) : "");
-                borderInput.setHint("Border dp");
-                btnBorderRow.addView(UiFields.wrap(context, borderInput, "Border dp", 0),
+                btnBorderRow.addView(borderInputBox,
                         new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 borderInput.addTextChangedListener(new TextWatcher() {
                     public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -2037,8 +2038,7 @@ public class ApkOverlayTools {
                     for (int i = 0; i < w.btnAnimColors.size(); i++) {
                         final int idx = i;
                         int color = w.btnAnimColors.get(idx);
-                        MaterialButton chip = new MaterialButton(context);
-                        chip.setText("");
+                        MaterialButton chip = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
                         chip.setCornerRadius(dp(24));
                         try {
                             chip.setBackgroundTintList(ColorStateList.valueOf(color));
@@ -2065,7 +2065,7 @@ public class ApkOverlayTools {
                         });
                         chipRow.addView(chip);
                     }
-                    MaterialButton add = new MaterialButton(context);
+                    MaterialButton add = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
                     add.setBackgroundResource(R.drawable.add_24px);
                     LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(48), dp(48));
                     int am = dp(4);
@@ -2077,10 +2077,10 @@ public class ApkOverlayTools {
                         renderAdv[0].run();
                     }));
                     chipRow.addView(add);
-                    EditText speedInput = new EditText(context);
+                    TextInputLayout speedInputBox = MpFields.outlinedText(context, "Animation speed ms", null, false);
+                    EditText speedInput = speedInputBox.getEditText();
                     speedInput.setInputType(InputType.TYPE_CLASS_NUMBER);
                     if (w.btnAnimSpeedMs > 0) speedInput.setText(String.valueOf(w.btnAnimSpeedMs));
-                    speedInput.setHint("Speed ms");
                     speedInput.addTextChangedListener(new TextWatcher() {
                         public void beforeTextChanged(CharSequence s, int a, int b, int c) {
                         }
@@ -2095,7 +2095,7 @@ public class ApkOverlayTools {
                         public void afterTextChanged(Editable s) {
                         }
                     });
-                    animBtnBox.addView(UiFields.wrap(context, speedInput, "Animation speed ms", 0));
+                    animBtnBox.addView(speedInputBox);
                     MaterialSwitch rainbowBtnSwitch = new MaterialSwitch(context);
                     rainbowBtnSwitch.setText(context.getString(R.string.rainbow_rgb_mode));
                     rainbowBtnSwitch.setChecked(w.btnAnimRainbow);
@@ -2111,31 +2111,24 @@ public class ApkOverlayTools {
                     renderAdv[0].run();
                 });
                 renderBtnAnim[0].run();
-                TextInputLayout actionBox = UiFields.dropdownBox(context, context.rss.getString(R.string.tap_action));
-                MaterialAutoCompleteTextView actionTv = new MaterialAutoCompleteTextView(actionBox.getContext());
-                UiFields.ensureInputPadding(actionTv);
                 String dismiss = context.rss.getString(R.string.dismiss);
                 String openUrl = context.rss.getString(R.string.open_url);
-                actionTv.setAdapter(new ArrayAdapter<>(context,
-                        android.R.layout.simple_dropdown_item_1line, new String[]{dismiss, openUrl}));
-                actionTv.setText(w.btnAction == null ? dismiss : w.btnAction, false);
-                actionTv.setInputType(InputType.TYPE_NULL);
-                actionTv.setCursorVisible(false);
-                actionTv.setOnClickListener(vv -> actionTv.showDropDown());
-                actionBox.addView(actionTv);
+                Runnable[] syncUrlBox = new Runnable[1];
+                TextInputLayout actionBox = MpFields.exposedSelect(context, context.rss.getString(R.string.tap_action),
+                        new CharSequence[]{dismiss, openUrl},
+                        w.btnAction == null || dismiss.equals(w.btnAction) ? 0 : 1,
+                        pos -> { w.btnAction = pos == 1 ? openUrl : dismiss; syncUrlBox[0].run(); });
+                MaterialAutoCompleteTextView actionTv = (MaterialAutoCompleteTextView) actionBox.getEditText();
                 advProps.addView(actionBox);
-                EditText urlInput = new EditText(context);
+                TextInputLayout urlBox = MpFields.outlinedText(context,
+                        context.rss.getString(R.string.url_for_open_url), null, false);
+                EditText urlInput = urlBox.getEditText();
                 urlInput.setText(w.url == null ? "" : w.url);
-                View urlBox = UiFields.wrap(context, urlInput, context.rss.getString(R.string.url_for_open_url), 0);
                 advProps.addView(urlBox);
-                Runnable syncUrlBox = () -> urlBox.setVisibility(
+                syncUrlBox[0] = () -> urlBox.setVisibility(
                         actionTv.getText() != null && actionTv.getText().toString().equals(openUrl)
                                 ? View.VISIBLE : View.GONE);
-                actionTv.setOnItemClickListener((p, vv, pos, id) -> {
-                    w.btnAction = pos == 1 ? openUrl : dismiss;
-                    syncUrlBox.run();
-                });
-                syncUrlBox.run();
+                syncUrlBox[0].run();
                 urlInput.addTextChangedListener(new TextWatcher() {
                     public void beforeTextChanged(CharSequence s, int a, int b, int c) {
                     }
@@ -2170,8 +2163,7 @@ public class ApkOverlayTools {
                     }
                     vw = iv;
                 } else if (w.kind.equals("button")) {
-                    MaterialButton btn = new MaterialButton(context);
-                    btn.setText(displayText(w.text == null || w.text.isEmpty() ? context.rss.getString(R.string.button) : w.text, richText));
+                    MaterialButton btn = UiButtons.create(context, displayText(w.text == null || w.text.isEmpty() ? context.rss.getString(R.string.button) : w.text, richText), UiButtons.Variant.PRIMARY);
                     btn.setTextSize(w.textSizeSp > 0 ? w.textSizeSp : 14f);
                     if (w.textColor != 0) btn.setTextColor(w.textColor);
                     applyWidgetTypeface(btn, w, form);
@@ -2536,13 +2528,14 @@ public class ApkOverlayTools {
         view.findViewById(R.id.overlayProfileSave).setOnClickListener(v -> {
             boolean isToast = toastSection.getVisibility() == View.VISIBLE;
             boolean isAdvanced = advancedSection.getVisibility() == View.VISIBLE;
-            EditText nameInput = new EditText(context);
+            TextInputLayout nameInputBox = MpFields.outlinedText(context, context.rss.getString(R.string.profile_name), null, false);
+            EditText nameInput = nameInputBox.getEditText();
             nameInput.setSingleLine(true);
             String current = profileTv.getText() == null ? "" : profileTv.getText().toString();
             nameInput.setText(current);
             BaseDialog.pinnedButtonBarBuilder(context)
                     .setTitle(R.string.save_profile)
-                    .setView(UiFields.wrap(context, nameInput, context.rss.getString(R.string.profile_name), 16))
+                    .setView(nameInputBox)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         String profileName = nameInput.getText() == null ? ""
@@ -2828,8 +2821,7 @@ public class ApkOverlayTools {
         int smallWidth = dp(44);
         String[][] buttons = {{"B", "<b>", "</b>"}, {"I", "<i>", "</i>"}, {"U", "<u>", "</u>"}};
         for (String[] spec : buttons) {
-            MaterialButton btn = new MaterialButton(context);
-            btn.setText(spec[0]);
+            MaterialButton btn = UiButtons.create(context, spec[0], UiButtons.Variant.PRIMARY);
             btn.setSingleLine(true);
             btn.setMaxLines(1);
             btn.setMinWidth(0);
@@ -2844,8 +2836,7 @@ public class ApkOverlayTools {
             btn.setOnClickListener(v -> wrapSelection(target, spec[1], spec[2]));
             row.addView(btn, params);
         }
-        MaterialButton colorBtn = new MaterialButton(context);
-        colorBtn.setText(R.string.color);
+        MaterialButton colorBtn = UiButtons.create(context, R.string.color, UiButtons.Variant.PRIMARY);
         colorBtn.setSingleLine(true);
         colorBtn.setMaxLines(1);
         colorBtn.setMinWidth(0);
@@ -2921,10 +2912,10 @@ public class ApkOverlayTools {
         LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(dp(48), dp(48));
         swatchParams.rightMargin = dp(8);
         previewRow.addView(previewSwatch, swatchParams);
-        EditText hexInput = new EditText(context);
-        hexInput.setHint("#RRGGBB");
+        TextInputLayout hexInputBox = MpFields.outlinedText(context, "#RRGGBB", null, false);
+        EditText hexInput = hexInputBox.getEditText();
         hexInput.setSingleLine(true);
-        previewRow.addView(UiFields.wrap(context, hexInput, null, 0),
+        previewRow.addView(hexInputBox,
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(previewRow);
         SeekBar alphaBar = new SeekBar(context);

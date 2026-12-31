@@ -18,7 +18,6 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 

@@ -77,7 +77,6 @@ import io.github.abdurazaaqmohammed.domain.files.SizeFilter;
 import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions;
 import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -2489,8 +2488,8 @@ public class FileSearchController {
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad / 2, pad, 0);
 
-        TextInputLayout box = UiFields.box(dialogContext, activity.getString(R.string.xml_search_text_to_find));
-        EditText queryInput = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout box = MpFields.outlinedText(dialogContext, activity.getString(R.string.xml_search_text_to_find), null, false);
+        EditText queryInput = box.getEditText();
         MpFields.allowLongText(queryInput);
         if (lastXmlQuery != null && !lastXmlQuery.isEmpty()) {
             queryInput.setText(lastXmlQuery);
@@ -2512,11 +2511,6 @@ public class FileSearchController {
                 activity.getString(R.string.xml_search_type_color),
                 activity.getString(R.string.xml_search_type_integer)
         };
-        TextInputLayout typeLayout = UiFields.dropdownBox(dialogContext, activity.getString(R.string.search_type));
-        MaterialAutoCompleteTextView typeView = new MaterialAutoCompleteTextView(typeLayout.getContext());
-        UiFields.ensureInputPadding(typeView);
-        typeView.setInputType(InputType.TYPE_NULL);
-        typeView.setAdapter(new ArrayAdapter<>(dialogContext, android.R.layout.simple_list_item_1, typeLabels));
         int initialTypeIndex = 0;
         for (int i = 0; i < types.length; i++) {
             if (types[i] == lastXmlSearchType) {
@@ -2525,9 +2519,8 @@ public class FileSearchController {
             }
         }
         final int[] selectedTypeIndex = {initialTypeIndex};
-        typeView.setText(typeLabels[initialTypeIndex], false);
-        typeLayout.addView(typeView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextInputLayout typeLayout = MpFields.exposedSelect(dialogContext, activity.getString(R.string.search_type), typeLabels, initialTypeIndex, null);
+        MaterialAutoCompleteTextView typeView = (MaterialAutoCompleteTextView) typeLayout.getEditText();
         LinearLayout.LayoutParams typeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         typeLp.topMargin = dp(8);
@@ -2568,8 +2561,8 @@ public class FileSearchController {
             cbId2Name.setEnabled(t == XmlSearchType.XML || t == XmlSearchType.RESOURCE_ID);
         };
         syncId2NameState.run();
-        typeView.setOnItemClickListener((parent, view, position, id) -> {
-            selectedTypeIndex[0] = position;
+        MpFields.bindExposedSelect(typeLayout, typeView, typeLabels, initialTypeIndex, pos -> {
+            selectedTypeIndex[0] = pos;
             syncId2NameState.run();
         });
 

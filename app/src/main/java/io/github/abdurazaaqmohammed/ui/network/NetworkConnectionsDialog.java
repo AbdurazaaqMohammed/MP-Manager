@@ -43,6 +43,7 @@ import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.PrivateKeyImporter;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -437,6 +438,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
         final String protocol;
         final LinearLayout view;
         final MaterialAutoCompleteTextView saved;
+        final TextInputLayout savedBox;
         final EditText name, address, username, password, port, domain;
         final TextInputLayout passwordBox;
         final MaterialAutoCompleteTextView security;
@@ -473,11 +475,10 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             TextView help = new TextView(activity);
             help.setText(p.equals("ftp") ? activity.getString(R.string.network_ftp_help) : protocolHelp(p));
             view.addView(help);
-            TextInputLayout savedBox = UiFields.dropdownBox(activity, activity.getString(R.string.network_saved_connections));
-            saved = new MaterialAutoCompleteTextView(savedBox.getContext());
-            UiFields.ensureInputPadding(saved);
-            saved.setInputType(InputType.TYPE_NULL);
-            savedBox.addView(saved, new LinearLayout.LayoutParams(-1, -2));
+            // exposedSelect regenerates the input id. Use the public accessor.
+            savedBox = MpFields.exposedSelect(activity, activity.getString(R.string.network_saved_connections),
+                    new CharSequence[0], 0, null);
+            saved = (MaterialAutoCompleteTextView) savedBox.getEditText();
             addBox(savedBox);
             name = field(R.string.network_connection_name, InputType.TYPE_CLASS_TEXT);
             address = fieldText(p.equals("ftp") ? activity.getString(R.string.ip_address_hint)
@@ -531,21 +532,17 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             domain = p.equals("smb") ? field(R.string.network_domain, InputType.TYPE_CLASS_TEXT)
                     : p.equals("s3") ? field(R.string.network_s3_region, InputType.TYPE_CLASS_TEXT) : null;
             if (p.equals("sftp")) {
-                TextInputLayout box = UiFields.box(activity, activity.getString(R.string.network_sftp_key_fingerprint));
-                hostKey = UiFields.field(box, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-                hostKey.setSingleLine(true);
-                box.setHelperText(activity.getString(R.string.network_sftp_key_help));
-                addBox(box);
+                TextInputLayout box = MpFields.outlinedText(activity, activity.getString(R.string.network_sftp_key_fingerprint), null, false);
+                hostKey = box.getEditText();
+                hostKey.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                hostKey.setSingleLine(true); box.setHelperText(activity.getString(R.string.network_sftp_key_help)); addBox(box);
             } else hostKey = null;
             if (p.equals("ftp")) {
-                TextInputLayout box = UiFields.dropdownBox(activity, activity.getString(R.string.ftp_security));
-                security = new MaterialAutoCompleteTextView(box.getContext());
-                UiFields.ensureInputPadding(security);
-                security.setInputType(InputType.TYPE_NULL);
-                box.addView(security, new LinearLayout.LayoutParams(-1, -2));
-                addBox(box);
                 List<String> options = networkPort.ftpSecurityOptions();
-                security.setSimpleItems(options.toArray(new String[0]));
+                TextInputLayout securityBox = MpFields.exposedSelect(activity, activity.getString(R.string.ftp_security),
+                        options.toArray(new CharSequence[0]), 0, null);
+                security = (MaterialAutoCompleteTextView) securityBox.getEditText();
+                addBox(securityBox);
             } else security = null;
             remember = new MaterialCheckBox(activity);
             remember.setText(p.equals("ftp") ? R.string.network_remember_ftp : R.string.network_remember);
@@ -560,11 +557,6 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             delete = textButton(R.string.network_delete_connection);
             view.addView(delete);
             delete.setOnClickListener(v -> deleteSaved());
-            saved.setOnItemClickListener((parent, v, index, id) -> {
-                if (index == 0) { reset(); dirty = true; }
-                else if (p.equals("ftp")) load(ftpProfiles.get(index - 1));
-                else load(profiles.get(index - 1), true);
-            });
             reset();
             TextWatcher edits = new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -605,9 +597,9 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
         }
 
         private EditText fieldText(String hint, int type) {
-            TextInputLayout box = UiFields.box(activity, hint);
-            final EditText edit = UiFields.field(box, type);
-            edit.setSingleLine(true);
+            TextInputLayout box = MpFields.outlinedText(activity, hint, null, false);
+            final EditText edit = box.getEditText();
+            edit.setInputType(type); edit.setSingleLine(true);
             // A corrected field should stop showing the mistake it had.
             edit.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -671,8 +663,12 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             names.add(activity.getString(R.string.network_new_connection));
             if (protocol.equals("ftp")) for (FtpProfile profile : ftpProfiles) names.add(profile.getName());
             else for (NetworkProfile profile : profiles) names.add(profile.name);
-            saved.setSimpleItems(names.toArray(new String[0]));
-            saved.setText(savedName == null ? names.get(0) : savedName, false);
+            MpFields.bindExposedSelect(savedBox, saved, names.toArray(new CharSequence[0]),
+                    savedName == null ? 0 : names.indexOf(savedName), index -> {
+                        if (index == 0) { reset(); dirty = true; }
+                        else if (protocol.equals("ftp")) load(ftpProfiles.get(index - 1));
+                        else load(profiles.get(index - 1), true);
+                    });
             delete.setVisibility(savedName == null ? View.GONE : View.VISIBLE);
         }
 

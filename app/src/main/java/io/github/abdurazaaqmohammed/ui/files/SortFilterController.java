@@ -41,7 +41,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
 
@@ -99,9 +99,9 @@ public class SortFilterController {
     public void setupFilterBar() {
         LinearLayout topBar = activity.findViewById(R.id.topBar);
         TextInputLayout filterBox =
-                UiFields.box(activity, "Filter...");
+                MpFields.outlinedText(activity, "Filter...", null, false);
         this.filterBox = filterBox;
-        EditText filterBar = UiFields.field(filterBox, 0);
+        EditText filterBar = filterBox.getEditText();
         filterBox.setVisibility(View.GONE);
         filterBox.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         filterBar.setSingleLine(true);

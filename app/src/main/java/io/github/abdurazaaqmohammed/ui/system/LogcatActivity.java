@@ -25,7 +25,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.provider.Settings;
 import android.text.Editable;
-import android.text.InputType;
+
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -78,7 +78,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -271,11 +270,10 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         // the Crashes tab does not shift the list below. Floor only: both
         // fields can still grow past it at large font scales.
         filterRow.setMinimumHeight(dp(66));
-        TextInputLayout box = UiFields.box(this, getString(R.string.logcat_search_hint));
-        searchBox = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout box = MpFields.outlinedText(this, getString(R.string.logcat_search_hint), null, false);
+        searchBox = (TextInputEditText) box.getEditText();
         searchBox.setHint(R.string.logcat_search_hint);
         searchBox.setSingleLine(true);
-        AppFont.applyTo(searchBox);
         searchBox.setTextSize(13);
         box.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
         searchBox.addTextChangedListener(new TextWatcher() {

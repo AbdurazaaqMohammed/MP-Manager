@@ -8,6 +8,7 @@ import android.widget.EditText;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.arsc.chunk.TypeBlock;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -15,9 +16,9 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -103,7 +104,9 @@ final class ArscConfigUi {
         String currentLabel = ServiceLocator.get().arscDataLoader().configLabel(tb);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         android.content.Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.arsc_config_qualifiers_hint), null, false);
+        EditText input = inputBox.getEditText();
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setSingleLine(true);
         input.setText(currentLabel);
@@ -118,8 +121,7 @@ final class ArscConfigUi {
                 : activity.getString(R.string.rename_config)) + ": " + currentLabel;
         AlertDialog dialog = builder
                 .setTitle(title)
-                .setView(UiFields.wrap(dialogContext, input,
-                        activity.getString(R.string.arsc_config_qualifiers_hint), 16))
+                .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(isCopy ? android.R.string.copy : R.string.rename, null)
                 .create();

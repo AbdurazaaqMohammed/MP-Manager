@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -39,6 +39,7 @@ import android.widget.TextView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
 
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
@@ -260,16 +261,16 @@ final class ApkExtractSettingsDialogHelper {
                 ServiceLocator.get().uiStore().open(host.getPackageName() + "_preferences");
         MaterialAlertDialogBuilder builder = BaseDialog.builder(host);
         android.content.Context dialogContext = builder.getContext();
-        EditText pwInput = new EditText(dialogContext);
+        TextInputLayout pwBox = MpFields.outlinedText(dialogContext, host.getString(R.string.enter_password), null, false);
+        EditText pwInput = pwBox.getEditText();
         pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        pwInput.setHint(host.getString(R.string.enter_password));
         MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
         cbRemember.setText(host.getString(R.string.remember_password));
         cbRemember.setChecked(prefs.getBoolean("save_password", false));
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(48, 24, 48, 24);
-        layout.addView(UiFields.wrap(dialogContext, pwInput, null, 0));
+        layout.addView(pwBox);
         layout.addView(cbRemember);
         boolean[] handled = {false};
         Runnable abandonOnce = () -> {

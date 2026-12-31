@@ -25,7 +25,7 @@ import android.os.Process;
 import android.provider.MediaStore;
 import android.service.quicksettings.TileService;
 import android.text.Editable;
-import android.text.InputType;
+
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -65,8 +65,8 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -354,13 +354,11 @@ public class WifiManagerActivity extends BaseActivity {
         form.setOrientation(LinearLayout.VERTICAL);
         int p = dp(16);
         form.setPadding(p, p, p, p);
-        TextInputLayout nameBox = UiFields.box(dialogContext, getString(R.string.wifi_name_hint));
-        EditText name = UiFields.field(nameBox, InputType.TYPE_CLASS_TEXT);
-        AppFont.applyTo(name);
+        TextInputLayout nameBox = MpFields.outlinedText(dialogContext, getString(R.string.wifi_name_hint), null, false);
+        EditText name = nameBox.getEditText();
         form.addView(nameBox);
-        TextInputLayout hostBox = UiFields.box(dialogContext, getString(R.string.wifi_hostname_hint));
-        EditText host = UiFields.field(hostBox, InputType.TYPE_CLASS_TEXT);
-        AppFont.applyTo(host);
+        TextInputLayout hostBox = MpFields.outlinedText(dialogContext, getString(R.string.wifi_hostname_hint), null, false);
+        EditText host = hostBox.getEditText();
         form.addView(hostBox);
         androidx.appcompat.app.AlertDialog profileDialog = DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.wifi_new_profile))
@@ -418,8 +416,8 @@ public class WifiManagerActivity extends BaseActivity {
         passCount.setText(getString(R.string.wifi_root_loading));
         passCount.setTextSize(13);
         box.addView(passCount);
-        TextInputLayout searchBox = UiFields.box(this, getString(R.string.wifi_search_networks));
-        EditText search = UiFields.field(searchBox, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout searchBox = MpFields.outlinedText(this, getString(R.string.wifi_search_networks), null, false);
+        EditText search = searchBox.getEditText();
         search.setSingleLine(true);
         box.addView(searchBox);
         io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar opts =

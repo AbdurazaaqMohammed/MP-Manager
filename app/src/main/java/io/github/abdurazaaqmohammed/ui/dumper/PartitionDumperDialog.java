@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.dumper;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionResolver;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionItem;
 
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -312,25 +311,22 @@ public final class PartitionDumperDialog {
         headerLp.bottomMargin = Extensions.dp2px(activity, 10);
         content.addView(headerCard, headerLp);
 
-        TextInputLayout searchBox = UiFields.box(dialogContext, null);
+        TextInputLayout searchBox = MpFields.outlinedText(dialogContext, null, null, false);
         searchBox.setHintEnabled(false);
         float radius = Extensions.dp2px(activity, 14);
         searchBox.setBoxCornerRadii(radius, radius, radius, radius);
         searchBox.setStartIconDrawable(R.drawable.search_24px);
         searchBox.setStartIconTintList(ColorStateList.valueOf(onSurfaceVariant));
         searchBox.setEndIconMode(TextInputLayout.END_ICON_CLEAR_TEXT);
-        TextInputEditText search = new TextInputEditText(searchBox.getContext());
+        TextInputEditText search = (TextInputEditText) searchBox.getEditText();
         search.setHint(R.string.partition_search_hint);
         search.setHintTextColor(onSurfaceVariant);
         search.setTextColor(onSurface);
-        AppFont.applyTo(search);
         search.setTextSize(13.5f);
         search.setSingleLine(true);
         search.setEllipsize(TextUtils.TruncateAt.END);
         search.setPaddingRelative(Extensions.dp2px(activity, 4), Extensions.dp2px(activity, 10),
                 Extensions.dp2px(activity, 8), Extensions.dp2px(activity, 10));
-        searchBox.addView(search, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(searchBox);
 
         TextView count = new TextView(dialogContext);

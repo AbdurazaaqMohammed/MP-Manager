@@ -455,11 +455,11 @@ public class CompareHexActivity extends BaseActivity {
         // Standard outlined fields, matching the hex editor's goto dialog.
         TextInputLayout leftField = MpFields.outlinedText(dialogContext,
                 getString(R.string.hex_diff_offset_left), null, false);
-        EditText leftInput = leftField.findViewById(R.id.mp_field_input);
+        EditText leftInput = leftField.getEditText();
         leftInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         TextInputLayout rightField = MpFields.outlinedText(dialogContext,
                 getString(R.string.hex_diff_offset_right), null, false);
-        EditText rightInput = rightField.findViewById(R.id.mp_field_input);
+        EditText rightInput = rightField.getEditText();
         rightInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         box.addView(leftField);
         LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(

@@ -91,12 +91,45 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-import com.android.tools.smali.dexlib2.iface.*;
-import com.android.tools.smali.dexlib2.iface.debug.*;
-import com.android.tools.smali.dexlib2.iface.instruction.*;
-import com.android.tools.smali.dexlib2.iface.reference.*;
-import com.android.tools.smali.dexlib2.iface.value.*;
-import com.android.tools.smali.dexlib2.dexbacked.*;
+import com.android.tools.smali.dexlib2.iface.Annotation;
+import com.android.tools.smali.dexlib2.iface.AnnotationElement;
+import com.android.tools.smali.dexlib2.iface.ClassDef;
+import com.android.tools.smali.dexlib2.iface.ExceptionHandler;
+import com.android.tools.smali.dexlib2.iface.Field;
+import com.android.tools.smali.dexlib2.iface.Method;
+import com.android.tools.smali.dexlib2.iface.MethodImplementation;
+import com.android.tools.smali.dexlib2.iface.MethodParameter;
+import com.android.tools.smali.dexlib2.iface.TryBlock;
+import com.android.tools.smali.dexlib2.iface.debug.DebugItem;
+import com.android.tools.smali.dexlib2.iface.debug.SetSourceFile;
+import com.android.tools.smali.dexlib2.iface.debug.StartLocal;
+import com.android.tools.smali.dexlib2.iface.instruction.DualReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction;
+import com.android.tools.smali.dexlib2.iface.reference.CallSiteReference;
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
+import com.android.tools.smali.dexlib2.iface.reference.MethodHandleReference;
+import com.android.tools.smali.dexlib2.iface.reference.MethodProtoReference;
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
+import com.android.tools.smali.dexlib2.iface.reference.Reference;
+import com.android.tools.smali.dexlib2.iface.reference.StringReference;
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference;
+import com.android.tools.smali.dexlib2.iface.value.AnnotationEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.ArrayEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.EncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.EnumEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.FieldEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.IntEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.LongEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.MethodEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.MethodHandleEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.MethodTypeEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue;
+import com.android.tools.smali.dexlib2.iface.value.TypeEncodedValue;
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef;
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -176,12 +209,7 @@ public class SearchFragment extends Fragment {
         recyclerView.setItemViewCacheSize(20);
 
         View headerView = inflater.inflate(R.layout.search_header, recyclerView, false);
-        View btnNewSearch = headerView.findViewById(R.id.btn_new_search);
-        btnSearchInResults = headerView.findViewById(R.id.btn_search_in_results);
-        btnReplaceInResults = headerView.findViewById(R.id.btn_replace_in_results);
-        btnClearResults = headerView.findViewById(R.id.btn_clear_results);
-        layoutSearchInfo = headerView.findViewById(R.id.layout_search_info);
-        tvSearchInfo = headerView.findViewById(R.id.tv_search_results_info);
+        View btnNewSearch = headerView.findViewById(R.id.btn_new_search); btnSearchInResults = headerView.findViewById(R.id.btn_search_in_results); btnReplaceInResults = headerView.findViewById(R.id.btn_replace_in_results); btnClearResults = headerView.findViewById(R.id.btn_clear_results); layoutSearchInfo = headerView.findViewById(R.id.layout_search_info); tvSearchInfo = headerView.findViewById(R.id.tv_search_results_info);
         ImageView treeOptionsButton = headerView.findViewById(R.id.btn_treeview_options);
 
         DexEditorActivity activity = (DexEditorActivity) getActivity();
@@ -236,10 +264,7 @@ public class SearchFragment extends Fragment {
         }
 
         btnNewSearch.setOnClickListener(v -> checkUnsavedAndShowWarning(() -> showSearchDialog(false)));
-        btnSearchInResults.setOnClickListener(v -> showSearchDialog(true));
-        btnReplaceInResults.setOnClickListener(v -> showReplaceDialog());
-        btnClearResults.setOnClickListener(v -> clearResults());
-        treeOptionsButton.setOnClickListener(this::showTreeOptionsMenu);
+        btnSearchInResults.setOnClickListener(v -> showSearchDialog(true)); btnReplaceInResults.setOnClickListener(v -> showReplaceDialog()); btnClearResults.setOnClickListener(v -> clearResults()); treeOptionsButton.setOnClickListener(this::showTreeOptionsMenu);
 
         updateUIState();
         return view;
@@ -247,22 +272,15 @@ public class SearchFragment extends Fragment {
 
     @Override
     public void onResume() {
-        super.onResume();
-        DexEditorActivity activity = (DexEditorActivity) getActivity();
+        super.onResume(); DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity != null && activity.pendingSearchPath != null) {
-            String path = activity.pendingSearchPath;
-            activity.pendingSearchPath = null;
-            showSearchDialogWithPath(path);
+            String path = activity.pendingSearchPath; activity.pendingSearchPath = null; showSearchDialogWithPath(path);
         }
         if (activity != null && activity.pendingStringSearchQuery != null) {
-            String q = activity.pendingStringSearchQuery;
-            activity.pendingStringSearchQuery = null;
-            runStringSearch(q);
+            String q = activity.pendingStringSearchQuery; activity.pendingStringSearchQuery = null; runStringSearch(q);
         }
         if (activity != null && activity.pendingUsageSearch != null) {
-            Runnable r = activity.pendingUsageSearch;
-            activity.pendingUsageSearch = null;
-            r.run();
+            Runnable r = activity.pendingUsageSearch; activity.pendingUsageSearch = null; r.run();
         }
         if (adapter != null) {
             adapter.notifyDataSetChanged();
@@ -316,8 +334,7 @@ public class SearchFragment extends Fragment {
                     .setTitle(R.string.info)
                     .setMessage(R.string.save_code)
                     .setPositiveButton(R.string.save_and_continue, (dialog, which) -> {
-                        boolean[] checked = new boolean[modifiedTabs.size()];
-                        Arrays.fill(checked, true);
+                        boolean[] checked = new boolean[modifiedTabs.size()]; Arrays.fill(checked, true);
                         if (activity != null) {
                             activity.saveMultipleTabs(modifiedTabs, checked, onProceed);
                         } else {
@@ -333,12 +350,9 @@ public class SearchFragment extends Fragment {
 
 
     void updateUIState() {
-        boolean hasResults = !searchResults.isEmpty();
-        boolean hasQuery = currentQuery != null;
-        int visibility = hasResults ? View.VISIBLE : View.GONE;
-        btnSearchInResults.setVisibility(visibility);
-        btnReplaceInResults.setVisibility(visibility);
-        btnClearResults.setVisibility(visibility);
+        boolean hasResults = !searchResults.isEmpty(), hasQuery = currentQuery != null;
+        int visibility = hasResults ? View.VISIBLE : View.GONE; btnSearchInResults.setVisibility(visibility);
+        btnReplaceInResults.setVisibility(visibility); btnClearResults.setVisibility(visibility);
         layoutSearchInfo.setVisibility(hasQuery || hasResults ? View.VISIBLE : View.GONE);
     }
 
@@ -444,8 +458,7 @@ public class SearchFragment extends Fragment {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(50, 20, 50, 20);
 
-        TextInputLayout etExcludesField = MpFields.outlinedText(dialogContext, null,
-                "com/gms/\nandroidx/", true);
+        TextInputLayout etExcludesField = MpFields.outlinedText(dialogContext, null, "com/gms/\nandroidx/", true);
         EditText etExcludes = etExcludesField.getEditText();
         etExcludes.setText(savedExcludes);
         AppFont.applyTo(etExcludes);
@@ -2700,24 +2713,18 @@ public class SearchFragment extends Fragment {
         }
 
         private static int countNewlines(String text, int from, int to) {
-            int count = 0;
-            int end = Math.min(to, text.length());
+            int count = 0; int end = Math.min(to, text.length());
             for (int i = Math.max(0, from); i < end; i++)
                 if (text.charAt(i) == '\n') count++;
             return count;
         }
 
         private void preHighlightSnippet(TreeNode node, String query) {
-            if (query == null || query.isEmpty()) return;
-            String text = node.getName();
-            String lowerText = text.toLowerCase();
-            String lowerQuery = query.toLowerCase();
-            int firstMatch = lowerText.indexOf(lowerQuery);
+            if (query == null || query.isEmpty()) return; String text = node.getName(); String lowerText = text.toLowerCase(); String lowerQuery = query.toLowerCase(); int firstMatch = lowerText.indexOf(lowerQuery);
 
             if (firstMatch != -1) {
                 // Priority to highlighted part: center it in the snippet
-                int contextBefore = 40;
-                int contextAfter = 60;
+                int contextBefore = 40, contextAfter = 60;
                 int startLimit = Math.max(0, firstMatch - contextBefore);
                 int endLimit = Math.min(text.length(), firstMatch + query.length() + contextAfter);
 
@@ -2774,22 +2781,13 @@ public class SearchFragment extends Fragment {
 
         private void onPostExecute(final List<TreeNode> tree) {
             if (progressDialog != null) {
-                progressDialog.onFinished();
-                progressDialog.dismiss();
+                progressDialog.onFinished(); progressDialog.dismiss();
             }
-            SearchFragment fragment = fragmentRef.get();
-            if (fragment == null) return;
-            fragment.currentQuery = query;
-            final DexEditorActivity activity = (DexEditorActivity) fragment.getActivity();
+            SearchFragment fragment = fragmentRef.get(); if (fragment == null) return; fragment.currentQuery = query; final DexEditorActivity activity = (DexEditorActivity) fragment.getActivity();
             if (activity != null) {
-                activity.searchNodes.clear();
-                activity.searchNodes.addAll(tree);
-                fragment.updateSearchInfoBar();
-                fragment.updateUIState();
+                activity.searchNodes.clear(); activity.searchNodes.addAll(tree); fragment.updateSearchInfoBar(); fragment.updateUIState();
                 if (fragment.adapter != null) {
-                    fragment.adapter.setSearchList(true, highlightQuery);
-                    fragment.adapter.refreshVisibleNodes();
-                    fragment.adapter.notifyDataSetChanged();
+                    fragment.adapter.setSearchList(true, highlightQuery); fragment.adapter.refreshVisibleNodes(); fragment.adapter.notifyDataSetChanged();
                 }
             }
         }
@@ -2797,8 +2795,7 @@ public class SearchFragment extends Fragment {
     }
 
     static List<TreeNode> buildSearchTreeStructure(List<TreeNode> classNodes) {
-        Map<String, TreeNode> packageMap = new HashMap<>();
-        List<TreeNode> roots = new ArrayList<>();
+        Map<String, TreeNode> packageMap = new HashMap<>(); List<TreeNode> roots = new ArrayList<>();
         for (TreeNode classNode : classNodes) {
             String fullName = classNode.getFullName();
             String pkgName = fullName.contains("/") ? fullName.substring(0, fullName.lastIndexOf('/')) : "";
@@ -2807,10 +2804,7 @@ public class SearchFragment extends Fragment {
             } else {
                 TreeNode pkgNode = packageMap.get(pkgName);
                 if (pkgNode == null) {
-                    pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true);
-                    pkgNode.setExpanded(true);
-                    packageMap.put(pkgName, pkgNode);
-                    roots.add(pkgNode);
+                    pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true); pkgNode.setExpanded(true); packageMap.put(pkgName, pkgNode); roots.add(pkgNode);
                 }
                 pkgNode.addChild(classNode);
             }

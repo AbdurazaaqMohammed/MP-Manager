@@ -8,11 +8,11 @@ import android.widget.LinearLayout;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 final class HexEditorStatusDialogHelper {
@@ -33,12 +33,10 @@ final class HexEditorStatusDialogHelper {
         int pad = host.dp(16);
         container.setPadding(pad, pad, pad, 0);
 
-        final EditText etStart = new EditText(dc);
-        etStart.setHint(host.getString(R.string.hex_start_offset));
-        AppFont.applyTo(etStart);
-        final EditText etLength = new EditText(dc);
-        etLength.setHint(host.getString(R.string.hex_length));
-        AppFont.applyTo(etLength);
+        TextInputLayout etStartBox = MpFields.outlinedText(dc, host.getString(R.string.hex_start_offset), null, false);
+        final EditText etStart = etStartBox.getEditText();
+        TextInputLayout etLengthBox = MpFields.outlinedText(dc, host.getString(R.string.hex_length), null, false);
+        final EditText etLength = etLengthBox.getEditText();
 
         final CheckBox cbStartLen = new CheckBox(dc);
         cbStartLen.setText(R.string.hex_use_start_plus_length);
@@ -47,8 +45,8 @@ final class HexEditorStatusDialogHelper {
         cbHex.setText(R.string.hex_hexadecimal);
         cbHex.setChecked(true);
 
-        container.addView(UiFields.wrap(dc, etStart, null, 0));
-        container.addView(UiFields.wrap(dc, etLength, null, 0));
+        container.addView(etStartBox);
+        container.addView(etLengthBox);
         container.addView(cbStartLen);
         container.addView(cbHex);
 
@@ -89,7 +87,7 @@ final class HexEditorStatusDialogHelper {
             }
         });
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(host.getString(R.string.hex_select_range))
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -110,6 +108,5 @@ final class HexEditorStatusDialogHelper {
                         host.feedback(host.getString(R.string.hex_invalid_range));
                     }
                 }));
-        host.applyDialogChrome(dialog);
     }
 }

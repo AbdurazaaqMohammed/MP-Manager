@@ -35,6 +35,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -100,20 +101,19 @@ public final class JiaguDumpDialog {
         root.addView(pick, pickLp);
         root.addView(pkgLayout);
 
-        TextInputLayout waitLayout = UiFields.box(dialogContext,
-                dialogContext.getString(R.string.jiagu_wait_hint));
-        EditText waitInput = UiFields.field(waitLayout, InputType.TYPE_CLASS_NUMBER);
-        AppFont.applyTo(waitInput);
+        TextInputLayout waitLayout = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.jiagu_wait_hint), null, false);
+        EditText waitInput = waitLayout.getEditText();
+        waitInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         waitInput.setText("15");
         LinearLayout.LayoutParams waitLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         waitLp.topMargin = fieldGap;
         root.addView(waitLayout, waitLp);
 
-        TextInputLayout apkLayout = UiFields.box(dialogContext,
-                dialogContext.getString(R.string.jiagu_apk_path_hint));
-        EditText apkInput = UiFields.field(apkLayout, InputType.TYPE_CLASS_TEXT);
-        AppFont.applyTo(apkInput);
+        TextInputLayout apkLayout = MpFields.outlinedText(dialogContext,
+                dialogContext.getString(R.string.jiagu_apk_path_hint), null, false);
+        EditText apkInput = apkLayout.getEditText();
         apkInput.setSingleLine(true);
         LinearLayout.LayoutParams apkLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

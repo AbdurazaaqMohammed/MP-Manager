@@ -36,7 +36,8 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
-import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -89,8 +90,7 @@ public final class NativeReLibraries {
         public final Reason reason;
 
         public UnavailableException(Reason reason, String message) {
-            super(message);
-            this.reason = reason;
+            super(message); this.reason = reason;
         }
 
         public UnavailableException(Reason reason, String message, Throwable cause) {

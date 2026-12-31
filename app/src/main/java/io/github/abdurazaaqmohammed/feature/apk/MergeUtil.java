@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
 import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -51,11 +51,8 @@ import net.lingala.zip4j.model.enums.CompressionMethod;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Build;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -135,11 +132,6 @@ public class MergeUtil {
         } catch (Exception ignored) {
             hint = "Compression level";
         }
-        TextInputLayout til = UiFields.dropdownBox(context, hint);
-        AutoCompleteTextView tv = new AutoCompleteTextView(til.getContext());
-        UiFields.ensureInputPadding(tv);
-        tv.setInputType(InputType.TYPE_NULL);
-        tv.setSingleLine(false);
         List<String> levels = new ArrayList<>();
         for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
         String current;
@@ -149,21 +141,13 @@ public class MergeUtil {
         } catch (Exception e) {
             current = CompressionLevel.NORMAL.name();
         }
-        tv.setText(current, false);
-        tv.setAdapter(new ArrayAdapter<>(context,
-                android.R.layout.simple_dropdown_item_1line, levels));
-        tv.setOnItemClickListener((p, v, pos, id) -> {
-            try {
-                ServiceLocator.get().appSettingsPrefs()
-                        .putString(APK_COMPRESS_LEVEL_KEY, levels.get(pos));
-            } catch (Exception ignored) { }
-        });
-        tv.setKeyListener(null);
-        tv.setRawInputType(InputType.TYPE_NULL);
-        tv.setCursorVisible(false);
-        tv.setLongClickable(false);
-        tv.setOnClickListener(v -> tv.showDropDown());
-        til.addView(tv);
+        TextInputLayout til = MpFields.exposedSelect(context, hint,
+                levels.toArray(new String[0]), levels.indexOf(current), pos -> {
+                    try {
+                        ServiceLocator.get().appSettingsPrefs()
+                                .putString(APK_COMPRESS_LEVEL_KEY, levels.get(pos));
+                    } catch (Exception ignored) { }
+                });
         return til;
     }
 

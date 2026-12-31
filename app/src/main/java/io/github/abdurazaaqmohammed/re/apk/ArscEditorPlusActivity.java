@@ -23,7 +23,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -32,7 +31,6 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -97,7 +95,6 @@ import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.translation.TranslationExportDialog;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -689,8 +686,8 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad / 2, pad, 0);
-        TextInputLayout box = UiFields.box(dialogContext, "Filter");
-        EditText input = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout box = MpFields.outlinedText(dialogContext, "Filter", null, false);
+        EditText input = box.getEditText();
         MpFields.allowLongText(input);
         input.setText(stringsFilterQuery == null ? "" : stringsFilterQuery);
         root.addView(box);
@@ -767,12 +764,12 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad / 2, pad, 0);
-        TextInputLayout findBox = UiFields.box(dialogContext, getString(R.string.find));
-        EditText findInput = UiFields.field(findBox, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout findBox = MpFields.outlinedText(dialogContext, getString(R.string.find), null, false);
+        EditText findInput = findBox.getEditText();
         MpFields.allowLongText(findInput);
         root.addView(findBox);
-        TextInputLayout replBox = UiFields.box(dialogContext, getString(R.string.replace_with));
-        EditText replInput = UiFields.field(replBox, InputType.TYPE_CLASS_TEXT);
+        TextInputLayout replBox = MpFields.outlinedText(dialogContext, getString(R.string.replace_with), null, false);
+        EditText replInput = replBox.getEditText();
         MpFields.allowLongText(replInput);
         LinearLayout.LayoutParams replParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         replParams.topMargin = dp(8);
@@ -905,13 +902,14 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private void showStageDialog(ResourceEntry re) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext, "Value", null, false);
+        EditText input = inputBox.getEditText();
         input.setText(stringsAdapter.pendingValue(re));
         input.setSingleLine(false);
         String name = re.getName();
         DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(name)
-                .setView(UiFields.wrap(dialogContext, input, "Value", 16))
+                .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String text = input.getText() == null ? "" : input.getText().toString();
@@ -1316,24 +1314,19 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.addView(info);
         EditText input;
         if (type == ValueType.BOOLEAN) {
-            TextInputLayout boolBox = UiFields.dropdownBox(dialogContext, getString(R.string.value));
-            MaterialAutoCompleteTextView boolTv = new MaterialAutoCompleteTextView(boolBox.getContext());
-            UiFields.ensureInputPadding(boolTv);
-            boolTv.setAdapter(new ArrayAdapter<>(dialogContext, android.R.layout.simple_dropdown_item_1line, new String[]{"true", "false"}));
             boolean current = false;
             try {
                 current = e.getValueAsBoolean();
             } catch (Exception ignored) {
             }
-            boolTv.setText(Boolean.toString(current), false);
-            boolTv.setInputType(InputType.TYPE_NULL);
-            boolBox.addView(boolTv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            TextInputLayout boolBox = MpFields.exposedSelect(dialogContext, getString(R.string.value), new String[]{"true", "false"}, current ? 0 : 1, null);
+            MaterialAutoCompleteTextView boolTv = (MaterialAutoCompleteTextView) boolBox.getEditText();
             root.addView(boolBox);
             input = boolTv;
         } else {
-            TextInputLayout box = UiFields.box(dialogContext, getString(R.string.value));
-            EditText field = UiFields.field(box,
-                    type == ValueType.STRING ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE : InputType.TYPE_CLASS_TEXT);
+            TextInputLayout box = MpFields.outlinedText(dialogContext, getString(R.string.value), null,
+                    type == ValueType.STRING);
+            EditText field = box.getEditText();
             String current = "";
             try {
                 current = e.getValueAsString();
@@ -1388,9 +1381,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
         root.setPadding(pad, pad, pad, 0);
         List<EditText> fields = new ArrayList<>();
         for (ArscDataPort.ConfigValue cv : configs) {
-            TextInputLayout box = UiFields.box(dialogContext,
-                    cv.qualifiers.isEmpty() ? "default" : cv.qualifiers);
-            EditText field = UiFields.field(box, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            TextInputLayout box = MpFields.outlinedText(dialogContext,
+                    cv.qualifiers.isEmpty() ? "default" : cv.qualifiers, null, true);
+            EditText field = box.getEditText();
             field.setText(cv.value);
             root.addView(box);
             fields.add(field);
@@ -1523,14 +1516,15 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private void promptAddEntry(String pkgName, String type) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext, getString(R.string.name), null, false);
+        EditText input = inputBox.getEditText();
         String prefix = type.isEmpty() ? "" : type + "-";
         input.setText(prefix);
         input.setSelection(prefix.length());
         input.setSingleLine(true);
         DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.add_to_x, type))
-                .setView(UiFields.wrap(dialogContext, input, getString(R.string.name), 16))
+                .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String name = input.getText() == null ? "" : input.getText().toString().trim();
@@ -1810,12 +1804,13 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private void promptBatchExportName(File dir, List<ResourceEntry> entries) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext, getString(R.string.name), null, false);
+        EditText input = inputBox.getEditText();
         input.setText("arsc_export");
         input.setSingleLine(true);
         DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.export_name)
-                .setView(UiFields.wrap(dialogContext, input, getString(R.string.name), 16))
+                .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, (d, w) -> {
                     String base = input.getText() == null ? "" : input.getText().toString().trim();

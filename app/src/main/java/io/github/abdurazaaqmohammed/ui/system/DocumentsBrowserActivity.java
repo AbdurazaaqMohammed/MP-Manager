@@ -35,10 +35,10 @@ import android.content.Context;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
@@ -270,14 +270,15 @@ public class DocumentsBrowserActivity extends BaseActivity {
     private void showEditPinLabelDialog(Uri uri, String currentTitle) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
-        android.widget.EditText input = new android.widget.EditText(dialogContext);
+        com.google.android.material.textfield.TextInputLayout inputBox =
+                MpFields.outlinedText(dialogContext, null, null, false);
+        android.widget.EditText input = inputBox.getEditText();
         input.setSingleLine(true);
-        AppFont.applyTo(input);
         input.setText(currentTitle);
         input.setSelection(currentTitle == null ? 0 : currentTitle.length());
         androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.edit)
-                .setView(UiFields.wrap(dialogContext, input, null, 16))
+                .setView(inputBox)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText() == null ? "" : input.getText().toString().trim();
                     sidebarPins().setCustomLabel(SidebarPinsPort.SAF_PREFIX + uri, next);

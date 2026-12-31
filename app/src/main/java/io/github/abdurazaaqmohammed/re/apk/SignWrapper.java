@@ -16,9 +16,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.annotation.NonNull;
@@ -31,6 +31,7 @@ import androidx.preference.PreferenceManager;
 import com.android.apksig.ApkSigner;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.textfield.TextInputLayout;
 
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
 import mt.signature.generate.Pk8KeyLoader;
@@ -225,21 +226,20 @@ public class SignWrapper {
         }
     }
 
-
     private static void requestPassword(AppCompatActivity activity, File keyFile, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         android.content.Context dialogContext = builder.getContext();
-        EditText pwInput = new EditText(dialogContext);
+        TextInputLayout pwBox = MpFields.outlinedText(dialogContext, activity.getString(R.string.enter_password), null, false);
+        EditText pwInput = pwBox.getEditText();
         pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        pwInput.setHint(activity.getString(R.string.enter_password));
         MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
         cbRemember.setText(activity.getString(R.string.remember_password));
         cbRemember.setChecked(prefs.getBoolean("save_password", false));
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(48, 24, 48, 24);
-        layout.addView(UiFields.wrap(dialogContext, pwInput, null, 0));
+        layout.addView(pwBox);
         layout.addView(cbRemember);
         boolean[] handled = {false};
         Runnable abandonOnce = () -> {

@@ -5,12 +5,13 @@ import android.widget.EditText;
 import androidx.appcompat.app.AlertDialog;
 
 import com.apk.axml.serializableItems.XMLEntry;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 
 final class ApkManifestDialogHelper {
 
@@ -31,13 +32,14 @@ final class ApkManifestDialogHelper {
         String rawValue = current != null ? current.replace(ApkManifestEditor.DISABLED_PREFIX, "") : "";
         boolean wasDisabled = host.isDisabledEntry(entry);
 
-        EditText input = new EditText(host.context);
+        TextInputLayout inputBox = MpFields.outlinedText(host.context, null, null, false);
+        EditText input = inputBox.getEditText();
         input.setText(rawValue);
         host.uiHelper.styleEditText(input);
 
         AlertDialog d = host.dialogUtil.getDialogBuilder()
                 .setTitle(host.rss.getString(R.string.me_edit_prefix, entry.getMiddleTag().trim()))
-                .setView(UiFields.wrap(host.context, input, null, 16))
+                .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                     String newVal = input.getText().toString();
