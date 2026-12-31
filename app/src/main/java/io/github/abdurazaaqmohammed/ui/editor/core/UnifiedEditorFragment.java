@@ -1291,8 +1291,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void applyPreferences() {
         UiStorePort.Store editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
-        if (!isSmali && (syntaxPolicy.requestedScope() == null
-                || FastSyntaxRegistry.isFastLanguageActive(editor))) {
+        if (FastSyntaxRegistry.isFastLanguageActive(editor)
+                || (!isSmali && syntaxPolicy.requestedScope() == null)) {
             applySchemePreference();
         } else if (editor != null && editor.getColorScheme() != null) {
             // Pack supplies its own match highlight: never bury it under the
