@@ -40,6 +40,9 @@ public class EditorModeRulesTest {
     @Test public void scala() {
         Assert.assertEquals("source.java", EditorModeRules.defaultInstance.detectScope("App.scala"));
     }
+    @Test public void cs() {
+        Assert.assertEquals("source.java", EditorModeRules.defaultInstance.detectScope("Program.cs"));
+    }
     @Test public void smali() {
         Assert.assertEquals("source.smali", EditorModeRules.defaultInstance.detectScope("MainActivity.smali"));
     }
