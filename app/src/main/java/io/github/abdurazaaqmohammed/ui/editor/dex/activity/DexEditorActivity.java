@@ -907,7 +907,7 @@ public class DexEditorActivity extends BaseActivity {
                     stringList.addAll(strings);
                     stringsVersion++;
                     refreshExplorerPage(3);
-                    // Refresh the toolbar counter from the source of truth —
+                    // Refresh the toolbar counter from the source of truth â€”
                     // an adapter built before the data landed would report 0/0.
                     updateTranslationCounter(0, stringList.size());
                     showProcessingProgress(false);
@@ -1704,7 +1704,7 @@ public class DexEditorActivity extends BaseActivity {
         Context dialogContext = builder.getContext();
         TextInputLayout field = MpFields.outlinedText(dialogContext,
                 getString(R.string.enter_line_to_jump_to),
-                "1⋯" + smaliEditor.getLineCount(), false);
+                "1â‹¯" + smaliEditor.getLineCount(), false);
         final TextInputEditText input = (TextInputEditText) field.getEditText();
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         AppFont.applyTo(input);
@@ -5545,57 +5545,22 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     private static void collectExpandedPaths(List<TreeNode> nodes, Set<String> out) {
-        if (nodes == null) return;
-        for (TreeNode n : nodes) {
-            if (n.isDirectory() && n.isExpanded()) {
-                out.add(n.getFullName());
-            }
-            if (!n.getChildren().isEmpty()) {
-                collectExpandedPaths(n.getChildren(), out);
-            }
-        }
+        DexTreeExpansionSupport.collectExpandedPaths(nodes, out);
     }
 
     private static Set<String> remapExpandedPaths(Set<String> expanded,
                                                   String oldSlash,
                                                   String newSlash,
                                                   boolean isPackage) {
-        Set<String> out = new HashSet<>();
-        if (!isPackage) {
-            out.addAll(expanded);
-            return out;
-        }
-        String prefix = oldSlash + "/";
-        for (String p : expanded) {
-            if (p.equals(oldSlash)) {
-                out.add(newSlash);
-            } else if (p.startsWith(prefix)) {
-                out.add(newSlash + p.substring(oldSlash.length()));
-            } else {
-                out.add(p);
-            }
-        }
-        return out;
+        return DexTreeExpansionSupport.remapExpandedPaths(expanded, oldSlash, newSlash, isPackage);
     }
 
     private static void addAncestorPaths(Set<String> out, String slashPath) {
-        int idx = 0;
-        while ((idx = slashPath.indexOf('/', idx)) != -1) {
-            out.add(slashPath.substring(0, idx));
-            idx++;
-        }
+        DexTreeExpansionSupport.addAncestorPaths(out, slashPath);
     }
 
     private static void restoreExpandedPaths(List<TreeNode> nodes, Set<String> expanded) {
-        if (nodes == null || expanded.isEmpty()) return;
-        for (TreeNode n : nodes) {
-            if (n.isDirectory() && expanded.contains(n.getFullName())) {
-                n.setExpanded(true);
-            }
-            if (!n.getChildren().isEmpty()) {
-                restoreExpandedPaths(n.getChildren(), expanded);
-            }
-        }
+        DexTreeExpansionSupport.restoreExpandedPaths(nodes, expanded);
     }
 
     /** Reads a small text file, returning null on any failure like the old FileUtil.readFile. */
