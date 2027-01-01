@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pure static parsers for shell marker lines and account files. Bodies moved
+ * Pure static parsers for shell marker lines. Bodies moved
  * from RootManager without changes.
  */
 final class ShellMarkerOps {
@@ -87,39 +87,4 @@ final class ShellMarkerOps {
         return new FileUtils.MeasureSet(total, each);
     }
 
-    static void parsePasswd(String content, List<String> users) {
-        for (String line : content.split("\n")) {
-            String[] parts = line.split(":");
-            if (parts.length >= 3 && !parts[0].trim().isEmpty()) {
-                String name = parts[0].trim();
-                String uid = parts[2].trim();
-                if (uid.matches("\\d+")) {
-                    String entry = name + " (" + uid + ")";
-                    boolean exists = false;
-                    for (String u : users) {
-                        if (u.equals(entry)) { exists = true; break; }
-                    }
-                    if (!exists) users.add(entry);
-                }
-            }
-        }
-    }
-
-    static void parseGroup(String content, List<String> groups) {
-        for (String line : content.split("\n")) {
-            String[] parts = line.split(":");
-            if (parts.length >= 3 && !parts[0].trim().isEmpty()) {
-                String name = parts[0].trim();
-                String gid = parts[2].trim();
-                if (gid.matches("\\d+")) {
-                    String entry = name + " (" + gid + ")";
-                    boolean exists = false;
-                    for (String g : groups) {
-                        if (g.equals(entry)) { exists = true; break; }
-                    }
-                    if (!exists) groups.add(entry);
-                }
-            }
-        }
-    }
 }
