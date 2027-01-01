@@ -521,3 +521,93 @@ The reader feedback and two signing methods required no source change for this r
 Logs: `build/pr362-media-tutorial-build.log` and `build/pr362-media-tutorial-final.log`.
 Design review: preserve production behavior, use the existing UI Automator dependency, and retain actual cancellation input.
 No dependency changed.
+## Reader, comparison, and feedback fixture repairs
+
+PR #392 merged at `4fdae7b23` after CI run `53157562550` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr392-post-merge-compliance.log`.
+
+The selection fixture waits for Copy completion and the system clipboard preview to close.
+The fixture uses UI Automator to click the floating selection toolbar.
+The fixture retains clipboard, selected text, stored quote, anchor, and rendered highlight assertions.
+The picker fixture selects folder rows through `android:id/title`.
+This selector excludes the API 37 Documents filter chip.
+The fixture verifies its MediaStore path and retries stale navigation nodes within the existing timeout.
+The comparison fixture waits for all three source rows before applying a filter.
+The archive feedback fixture observes the existing Toast and Snackbar routes.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+$readers = 'io.github.abdurazaaqmohammed.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest'
+adb -s emulator-5558 shell am instrument -w -r -e timeout_msec 240000 -e class $readers io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class $readers io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest,io.github.abdurazaaqmohammed.utils.TextComparisonRegressionTest,io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-readers-group-final.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
+```
+
+All commands returned zero.
+Both reader tests passed on API 36 and API 37.
+The final API 36 group passed all eleven tests in 105 seconds.
+The host command reused 47 cached passing tests.
+Logs: `build/pr362-clipboard-final-build.log`, `build/pr362-clipboard-emulator-5558.log`, and `build/pr362-clipboard-emulator-5560.log`.
+Logs: `build/pr362-readers-group-final.log` and `build/pr362-reader-final-host.log`.
+Earlier gesture, toolbar, focus-only, and broad text selectors failed and remain in the local logs.
+The earlier eleven-test group passed ten tests before the clipboard-preview repair.
+Design review: preserve production behavior, reuse existing dependencies, and delete obsolete fixture lookup helpers.
+No dependency changed.
+
+## API 36 full-run capture and focused recovery
+
+The original API 36 instrumentation survived the ADB transport loss.
+Its runner reported completion at 11:28 with 1,204 tests and 44 failures.
+That runner summary does not distinguish assumption skips reliably.
+The retained protocol contains 875 completed methods: 854 passes, sixteen failures, and five assumption skips.
+The protocol lacks the terminal result and remains incomplete.
+The continuous TestRunner log includes the runner summary and later diagnostic runs.
+Filter that log to the original PID `8863` when reviewing the full run.
+Do not combine later replays into a synthetic full-suite pass.
+The installed test APK predates the later fixture repairs.
+
+Logs: `build/pr362-api36-full-final.log`, `build/pr362-api36-logcat-recovery.log`, and `build/pr362-api36-logcat-continuous.log`.
+The unchanged healthy replay passed thirteen of fifteen methods.
+Its two reader failures prompted the repairs above.
+Log: `build/pr362-recovered-failures.log`.
+
+The API 37 network replay required `android.permission.ACCESS_LOCAL_NETWORK`.
+The permission dialog blocked activity launch before the grant.
+After the grant, the thirteen-method class recorded eleven passes, one failure, and one assumption skip.
+The remaining failure timed out during mDNS registration.
+The SMB method skipped because no disposable SMB fixture existed.
+Wi-Fi connection attempts found no scan results; cellular connectivity remained available.
+Do not classify the mDNS failure as a product defect without a working multicast network.
+Log: `build/pr362-network-granted.log`.
+
+The storage test required a secondary volume.
+The isolated API 37 emulator had no mounted secondary volume.
+A new virtual disk supplied the disposable volume.
+Both storage tests then passed without source changes.
+
+Executed prerequisite commands:
+
+```powershell
+adb -s emulator-5560 shell pm grant io.github.abdurazaaqmohammed.MPManager.editorregression android.permission.ACCESS_LOCAL_NETWORK
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-granted.log 2>&1'
+adb -s emulator-5560 shell sm set-virtual-disk true
+adb -s emulator-5560 shell sm partition disk:7,424 public
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.util.io.StorageDiscoveryInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-storage-provisioned.log 2>&1'
+```
+
+All adb commands returned zero.
+The network protocol records the failure and skip above despite the zero adb status.
+The storage protocol records two passes.
+Log: `build/pr362-storage-provisioned.log`.
+WARNING: The partition command formats the named disk. Use only the new disposable virtual disk.
+
+The final UI audit reported two existing raw-menu constructions in `TextComparisonRegressionTest`.
+Those constructions create test menus and have no change in this repair.
+The other three changed test files reported no UI violations.
+The STE100 check and `git diff --check` returned zero.

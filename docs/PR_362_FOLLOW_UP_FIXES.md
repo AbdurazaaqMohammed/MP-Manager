@@ -339,6 +339,7 @@ PR #386 merged AAPT2 support at `ee4fdc332` after CI run `53146419148` passed.
 PR #389 merged font and ARSC feedback fixture repairs at `f1b62b292` after CI run `53150667632` passed.
 PR #390 merged SQLite picker cancellation at `f19c8cdf9` after CI run `53151724299` passed.
 PR #391 merged gallery frame waits at `4ebabb59d` after CI run `53155648851` passed.
+PR #392 merged signing and media fixture repairs at `4fdae7b23` after CI run `53157562550` passed.
 The signing profile fixture now observes the temporary alias before asynchronous probing can replace it.
 Seven profile tests passed on API 37.
 The media fixture now confirms the immersive tutorial before sending Back to the focused dialog.
@@ -346,6 +347,15 @@ The media, reader feedback, and signing replay passed nine tests on API 37.
 Each post-merge compliance command returned zero.
 The latest two commands reused six cached passing tests.
 Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for exact commands, counts, failures, and scope limits.
+
+The later reader fixtures passed both tests on API 36 and API 37.
+The grouped reader, comparison, and archive-feedback replay passed eleven tests on API 36.
+The original API 36 runner reported 1,204 tests and 44 failures before these later repairs.
+ADB transport loss left only 875 complete protocol records.
+Keep the runner summary separate from the incomplete protocol counts.
+The complete updated ordered matrix remains open.
+Remaining prerequisites include ARM execution, a disposable SMB server, and a working multicast network.
+The API 37 storage replay passed both tests after a disposable virtual volume became available.
 
 ## 3. Repair order
 
