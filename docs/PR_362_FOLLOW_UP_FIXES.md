@@ -340,6 +340,7 @@ PR #389 merged font and ARSC feedback fixture repairs at `f1b62b292` after CI ru
 PR #390 merged SQLite picker cancellation at `f19c8cdf9` after CI run `53151724299` passed.
 PR #391 merged gallery frame waits at `4ebabb59d` after CI run `53155648851` passed.
 PR #392 merged signing and media fixture repairs at `4fdae7b23` after CI run `53157562550` passed.
+PR #393 merged reader and feedback fixture repairs at `f967375c5` after CI run `53163160402` passed.
 The signing profile fixture now observes the temporary alias before asynchronous probing can replace it.
 Seven profile tests passed on API 37.
 The media fixture now confirms the immersive tutorial before sending Back to the focused dialog.
@@ -354,7 +355,9 @@ The original API 36 runner reported 1,204 tests and 44 failures before these lat
 ADB transport loss left only 875 complete protocol records.
 Keep the runner summary separate from the incomplete protocol counts.
 The complete updated ordered matrix remains open.
-Remaining prerequisites include ARM execution, a disposable SMB server, and a working multicast network.
+The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
+That replay includes SMB file operations and mDNS discovery.
+Remaining acceptance includes ARM execution and the complete ordered device matrix.
 The API 37 storage replay passed both tests after a disposable virtual volume became available.
 
 ## 3. Repair order
