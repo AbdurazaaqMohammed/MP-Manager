@@ -166,7 +166,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             ">", "[", "]", ":"
     };
 
-    private CodeEditor editor;
+    CodeEditor editor;
     private TextActionWindow currentActionWindow;
     private String lastMenuOrderSnapshot;
     private final ActivityResultLauncher<Intent> externalEditorLauncher =
@@ -266,8 +266,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private TextView textviewLineNo, methodName, textviewLeft;
     //private View symbolInputContainer;
 
-    private String className = "";
-    private String title = "";
+    String className = "";
+    String title = "";
     // Real file name backing this editor, used to auto-detect the syntax.
     private String fileName = null;
     // Syntax request bookkeeping: scope requested last, worker generation and the
@@ -277,8 +277,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     // recreated (config change) or after a dropped/failed async load, which left
     // XML/AndroidManifest.xml intermittently without highlighting.
     private final SyntaxApplyPolicy syntaxPolicy = new SyntaxApplyPolicy();
-    private int type = TYPE_TEXT;
-    private boolean isSmali = false;
+    int type = TYPE_TEXT;
+    boolean isSmali = false;
     private String initialContentText;
     // shortcut: legacy dirty flag for non-DEX text editors only.
     // PagedTextEditorActivity still calls markSaved(). DEX smali tabs
@@ -299,31 +299,18 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private boolean isClosing = false, isReload = false, isInitializing = true, contentApplied = false;
     private EditorPositionManager positionManager;
-    private UiStorePort.Store editorPrefs, sharedPreferences;
-    private UiStorePort.Store.Editor preferencesEditor;
-    private PackageManager packageManager;
+    UiStorePort.Store editorPrefs, sharedPreferences;
+    UiStorePort.Store.Editor preferencesEditor;
+    PackageManager packageManager;
     private String savedFont = "normal";
-    private SmaliCursorUtils.MethodInfo currentMethodInfo;
-
-    private static boolean tmRegistered = false;
-    private static volatile String[] cachedInstructions;
-    private static String cachedThemeName;
+    SmaliCursorUtils.MethodInfo currentMethodInfo;
 
     /** Signature of the editor theme state this fragment last applied (epoch diff). */
     private String appliedThemeSignature;
     /** Registry backing the currently live TextMate language (null = global). */
     private ThemeRegistry lastTextMateRegistry;
 
-    // Built-in scopes use assets/fast_syntaxes; TextMate initializes lazily only for user custom syntaxes.
-    private static final String[] SYNTAX_LABELS = {
-            "Plain Text", "Smali", "XML", "AXML", "Java", "C", "C++", "Python", "Lua", "JavaScript",
-            "HTML", "CSS", "Markdown", "JSON", "Rust", "Shell", "Prop"
-    };
-    private static final String[] SYNTAX_SCOPES = {
-            null, "source.smali", "text.xml", "text.xml", "source.java", "source.c", "source.cpp", "source.python",
-            "source.lua", "source.js", "text.html.basic", "source.css", "text.html.markdown", "source.json",
-            "source.rust", "source.shell", "source.prop"
-    };
+
 
     public interface EditorCallback {
         void onContentModified(String className);
@@ -770,81 +757,24 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
     }
 
-    private TextView statusCursorBtn;
-    private TextView statusEolBtn;
-    private TextView statusCharsetBtn;
+    TextView statusCursorBtn;
+    TextView statusEolBtn;
+    TextView statusCharsetBtn;
 
     private void setupInteractiveStatusStrip(@NonNull View root) {
-        statusCursorBtn = root.findViewById(R.id.status_cursor_btn);
-        statusEolBtn = root.findViewById(R.id.status_eol_btn);
-        statusCharsetBtn = root.findViewById(R.id.status_charset_btn);
-        if (statusCursorBtn != null) {
-            statusCursorBtn.setContentDescription(getString(R.string.editor_status_cursor_description));
-            statusCursorBtn.setOnClickListener(v -> showJumpToLineDialog());
-        }
-        if (statusEolBtn != null) {
-            statusEolBtn.setContentDescription(getString(R.string.editor_status_eol_description));
-            statusEolBtn.setOnClickListener(v -> toggleLineEndings());
-        }
-        if (statusCharsetBtn != null) {
-            statusCharsetBtn.setContentDescription(getString(R.string.editor_status_charset_description));
-            // Reuse the encoding-aware dialog instead of a second charset list.
-            // Smali/Java tabs have no TextFileEncoding and hide the control.
-            statusCharsetBtn.setOnClickListener(v -> showCharsetDialog(false));
-            statusCharsetBtn.setOnLongClickListener(v -> {
-                showCharsetDialog(true);
-                return true;
-            });
-        }
-        updateInteractiveStatusStrip();
+        UnifiedEditorStatusOps.setupInteractiveStatusStrip(this, root);
     }
 
     private static String eolLabel(@NonNull LineSeparator separator) {
-        return separator == LineSeparator.CRLF ? "CRLF"
-                : separator == LineSeparator.CR ? "CR" : "LF";
+        return UnifiedEditorStatusOps.eolLabel(separator);
     }
 
     private void updateInteractiveStatusStrip() {
-        if (editor == null) return;
-        if (statusCursorBtn != null) {
-            int line = editor.getCursor().getLeftLine();
-            int col = editor.getCursor().getLeftColumn();
-            statusCursorBtn.setText(EditorStatusHelper.formatCursorLabel(line, col));
-        }
-        if (statusEolBtn != null) {
-            // O(1): Sora tracks the separator used when the file was loaded
-            // (and updated by setLineSeparator), so cursor movement on this
-            // path never scans the document.
-            LineSeparator separator = editor.getLineSeparator();
-            statusEolBtn.setText(eolLabel(separator != null ? separator : LineSeparator.LF));
-        }
-        if (statusCharsetBtn != null) {
-            Activity activity = getActivity();
-            TextFileEncoding encoding = !isSmali && type == TYPE_TEXT
-                    && activity instanceof TextEditorActivity
-                    ? ((TextEditorActivity) activity).getTextFileEncoding() : null;
-            if (encoding == null) {
-                statusCharsetBtn.setVisibility(View.GONE);
-            } else {
-                statusCharsetBtn.setVisibility(View.VISIBLE);
-                statusCharsetBtn.setText(encoding.displayName());
-            }
-        }
+        UnifiedEditorStatusOps.updateInteractiveStatusStrip(this);
     }
 
-    private void toggleLineEndings() {
-        if (editor == null || !isAdded()) return;
-        // Same mechanism as the existing linebreak menu (showLinebreakDialog):
-        // Sora joins lines with its configured separator when the text is
-        // saved, so switching it changes saved line endings without touching
-        // the buffer — undo history and cursor position are preserved, and
-        // no rescan or whole-document rewrite is needed.
-        LineSeparator target = editor.getLineSeparator() == LineSeparator.CRLF
-                ? LineSeparator.LF : LineSeparator.CRLF;
-        editor.setLineSeparator(target);
-        updateInteractiveStatusStrip();
-        MpFeedback.show(requireActivity(),
-                getString(R.string.linebreak_type_set_to, eolLabel(target)), null);
+    void toggleLineEndings() {
+        UnifiedEditorStatusOps.toggleLineEndings(this);
     }
 
     /**
@@ -853,12 +783,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
      * the EOL control enabled state in sync with editor editability.
      */
     public void refreshStatusStrip() {
-        if (statusEolBtn != null && editor != null) {
-            boolean editable = editor.isEditable();
-            statusEolBtn.setEnabled(editable);
-            statusEolBtn.setAlpha(editable ? 1.0f : 0.5f);
-        }
-        updateInteractiveStatusStrip();
+        UnifiedEditorStatusOps.refreshStatusStrip(this);
     }
 
     private void loadSmaliInBackground() {
@@ -1075,12 +1000,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 } else if (tryApplyFastSyntax(targetScope)) {
                     lastTextMateRegistry = null;
                 } else {
-                    ensureLanguageInitialized(requireContext().getApplicationContext());
-                    ThemeRegistry editorRegistry = createEditorThemeRegistry(requireContext(), targetScope);
+                    EditorTextMateOps.ensureLanguageInitialized(requireContext().getApplicationContext());
+                    ThemeRegistry editorRegistry = EditorTextMateOps.createEditorThemeRegistry(requireContext(), targetScope);
                     TextMateLanguage customLang = io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.loadLanguage(
                             requireContext(), targetScope, editorRegistry);
                     Language language = customLang != null ? customLang : new EmptyLanguage();
-                    String[] smaliInstr = targetScope.contains("smali") ? getSmaliInstructions() : null;
+                    String[] smaliInstr = targetScope.contains("smali") ? EditorTextMateOps.getSmaliInstructions() : null;
                     Language innerLang = smaliInstr != null
                             ? new CustomAutoComplete(editor, smaliInstr, language)
                             : language;
@@ -1089,7 +1014,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                             .setHighlightSmaliMethods(targetScope.contains("smali"));
                     editor.setEditorLanguage(wrapper);
                     lastTextMateRegistry = customLang != null ? editorRegistry : null;
-                    editor.setColorScheme(createEditorColorScheme(requireContext(), editorRegistry));
+                    editor.setColorScheme(EditorTextMateOps.createEditorColorScheme(requireContext(), editorRegistry));
                     applyPackEditorColors();
                     recordAppliedThemeSignature();
                     syntaxPolicy.recordExternalApplied(targetScope, wrapper);
@@ -1115,7 +1040,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private boolean tryApplyFastSyntax(String scope) {
-        return FastSyntaxRegistry.tryApply(requireContext(), editor, syntaxPolicy, scope, scope != null && scope.contains("smali") ? getSmaliInstructions() : null, this::applySchemePreference, this::recordAppliedThemeSignature, this::onCustomSyntaxesLoaded);
+        return FastSyntaxRegistry.tryApply(requireContext(), editor, syntaxPolicy, scope, scope != null && scope.contains("smali") ? EditorTextMateOps.getSmaliInstructions() : null, this::applySchemePreference, this::recordAppliedThemeSignature, this::onCustomSyntaxesLoaded);
     }
 
     private void onCustomSyntaxesLoaded() {
@@ -1243,54 +1168,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
      * selectors) so pack token colors are enforced without touching the
      * global registry. Null = keep the plain global registry path.
      */
-    private static ThemeRegistry createEditorThemeRegistry(Context context) {
-        return createEditorThemeRegistry(context, null);
-    }
-
-    private static ThemeRegistry createEditorThemeRegistry(Context context, @Nullable String scope) {
-        try {
-            String baseName = ThemePackEditorColors.baseThemeAssetName(context);
-            boolean isDark = baseName.startsWith("dark");
-            java.util.Map<String, String> customColors = scope != null
-                    ? io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.loadThemeColors(context, scope, isDark)
-                    : java.util.Collections.emptyMap();
-            org.eclipse.tm4e.core.registry.IThemeSource merged =
-                    ThemePackEditorColors.mergedThemeSource(context, customColors);
-            if (merged == null) return null;
-            io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel model =
-                    new io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel(
-                            merged, baseName);
-            model.load();
-            model.setDark(isDark);
-            ThemeRegistry registry = new ThemeRegistry(); // non-singleton, this editor only
-            registry.loadTheme(model);
-            registry.setTheme(model);
-            return registry;
-        } catch (Exception e) {
-            Log.e("UnifiedEditor", "Editor theme registry build failed", e);
-            return null;
-        }
-    }
-
-    /**
-     * Fresh per-editor scheme from the given registry (global when null), so
-     * pack colors can be applied without ever mutating the shared cached
-     * scheme. The hard-coded match highlight only lands when the pack does
-     * not ship its own.
-     */
-    private static EditorColorScheme createEditorColorScheme(Context context,
-                                                             ThemeRegistry registry) {
-        TextMateColorScheme scheme = TextMateColorScheme.create(
-                registry != null ? registry : ThemeRegistry.getInstance());
-        if (!ThemePackEditorColors.hasEditorToken(context,
-                ThemePackEditorColors.TOKEN_EDITOR_MATCH_HIGHLIGHT)) {
-            scheme.setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND,
-                    ThemePackEditorColors.DEFAULT_MATCH_HIGHLIGHT);
-        }
-        ColorPreviewHelper.syncScheme(scheme);
-        ThemePackEditorColors.applyIndentGuideColors(scheme, true);
-        return scheme;
-    }
 
     public void applyPreferences() {
         UiStorePort.Store editorPrefs = UiPortsPrefs.uiStore().open("editor_prefs");
@@ -2649,7 +2526,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         boolean deletedWasActive = entry.scope.equals(currentScope);
         entries.remove(entry);
         if (deletedWasActive) {
-            String nextScope = hasSyntaxScope(entries, entry.scope)
+            String nextScope = UnifiedEditorSyntaxCatalog.hasSyntaxScope(entries, entry.scope)
                     ? entry.scope
                     : resolveFallbackScopeAfterDelete(ctx, entry.scope);
             syntaxPolicy.onViewDestroyed();
@@ -2666,18 +2543,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     @NonNull
     static List<SyntaxEntry> buildVisibleSyntaxEntries(@NonNull Context context) {
-        List<SyntaxEntry> entries = new ArrayList<>();
-        entries.add(new SyntaxEntry(SYNTAX_LABELS[0], SYNTAX_SCOPES[0], false));
-        for (int i = 1; i < SYNTAX_LABELS.length; i++) {
-            if (!CustomSyntaxManager.isBuiltInHidden(context, SYNTAX_LABELS[i])) {
-                entries.add(new SyntaxEntry(SYNTAX_LABELS[i], SYNTAX_SCOPES[i], false));
-            }
-        }
-        List<CustomSyntaxInfo> customList = CustomSyntaxManager.listCustomSyntaxes(context);
-        for (CustomSyntaxInfo info : customList) {
-            entries.add(new SyntaxEntry(info.displayName, info.scopeName, true));
-        }
-        return entries;
+        return UnifiedEditorSyntaxCatalog.buildVisibleSyntaxEntries(context);
     }
 
     @Nullable
@@ -2689,30 +2555,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     static int indexOfSyntaxScope(@NonNull List<SyntaxEntry> entries, @Nullable String scope) {
-        if (scope == null) return 0;
-        for (int i = 0; i < entries.size(); i++) {
-            if (scope.equals(entries.get(i).scope)) return i;
-        }
-        return 0;
+        return UnifiedEditorSyntaxCatalog.indexOfSyntaxScope(entries, scope);
     }
 
-    private static boolean hasSyntaxScope(@NonNull List<SyntaxEntry> entries, @NonNull String scope) {
-        for (SyntaxEntry entry : entries) {
-            if (scope.equals(entry.scope)) return true;
-        }
-        return false;
-    }
 
-    private static boolean isBuiltInScopeVisible(@NonNull Context context, @Nullable String scope) {
-        if (scope == null) return true;
-        for (int i = 1; i < SYNTAX_LABELS.length; i++) {
-            if (scope.equals(SYNTAX_SCOPES[i])
-                    && !CustomSyntaxManager.isBuiltInHidden(context, SYNTAX_LABELS[i])) {
-                return true;
-            }
-        }
-        return false;
-    }
+
+
 
     @Nullable
     private String resolveFallbackScopeAfterDelete(@NonNull Context context, @NonNull String deletedScope) {
@@ -2724,23 +2572,15 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     static int dpToPx(@NonNull Context context, int dp) {
-        return Math.round(dp * context.getResources().getDisplayMetrics().density);
+        return UnifiedEditorSyntaxCatalog.dpToPx(context, dp);
     }
 
     static int resolveThemeResource(@NonNull Context context, int attr) {
-        TypedValue tv = new TypedValue();
-        return context.getTheme().resolveAttribute(attr, tv, true) ? tv.resourceId : 0;
+        return UnifiedEditorSyntaxCatalog.resolveThemeResource(context, attr);
     }
 
     static int resolveThemeColor(@NonNull Context context, int attr, int fallback) {
-        TypedValue tv = new TypedValue();
-        if (context.getTheme().resolveAttribute(attr, tv, true)) {
-            if (tv.resourceId != 0) {
-                return ContextCompat.getColor(context, tv.resourceId);
-            }
-            return tv.data;
-        }
-        return fallback;
+        return UnifiedEditorSyntaxCatalog.resolveThemeColor(context, attr, fallback);
     }
 
     /** Sets the real file name used to auto-detect the syntax, then re-applies it. */
@@ -2784,27 +2624,24 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         Context ctx = getContext();
         String targetName = fileName != null ? fileName : title;
         if (axml) {
-            return (ctx == null || isBuiltInScopeVisible(ctx, "text.xml")) ? "text.xml" : null;
+            return (ctx == null || UnifiedEditorSyntaxCatalog.isBuiltInScopeVisible(ctx, "text.xml")) ? "text.xml" : null;
         }
         String customScope = ctx != null ? FastSyntaxRegistry.findCustomScope(ctx, targetName, this::onCustomSyntaxesLoaded) : null;
         if (customScope != null) return customScope;
-        String builtIn = detectScope(targetName);
-        if (builtIn != null && (ctx == null || isBuiltInScopeVisible(ctx, builtIn))) return builtIn;
+        String builtIn = EditorTextMateOps.detectScope(targetName);
+        if (builtIn != null && (ctx == null || UnifiedEditorSyntaxCatalog.isBuiltInScopeVisible(ctx, builtIn))) return builtIn;
         // Name-based detection misses extensionless JSON (content-provider
         // ids, files renamed without extension): sniff the document head so
         // such files still get JSON highlighting instead of plain text.
         if (editor != null && editor.getText() != null
                 && JsonEditorModePolicy.looksLikeJson(editor.getText())
-                && (ctx == null || isBuiltInScopeVisible(ctx, "source.json"))) {
+                && (ctx == null || UnifiedEditorSyntaxCatalog.isBuiltInScopeVisible(ctx, "source.json"))) {
             return "source.json";
         }
         return null;
     }
 
-    private static String detectScope(String name) {
-        return EditorModeRules.defaultInstance
-                .detectScope(name);
-    }
+
 
     /** Applies a TextMate scope (null = plain text), loading the grammar lazily off-thread. */
     public void applySyntax(String scope) {
@@ -2843,7 +2680,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         final Context appContext = requireContext().getApplicationContext();
         final String finalScope = scope;
         AppExecutors.io().execute(() -> {
-            LoadedSyntax loaded = loadSyntaxLanguage(appContext, finalScope);
+            EditorTextMateOps.LoadedSyntax loaded = EditorTextMateOps.loadSyntaxLanguage(appContext, finalScope);
             TextMateLanguage language = loaded == null ? null : loaded.language;
             ThemeRegistry languageRegistry = loaded == null ? null : loaded.registry;
             Activity activity = getActivity();
@@ -2851,13 +2688,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 // Fragment detached mid-load: invalidate the request so the next
                 // applyAutoSyntax retries instead of the dedup skipping it forever,
                 // and release the loaded language since no editor will use it.
-                destroyUnused(language);
+                EditorTextMateOps.destroyUnused(language);
                 syntaxPolicy.onResultDropped(generation);
                 return;
             }
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (!isAdded() || editor == null) {
-                    destroyUnused(language);
+                    EditorTextMateOps.destroyUnused(language);
                     syntaxPolicy.onResultDropped(generation);
                     return;
                 }
@@ -2878,7 +2715,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 } else {
                     // Superseded or switched to large-file mode: never attached to
                     // an editor, so release it.
-                    destroyUnused(language);
+                    EditorTextMateOps.destroyUnused(language);
                     syntaxPolicy.onResultSuperseded(generation);
                 }
             });
@@ -2886,37 +2723,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     /** Language + the TextMate registry it was built against (null registry = global). */
-    private static final class LoadedSyntax {
-        final TextMateLanguage language;
-        final ThemeRegistry registry;
-        LoadedSyntax(TextMateLanguage language, ThemeRegistry registry) {
-            this.language = language;
-            this.registry = registry;
-        }
-    }
 
-    private static synchronized LoadedSyntax loadSyntaxLanguage(Context context, String scope) {
-        try {
-            ensureLanguageInitialized(context);
-            // Grammars are cached by GrammarRegistry; languages own mutable analyzers
-            // and must never be shared between editor instances. When the pack
-            // ships syntax categories the language reads colors from a
-            // per-editor registry seeded with the merged host theme instead
-            // of the global one.
-            ThemeRegistry editorRegistry = createEditorThemeRegistry(context, scope);
-            TextMateLanguage custom = io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.loadLanguage(
-                    context, scope, editorRegistry);
-            return custom != null ? new LoadedSyntax(custom, editorRegistry) : null;
-        } catch (Exception e) {
-            Log.e("UnifiedEditor", "Syntax load error: " + scope, e);
-            return null;
-        }
-    }
 
     private void setTextMateLanguage(TextMateLanguage language, ThemeRegistry sourceRegistry, int generation) {
         if (editor == null || language == null) return;
         String reqScope = syntaxPolicy.requestedScope();
-        String[] smaliInstr = isSmali ? getSmaliInstructions() : null;
+        String[] smaliInstr = isSmali ? EditorTextMateOps.getSmaliInstructions() : null;
         Language langToWrap = smaliInstr != null
                 ? new CustomAutoComplete(editor, smaliInstr, language)
                 : language;
@@ -2947,7 +2759,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void ensureTextMateScheme(ThemeRegistry sourceRegistry) {
         if (editor == null) return;
         try {
-            editor.setColorScheme(createEditorColorScheme(requireContext(), sourceRegistry));
+            editor.setColorScheme(EditorTextMateOps.createEditorColorScheme(requireContext(), sourceRegistry));
             applyPackEditorColors();
             recordAppliedThemeSignature();
         } catch (Exception e) {
@@ -2956,14 +2768,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     /** Releases a fully loaded language that will never be attached to an editor. */
-    private static void destroyUnused(TextMateLanguage language) {
-        if (language == null) return;
-        try {
-            language.destroy();
-        } catch (Exception e) {
-            Log.e("UnifiedEditor", "Unused language destroy error", e);
-        }
-    }
+
 
     public void showJumpToLineDialog() {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
@@ -2997,7 +2802,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         DialogUtil.showStyled(builder);
     }
 
-    private void showCharsetDialog(boolean reload) {
+    void showCharsetDialog(boolean reload) {
         UnifiedEditorFragmentMergeHelper.showCharsetDialog(requireContext(), getActivity(), reload);
     }
 
@@ -3025,176 +2830,38 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setPositiveButton(android.R.string.ok, null));
     }
 
-        private void copySelection() {
-        Cursor cursor = editor.getCursor();
-        if (cursor.isSelected()) {
-            Content text = editor.getText();
-            StringBuilder sb = new StringBuilder();
-            int startLine = cursor.getLeftLine(), startCol = cursor.getLeftColumn();
-            int endLine = cursor.getRightLine(), endCol = cursor.getRightColumn();
-            for (int i = startLine; i <= endLine; i++) {
-                String lineStr = text.getLineString(i);
-                if (startLine == endLine) sb.append(lineStr.substring(startCol, endCol));
-                else if (i == startLine) sb.append(lineStr.substring(startCol)).append('\n');
-                else if (i == endLine) sb.append(lineStr.substring(0, endCol));
-                else sb.append(lineStr).append('\n');
-            }
-            setClipboard(sb);
-        }
-    }
-
-    private void cutSelection() {
-        Cursor cursor = editor.getCursor();
-        if (cursor.isSelected()) {
-            Content text = editor.getText();
-            StringBuilder sb = new StringBuilder();
-            int startLine = cursor.getLeftLine(), startCol = cursor.getLeftColumn();
-            int endLine = cursor.getRightLine(), endCol = cursor.getRightColumn();
-            for (int i = startLine; i <= endLine; i++) {
-                String lineStr = text.getLineString(i);
-                if (startLine == endLine) sb.append(lineStr.substring(startCol, endCol));
-                else if (i == startLine) sb.append(lineStr.substring(startCol)).append('\n');
-                else if (i == endLine) sb.append(lineStr.substring(0, endCol));
-                else sb.append(lineStr).append('\n');
-            }
-            setClipboard(sb);
-            text.delete(startLine, startCol, endLine, endCol);
-        }
-    }
-
-    private void pasteSelection() {
-        CharSequence clip = getClipboard();
-        if (clip != null) {
-            Cursor cursor = editor.getCursor();
-            Content text = editor.getText();
-            if (cursor.isSelected())
-                text.replace(cursor.getLeftLine(), cursor.getLeftColumn(), cursor.getRightLine(), cursor.getRightColumn(), clip);
-            else text.insert(cursor.getLeftLine(), cursor.getLeftColumn(), clip);
-        }
-    }
-
     private void setClipboard(CharSequence text) {
-        ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("editor_text", text));
+        EditorClipboardOps.setClipboard(requireContext(), text);
     }
 
     private CharSequence getClipboard() {
-        ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard.hasPrimaryClip() && clipboard.getPrimaryClip().getItemCount() > 0)
-            return clipboard.getPrimaryClip().getItemAt(0).getText();
-        return null;
+        return EditorClipboardOps.getClipboard(requireContext());
     }
 
         public void navigateTo(int lineNum, String query) { navigateTo(lineNum, -1, query); }
 
-    /** Moves the cursor to a line and column without a search query. */
     public void navigateToLine(int lineNum, int column) {
-        navigateTo(lineNum, column, null);
+        UnifiedEditorNavigationOps.navigateToLine(this, lineNum, column);
     }
 
     public void navigateTo(final int lineNum, final int column, final String query) {
-        navigateTo(lineNum, column, query, 0);
+        UnifiedEditorNavigationOps.navigateTo(this, lineNum, column, query);
     }
 
     private void navigateTo(final int lineNum, final int column, final String query, final int attempt) {
-        if (editor == null) return;
-        if (editor.getText().getLineCount() <= lineNum) {
-            // Content still loading; retry a bounded number of times (a class
-            // that fails to load would otherwise spin forever).
-            if (attempt < 50) {
-                AppExecutors.mainHandler().postDelayed(() -> navigateTo(lineNum, column, query, attempt + 1), 100);
-            }
-            return;
-        }
-        try {
-            if (lineNum >= 0 && lineNum < editor.getText().getLineCount()) {
-                String lineText = editor.getText().getLineString(lineNum);
-                if (column >= 0 && column < editor.getText().getColumnCount(lineNum))
-                    editor.getCursor().set(lineNum, column);
-                else
-                    editor.getCursor().set(lineNum, 0);
-                if (query != null && !query.isEmpty() && !query.contains("\n")) {
-                    int start = lineText.toLowerCase().indexOf(query.toLowerCase());
-                    if (start != -1) {
-                        editor.setSelectionRegion(lineNum, start, lineNum, start + query.length(), false, 0);
-                        dismissEditorWindow(editor);
-                        scrollSelectionIntoView();
-                        return;
-                    }
-                }
-                if (isSmali && lineText.contains("const-string")) {
-                    int[] positions = SmaliHelper.getOuterQuotePositions(lineText);
-                    if (positions[0] != -1 && positions[1] != -1) {
-                        editor.setSelectionRegion(lineNum, positions[0] + 1, lineNum, positions[1], false, 0);
-                        dismissEditorWindow(editor);
-                        scrollSelectionIntoView();
-                        return;
-                    }
-                }
-                scrollSelectionIntoView();
-            }
-        } catch (Exception ignored) {}
+        UnifiedEditorNavigationOps.navigateTo(this, lineNum, column, query, attempt);
     }
 
     private void scrollSelectionIntoView() {
-        scrollSelectionIntoView(0);
+        UnifiedEditorNavigationOps.scrollSelectionIntoView(this);
     }
 
-    /**
-     * Makes sure the selection ends up on screen, with the SAME animated scroll
-     * the in-editor search next/previous buttons use.
-     *
-     * <p>{@link CodeEditor#setSelectionRegion} already starts an animated
-     * make-visible scroll itself. Calling {@link CodeEditor#ensureSelectionVisible()}
-     * again right after that lands inside the editor's 100ms make-visible
-     * debounce, which switches to an instant snap (duration-0 scroll that also
-     * aborts the running animation) - that was the "jumps without animation"
-     * behavior. So this only OBSERVES while the scroller is animating, and once
-     * it settles verifies the line really is visible; only then does it issue
-     * one more (animated) make-visible call.</p>
-     */
     private void scrollSelectionIntoView(final int attempt) {
-        if (editor == null) return;
-        final int targetLine;
-        try {
-            targetLine = editor.getCursor().getLeftLine();
-        } catch (Exception e) {
-            return;
-        }
-        if (attempt >= 15) return;
-        AppExecutors.mainHandler().postDelayed(() -> {
-            if (!isAdded() || editor == null) return;
-            boolean scrollerBusy = false;
-            boolean visible;
-            try {
-                scrollerBusy = !editor.getScroller().isFinished();
-                int first = editor.getFirstVisibleLine();
-                int last = editor.getLastVisibleLine();
-                visible = targetLine >= first && targetLine <= last;
-            } catch (Exception e) {
-                return;
-            }
-            if (scrollerBusy) {
-                // An animated scroll is already heading to the selection: let it run.
-                scrollSelectionIntoView(attempt + 1);
-                return;
-            }
-            if (!visible) {
-                try {
-                    if (editor.isAttachedToWindow()) editor.ensureSelectionVisible();
-                } catch (Exception ignored) {
-                }
-                scrollSelectionIntoView(attempt + 1);
-            }
-        }, 120);
+        UnifiedEditorNavigationOps.scrollSelectionIntoView(this, attempt);
     }
 
     public void showMethodFieldList() {
-        if (!isSmali) return;
-        AppExecutors.mainHandler().post(() -> {
-            if (getActivity() instanceof DexEditorActivity activity)
-                activity.showSmaliNavigationForClass(className, title, editor.getCursor().getLeftLine());
-        });
+        UnifiedEditorSmaliNavOps.showMethodFieldList(this);
     }
 
     public void extractMethodFieldInfo(final String target) {
@@ -3204,29 +2871,15 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     @Override
     public void _updateEditorLineNumber(String lineNumber) {
-        if (lineNumber == null || lineNumber.isEmpty()) return;
-        try {
-            int lineNum = (int) Math.floor(Double.parseDouble(lineNumber));
-            navigateTo(lineNum, null);
-        } catch (Exception e) {
-           MpFeedback.show(requireActivity(), getString(R.string.invalid_line_number, lineNumber), null);
-        }
+        UnifiedEditorSmaliNavOps.updateEditorLineNumber(this, lineNumber);
     }
 
     public void smali2java() {
-        Activity act = getActivity();
-        if (act instanceof DexEditorActivity) {
-            ((DexEditorActivity) act).smali2java(UnifiedEditorFragment.this);
-        }
+        UnifiedEditorSmaliNavOps.smali2java(this);
     }
 
     public void showInstructionsQuery() {
-        String instruction = getCurrentLineSmaliInstruction();
-        if (instruction != null) {
-            new SmaliInstructionsDialog(requireContext(), "smali_instructions.txt", instruction).show();
-        } else {
-            new SmaliInstructionsDialog(requireContext(), "smali_instructions.txt").show();
-        }
+        UnifiedEditorSmaliNavOps.showInstructionsQuery(this);
     }
 
     private class TextActionCallback implements TextActionWindow.ItemClickCallBack {
@@ -3375,235 +3028,27 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private static String extractProto(String signature) {
-        if (signature == null) return "()V";
-        int p = signature.indexOf('(');
-        return p != -1 ? signature.substring(p).trim() : "()V";
+        return UnifiedEditorSmaliNavOps.extractProto(signature);
     }
 
     private void showLabelsCompletion(final String query) {
-        int editorLineNumber = editor.getCursor().getLeftLine();
-        List<String> labelList = SmaliCursorUtils.extractAllLabelLines(editor.getText(), currentMethodInfo);
-        if (labelList.isEmpty()) labelList = SmaliCursorUtils.extractAllLabelLines(editor.getText(), editorLineNumber);
-        SmaliLabelDialog dialog = new SmaliLabelDialog(requireContext(), labelList, query, editorLineNumber);
-        dialog.setOnLabelClickListener(selectedLabel -> {
-            int lineNumber = Integer.parseInt(selectedLabel.substring(1, selectedLabel.indexOf(']'))) - 1;
-            String lineContent = editor.getText().getLineString(lineNumber);
-            int columnPos = lineContent.indexOf(query);
-            if (columnPos >= 0) {
-                editor.setSelection(lineNumber, columnPos);
-                editor.ensurePositionVisible(lineNumber, columnPos);
-            }
-            dialog.dismiss();
-        });
-        dialog.show();
+        UnifiedEditorSmaliNavOps.showLabelsCompletion(this, query);
     }
 
     /** Test seam: when set, supplies PROCESS_TEXT resolvers instead of querying the package manager (emulator has no resolver). */
     @VisibleForTesting
     static Supplier<List<ResolveInfo>> translationServicesOverrideForTest;
 
-    private List<ResolveInfo> queryTranslationServices() {
-        if (translationServicesOverrideForTest != null) {
-            List<ResolveInfo> override = translationServicesOverrideForTest.get();
-            return override != null ? override : Collections.emptyList();
-        }
-        Intent intent = new Intent("android.intent.action.PROCESS_TEXT");
-        intent.addCategory("android.intent.category.DEFAULT");
-        intent.setType("text/plain");
-        return packageManager.queryIntentActivities(intent, 0);
-    }
-
     private void showAvailableTranslationDlg() {
-        final List<ResolveInfo> resolveInfoList = queryTranslationServices();
-        if (resolveInfoList.isEmpty()) {
-            MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_no_services), null);
-            return;
-        }
-        String currentPkg = sharedPreferences.getString("selectedPackage", "");
-        final String[] selectedPackage = { currentPkg };
-        int selectedIndex = -1;
-        String[] items = new String[resolveInfoList.size()];
-        for (int i = 0; i < resolveInfoList.size(); i++) {
-            ResolveInfo ri = resolveInfoList.get(i);
-            String pkg = ri.activityInfo.packageName;
-            items[i] = ri.activityInfo.applicationInfo.loadLabel(packageManager) + " - " + ri.loadLabel(packageManager);
-            if (pkg.equals(currentPkg)) {
-                selectedIndex = i;
-            }
-        }
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
-                .setTitle(R.string.available_tl)
-                .setSingleChoiceItems(items, selectedIndex, (d, which) -> {
-                    selectedPackage[0] = resolveInfoList.get(which).activityInfo.packageName;
-                })
-                .setPositiveButton(R.string.save, (d, which) -> {
-                    if (selectedPackage[0] == null || selectedPackage[0].isEmpty()) {
-                        MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_select_app), null);
-                        return;
-                    }
-                    preferencesEditor.putString("selectedPackage", selectedPackage[0]);
-                    preferencesEditor.apply();
-                    MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_service_saved), null);
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-        UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
+        UnifiedEditorTranslationOps.showAvailableTranslationDlg(this);
     }
 
     public static void clearCache() {
-        cachedInstructions = null;
-        cachedThemeName = null;
-    }
-
-    private static synchronized String[] getSmaliInstructions() {
-        if (cachedInstructions == null) {
-            cachedInstructions = SmaliInstructionHelper.getAllSmaliInstructions();
-        }
-        return cachedInstructions;
-    }
-
-    public static synchronized void ensureLanguageInitialized(Context context) {
-        String themeName = currentEditorThemeName(context);
-        if (tmRegistered && themeName.equals(cachedThemeName)) return;
-        try {
-            initTMStatic(context);
-            ThemeRegistry registry = ThemeRegistry.getInstance();
-            cachedThemeName = themeName;
-            IThemeSource themeSource;
-            try {
-                themeSource = IThemeSource.fromInputStream(context.getAssets().open("themes/" + themeName), themeName, null);
-                io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel model =
-                        new io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel(themeSource, themeName);
-                model.load();
-                model.setDark("dark.json".equals(themeName));
-                registry.loadTheme(model);
-                registry.setTheme(model);
-            } catch (Exception e) { Log.e("UnifiedEditor", "Theme load error", e); }
-        } catch (Exception e) { Log.e("UnifiedEditor", "Static init error", e); }
-    }
-
-    private static String currentEditorThemeName(Context context) {
-        try {
-            String pluginId = io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.appliedBaseId(context);
-            if (pluginId != null) {
-                int nightMode = io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.modeFor(context, pluginId);
-                if (nightMode == AppCompatDelegate.MODE_NIGHT_YES) return "dark.json";
-                if (nightMode == AppCompatDelegate.MODE_NIGHT_NO) return "light.json";
-            }
-        } catch (Exception ignored) {
-        }
-        boolean dark = (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        return dark ? "dark.json" : "light.json";
-    }
-
-    private static void initTMStatic(Context context) {
-        if (tmRegistered) return;
-        try {
-            FileProviderRegistry.getInstance().addFileProvider(new AssetsFileResolver(context.getAssets()));
-            tmRegistered = true;
-        } catch (Exception ignored) {}
-    }
-
-    public static void dismissEditorWindow(final CodeEditor smaliEditor) {
-        if (smaliEditor == null) return;
-        smaliEditor.postDelayedInLifecycle(() -> {
-            try { smaliEditor.hideEditorWindows(); } catch (Exception ignored) {}
-        }, 50);
+        EditorTextMateOps.clearCache();
     }
 
     public String getCurrentLineSmaliInstruction() {
-        if (!isSmali) return null;
-        Cursor cursor = editor.getCursor();
-        Content content = editor.getText();
-        int line = cursor.getLeftLine();
-        String lineText = content.getLineString(line);
-        String trimmed = lineText.trim();
-        if (trimmed.isEmpty()) return null;
-        int endOfFirstWord = 0;
-        while (endOfFirstWord < trimmed.length()) {
-            char c = trimmed.charAt(endOfFirstWord);
-            if (Character.isWhitespace(c) || c == '{' || c == '}' || c == ';') break;
-            endOfFirstWord++;
-        }
-        String firstWord = trimmed.substring(0, endOfFirstWord);
-        return SmaliInstructionHelper.isSmaliInstruction(firstWord) ? firstWord : null;
+        return UnifiedEditorSmaliNavOps.getCurrentLineSmaliInstruction(this);
     }
 
-        private static class ExtractMethodFieldInfoTask {
-        private final WeakReference<UnifiedEditorFragment> fragmentRef;
-        private final String target;
-        private final Content text;
-        private final Handler mainHandler = AppExecutors.mainHandler();
-
-        ExtractMethodFieldInfoTask(UnifiedEditorFragment fragment, String target) {
-            this.fragmentRef = new WeakReference<>(fragment);
-            this.target = target;
-            this.text = fragment.editor.getText();
-        }
-
-        void execute() {
-            AppExecutors.io().execute(() -> {
-                final TextLocation location = doInBackground();
-                mainHandler.post(() -> onPostExecute(location));
-            });
-        }
-
-        protected TextLocation doInBackground() {
-            try {
-                if (target.contains(":")) return findFieldLocation(text, target);
-                else return findMethodLocation(text, target);
-            } catch (Exception e) { return null; }
-        }
-
-        protected void onPostExecute(TextLocation location) {
-            UnifiedEditorFragment fragment = fragmentRef.get();
-            if (fragment != null && fragment.isAdded() && location != null) {
-                int lineNumber = location.lineNumber - 1;
-                fragment.editor.jumpToLine(lineNumber);
-                mainHandler.postDelayed(() -> {
-                    try {
-                        fragment.editor.setSelectionRegion(lineNumber, location.startColumn, lineNumber, location.endColumn);
-                        dismissEditorWindow(fragment.editor);
-                    } catch (Exception ignored) {}
-                }, 100);
-            }
-        }
-
-        private TextLocation findMethodLocation(Content text, String methodName) {
-            for (int i = 0; i < text.getLineCount(); i++) {
-                String line = text.getLineString(i);
-                String trimmedLine = line.trim();
-                if (!trimmedLine.isEmpty()) {
-                    String[] parts = trimmedLine.split(" ");
-                    if (parts.length > 0 && ".method".equals(parts[0]) && parts[parts.length - 1].equals(methodName)) {
-                        int startIndex = line.indexOf(methodName);
-                        int endIndex = (methodName.contains("(") ? methodName.indexOf("(") : methodName.length()) + startIndex;
-                        return new TextLocation(i + 1, startIndex, endIndex);
-                    }
-                }
-            }
-            return null;
-        }
-
-        private TextLocation findFieldLocation(Content text, String fieldName) {
-            for (int i = 0; i < text.getLineCount(); i++) {
-                String line = text.getLineString(i);
-                if (line.trim().startsWith(".field") && line.contains(fieldName)) {
-                    int startIndex = line.indexOf(fieldName);
-                    int endIndex = (fieldName.contains(":") ? fieldName.indexOf(":") : fieldName.length()) + startIndex;
-                    return new TextLocation(i + 1, startIndex, endIndex);
-                }
-            }
-            return null;
-        }
-    }
-
-    private static class TextLocation {
-        final int lineNumber;
-        final int startColumn;
-        final int endColumn;
-        TextLocation(int lineNumber, int startColumn, int endColumn) {
-            this.lineNumber = lineNumber; this.startColumn = startColumn; this.endColumn = endColumn;
-        }
-    }
 }

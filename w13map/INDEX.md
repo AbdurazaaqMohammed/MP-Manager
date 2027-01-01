@@ -5,8 +5,9 @@
 | [Aapt2MultiSelectAdapter](Aapt2MultiSelectAdapter.md) | 109 | 14 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/Aapt2MultiSelectAdapter.java` |
 | [ApkInfoDialogs](ApkInfoDialogs.md) | 1500 | 36 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java` |
 | [ApkOverlayFontOps](ApkOverlayFontOps.md) | 282 | 25 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayFontOps.java` |
-| [ApkOverlayFormatOps](ApkOverlayFormatOps.md) | 159 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayFormatOps.java` |
-| [ApkOverlayTools](ApkOverlayTools.md) | 2267 | 191 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java` |
+| [ApkOverlayFormatOps](ApkOverlayFormatOps.md) | 401 | 12 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayFormatOps.java` |
+| [ApkOverlayStyleOps](ApkOverlayStyleOps.md) | 354 | 14 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayStyleOps.java` |
+| [ApkOverlayTools](ApkOverlayTools.md) | 1595 | 93 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java` |
 | [AppRecyclerViewAdapter](AppRecyclerViewAdapter.md) | 451 | 31 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/AppRecyclerViewAdapter.java` |
 | [ArchiveExitGuardOps](ArchiveExitGuardOps.md) | 184 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ArchiveExitGuardOps.java` |
 | [ArchiveExitGuardOps](ArchiveExitGuardOps.md) | 184 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ArchiveExitGuardOps.java` |
@@ -51,9 +52,9 @@
 | [ExternalEntryOpenOps](ExternalEntryOpenOps.md) | 136 | 5 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ExternalEntryOpenOps.java` |
 | [ExtractMethodFieldInfoTask](ExtractMethodFieldInfoTask.md) | 78 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/ExtractMethodFieldInfoTask.java` |
 | [ExtractOptionAdapter](ExtractOptionAdapter.md) | 83 | 15 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ExtractOptionAdapter.java` |
-| [FileOperationsHelper](FileOperationsHelper.md) | 1825 | 80 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` |
-| [FileSearchController](FileSearchController.md) | 1574 | 73 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
-| [FileSearchController](FileSearchController.md) | 1574 | 73 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
+| [FileOperationsHelper](FileOperationsHelper.md) | 1465 | 82 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` |
+| [FileSearchController](FileSearchController.md) | 2674 | 103 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
+| [FileSearchController](FileSearchController.md) | 2674 | 103 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
 | [FileSearchCriteriaDialogs](FileSearchCriteriaDialogs.md) | 476 | 17 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchCriteriaDialogs.java` |
 | [FileSearchCriteriaDialogs](FileSearchCriteriaDialogs.md) | 476 | 17 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchCriteriaDialogs.java` |
 | [FileSearchDialogChrome](FileSearchDialogChrome.md) | 185 | 5 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchDialogChrome.java` |
@@ -68,7 +69,9 @@
 | [FtpController](FtpController.md) | 547 | 34 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FtpController.java` |
 | [FtpFilesArrayAdapter](FtpFilesArrayAdapter.md) | 361 | 30 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FtpFilesArrayAdapter.java` |
 | [FtpFilesArrayAdapter](FtpFilesArrayAdapter.md) | 361 | 30 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FtpFilesArrayAdapter.java` |
-| [FunctionDetailActivity](FunctionDetailActivity.md) | 2589 | 175 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java` |
+| [FunctionDetailActivity](FunctionDetailActivity.md) | 1871 | 161 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java` |
+| [FunctionDetailDisasmTab](FunctionDetailDisasmTab.md) | 517 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDisasmTab.java` |
+| [FunctionDetailDisasmTab](FunctionDetailDisasmTab.md) | 517 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDisasmTab.java` |
 | [FunctionDetailHexTab](FunctionDetailHexTab.md) | 134 | 1 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailHexTab.java` |
 | [FunctionDetailHexTab](FunctionDetailHexTab.md) | 134 | 1 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailHexTab.java` |
 | [FunctionDetailXrefsSheet](FunctionDetailXrefsSheet.md) | 183 | 4 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailXrefsSheet.java` |

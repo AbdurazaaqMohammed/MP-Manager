@@ -100,7 +100,7 @@ public class ApkOverlayTools {
         void setImagePickCallback(java.util.function.Consumer<Uri> callback);
     }
 
-    private final Host host;
+    final Host host;
     private final DialogUtil dialogUtil;
     private final UIHelper uiHelper;
     private final boolean pane1;
@@ -114,16 +114,16 @@ public class ApkOverlayTools {
         this.pane1 = pane1;
     }
 
-    private int dp(int dp) {
+    int dp(int dp) {
         return (int) (dp * host.hostContext().getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (host == null || !host.uiAlive()) return;
         host.feedback(message);
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) { feedback(host.hostContext().getString(resId)); }
+    void feedback(@androidx.annotation.StringRes int resId) { feedback(host.hostContext().getString(resId)); }
 
     private ImageView overlayImagePreviewView;
     private String overlayImageBase64;
@@ -132,9 +132,15 @@ public class ApkOverlayTools {
     private android.media.MediaPlayer audioPreviewPlayer;
     private OverlayForm activeOverlayForm;
     private Runnable activeAdvRender;
-    private static OverlayOptions.AdvWidget styleClipboard;
+    static OverlayOptions.AdvWidget styleClipboard;
 
-    private void renderAdvSafe() {
+    private final ApkOverlayFontOps fontOps = new ApkOverlayFontOps(this);
+
+    private final ApkOverlayFormatOps formatOps = new ApkOverlayFormatOps(this);
+
+    private final ApkOverlayStyleOps styleOps = new ApkOverlayStyleOps(this);
+
+    void renderAdvSafe() {
         if (activeAdvRender != null) activeAdvRender.run();
     }
 
@@ -143,13 +149,13 @@ public class ApkOverlayTools {
                 com.google.android.material.R.attr.colorSurfaceVariant, 0xFF9E9E9E);
     }
 
-    private interface ImagePicked {
+    interface ImagePicked {
         void onImage(Bitmap thumb, String base64);
     }
 
     private ImagePicked pendingImagePick;
 
-    private void pickImage(ImagePicked cb) {
+    void pickImage(ImagePicked cb) {
         pendingImagePick = cb;
         try {
             host.setImagePickCallback(this::loadOverlayImageV2);
@@ -259,191 +265,8 @@ public class ApkOverlayTools {
                 .create());
     }
 
-    private static class OverlayForm {
-        MaterialAutoCompleteTextView modeTv;
-        MaterialAutoCompleteTextView durationTv;
-        MaterialAutoCompleteTextView gravityTv;
-        MaterialAutoCompleteTextView posAction;
-        MaterialAutoCompleteTextView negAction;
-        MaterialAutoCompleteTextView neuAction;
-        MaterialAutoCompleteTextView profileTv;
-        TextInputEditText messageInput;
-        TextInputEditText xInput;
-        TextInputEditText yInput;
-        TextInputEditText titleInput;
-        TextInputEditText msgInput;
-        TextInputEditText posInput;
-        TextInputEditText posUrl;
-        TextInputEditText negInput;
-        TextInputEditText negUrl;
-        TextInputEditText neuInput;
-        TextInputEditText neuUrl;
-        MaterialSwitch toastHtml;
-        MaterialSwitch toastB64;
-        MaterialSwitch cancelSwitch;
-        MaterialAutoCompleteTextView showModeTv;
-        MaterialSwitch movableSwitch;
-        MaterialSwitch countdownSwitch;
-        View countdownBox;
-        TextInputEditText countdownSecInput;
-        View previewCountdownRow;
-        TextView previewCountdownText;
-        MaterialAutoCompleteTextView mediaTv;
-        LinearLayout mediaBox;
-        MaterialButton pickMediaBtn;
-        TextView videoSummaryTv;
-        TextView videoWarnTv;
-        LinearLayout audioSection;
-        MaterialButton previewAudioBtn;
-        MaterialButton clearAudioBtn;
-        TextView audioSummaryTv;
-        TextView audioWarnTv;
-        MaterialSwitch audioLoopSwitch;
-        MaterialButton advPickAudioBtn;
-        MaterialButton advPreviewAudioBtn;
-        MaterialButton advClearAudioBtn;
-        TextView advAudioSummaryTv;
-        TextView advAudioWarnTv;
-        MaterialSwitch advAudioLoopSwitch;
-        TextView dlgPreviewAudioTv;
-        MaterialSwitch dlgHtml;
-        MaterialSwitch dlgB64;
-        LinearLayout toastSection;
-        LinearLayout dialogSection;
-        LinearLayout posBox;
-        LinearLayout negBox;
-        LinearLayout neuBox;
-        TextView toastPreview;
-        TextView dlgPreviewTitle;
-        TextView dlgPreviewMsg;
-        ImageView dlgPreviewImage;
-        TextView dlgPreviewVideoTv;
-        LinearLayout dlgPreviewBox;
-        MaterialSwitch bgSwitch;
-        MaterialSwitch animSwitch;
-        MaterialButton bg1Btn;
-        MaterialButton bg2Btn;
-        MaterialButton borderColorBtn;
-        LinearLayout animColorsRow;
-        final ArrayList<Integer> animColors = new ArrayList<>(
-                Arrays.asList(-16776961, -65536));
-        Runnable renderAnimChips;
-        MaterialButton titleColorBtn;
-        TextInputEditText titleColorHex;
-        MaterialSwitch rainbowSwitch;
-        View animBox;
-        MaterialButton dlgFontBtn;
-        MaterialButton advFontBtn;
-        MaterialButton advFontApplyAllBtn;
-        MaterialSwitch advSnapSwitch;
-        String dlgFont = "";
-        String dlgFontPath = "";
-        String advFont = "";
-        String advFontPath = "";
-        MaterialAutoCompleteTextView orientTv;
-        TextInputEditText radiusInput;
-        TextInputEditText borderWidthInput;
-        TextInputEditText speedInput;
-        int bgC1 = -1;
-        int bgC2;
-        boolean bgC2set;
-        int orient;
-        float radiusDp = 16f;
-        float borderDp;
-        int borderC = -1;
-        boolean animOn;
-        int animMs = 500;
-        int titleC;
-        MaterialAutoCompleteTextView hookMethodTv;
-        MaterialSwitch protectCodeSwitch;
-    }
-
-    private OverlayForm fillForm(View view) {
-        OverlayForm f = new OverlayForm();
-        f.modeTv = view.findViewById(R.id.overlayModeTv);
-        f.durationTv = view.findViewById(R.id.overlayToastDuration);
-        f.gravityTv = view.findViewById(R.id.overlayToastGravity);
-        f.posAction = view.findViewById(R.id.overlayDlgPosAction);
-        f.negAction = view.findViewById(R.id.overlayDlgNegAction);
-        f.neuAction = view.findViewById(R.id.overlayDlgNeuAction);
-        f.profileTv = view.findViewById(R.id.overlayProfileTv);
-        f.messageInput = view.findViewById(R.id.overlayToastMessage);
-        f.xInput = view.findViewById(R.id.overlayToastX);
-        f.yInput = view.findViewById(R.id.overlayToastY);
-        f.titleInput = view.findViewById(R.id.overlayDlgTitle);
-        f.msgInput = view.findViewById(R.id.overlayDlgMessage);
-        f.posInput = view.findViewById(R.id.overlayDlgPos);
-        f.posUrl = view.findViewById(R.id.overlayDlgPosUrl);
-        f.negInput = view.findViewById(R.id.overlayDlgNeg);
-        f.negUrl = view.findViewById(R.id.overlayDlgNegUrl);
-        f.neuInput = view.findViewById(R.id.overlayDlgNeu);
-        f.neuUrl = view.findViewById(R.id.overlayDlgNeuUrl);
-        f.toastHtml = view.findViewById(R.id.overlayToastHtml);
-        f.toastB64 = view.findViewById(R.id.overlayToastB64);
-        f.cancelSwitch = view.findViewById(R.id.overlayDlgCancelable);
-        f.showModeTv = view.findViewById(R.id.overlayDlgShowModeTv);
-        f.movableSwitch = view.findViewById(R.id.overlayDlgMovable);
-        f.countdownSwitch = view.findViewById(R.id.overlayDlgCountdown);
-        f.countdownBox = view.findViewById(R.id.overlayDlgCountdownBox);
-        f.countdownSecInput = view.findViewById(R.id.overlayDlgCountdownSec);
-        f.previewCountdownRow = view.findViewById(R.id.overlayDlgPreviewCountdownRow);
-        f.previewCountdownText = view.findViewById(R.id.overlayDlgPreviewCountdownText);
-        f.mediaTv = view.findViewById(R.id.overlayDlgMediaTv);
-        f.mediaBox = view.findViewById(R.id.overlayDlgMediaBox);
-        f.pickMediaBtn = view.findViewById(R.id.overlayDlgPickMediaBtn);
-        f.videoSummaryTv = view.findViewById(R.id.overlayDlgVideoSummary);
-        f.videoWarnTv = view.findViewById(R.id.overlayDlgVideoWarn);
-        f.audioSection = view.findViewById(R.id.overlayAudioSection);
-        f.previewAudioBtn = view.findViewById(R.id.overlayDlgPreviewAudioBtn);
-        f.clearAudioBtn = view.findViewById(R.id.overlayDlgClearAudioBtn);
-        f.audioSummaryTv = view.findViewById(R.id.overlayDlgAudioSummary);
-        f.audioWarnTv = view.findViewById(R.id.overlayDlgAudioWarn);
-        f.audioLoopSwitch = view.findViewById(R.id.overlayDlgAudioLoop);
-        f.advPickAudioBtn = view.findViewById(R.id.overlayAdvPickAudioBtn);
-        f.advPreviewAudioBtn = view.findViewById(R.id.overlayAdvPreviewAudioBtn);
-        f.advClearAudioBtn = view.findViewById(R.id.overlayAdvClearAudioBtn);
-        f.advAudioSummaryTv = view.findViewById(R.id.overlayAdvAudioSummary);
-        f.advAudioWarnTv = view.findViewById(R.id.overlayAdvAudioWarn);
-        f.advAudioLoopSwitch = view.findViewById(R.id.overlayAdvAudioLoop);
-        f.dlgPreviewAudioTv = view.findViewById(R.id.overlayDlgPreviewAudioTv);
-        f.dlgHtml = view.findViewById(R.id.overlayDlgHtml);
-        f.dlgB64 = view.findViewById(R.id.overlayDlgB64);
-        f.hookMethodTv = view.findViewById(R.id.overlayHookMethod);
-        f.protectCodeSwitch = view.findViewById(R.id.overlayProtectCode);
-        f.toastSection = view.findViewById(R.id.overlayToastSection);
-        f.dialogSection = view.findViewById(R.id.overlayDialogSection);
-        f.posBox = view.findViewById(R.id.overlayPosBox);
-        f.negBox = view.findViewById(R.id.overlayNegBox);
-        f.neuBox = view.findViewById(R.id.overlayNeuBox);
-        f.toastPreview = view.findViewById(R.id.overlayToastPreview);
-        f.dlgPreviewTitle = view.findViewById(R.id.overlayDlgPreviewTitle);
-        f.dlgPreviewMsg = view.findViewById(R.id.overlayDlgPreviewMsg);
-        f.dlgPreviewImage = view.findViewById(R.id.overlayDlgPreviewImage);
-        f.dlgPreviewVideoTv = view.findViewById(R.id.overlayDlgPreviewVideoTv);
-        f.dlgPreviewBox = view.findViewById(R.id.overlayDlgPreviewBox);
-        f.bgSwitch = view.findViewById(R.id.overlayBgSwitch);
-        f.animSwitch = view.findViewById(R.id.overlayAnimSwitch);
-        f.bg1Btn = view.findViewById(R.id.overlayBg1Btn);
-        f.bg2Btn = view.findViewById(R.id.overlayBg2Btn);
-        f.borderColorBtn = view.findViewById(R.id.overlayBorderColorBtn);
-        f.animColorsRow = view.findViewById(R.id.overlayAnimColorsRow);
-        f.titleColorBtn = view.findViewById(R.id.overlayTitleColorBtn);
-        f.titleColorHex = view.findViewById(R.id.overlayTitleColorHex);
-        f.rainbowSwitch = view.findViewById(R.id.overlayRainbowSwitch);
-        f.animBox = view.findViewById(R.id.overlayAnimBox);
-        f.dlgFontBtn = view.findViewById(R.id.overlayDlgFontBtn);
-        f.advFontBtn = view.findViewById(R.id.advFontBtn);
-        f.advFontApplyAllBtn = view.findViewById(R.id.advFontApplyAllBtn);
-        f.advSnapSwitch = view.findViewById(R.id.advSnapSwitch);
-        f.orientTv = view.findViewById(R.id.overlayOrientTv);
-        f.radiusInput = view.findViewById(R.id.overlayRadiusInput);
-        f.borderWidthInput = view.findViewById(R.id.overlayBorderWidthInput);
-        f.speedInput = view.findViewById(R.id.overlaySpeedInput);
-        return f;
-    }
-
-    private static String textOf(EditText e) {
-        return e != null && e.getText() != null ? e.getText().toString() : "";
+    static String textOf(EditText e) {
+        return OverlayForm.textOf(e);
     }
 
     private boolean isActionOpenUrl(CharSequence text) {
@@ -673,16 +496,15 @@ public class ApkOverlayTools {
     }
 
     private static void setText(EditText e, String s) {
-        if (e != null) e.setText(s == null ? "" : s);
+        OverlayForm.setText(e, s);
     }
 
     private static void applyProtectionUi(OverlayForm f, String hookMethod, boolean protectCode) {
-        if (f.hookMethodTv != null) {
-            f.hookMethodTv.setText("onResume".equals(hookMethod) ? "onResume" : "onCreate", false);
-        }
-        if (f.protectCodeSwitch != null) {
-            f.protectCodeSwitch.setChecked(protectCode);
-        }
+        OverlayForm.applyProtectionUi(f, hookMethod, protectCode);
+    }
+
+    private OverlayForm fillForm(View view) {
+        return OverlayForm.fillForm(view);
     }
 
     private void applyToast(OverlayForm f, OverlayOptions.ToastOptions o) {
@@ -794,129 +616,9 @@ public class ApkOverlayTools {
         }
     }
 
-    private void attachFormatMenu(EditText target) {
-        if (target == null) return;
-        target.setCustomSelectionActionModeCallback(new ActionMode.Callback() {
-            public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-                menu.add(0, 101, 0, R.string.bold);
-                menu.add(0, 102, 1, R.string.italic);
-                menu.add(0, 103, 2, R.string.underline);
-                menu.add(0, 104, 3, R.string.color);
-                menu.add(0, 105, 4, android.R.string.copy);
-                menu.add(0, 106, 5, android.R.string.cut);
-                menu.add(0, 107, 6, android.R.string.paste);
-                menu.add(0, 108, 7, R.string.share_text);
-                menu.add(0, 109, 8, android.R.string.selectAll);
-                return true;
-            }
 
-            public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-                return false;
-            }
-
-            public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-                int start = target.getSelectionStart();
-                int end = target.getSelectionEnd();
-                if (start < 0 || end < 0) return false;
-                if (start > end) {
-                    int tmp = start;
-                    start = end;
-                    end = tmp;
-                }
-                switch (item.getItemId()) {
-                    case 101:
-                        wrapRange(target, start, end, "<b>", "</b>");
-                        break;
-                    case 102:
-                        wrapRange(target, start, end, "<i>", "</i>");
-                        break;
-                    case 103:
-                        wrapRange(target, start, end, "<u>", "</u>");
-                        break;
-                    case 104:
-                        mode.finish();
-                        showColorWheelDialog(target, start, end);
-                        return true;
-                    case 105:
-                        copyRange(start, end);
-                        break;
-                    case 106:
-                        copyRange(start, end);
-                        replaceRange(start, end, "");
-                        break;
-                    case 107:
-                        pasteAt(start, end);
-                        break;
-                    case 108: {
-                        String text = start == end ? textOf(target)
-                                : target.getText().toString().substring(start, end);
-                        Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, text);
-                        host.hostContext().startActivity(Intent.createChooser(share, "Share"));
-                        break;
-                    }
-                    case 109:
-                        target.selectAll();
-                        return true;
-                    default:
-                        return false;
-                }
-                mode.finish();
-                return true;
-            }
-
-            public void onDestroyActionMode(ActionMode mode) {
-            }
-
-            private void copyRange(int start, int end) {
-                try {
-                    String text = target.getText().toString().substring(start, end);
-                    ClipboardManager cm = (ClipboardManager)
-                            host.hostContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                    cm.setPrimaryClip(ClipData.newPlainText("text", text));
-                    feedback(host.hostContext().getString(R.string.copied_style));
-                } catch (Exception ignored) {
-                }
-            }
-
-            private void replaceRange(int start, int end, String replacement) {
-                try {
-                    Editable text = target.getText();
-                    if (text != null) text.replace(start, end, replacement);
-                } catch (Exception ignored) {
-                }
-            }
-
-            private void pasteAt(int start, int end) {
-                try {
-                    ClipboardManager cm = (ClipboardManager)
-                            host.hostContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) return;
-                    CharSequence paste = cm.getPrimaryClip().getItemAt(0).coerceToText(host.hostContext());
-                    if (paste != null) replaceRange(start, end, paste.toString());
-                } catch (Exception ignored) {
-                }
-            }
-        });
-    }
-
-    private static void wrapRange(EditText target, int start, int end, String open, String close) {
-        if (target == null || target.getText() == null) return;
-        try {
-            Editable text = target.getText();
-            int len = text.length();
-            start = Math.max(0, Math.min(start, len));
-            end = Math.max(0, Math.min(end, len));
-            if (start == end) {
-                text.insert(start, open + close);
-                target.setSelection(start + open.length());
-            } else {
-                text.insert(end, close);
-                text.insert(start, open);
-                target.setSelection(end + open.length() + close.length());
-            }
-        } catch (Exception ignored) {
-        }
+    void attachFormatMenu(EditText target) {
+        formatOps.attachFormatMenu(target);
     }
 
     private String formatVideoSummary(String path) {
@@ -1115,555 +817,63 @@ public class ApkOverlayTools {
     }
 
     private void setupStyleControls(View view, OverlayForm f, Runnable updatePreview) {
-        View styleBox = view.findViewById(R.id.overlayStyleBox);
-        view.findViewById(R.id.overlayStyleToggle).setOnClickListener(v -> {
-            boolean show = styleBox.getVisibility() != View.VISIBLE;
-            styleBox.setVisibility(show ? View.VISIBLE : View.GONE);
-        });
-        String[] orients = {"Top to bottom", "Left to right", "Top-left to bottom-right", "Bottom-left to top-right"};
-        f.orientTv.setAdapter(new ArrayAdapter<>(host.hostContext(),
-                android.R.layout.simple_dropdown_item_1line, orients));
-        f.orientTv.setText(orients[0], false);
-        f.bg1Btn.setOnClickListener(v -> showColorWheel(f.bgC1, (argb, hex) -> {
-            f.bgC1 = argb;
-            refreshStyleLabels(f);
-            updatePreview.run();
-        }));
-        f.bg2Btn.setOnClickListener(v -> showColorWheel(f.bgC2set ? f.bgC2 : -16776961, (argb, hex) -> {
-            f.bgC2 = argb;
-            f.bgC2set = true;
-            refreshStyleLabels(f);
-            updatePreview.run();
-        }));
-        f.bg2Btn.setOnLongClickListener(v -> {
-            f.bgC2set = false;
-            refreshStyleLabels(f);
-            updatePreview.run();
-            feedback(host.hostContext().getString(R.string.overlay_gradient_cleared));
-            return true;
-        });
-        f.borderColorBtn.setOnClickListener(v -> showColorWheel(f.borderC, (argb, hex) -> {
-            f.borderC = argb;
-            refreshStyleLabels(f);
-            updatePreview.run();
-        }));
-        f.renderAnimChips = () -> {
-            if (f.animColorsRow == null) return;
-            f.animColorsRow.removeAllViews();
-            if (f.animColors.size() < 2) {
-                while (f.animColors.size() < 2) f.animColors.add(f.animColors.isEmpty() ? -16776961 : -65536);
-            }
-            for (int i = 0; i < f.animColors.size(); i++) {
-                final int idx = i;
-                int color = f.animColors.get(idx);
-                MaterialButton chip = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
-                chip.setCornerRadius(dp(24));
-                try {
-                    chip.setBackgroundTintList(ColorStateList.valueOf(color));
-                } catch (Exception ignored) {
-                }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
-                int m = dp(4);
-                lp.setMargins(m, 0, m, 0);
-                chip.setLayoutParams(lp);
-                chip.setOnClickListener(x -> showColorWheel(color, (argb, hex) -> {
-                    f.animColors.set(idx, argb);
-                    f.renderAnimChips.run();
-                    updatePreview.run();
-                }));
-                chip.setOnLongClickListener(x -> {
-                    if (f.animColors.size() > 2) {
-                        f.animColors.remove(idx);
-                        f.renderAnimChips.run();
-                        updatePreview.run();
-                    } else {
-                        feedback(host.hostContext().getString(R.string.overlay_need_two_colors));
-                    }
-                    return true;
-                });
-                f.animColorsRow.addView(chip);
-            }
-            MaterialButton add = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
-            add.setBackgroundResource(R.drawable.add_24px);
-            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(48), dp(48));
-            int am = dp(4);
-            alp.setMargins(am, 0, am, 0);
-            add.setLayoutParams(alp);
-            add.setOnClickListener(x -> showColorWheel(-65536, (argb, hex) -> {
-                f.animColors.add(argb);
-                f.renderAnimChips.run();
-                updatePreview.run();
-            }));
-            f.animColorsRow.addView(add);
-        };
-        f.renderAnimChips.run();
-        f.titleColorBtn.setOnClickListener(v -> showColorWheel(f.titleC == 0 ? -16777216 : f.titleC, (argb, hex) -> {
-            f.titleC = argb;
-            if (f.titleColorHex != null) f.titleColorHex.setText(hex);
-            refreshStyleLabels(f);
-            updatePreview.run();
-        }));
-        f.titleColorBtn.setOnLongClickListener(v -> {
-            f.titleC = 0;
-            if (f.titleColorHex != null) f.titleColorHex.setText("");
-            refreshStyleLabels(f);
-            updatePreview.run();
-            return true;
-        });
-        if (f.titleColorHex != null) {
-            f.titleColorHex.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                }
-
-                public void onTextChanged(CharSequence s, int a, int b, int c) {
-                    int parsed = parseHexColor(s.toString(), 0);
-                    if (parsed != 0 || s.toString().trim().isEmpty()) {
-                        f.titleC = parsed;
-                        refreshStyleLabels(f);
-                        updatePreview.run();
-                    }
-                }
-
-                public void afterTextChanged(Editable s) {
-                }
-            });
-        }
-        f.bgSwitch.setOnCheckedChangeListener((b, c) -> updatePreview.run());
-        f.animSwitch.setOnCheckedChangeListener((b, c) -> {
-            f.animOn = c;
-            if (f.animBox != null) f.animBox.setVisibility(c ? View.VISIBLE : View.GONE);
-            updatePreview.run();
-        });
-        if (f.animBox != null) {
-            f.animBox.setVisibility(f.animSwitch.isChecked() ? View.VISIBLE : View.GONE);
-        }
-        TextWatcher styleWatcher = new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-                updatePreview.run();
-            }
-
-            public void afterTextChanged(Editable s) {
-            }
-        };
-        f.radiusInput.addTextChangedListener(styleWatcher);
-        f.borderWidthInput.addTextChangedListener(styleWatcher);
-        f.speedInput.addTextChangedListener(styleWatcher);
-        refreshStyleLabels(f);
+        styleOps.setupStyleControls(view, f, updatePreview);
     }
-
-    private static String shortHex(int color) { return OverlayPathRules.defaultInstance.shortHex(color); }
 
     private void refreshStyleLabels(OverlayForm f) {
-        f.bg1Btn.setText(host.hostContext().getString(R.string.bg_format, shortHex(f.bgC1)));
-        f.bg2Btn.setText(f.bgC2set ? host.hostContext().getString(R.string.grad_format, shortHex(f.bgC2)) : host.hostContext().getString(R.string.gradient_none));
-        f.borderColorBtn.setText(host.hostContext().getString(R.string.border_format, shortHex(f.borderC)));
-        if (f.titleColorBtn != null) {
-            f.titleColorBtn.setText("");
-            try {
-                if (f.titleC == 0) {
-                    f.titleColorBtn.setBackgroundTintList(null);
-                } else {
-                    f.titleColorBtn.setBackgroundTintList(
-                            ColorStateList.valueOf(f.titleC));
-                }
-            } catch (Exception ignored) {
-            }
-        }
+        styleOps.refreshStyleLabels(f);
     }
-
-    private static int parseHexColor(String text, int def) { return OverlayErrorRules.defaultInstance.parseHexColor(text, def); }
-
-    private static float parseFloatSafe(String text, float def) {
-        try {
-            return Float.parseFloat(text.trim());
-        } catch (Exception e) {
-            return def;
-        }
-    }
-
-    private static int parseIntSafe(String text, int def) { return OverlayErrorRules.defaultInstance.parseIntSafe(text, def); }
 
     private void updateStylePreview(OverlayForm f) {
-        try {
-            float density = host.hostContext().getResources().getDisplayMetrics().density;
-            f.radiusDp = parseFloatSafe(textOf(f.radiusInput), 16f);
-            f.borderDp = parseFloatSafe(textOf(f.borderWidthInput), 0f);
-            f.animMs = Math.max(100, parseIntSafe(textOf(f.speedInput), 2500));
-            String orientText = f.orientTv.getText() == null ? "" : f.orientTv.getText().toString();
-            if (orientText.startsWith("Left")) f.orient = 1;
-            else if (orientText.startsWith("Top-left")) f.orient = 2;
-            else if (orientText.startsWith("Bottom")) f.orient = 3;
-            else f.orient = 0;
-            f.animOn = f.animSwitch.isChecked();
-            int onSurface = MaterialColors.getColor(host.hostContext(),
-                    com.google.android.material.R.attr.colorOnSurface, 0xFF000000);
-            if (f.titleC != 0) f.dlgPreviewTitle.setTextColor(f.titleC);
-            else f.dlgPreviewTitle.setTextColor(onSurface);
-            f.dlgPreviewMsg.setTextColor(onSurface);
-            boolean styled = f.bgSwitch.isChecked() || f.borderDp > 0;
-            if (!styled) {
-                f.dlgPreviewBox.setBackground(null);
-                return;
-            }
-            GradientDrawable gd = new GradientDrawable();
-            gd.setCornerRadius(f.radiusDp * density);
-            if (f.bgSwitch.isChecked()) {
-                if (f.bgC2set) {
-                    gd.setColors(new int[]{f.bgC1, f.bgC2});
-                    GradientDrawable.Orientation[] values = {
-                            GradientDrawable.Orientation.TOP_BOTTOM,
-                            GradientDrawable.Orientation.LEFT_RIGHT,
-                            GradientDrawable.Orientation.TL_BR,
-                            GradientDrawable.Orientation.BL_TR};
-                    gd.setOrientation(values[Math.max(0, Math.min(3, f.orient))]);
-                } else {
-                    gd.setColor(f.bgC1);
-                }
-            }
-            if (f.borderDp > 0) {
-                gd.setStroke((int) (f.borderDp * density + 0.5f), f.borderC);
-            }
-            f.dlgPreviewBox.setBackground(gd);
-        } catch (Exception ignored) {
-        }
+        styleOps.updateStylePreview(f);
     }
 
-    private static CharSequence displayText(String raw, boolean richText) {
-        if (raw == null) raw = "";
-        if (!richText) return raw;
-        try {
-            return HtmlCompat.fromHtml(raw,
-                    HtmlCompat.FROM_HTML_MODE_LEGACY);
-        } catch (Exception e) {
-            return raw;
-        }
-    }
-
-    private GradientDrawable buildButtonDrawable(
+    GradientDrawable buildButtonDrawable(
             OverlayOptions.AdvWidget w) {
-        float density = host.hostContext().getResources().getDisplayMetrics().density;
-        GradientDrawable gd =
-                new GradientDrawable();
-        if (w.btnBg != 0 && w.btnBg2 != 0) {
-            gd.setColors(new int[]{w.btnBg, w.btnBg2});
-        } else if (w.btnBg != 0) {
-            gd.setColor(w.btnBg);
-        } else {
-            return gd;
-        }
-        if (w.btnCornerRadiusDp > 0) gd.setCornerRadius(w.btnCornerRadiusDp * density);
-        float borderDp = w.btnBorderWidthDp > 0 ? w.btnBorderWidthDp : (w.btnAnim ? 2f : 0f);
-        if (borderDp > 0) {
-            int bc = w.btnBorderColor != -1 ? w.btnBorderColor : w.btnBg;
-            gd.setStroke(Math.max(1, (int) (borderDp * density + 0.5f)), bc);
-        }
-        return gd;
+        return styleOps.buildButtonDrawable(w);
     }
 
-    private static int[] snapWidget(OverlayOptions.AdvWidget self, View dragged,
+    static String shortHex(int color) {
+        return ApkOverlayStyleOps.shortHex(color);
+    }
+
+    static float parseFloatSafe(String text, float def) {
+        return ApkOverlayStyleOps.parseFloatSafe(text, def);
+    }
+
+    static int parseIntSafe(String text, int def) {
+        return ApkOverlayStyleOps.parseIntSafe(text, def);
+    }
+
+    static CharSequence displayText(String raw, boolean richText) {
+        return ApkOverlayStyleOps.displayText(raw, richText);
+    }
+
+    static int[] snapWidget(OverlayOptions.AdvWidget self, View dragged,
                                     int lPx, int tPx, FrameLayout canvas, float density) {
-        int thresh = (int) (8 * density + 0.5f);
-
-        int nl = lPx;
-        int nt = tPx;
-        int vw = dragged.getWidth() > 0 ? dragged.getWidth() : (int) (80 * density);
-        int vh = dragged.getHeight() > 0 ? dragged.getHeight() : (int) (48 * density);
-        int[] xs = new int[]{0, Math.max(0, (canvas.getWidth() - vw) / 2)};
-        int[] ys = new int[]{0};
-        if (canvas.getChildCount() > 0) {
-            int[] extra = new int[canvas.getChildCount() * 3 + 2];
-            System.arraycopy(xs, 0, extra, 0, xs.length);
-            int n = xs.length;
-            for (int i = 0; i < canvas.getChildCount(); i++) {
-                View sib = canvas.getChildAt(i);
-                if (sib == dragged) continue;
-                extra[n++] = sib.getLeft();
-                extra[n++] = sib.getRight();
-                extra[n++] = sib.getLeft() + sib.getWidth() / 2;
-            }
-            xs = Arrays.copyOf(extra, n);
-            int[] yextra = new int[canvas.getChildCount() * 3 + 1];
-            yextra[0] = 0;
-            int m = 1;
-            for (int i = 0; i < canvas.getChildCount(); i++) {
-                View sib = canvas.getChildAt(i);
-                if (sib == dragged) continue;
-                yextra[m++] = sib.getTop();
-                yextra[m++] = sib.getBottom();
-                yextra[m++] = sib.getTop() + sib.getHeight() / 2;
-            }
-            ys = Arrays.copyOf(yextra, m);
-        }
-        int[] xEdges = new int[]{nl, nl + vw, nl + vw / 2};
-        int bestDx = 0;
-        boolean foundX = false;
-        for (int xEdge : xEdges) {
-            for (int gx : xs) {
-                int d = gx - xEdge;
-                if (Math.abs(d) <= thresh && (!foundX || Math.abs(d) < Math.abs(bestDx))) {
-                    bestDx = d;
-                    foundX = true;
-                }
-            }
-        }
-        if (foundX) nl += bestDx;
-        int[] yEdges = new int[]{nt, nt + vh, nt + vh / 2};
-        int bestDy = 0;
-        boolean foundY = false;
-        for (int yEdge : yEdges) {
-            for (int gy : ys) {
-                int d = gy - yEdge;
-                if (Math.abs(d) <= thresh && (!foundY || Math.abs(d) < Math.abs(bestDy))) {
-                    bestDy = d;
-                    foundY = true;
-                }
-            }
-        }
-        if (foundY) nt += bestDy;
-        return new int[]{Math.max(0, nl), Math.max(0, nt)};
+        return ApkOverlayStyleOps.snapWidget(self, dragged, lPx, tPx, canvas, density);
     }
 
-    private static String fontLabel(String family) { return OverlayPathRules.defaultInstance.fontLabel(family); }
+    private void refreshFontLabels(OverlayForm f) { fontOps.refreshFontLabels(f); }
 
-    private static final String[] FONT_LABELS = {"Default", "Sans", "Serif", "Mono", "Light", "Medium", "Black", "Condensed"};
-    private static final String[] FONT_VALUES = {"", "sans-serif", "serif", "monospace", "sans-serif-light",
-            "sans-serif-medium", "sans-serif-black", "sans-serif-condensed"};
+    private void refreshAdvFontLabels(OverlayForm f) { fontOps.refreshAdvFontLabels(f); }
 
-    private interface FontPicked {
-        void onFont(String path);
+    private static Typeface loadTypeface(String font, String fontPath) { return ApkOverlayFontOps.loadTypeface(font, fontPath); }
+
+    String widgetFontLabel(OverlayOptions.AdvWidget w) { return fontOps.widgetFontLabel(w); }
+
+    private void showFontPickerDialog(ApkOverlayFontOps.FontApplier applier, String currentFont, String currentFontPath,
+            MaterialButton labelBtn) {
+        fontOps.showFontPickerDialog(applier, currentFont, currentFontPath, labelBtn);
     }
 
-    private interface FontApplier {
-        void apply(String font, String fontPath);
-    }
+    void showFontPicker(OverlayOptions.AdvWidget w, MaterialButton fontBtn) { fontOps.showFontPicker(w, fontBtn); }
 
-    private interface VideoPicked {
-        void onVideo(String path);
-    }
+    private void pickAudioFile(ApkOverlayFontOps.AudioPicked cb) { fontOps.pickAudioFile(cb); }
 
-    private interface AudioPicked {
-        void onAudio(String path);
-    }
+    private void pickVideoFile(ApkOverlayFontOps.VideoPicked cb) { fontOps.pickVideoFile(cb); }
 
-    private void pickAudioFile(AudioPicked cb) {
-        try {
-            FilePickerDialog.Properties props = new FilePickerDialog.Properties();
-            props.selection_mode = FilePickerDialog.SINGLE_MODE;
-            props.selection_type = FilePickerDialog.FILE_SELECT;
-            props.extensions = new String[]{"mp3", "m4a", "ogg", "wav", "aac"};
-            props.preferenceKey = "overlay_audio";
-            FilePickerDialog dlg = new FilePickerDialog(host.hostContext(), props);
-            dlg.setTitle(host.hostContext().getString(R.string.choose_audio));
-            dlg.setDialogSelectionListener(files -> {
-                if (files == null || files.length == 0 || files[0] == null) return;
-                File src = new File(files[0]);
-                if (!src.isFile() || src.length() <= 0) {
-                    feedback(R.string.choose_audio_required);
-                    return;
-                }
-                if (src.length() > ApkOverlayInjector.MAX_AUDIO_BYTES) {
-                    feedback(R.string.audio_too_large);
-                    return;
-                }
-                if (cb != null) cb.onAudio(src.getAbsolutePath());
-            });
-            dlg.show();
-        } catch (Exception e) {
-            feedback(R.string.choose_audio_required);
-        }
-    }
-
-    private void pickVideoFile(VideoPicked cb) {
-        try {
-            FilePickerDialog.Properties props = new FilePickerDialog.Properties();
-            props.selection_mode = FilePickerDialog.SINGLE_MODE;
-            props.selection_type = FilePickerDialog.FILE_SELECT;
-            props.extensions = new String[]{"mp4", "webm", "3gp", "mkv", "mov"};
-            props.preferenceKey = "overlay_video";
-            FilePickerDialog dlg = new FilePickerDialog(host.hostContext(), props);
-            dlg.setTitle(host.hostContext().getString(R.string.choose_video));
-            dlg.setDialogSelectionListener(files -> {
-                if (files == null || files.length == 0 || files[0] == null) return;
-                File src = new File(files[0]);
-                if (!src.isFile() || src.length() <= 0) {
-                    feedback(R.string.choose_video_required);
-                    return;
-                }
-                if (src.length() > ApkOverlayInjector.MAX_VIDEO_BYTES) {
-                    feedback(R.string.video_too_large);
-                    return;
-                }
-                if (cb != null) cb.onVideo(src.getAbsolutePath());
-            });
-            dlg.show();
-        } catch (Exception e) {
-            feedback(R.string.choose_video_required);
-        }
-    }
-
-    private void pickFontFile(FontPicked cb) {
-        try {
-            FilePickerDialog.Properties props = new FilePickerDialog.Properties();
-            props.selection_mode = FilePickerDialog.SINGLE_MODE;
-            props.selection_type = FilePickerDialog.FILE_SELECT;
-            props.extensions = new String[]{"ttf", "otf"};
-            props.preferenceKey = "overlay_font";
-            FilePickerDialog dlg = new FilePickerDialog(host.hostContext(), props);
-            dlg.setTitle(host.hostContext().getString(R.string.choose_font));
-            dlg.setDialogSelectionListener(files -> {
-                if (files == null || files.length == 0 || files[0] == null) return;
-                onFontFilePicked(new File(files[0]), cb);
-            });
-            dlg.show();
-        } catch (Exception e) {
-            feedback(host.hostContext().getString(R.string.overlay_font_picker_unavailable));
-        }
-    }
-
-    private void onFontFilePicked(File src, FontPicked cb) {
-        AppExecutors.io().execute(() -> {
-            try {
-                if (src == null || !src.isFile()) throw new IOException("Not a file");
-                String lower = src.getName().toLowerCase(Locale.ROOT);
-                if (!lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
-                    host.mainHandler().post(() -> feedback(host.hostContext().getString(R.string.overlay_pick_font_file)));
-                    return;
-                }
-                File dir = host.hostContext().getExternalFilesDir("Fonts");
-                if (dir == null) dir = host.hostContext().getFilesDir();
-                if (!dir.exists()) dir.mkdirs();
-                File dst = new File(dir, "mpfont_" + System.currentTimeMillis()
-                        + (lower.endsWith(".otf") ? ".otf" : ".ttf"));
-                try (InputStream is = new FileInputStream(src);
-                     FileOutputStream os = new FileOutputStream(dst)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = is.read(buf)) != -1) os.write(buf, 0, n);
-                }
-                if (!dst.exists() || dst.length() == 0) {
-                    host.mainHandler().post(() -> feedback(host.hostContext().getString(R.string.overlay_font_copy_failed)));
-                    return;
-                }
-                String path = dst.getAbsolutePath();
-                host.mainHandler().post(() -> {
-                    if (cb != null) cb.onFont(path);
-                    feedback(host.hostContext().getString(R.string.overlay_font_loaded, dst.getName()));
-                });
-            } catch (Exception e) {
-                host.mainHandler().post(() -> feedback(host.hostContext().getString(R.string.overlay_font_failed, e.getMessage())));
-            }
-        });
-    }
-
-    private static String baseName(String path) { return OverlayPathRules.defaultInstance.baseName(path); }
-
-    private static Typeface loadTypeface(String font, String fontPath) {
-        try {
-            if (fontPath != null && !fontPath.isEmpty()) {
-                Typeface tf = Typeface.createFromFile(fontPath);
-                if (tf != null) return tf;
-            }
-            if (font != null && !font.isEmpty()) {
-                return Typeface.create(font, Typeface.NORMAL);
-            }
-        } catch (Exception ignored) {
-        }
-        return null;
-    }
-
-    private void refreshFontLabels(OverlayForm f) {
-        if (f == null || f.dlgFontBtn == null) return;
-        if (f.dlgFontPath != null && !f.dlgFontPath.isEmpty()) {
-            f.dlgFontBtn.setText(host.rss().getString(R.string.font_x, baseName(f.dlgFontPath)));
-        } else {
-            f.dlgFontBtn.setText(fontLabel(f.dlgFont));
-        }
-    }
-
-    private void refreshAdvFontLabels(OverlayForm f) {
-        if (f == null || f.advFontBtn == null) return;
-        if (f.advFontPath != null && !f.advFontPath.isEmpty()) {
-            f.advFontBtn.setText(host.rss().getString(R.string.dialog_font_x, baseName(f.advFontPath)));
-        } else {
-            String label = fontLabel(f.advFont).replace(host.rss().getString(R.string.font_x), host.rss().getString(R.string.dialog_font_x));
-            f.advFontBtn.setText(label);
-        }
-    }
-
-    private String widgetFontLabel(OverlayOptions.AdvWidget w) {
-        if (w == null) return host.rss().getString(R.string.font_default);
-        if (!TextUtils.isEmpty(w.fontPath)) return host.rss().getString(R.string.dialog_font_x, baseName(w.fontPath));
-        if (TextUtils.isEmpty(w.font)) return host.rss().getString(R.string.font_dialog);
-        return fontLabel(w.font);
-    }
-
-    private static String effectivePreviewFont(OverlayOptions.AdvWidget w, OverlayForm f) {
-        if (w != null && !TextUtils.isEmpty(w.font)) return w.font;
-        if (f != null && !TextUtils.isEmpty(f.advFont)) return f.advFont;
-        return "";
-    }
-
-    private static String effectivePreviewFontPath(OverlayOptions.AdvWidget w, OverlayForm f) {
-        if (w != null && !TextUtils.isEmpty(w.fontPath)) return w.fontPath;
-        if (f != null && !TextUtils.isEmpty(f.advFontPath)) return f.advFontPath;
-        return "";
-    }
-
-    private static void applyWidgetTypeface(TextView tv, OverlayOptions.AdvWidget w, OverlayForm f) {
-        if (tv == null || w == null) return;
-        try {
-            Typeface tf = loadTypeface(
-                    effectivePreviewFont(w, f), effectivePreviewFontPath(w, f));
-            if (tf != null) tv.setTypeface(tf, w.fontStyle);
-            else if (w.fontStyle != 0) tv.setTypeface(null, w.fontStyle);
-        } catch (Exception ignored) {
-        }
-    }
-
-    private void showFontPickerDialog(FontApplier applier, String currentFont, String currentFontPath,
-                                      MaterialButton labelBtn) {
-        String[] labels = new String[FONT_LABELS.length + 2];
-        System.arraycopy(FONT_LABELS, 0, labels, 0, FONT_LABELS.length);
-        labels[FONT_LABELS.length] = "Choose font file (ttf/otf)…";
-        labels[FONT_LABELS.length + 1] = "Clear";
-        int checked = -1;
-        if (currentFontPath == null || currentFontPath.isEmpty()) {
-            for (int i = 0; i < FONT_VALUES.length; i++) {
-                if (FONT_VALUES[i].equals(currentFont)) {
-                    checked = i;
-                    break;
-                }
-            }
-        }
-        BaseDialog.pinnedButtonBarBuilder(host.hostContext())
-                .setTitle(R.string.font)
-                .setSingleChoiceItems(labels, checked, (d, which) -> {
-                    d.dismiss();
-                    if (which < FONT_LABELS.length) {
-                        applier.apply(FONT_VALUES[which], "");
-                        if (labelBtn != null) labelBtn.setText(fontLabel(FONT_VALUES[which]));
-                    } else if (which == FONT_LABELS.length) {
-                        pickFontFile(path -> {
-                            applier.apply("", path);
-                             if (labelBtn != null) labelBtn.setText(host.hostContext().getString(R.string.font_label_format, baseName(path)));
-                        });
-                    } else {
-                        applier.apply("", "");
-                         if (labelBtn != null) labelBtn.setText(host.hostContext().getString(R.string.font_default_label));
-                    }
-                }).show();
-    }
-
-    private void showFontPicker(OverlayOptions.AdvWidget w, MaterialButton fontBtn) {
-        showFontPickerDialog((font, path) -> {
-            w.font = font;
-            w.fontPath = path;
-            renderAdvSafe();
-        }, w.font, w.fontPath, fontBtn);
-    }
+    static void applyWidgetTypeface(TextView tv, OverlayOptions.AdvWidget w, OverlayForm f) { ApkOverlayFontOps.applyWidgetTypeface(tv, w, f); }
 
     private void showToastMessageDialog(File file, List<String> selectedActivities) {
         UiStorePort.Store settings = UiPortsPrefs.uiStore().open(host.hostContext().getPackageName() + "_preferences");
@@ -1685,571 +895,8 @@ public class ApkOverlayTools {
         final List<OverlayOptions.AdvWidget> advWidgets = new ArrayList<>();
         final OverlayOptions.AdvWidget[] advSelected = new OverlayOptions.AdvWidget[1];
         final float advDensity = host.hostContext().getResources().getDisplayMetrics().density;
-        final Runnable[] renderAdv = new Runnable[1];
-        final Runnable[] showAdvProps = new Runnable[1];
         final OverlayForm form = fillForm(view);
-
-        showAdvProps[0] = () -> {
-            advProps.removeAllViews();
-            OverlayOptions.AdvWidget w = advSelected[0];
-            if (w == null) {
-                TextView hint = new TextView(host.hostContext());
-                hint.setText(host.hostContext().getString(R.string.tap_widget_hint));
-                hint.setTextSize(13);
-                advProps.addView(hint);
-                return;
-            }
-            TextView header = new TextView(host.hostContext());
-            header.setText(host.hostContext().getString(R.string.selected_format, w.kind));
-            AppFont.bold(header);
-            header.setTextSize(15);
-            advProps.addView(header);
-            io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow2 =
-                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
-            styleRow2.setGapsDp(8, 6);
-            styleRow2.setPadding(0, dp(4), 0, dp(4));
-            MaterialButton copyBtn = UiButtons.create(
-                    host.hostContext(), host.hostContext().getString(R.string.copy_style), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
-            UiButtons.configureCompactPill(copyBtn);
-            copyBtn.setOnClickListener(x -> {
-                styleClipboard = ApkOverlayToolsConversion.copyAdvWidget(w);
-                feedback(host.hostContext().getString(R.string.style_copied_format, w.kind));
-                showAdvProps[0].run();
-            });
-            styleRow2.addView(copyBtn);
-            MaterialButton pasteBtn = UiButtons.create(
-                    host.hostContext(), host.hostContext().getString(R.string.paste_style), UiButtons.Variant.TONAL);
-            UiButtons.configureCompactPill(pasteBtn);
-            boolean canPaste = styleClipboard != null && w.kind.equals(styleClipboard.kind);
-            pasteBtn.setEnabled(canPaste);
-            pasteBtn.setAlpha(canPaste ? 1f : 0.5f);
-            pasteBtn.setOnClickListener(x -> {
-                if (styleClipboard == null || !w.kind.equals(styleClipboard.kind)) return;
-                ApkOverlayToolsConversion.pasteStyle(w, styleClipboard);
-                renderAdv[0].run();
-                showAdvProps[0].run();
-                feedback(host.hostContext().getString(R.string.style_pasted));
-            });
-            styleRow2.addView(pasteBtn);
-            advProps.addView(styleRow2, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            MaterialButton delBtn = UiButtons.create(
-                    host.hostContext(), host.hostContext().getString(R.string.delete_widget), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
-            UiButtons.configureCompactPill(delBtn);
-            UiButtons.applyErrorStyle(delBtn, true);
-            delBtn.setOnClickListener(x -> {
-                advWidgets.remove(w);
-                advSelected[0] = null;
-                renderAdv[0].run();
-                showAdvProps[0].run();
-            });
-            LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            delLp.topMargin = dp(4);
-            advProps.addView(delBtn, delLp);
-            if (w.kind.equals("image")) {
-                ImageView thumb = new ImageView(host.hostContext());
-                thumb.setAdjustViewBounds(true);
-                if (w.imageB64 != null && !w.imageB64.isEmpty()) {
-                    try {
-                        byte[] bytes = Base64.decode(w.imageB64, Base64.DEFAULT);
-                        Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                        if (bitmap != null) thumb.setImageBitmap(bitmap);
-                    } catch (Exception ignored) {
-                    }
-                }
-                advProps.addView(thumb, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(160)));
-                MaterialButton pickBtn = UiButtons.create(
-                        host.hostContext(), host.hostContext().getString(R.string.choose_image), UiButtons.Variant.TONAL);
-                pickBtn.setOnClickListener(x -> pickImage((bmp, b64) -> {
-                    w.imageB64 = b64;
-                    renderAdv[0].run();
-                    showAdvProps[0].run();
-                }));
-                advProps.addView(pickBtn, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                return;
-            }
-            TextInputLayout textInputBox = MpFields.outlinedText(host.hostContext(), w.kind.equals("button")
-                    ? host.hostContext().getString(R.string.button_text) : host.hostContext().getString(R.string.text_html_allowed), null, false);
-            EditText textInput = textInputBox.getEditText();
-            textInput.setText(w.text == null ? "" : w.text);
-            advProps.addView(textInputBox);
-            textInput.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                }
-
-                public void onTextChanged(CharSequence s, int a, int b, int c) {
-                    w.text = s.toString();
-                    renderAdv[0].run();
-                }
-
-                public void afterTextChanged(Editable s) {
-                }
-            });
-            TextInputLayout sizeInputBox = MpFields.outlinedText(host.hostContext(), "Text size sp", null, false);
-            EditText sizeInput = sizeInputBox.getEditText();
-            sizeInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            sizeInput.setText(String.valueOf(w.textSizeSp));
-            advProps.addView(sizeInputBox);
-            sizeInput.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                }
-
-                public void onTextChanged(CharSequence s, int a, int b, int c) {
-                    try {
-                        w.textSizeSp = Float.parseFloat(s.toString());
-                        renderAdv[0].run();
-                    } catch (Exception ignored) {
-                    }
-                }
-
-                public void afterTextChanged(Editable s) {
-                }
-            });
-            LinearLayout fmtRow = new LinearLayout(host.hostContext());
-            fmtRow.setOrientation(LinearLayout.HORIZONTAL);
-            advProps.addView(fmtRow);
-            addFormatRow(fmtRow, textInput);
-            attachFormatMenu(textInput);
-            LinearLayout colorRow = new LinearLayout(host.hostContext());
-            colorRow.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton fontBtn = UiButtons.create(host.hostContext(), widgetFontLabel(w), UiButtons.Variant.OUTLINED);
-            UiButtons.configureCompactPill(fontBtn);
-            fontBtn.setOnClickListener(x -> showFontPicker(w, fontBtn));
-            colorRow.addView(fontBtn, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            advProps.addView(colorRow);
-            io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow =
-                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
-            styleRow.setGapsDp(6, 6);
-            styleRow.setPadding(0, dp(4), 0, dp(4));
-            MaterialButton boldBtn = UiButtons.create(host.hostContext(), "B", UiButtons.Variant.TONAL);
-            UiButtons.configureCompactPill(boldBtn);
-            final boolean[] isBold = {(w.fontStyle & 1) != 0};
-            final boolean[] isItalic = {(w.fontStyle & 2) != 0};
-            boldBtn.setAlpha(isBold[0] ? 1f : 0.55f);
-            MaterialButton italicBtn = UiButtons.create(host.hostContext(), "I", UiButtons.Variant.TONAL);
-            UiButtons.configureCompactPill(italicBtn);
-            italicBtn.setAlpha(isItalic[0] ? 1f : 0.55f);
-            boldBtn.setOnClickListener(x -> {
-                isBold[0] = !isBold[0];
-                w.fontStyle = (isBold[0] ? 1 : 0) | (isItalic[0] ? 2 : 0);
-                boldBtn.setAlpha(isBold[0] ? 1f : 0.55f);
-                renderAdv[0].run();
-            });
-            italicBtn.setOnClickListener(x -> {
-                isItalic[0] = !isItalic[0];
-                w.fontStyle = (isBold[0] ? 1 : 0) | (isItalic[0] ? 2 : 0);
-                italicBtn.setAlpha(isItalic[0] ? 1f : 0.55f);
-                renderAdv[0].run();
-            });
-            styleRow.addView(boldBtn);
-            styleRow.addView(italicBtn);
-            MaterialButton inheritBtn = UiButtons.create(
-                    host.hostContext(), host.hostContext().getString(R.string.dialog_font), UiButtons.Variant.OUTLINED);
-            UiButtons.configureCompactPill(inheritBtn);
-            inheritBtn.setOnClickListener(x -> {
-                w.font = "";
-                w.fontPath = "";
-                fontBtn.setText(widgetFontLabel(w));
-                renderAdv[0].run();
-                feedback(host.hostContext().getString(R.string.overlay_using_dialog_font));
-            });
-            styleRow.addView(inheritBtn);
-            advProps.addView(styleRow, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (w.kind.equals("button")) {
-                io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar btnBgRow =
-                        new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
-                btnBgRow.setGapsDp(8, 6);
-                btnBgRow.setPadding(0, dp(2), 0, dp(4));
-                MaterialButton bgBtn = UiButtons.create(
-                        host.hostContext(),
-                        w.btnBg == 0 ? host.hostContext().getString(R.string.bg_color_label) : host.hostContext().getString(R.string.bg_format, shortHex(w.btnBg)),
-                        UiButtons.Variant.OUTLINED);
-                UiButtons.configureCompactPill(bgBtn);
-                bgBtn.setOnClickListener(x -> showColorWheel(w.btnBg == 0 ? -7829368 : w.btnBg, (argb, hex) -> {
-                    w.btnBg = argb;
-                    bgBtn.setText(host.hostContext().getString(R.string.bg_format, hex));
-                    renderAdv[0].run();
-                }));
-                bgBtn.setOnLongClickListener(x -> {
-                    w.btnBg = 0;
-                    bgBtn.setText(host.hostContext().getString(R.string.bg_color_label));
-                    renderAdv[0].run();
-                    return true;
-                });
-                btnBgRow.addView(bgBtn);
-                MaterialButton gradBtn = UiButtons.create(
-                        host.hostContext(),
-                        w.btnBg2 == 0 ? host.hostContext().getString(R.string.gradient_label) : host.hostContext().getString(R.string.grad_format, shortHex(w.btnBg2)),
-                        UiButtons.Variant.OUTLINED);
-                UiButtons.configureCompactPill(gradBtn);
-                gradBtn.setOnClickListener(x -> showColorWheel(w.btnBg2 == 0 ? -16776961 : w.btnBg2, (argb, hex) -> {
-                    w.btnBg2 = argb;
-                    gradBtn.setText(host.hostContext().getString(R.string.grad_format, hex));
-                    renderAdv[0].run();
-                }));
-                gradBtn.setOnLongClickListener(x -> {
-                    w.btnBg2 = 0;
-                    gradBtn.setText(host.hostContext().getString(R.string.gradient_label));
-                    renderAdv[0].run();
-                    feedback(host.hostContext().getString(R.string.overlay_gradient_cleared));
-                    return true;
-                });
-                btnBgRow.addView(gradBtn);
-                advProps.addView(btnBgRow, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                LinearLayout btnShapeRow = new LinearLayout(host.hostContext());
-                btnShapeRow.setOrientation(LinearLayout.HORIZONTAL);
-                TextInputLayout cornerInputBox = MpFields.outlinedText(host.hostContext(), "Corner dp", null, false);
-                EditText cornerInput = cornerInputBox.getEditText();
-                cornerInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-                cornerInput.setText(w.btnCornerRadiusDp > 0 ? String.valueOf(w.btnCornerRadiusDp) : "");
-                btnShapeRow.addView(cornerInputBox,
-                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                cornerInput.addTextChangedListener(new TextWatcher() {
-                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                    }
-
-                    public void onTextChanged(CharSequence s, int a, int b, int c) {
-                        try {
-                            w.btnCornerRadiusDp = s.length() == 0 ? 0 : Float.parseFloat(s.toString());
-                            renderAdv[0].run();
-                        } catch (Exception ignored) {
-                        }
-                    }
-
-                    public void afterTextChanged(Editable s) {
-                    }
-                });
-                TextInputLayout padInputBox = MpFields.outlinedText(host.hostContext(), "Padding dp", null, false);
-                EditText padInput = padInputBox.getEditText();
-                padInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-                padInput.setText(w.btnPaddingDp > 0 ? String.valueOf(w.btnPaddingDp) : "");
-                btnShapeRow.addView(padInputBox,
-                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                padInput.addTextChangedListener(new TextWatcher() {
-                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                    }
-
-                    public void onTextChanged(CharSequence s, int a, int b, int c) {
-                        try {
-                            w.btnPaddingDp = s.length() == 0 ? 0 : Integer.parseInt(s.toString());
-                            renderAdv[0].run();
-                        } catch (Exception ignored) {
-                        }
-                    }
-
-                    public void afterTextChanged(Editable s) {
-                    }
-                });
-                advProps.addView(btnShapeRow);
-                LinearLayout btnBorderRow = new LinearLayout(host.hostContext());
-                btnBorderRow.setOrientation(LinearLayout.HORIZONTAL);
-                TextInputLayout borderInputBox = MpFields.outlinedText(host.hostContext(), "Border dp", null, false);
-                EditText borderInput = borderInputBox.getEditText();
-                borderInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-                borderInput.setText(w.btnBorderWidthDp > 0 ? String.valueOf(w.btnBorderWidthDp) : "");
-                btnBorderRow.addView(borderInputBox,
-                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                borderInput.addTextChangedListener(new TextWatcher() {
-                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                    }
-
-                    public void onTextChanged(CharSequence s, int a, int b, int c) {
-                        try {
-                            w.btnBorderWidthDp = s.length() == 0 ? 0 : Float.parseFloat(s.toString());
-                            renderAdv[0].run();
-                        } catch (Exception ignored) {
-                        }
-                    }
-
-                    public void afterTextChanged(Editable s) {
-                    }
-                });
-                MaterialButton borderBtn = UiButtons.create(
-                        host.hostContext(),
-                        w.btnBorderColor == -1 ? host.hostContext().getString(R.string.border_color) : host.hostContext().getString(R.string.border_format, shortHex(w.btnBorderColor)),
-                        UiButtons.Variant.OUTLINED);
-                UiButtons.configureCompactPill(borderBtn);
-                borderBtn.setOnClickListener(x -> showColorWheel(
-                        w.btnBorderColor == -1 ? -1 : w.btnBorderColor, (argb, hex) -> {
-                            w.btnBorderColor = argb;
-                            borderBtn.setText(host.hostContext().getString(R.string.border_format, hex));
-                            renderAdv[0].run();
-                        }));
-                borderBtn.setOnLongClickListener(x -> {
-                    w.btnBorderColor = -1;
-                    borderBtn.setText(host.hostContext().getString(R.string.border_color));
-                    renderAdv[0].run();
-                    return true;
-                });
-                btnBorderRow.addView(borderBtn, new LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                advProps.addView(btnBorderRow);
-                MaterialSwitch animBtnSwitch = new MaterialSwitch(host.hostContext());
-                animBtnSwitch.setText(host.hostContext().getString(R.string.animated_border));
-                animBtnSwitch.setChecked(w.btnAnim);
-                advProps.addView(animBtnSwitch);
-                LinearLayout animBtnBox = new LinearLayout(host.hostContext());
-                animBtnBox.setOrientation(LinearLayout.VERTICAL);
-                advProps.addView(animBtnBox);
-                final Runnable[] renderBtnAnim = new Runnable[1];
-                renderBtnAnim[0] = () -> {
-                    animBtnBox.removeAllViews();
-                    if (!w.btnAnim) return;
-                    if (w.btnAnimColors == null) w.btnAnimColors = new ArrayList<>();
-                    if (w.btnAnimColors.size() < 2) {
-                        while (w.btnAnimColors.size() < 2) {
-                            w.btnAnimColors.add(w.btnAnimColors.isEmpty() ? -16776961 : -65536);
-                        }
-                    }
-                    LinearLayout chipRow = new LinearLayout(host.hostContext());
-                    chipRow.setOrientation(LinearLayout.HORIZONTAL);
-                    animBtnBox.addView(chipRow);
-                    for (int i = 0; i < w.btnAnimColors.size(); i++) {
-                        final int idx = i;
-                        int color = w.btnAnimColors.get(idx);
-                        MaterialButton chip = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
-                        chip.setCornerRadius(dp(24));
-                        try {
-                            chip.setBackgroundTintList(ColorStateList.valueOf(color));
-                        } catch (Exception ignored) {
-                        }
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
-                        int m = dp(4);
-                        lp.setMargins(m, 0, m, 0);
-                        chip.setLayoutParams(lp);
-                        chip.setOnClickListener(x -> showColorWheel(color, (argb, hex) -> {
-                            w.btnAnimColors.set(idx, argb);
-                            renderBtnAnim[0].run();
-                            renderAdv[0].run();
-                        }));
-                        chip.setOnLongClickListener(x -> {
-                            if (w.btnAnimColors.size() > 2) {
-                                w.btnAnimColors.remove(idx);
-                                renderBtnAnim[0].run();
-                                renderAdv[0].run();
-                            } else {
-                                feedback(host.hostContext().getString(R.string.overlay_need_two_colors));
-                            }
-                            return true;
-                        });
-                        chipRow.addView(chip);
-                    }
-                    MaterialButton add = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
-                    add.setBackgroundResource(R.drawable.add_24px);
-                    LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(48), dp(48));
-                    int am = dp(4);
-                    alp.setMargins(am, 0, am, 0);
-                    add.setLayoutParams(alp);
-                    add.setOnClickListener(x -> showColorWheel(-65536, (argb, hex) -> {
-                        w.btnAnimColors.add(argb);
-                        renderBtnAnim[0].run();
-                        renderAdv[0].run();
-                    }));
-                    chipRow.addView(add);
-                    TextInputLayout speedInputBox = MpFields.outlinedText(host.hostContext(), "Animation speed ms", null, false);
-                    EditText speedInput = speedInputBox.getEditText();
-                    speedInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-                    if (w.btnAnimSpeedMs > 0) speedInput.setText(String.valueOf(w.btnAnimSpeedMs));
-                    speedInput.addTextChangedListener(new TextWatcher() {
-                        public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                        }
-
-                        public void onTextChanged(CharSequence s, int a, int b, int c) {
-                            try {
-                                w.btnAnimSpeedMs = s.length() == 0 ? 0 : Integer.parseInt(s.toString());
-                            } catch (Exception ignored) {
-                            }
-                        }
-
-                        public void afterTextChanged(Editable s) {
-                        }
-                    });
-                    animBtnBox.addView(speedInputBox);
-                    MaterialSwitch rainbowBtnSwitch = new MaterialSwitch(host.hostContext());
-                    rainbowBtnSwitch.setText(host.hostContext().getString(R.string.rainbow_rgb_mode));
-                    rainbowBtnSwitch.setChecked(w.btnAnimRainbow);
-                    rainbowBtnSwitch.setOnCheckedChangeListener((b, c) -> w.btnAnimRainbow = c);
-                    animBtnBox.addView(rainbowBtnSwitch);
-                };
-                animBtnSwitch.setOnCheckedChangeListener((b, c) -> {
-                    w.btnAnim = c;
-                    if (c && (w.btnAnimColors == null || w.btnAnimColors.isEmpty())) {
-                        w.btnAnimColors = new ArrayList<>(Arrays.asList(-16776961, -65536));
-                    }
-                    renderBtnAnim[0].run();
-                    renderAdv[0].run();
-                });
-                renderBtnAnim[0].run();
-                String dismiss = host.rss().getString(R.string.dismiss);
-                String openUrl = host.rss().getString(R.string.open_url);
-                Runnable[] syncUrlBox = new Runnable[1];
-                TextInputLayout actionBox = MpFields.exposedSelect(host.hostContext(), host.rss().getString(R.string.tap_action),
-                        new CharSequence[]{dismiss, openUrl},
-                        w.btnAction == null || dismiss.equals(w.btnAction) ? 0 : 1,
-                        pos -> { w.btnAction = pos == 1 ? openUrl : dismiss; syncUrlBox[0].run(); });
-                MaterialAutoCompleteTextView actionTv = (MaterialAutoCompleteTextView) actionBox.getEditText();
-                advProps.addView(actionBox);
-                TextInputLayout urlBox = MpFields.outlinedText(host.hostContext(),
-                        host.rss().getString(R.string.url_for_open_url), null, false);
-                EditText urlInput = urlBox.getEditText();
-                urlInput.setText(w.url == null ? "" : w.url);
-                advProps.addView(urlBox);
-                syncUrlBox[0] = () -> urlBox.setVisibility(
-                        actionTv.getText() != null && actionTv.getText().toString().equals(openUrl)
-                                ? View.VISIBLE : View.GONE);
-                syncUrlBox[0].run();
-                urlInput.addTextChangedListener(new TextWatcher() {
-                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                    }
-
-                    public void onTextChanged(CharSequence s, int a, int b, int c) {
-                        w.url = s.toString();
-                    }
-
-                    public void afterTextChanged(Editable s) {
-                    }
-                });
-            }
-        };
-
-        renderAdv[0] = () -> {
-            advCanvas.removeAllViews();
-            boolean richText = form.dlgHtml != null && form.dlgHtml.isChecked();
-            for (OverlayOptions.AdvWidget w : new ArrayList<>(advWidgets)) {
-                View vw;
-                if (w.kind.equals("image")) {
-                    ImageView iv = new ImageView(host.hostContext());
-                    iv.setAdjustViewBounds(true);
-                    if (w.imageB64 != null && !w.imageB64.isEmpty()) {
-                        try {
-                            byte[] bytes = Base64.decode(w.imageB64, Base64.DEFAULT);
-                            Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                            if (bitmap != null) iv.setImageBitmap(bitmap);
-                        } catch (Exception ignored) {
-                        }
-                    } else {
-                        iv.setBackgroundColor(imagePlaceholderColor(host.hostContext()));
-                    }
-                    vw = iv;
-                } else if (w.kind.equals("button")) {
-                    MaterialButton btn = UiButtons.create(host.hostContext(), displayText(w.text == null || w.text.isEmpty() ? host.rss().getString(R.string.button) : w.text, richText), UiButtons.Variant.PRIMARY);
-                    btn.setTextSize(w.textSizeSp > 0 ? w.textSizeSp : 14f);
-                    if (w.textColor != 0) btn.setTextColor(w.textColor);
-                    applyWidgetTypeface(btn, w, form);
-                    btn.setBackground(buildButtonDrawable(w));
-                    vw = btn;
-                } else {
-                    TextView tv = new TextView(host.hostContext());
-                    tv.setText(displayText(w.text == null || w.text.isEmpty() ? "Text" : w.text, richText));
-                    tv.setTextSize(w.textSizeSp > 0 ? w.textSizeSp : 16f);
-                    if (w.textColor != 0) tv.setTextColor(w.textColor);
-                    applyWidgetTypeface(tv, w, form);
-                    vw = tv;
-                }
-                if (w == advSelected[0]) vw.setAlpha(0.65f);
-                vw.setTag(w);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.leftMargin = (int) (w.leftDp * advDensity);
-                lp.topMargin = (int) (w.topDp * advDensity);
-                vw.setLayoutParams(lp);
-                vw.setOnTouchListener(new View.OnTouchListener() {
-                    float lastX;
-                    float lastY;
-                    boolean moved;
-                    boolean dragging;
-                    int snapLockX = Integer.MIN_VALUE;
-                    int snapLockY = Integer.MIN_VALUE;
-
-                    public boolean onTouch(View v, MotionEvent event) {
-                        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
-                        switch (event.getActionMasked()) {
-                            case MotionEvent.ACTION_DOWN:
-                                lastX = event.getRawX();
-                                lastY = event.getRawY();
-                                moved = false;
-                                dragging = true;
-                                snapLockX = Integer.MIN_VALUE;
-                                snapLockY = Integer.MIN_VALUE;
-                                if (v.getParent() != null) {
-                                    v.getParent().requestDisallowInterceptTouchEvent(true);
-                                }
-                                return true;
-                            case MotionEvent.ACTION_MOVE: {
-                                if (!dragging) return false;
-                                float dx = event.getRawX() - lastX;
-                                float dy = event.getRawY() - lastY;
-                                if (!moved && Math.hypot(dx, dy) < 6) return true;
-                                moved = true;
-                                int rawL = Math.max(0, (int) (p.leftMargin + dx));
-                                int rawT = Math.max(0, (int) (p.topMargin + dy));
-                                int nl = rawL;
-                                int nt = rawT;
-                                if (form.advSnapSwitch != null && form.advSnapSwitch.isChecked()) {
-                                    int threshPx = (int) (8 * advDensity + 0.5f);
-                                    int slackPx = (int) (4 * advDensity + 0.5f);
-                                    int[] cand = snapWidget(w, v, rawL, rawT, advCanvas, advDensity);
-                                    if (snapLockX != Integer.MIN_VALUE
-                                            && Math.abs(rawL - snapLockX) <= threshPx + slackPx) {
-                                        nl = snapLockX;
-                                    } else {
-                                        nl = cand[0];
-                                        snapLockX = (cand[0] != rawL) ? cand[0] : Integer.MIN_VALUE;
-                                    }
-                                    if (snapLockY != Integer.MIN_VALUE
-                                            && Math.abs(rawT - snapLockY) <= threshPx + slackPx) {
-                                        nt = snapLockY;
-                                    } else {
-                                        nt = cand[1];
-                                        snapLockY = (cand[1] != rawT) ? cand[1] : Integer.MIN_VALUE;
-                                    }
-                                } else {
-                                    snapLockX = Integer.MIN_VALUE;
-                                    snapLockY = Integer.MIN_VALUE;
-                                }
-                                p.leftMargin = nl;
-                                p.topMargin = nt;
-                                v.setLayoutParams(p);
-                                w.leftDp = Math.round(nl / advDensity);
-                                w.topDp = Math.round(nt / advDensity);
-                                lastX = event.getRawX();
-                                lastY = event.getRawY();
-                                return true;
-                            }
-                            case MotionEvent.ACTION_UP:
-                                dragging = false;
-                                snapLockX = Integer.MIN_VALUE;
-                                snapLockY = Integer.MIN_VALUE;
-                                if (v.getParent() != null) {
-                                    v.getParent().requestDisallowInterceptTouchEvent(false);
-                                }
-                                if (!moved) {
-                                    advSelected[0] = w;
-                                    renderAdv[0].run();
-                                    showAdvProps[0].run();
-                                }
-                                return true;
-                            case MotionEvent.ACTION_CANCEL:
-                                dragging = false;
-                                snapLockX = Integer.MIN_VALUE;
-                                snapLockY = Integer.MIN_VALUE;
-                                if (v.getParent() != null) {
-                                    v.getParent().requestDisallowInterceptTouchEvent(false);
-                                }
-                                return true;
-                        }
-                        return false;
-                    }
-                });
-                advCanvas.addView(vw);
-            }
-        };
+        ApkOverlayAdvEditor advEditor = new ApkOverlayAdvEditor(this, view, advCanvas, advProps, advWidgets, advSelected, advDensity, form);
 
         view.findViewById(R.id.advAddText).setOnClickListener(v -> {
             OverlayOptions.AdvWidget w = new OverlayOptions.AdvWidget();
@@ -2257,25 +904,25 @@ public class ApkOverlayTools {
             w.text = host.rss().getString(R.string.text);
             w.textSizeSp = 16f;
             w.leftDp = 16;
-            w.topDp = 16 * advWidgets.size();
-            advWidgets.add(w);
-            advSelected[0] = w;
-            renderAdv[0].run();
-            showAdvProps[0].run();
+            w.topDp = 16 * advEditor.widgets().size();
+            advEditor.widgets().add(w);
+            advEditor.selected()[0] = w;
+            advEditor.renderAdvRunnable().run();
+            advEditor.showAdvPropsRunnable().run();
         });
         view.findViewById(R.id.advAddImage).setOnClickListener(v -> {
             OverlayOptions.AdvWidget w = new OverlayOptions.AdvWidget();
             w.kind = "image";
             w.leftDp = 16;
-            w.topDp = 16 * advWidgets.size();
-            advWidgets.add(w);
-            advSelected[0] = w;
-            renderAdv[0].run();
-            showAdvProps[0].run();
+            w.topDp = 16 * advEditor.widgets().size();
+            advEditor.widgets().add(w);
+            advEditor.selected()[0] = w;
+            advEditor.renderAdvRunnable().run();
+            advEditor.showAdvPropsRunnable().run();
             pickImage((thumb, b64) -> {
                 w.imageB64 = b64;
-                renderAdv[0].run();
-                showAdvProps[0].run();
+                advEditor.renderAdvRunnable().run();
+                advEditor.showAdvPropsRunnable().run();
             });
         });
         view.findViewById(R.id.advAddButton).setOnClickListener(v -> {
@@ -2285,13 +932,13 @@ public class ApkOverlayTools {
             w.textSizeSp = 14f;
             w.btnAction = "Dismiss";
             w.leftDp = 16;
-            w.topDp = 16 * advWidgets.size();
-            advWidgets.add(w);
-            advSelected[0] = w;
-            renderAdv[0].run();
-            showAdvProps[0].run();
+            w.topDp = 16 * advEditor.widgets().size();
+            advEditor.widgets().add(w);
+            advEditor.selected()[0] = w;
+            advEditor.renderAdvRunnable().run();
+            advEditor.showAdvPropsRunnable().run();
         });
-        showAdvProps[0].run();
+        advEditor.showAdvPropsRunnable().run();
 
         LinearLayout toastSection = view.findViewById(R.id.overlayToastSection);
         TextInputEditText messageInput = view.findViewById(R.id.overlayToastMessage);
@@ -2416,7 +1063,7 @@ public class ApkOverlayTools {
         });
         dlgHtmlSwitch.setOnCheckedChangeListener((b, c) -> {
             updatePreview.run();
-            renderAdv[0].run();
+            advEditor.renderAdvRunnable().run();
         });
         MaterialAutoCompleteTextView profileTv = view.findViewById(R.id.overlayProfileTv);
         refreshProfiles(form, true);
@@ -2442,7 +1089,7 @@ public class ApkOverlayTools {
         });
         syncModeSections.run();
         setupStyleControls(view, form, updatePreview);
-        activeAdvRender = renderAdv[0];
+        activeAdvRender = advEditor.renderAdvRunnable();
         bindUrlVisibility(form);
         refreshFontLabels(form);
         refreshAdvFontLabels(form);
@@ -2459,18 +1106,18 @@ public class ApkOverlayTools {
                 form.advFont = font;
                 form.advFontPath = path;
                 refreshAdvFontLabels(form);
-                renderAdv[0].run();
+                advEditor.renderAdvRunnable().run();
             }, form.advFont, form.advFontPath, form.advFontBtn));
         }
         if (form.advFontApplyAllBtn != null) {
             form.advFontApplyAllBtn.setOnClickListener(v -> {
-                for (OverlayOptions.AdvWidget w : advWidgets) {
+                for (OverlayOptions.AdvWidget w : advEditor.widgets()) {
                     if (w == null || w.kind.equals("image")) continue;
                     w.font = form.advFont == null ? "" : form.advFont;
                     w.fontPath = form.advFontPath == null ? "" : form.advFontPath;
                 }
-                renderAdv[0].run();
-                showAdvProps[0].run();
+                advEditor.renderAdvRunnable().run();
+                advEditor.showAdvPropsRunnable().run();
                 feedback(R.string.dialog_font_applied_to_all_widgets);
             });
         }
@@ -2490,9 +1137,9 @@ public class ApkOverlayTools {
                         ApkOverlayToolsConversion.toDialogOptions(UiPortsApkTools.apkToolsOverlayProfiles().getDialog(name));
                 if (opts != null) {
                     if (advancedSection.getVisibility() == View.VISIBLE) {
-                        applyAdvanced(form, advWidgets, advSelected, opts);
-                        renderAdv[0].run();
-                        showAdvProps[0].run();
+                        applyAdvanced(form, advEditor.widgets(), advEditor.selected(), opts);
+                        advEditor.renderAdvRunnable().run();
+                        advEditor.showAdvPropsRunnable().run();
                     } else {
                         applyDialog(form, opts);
                     }
@@ -2524,7 +1171,7 @@ public class ApkOverlayTools {
                             if (opts == null) return;
                             UiPortsApkTools.apkToolsOverlayProfiles().putToast(profileName, ApkOverlayToolsConversion.toToastSpec(opts));
                         } else if (isAdvanced) {
-                            OverlayOptions.DialogOptions opts = collectAdvanced(form, advWidgets);
+                            OverlayOptions.DialogOptions opts = collectAdvanced(form, advEditor.widgets());
                             if (opts == null) return;
                             UiPortsApkTools.apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
                         } else {
@@ -2723,7 +1370,7 @@ public class ApkOverlayTools {
                     OverlayOptions.ToastOptions to = null;
                     OverlayOptions.DialogOptions dlg = null;
                     if (advancedSection.getVisibility() == View.VISIBLE) {
-                        dlg = collectAdvanced(form, advWidgets);
+                        dlg = collectAdvanced(form, advEditor.widgets());
                         if (dlg == null) return;
                     } else if (toastSection.getVisibility() == View.VISIBLE) {
                         to = collectToast(form);
@@ -2787,232 +1434,16 @@ public class ApkOverlayTools {
         return null;
     }
 
-    private void addFormatRow(LinearLayout row, EditText target) {
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        int margin = dp(3);
-        int btnHeight = dp(36);
-        int smallWidth = dp(44);
-        String[][] buttons = {{"B", "<b>", "</b>"}, {"I", "<i>", "</i>"}, {"U", "<u>", "</u>"}};
-        for (String[] spec : buttons) {
-            MaterialButton btn = UiButtons.create(host.hostContext(), spec[0], UiButtons.Variant.PRIMARY);
-            btn.setSingleLine(true);
-            btn.setMaxLines(1);
-            btn.setMinWidth(0);
-            btn.setMinimumWidth(0);
-            btn.setMinHeight(0);
-            btn.setMinimumHeight(0);
-            btn.setPadding(0, 0, 0, 0);
-            btn.setFocusable(false);
-            btn.setFocusableInTouchMode(false);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(smallWidth, btnHeight);
-            params.setMargins(margin, 0, margin, 0);
-            btn.setOnClickListener(v -> wrapSelection(target, spec[1], spec[2]));
-            row.addView(btn, params);
-        }
-        MaterialButton colorBtn = UiButtons.create(host.hostContext(), R.string.color, UiButtons.Variant.PRIMARY);
-        colorBtn.setSingleLine(true);
-        colorBtn.setMaxLines(1);
-        colorBtn.setMinWidth(0);
-        colorBtn.setMinimumWidth(0);
-        colorBtn.setMinHeight(0);
-        colorBtn.setMinimumHeight(0);
-        colorBtn.setPadding(dp(8), 0, dp(8), 0);
-        colorBtn.setFocusable(false);
-        colorBtn.setFocusableInTouchMode(false);
-        LinearLayout.LayoutParams colorParams = new LinearLayout.LayoutParams(0, btnHeight, 1f);
-        colorParams.setMargins(margin, 0, margin, 0);
-        colorBtn.setOnClickListener(v -> showColorWheelDialog(target));
-        row.addView(colorBtn, colorParams);
+    void addFormatRow(LinearLayout row, EditText target) {
+        formatOps.addFormatRow(row, target);
     }
 
-    private static void wrapSelection(EditText target, String open, String close) {
-        if (target == null) return;
-        try {
-            int start = target.getSelectionStart();
-            int end = target.getSelectionEnd();
-            if (start < 0 || end < 0) {
-                target.append(open + close);
-                target.setSelection(target.getText().length() - close.length());
-                return;
-            }
-            if (start > end) {
-                int tmp = start;
-                start = end;
-                end = tmp;
-            }
-            Editable text = target.getText();
-            if (text == null) return;
-            if (start == end) {
-                text.insert(start, open + close);
-                target.setSelection(start + open.length());
-            } else {
-                text.insert(end, close);
-                text.insert(start, open);
-                target.setSelection(end + open.length() + close.length());
-            }
-        } catch (Exception ignored) {
-        }
+    void showColorWheel(int initialArgb, ApkOverlayFormatOps.ColorPicked onApply) {
+        formatOps.showColorWheel(initialArgb, onApply);
     }
 
-    private void showColorWheelDialog(EditText target) {
-        int start = -1;
-        int end = -1;
-        try {
-            start = target.getSelectionStart();
-            end = target.getSelectionEnd();
-        } catch (Exception ignored) {
-        }
-        showColorWheelDialog(target, start, end);
-    }
-
-    private interface ColorPicked {
-        void onColor(int argb, String hex);
-    }
-
-    private void showColorWheel(int initialArgb, ColorPicked onApply) {
-        LinearLayout root = new LinearLayout(host.hostContext());
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(16);
-        root.setPadding(pad, pad, pad, 0);
-        ColorWheelView wheel = new ColorWheelView(host.hostContext());
-        LinearLayout.LayoutParams wheelParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(300));
-        root.addView(wheel, wheelParams);
-        LinearLayout previewRow = new LinearLayout(host.hostContext());
-        previewRow.setOrientation(LinearLayout.HORIZONTAL);
-        previewRow.setGravity(Gravity.CENTER_VERTICAL);
-        View previewSwatch = new View(host.hostContext());
-        LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-        swatchParams.rightMargin = dp(8);
-        previewRow.addView(previewSwatch, swatchParams);
-        TextInputLayout hexInputBox = MpFields.outlinedText(host.hostContext(), "#RRGGBB", null, false);
-        EditText hexInput = hexInputBox.getEditText();
-        hexInput.setSingleLine(true);
-        previewRow.addView(hexInputBox,
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(previewRow);
-        SeekBar alphaBar = new SeekBar(host.hostContext());
-        alphaBar.setMax(255);
-        alphaBar.setProgress(255);
-        root.addView(alphaBar);
-        LinearLayout presetRow = new LinearLayout(host.hostContext());
-        presetRow.setOrientation(LinearLayout.HORIZONTAL);
-        int[] presets = {0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF2196F3, 0xFF00BCD4,
-                0xFF4CAF50, 0xFFFFEB3B, 0xFFFF9800, 0xFFFFC107, 0xFFFFFFFF, 0xFF9E9E9E, 0xFF000000};
-        for (int color : presets) {
-            TextView swatch = new TextView(host.hostContext());
-            swatch.setBackgroundColor(color);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(32), 1f);
-            int margin = dp(2);
-            params.setMargins(margin, margin, margin, margin);
-            final int presetColor = color;
-            swatch.setOnClickListener(v -> wheel.setColor(presetColor));
-            presetRow.addView(swatch, params);
-        }
-        root.addView(presetRow);
-
-        final boolean[] syncing = new boolean[1];
-        Runnable syncFromWheel = () -> {
-            if (syncing[0]) return;
-            syncing[0] = true;
-            try {
-                int color = wheel.getColor(alphaBar.getProgress());
-                previewSwatch.setBackgroundColor(color);
-                String hex = String.format(alphaBar.getProgress() == 255 ? "#%06X" : "#%08X",
-                        alphaBar.getProgress() == 255 ? (color & 0xFFFFFF) : color);
-                String cur = hexInput.getText() == null ? "" : hexInput.getText().toString();
-                if (!hex.equalsIgnoreCase(cur)) hexInput.setText(hex);
-            } finally {
-                syncing[0] = false;
-            }
-        };
-        wheel.setListener(syncFromWheel);
-        alphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                syncFromWheel.run();
-            }
-
-            public void onStartTrackingTouch(SeekBar s) {
-            }
-
-            public void onStopTrackingTouch(SeekBar s) {
-            }
-        });
-        hexInput.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-                if (syncing[0]) return;
-                syncing[0] = true;
-                try {
-                    String hex = s.toString().trim();
-                    if (!hex.startsWith("#")) hex = "#" + hex;
-                    if (hex.matches("#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")) {
-                        try {
-                            int parsed = (int) Long.parseLong(hex.substring(1), 16)
-                                    | (hex.length() == 7 ? 0xFF000000 : 0);
-                            if ((parsed & 0xFFFFFF) != (wheel.getColor(255) & 0xFFFFFF)) {
-                                wheel.setColor(parsed);
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }
-                } finally {
-                    syncing[0] = false;
-                }
-            }
-
-            public void afterTextChanged(Editable s) {
-            }
-        });
-        syncFromWheel.run();
-        wheel.setColor(initialArgb);
-        DialogUtil.confirm(BaseDialog.pinnedButtonBarBuilder(host.hostContext())
-                .setTitle(R.string.pick_a_color)
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.apply, (d, w) -> {
-                    String hex = hexInput.getText() == null ? "" : hexInput.getText().toString().trim();
-                    if (!hex.startsWith("#")) hex = "#" + hex;
-                    if (!hex.matches("#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")) {
-                        feedback(R.string.invalid_hex_color);
-                        return;
-                    }
-                    hex = hex.toUpperCase();
-                    int argb;
-                    try {
-                        argb = (int) Long.parseLong(hex.substring(1), 16)
-                                | (hex.length() == 7 ? 0xFF000000 : 0);
-                    } catch (Exception e) {
-                        feedback(R.string.invalid_hex_color);
-                        return;
-                    }
-                    onApply.onColor(argb, hex);
-                })
-                );
-    }
-
-    private void showColorWheelDialog(EditText target, int snapshotStart, int snapshotEnd) {
-        final int[] snapshot = new int[]{snapshotStart, snapshotEnd};
-        showColorWheel(0xFFFF0000, (argb, hex) -> {
-            String tag = "<font color=\"" + hex + "\">";
-            if (snapshot[0] >= 0 && snapshot[1] >= 0 && target.getText() != null) {
-                int len = target.getText().length();
-                int start = Math.max(0, Math.min(snapshot[0], len));
-                int end = Math.max(0, Math.min(snapshot[1], len));
-                if (start > end) {
-                    int tmp = start;
-                    start = end;
-                    end = tmp;
-                }
-                try {
-                    target.setSelection(start, end);
-                } catch (Exception ignored) {
-                }
-            }
-            wrapSelection(target, tag, "</font>");
-        });
+    void showColorWheelDialog(EditText target, int snapshotStart, int snapshotEnd) {
+        formatOps.showColorWheelDialog(target, snapshotStart, snapshotEnd);
     }
 
     private static int clampOffset(String text) {

@@ -122,7 +122,7 @@ public class FunctionDetailActivity extends BaseActivity {
     private static final int CTX_EDIT = 0;
     private static final int CTX_GRAPH = 1;
 
-    private static final int INSTRUCTION_PAGE_SIZE = 200;
+    static final int INSTRUCTION_PAGE_SIZE = 200;
     static final int MAX_HEX_BYTES = 256;
 
     static final int XREF_CALL = 0;
@@ -131,12 +131,14 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private Toolbar toolbar;
     private LinearLayout tabStrip;
-    private TextView subtitleView;
-    private ScrollView contentScroll;
+    TextView subtitleView;
+    ScrollView contentScroll;
     LinearLayout contentContainer;
     LinearLayout bottomBar;
     final FunctionDetailHexTab hexTab = new FunctionDetailHexTab();
     final FunctionDetailXrefsSheet xrefsSheet = new FunctionDetailXrefsSheet();
+    final FunctionDetailEditDialog editDialog = new FunctionDetailEditDialog();
+    final FunctionDetailDisasmTab disasmTab = new FunctionDetailDisasmTab();
 
     String soPath;
     private String originalPath;
@@ -146,26 +148,26 @@ public class FunctionDetailActivity extends BaseActivity {
     long functionSize;
     long functionOffset = -1;
     private String functionBind;
-    private String functionLibrary;
+    String functionLibrary;
     private boolean functionArm32;
     private boolean functionThumb;
     private boolean functionHasSymbol;
-    private boolean functionIsDart;
+    boolean functionIsDart;
     private boolean pendingOpenXrefs;
-    private long selectedInstructionVa = -1L;
+    long selectedInstructionVa = -1L;
     private final Map<Long, DecompileResult> decompileCache = new HashMap<>();
     private static final Map<String, List<Map<Long, String>>> DART_CACHE = Collections.synchronizedMap(
             new java.util.LinkedHashMap<String, List<Map<Long, String>>>(8, 0.75f, true) {
                 @Override protected boolean removeEldestEntry(Map.Entry<String, List<Map<Long, String>>> e) { return size() > 4; } });
-    private volatile Map<Long, String> dartPoolNotes = Collections.emptyMap();
-    private volatile Map<Long, String> dartFuncNames = Collections.emptyMap();
+    volatile Map<Long, String> dartPoolNotes = Collections.emptyMap();
+    volatile Map<Long, String> dartFuncNames = Collections.emptyMap();
 
     // Navigation history stores selected function start addresses.
     private final Deque<Long> backwardHistory = new ArrayDeque<>(16);
     private final Deque<Long> forwardHistory = new ArrayDeque<>(16);
 
     // Shared discovery and decode state.
-    private final List<ArmFunction> allFunctions = new ArrayList<>();
+    final List<ArmFunction> allFunctions = new ArrayList<>();
     final Map<Long, ArmFunction> functionByVa = new HashMap<>();
     ArmFunction currentFunction;
     final List<ArmInstruction> instructions = new ArrayList<>();
@@ -174,22 +176,22 @@ public class FunctionDetailActivity extends BaseActivity {
     // Legacy CFG model kept only for CfgDialog.show / CfgView.setGraph boundaries.
     private CfgGraph widgetCfg;
     boolean isArm64 = true;
-    private boolean supportedElf = true;
+    boolean supportedElf = true;
     private boolean analyzing;
     private boolean analysisFailed;
     private String analysisError;
-    private boolean instructionsLoading;
-    private String loadError;
-    private int loadedBytes;
+    boolean instructionsLoading;
+    String loadError;
+    int loadedBytes;
     private int loadToken;
-    private int visibleInstructionCount;
+    int visibleInstructionCount;
 
     // UI state
     private int currentTab = TAB_DISASSEMBLY;
     private final Map<Integer, TextView> tabLabels = new HashMap<>();
     private final Map<Integer, View> tabUnderlines = new HashMap<>();
-    private final Map<Long, View> renderedInstructionRows = new HashMap<>();
-    private long pendingScrollVa = -1;
+    final Map<Long, View> renderedInstructionRows = new HashMap<>();
+    long pendingScrollVa = -1;
 
     // Views updated per tab
     private TextView backwardBtn;
@@ -201,25 +203,17 @@ public class FunctionDetailActivity extends BaseActivity {
     private ImageButton overflowBtn;
 
     // Pending byte patches for this .so file.
-    private final ElfPatchQueue patchQueue = new ElfPatchQueue();
-    private final Deque<SOEditorShared.PatchUndoOp> patchUndoStack = new ArrayDeque<>();
-    private final Deque<SOEditorShared.PatchUndoOp> patchRedoStack = new ArrayDeque<>();
+    final ElfPatchQueue patchQueue = new ElfPatchQueue();
+    final Deque<SOEditorShared.PatchUndoOp> patchUndoStack = new ArrayDeque<>();
+    final Deque<SOEditorShared.PatchUndoOp> patchRedoStack = new ArrayDeque<>();
     private boolean savingPatches;
 
     // Changes overlay screen state.
     private View overlayScreenView;
-    private LinearLayout changesListContainer;
+    LinearLayout changesListContainer;
     private TextView changesEmptyView;
     private ImageButton overlaySaveBtn;
 
-    private static final class RowPalette {
-        int addr;
-        int branch;
-        int ret;
-        int load;
-        int normal;
-        int hex;
-    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -553,7 +547,7 @@ public class FunctionDetailActivity extends BaseActivity {
         return div;
     }
 
-    private void updateBottomBar() {
+    void updateBottomBar() {
         int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
         int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
@@ -640,7 +634,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     // ---- Navigation history ----
 
-    private void navigateToFunction(ArmFunction target) {
+    void navigateToFunction(ArmFunction target) {
         if (target == null) return;
         if (currentFunction != null && currentFunction.vaddr == target.vaddr) {
             scrollToInstruction(target.vaddr);
@@ -970,7 +964,7 @@ public class FunctionDetailActivity extends BaseActivity {
         });
     }
 
-    private void loadMoreCode() {
+    void loadMoreCode() {
         if (currentFunction == null || instructionsLoading || !supportedElf) return;
         final ArmFunction target = currentFunction;
         long remaining = target.size - loadedBytes;
@@ -1068,7 +1062,7 @@ public class FunctionDetailActivity extends BaseActivity {
         return port().findContainingFunction(allFunctions, normalized);
     }
 
-    private int findInstructionIndex(long va) {
+    int findInstructionIndex(long va) {
         long normalized = port().normalizeSymbolAddress(va, isArm64);
         for (int i = 0; i < instructions.size(); i++) {
             if (instructions.get(i).address == normalized) return i;
@@ -1244,7 +1238,7 @@ public class FunctionDetailActivity extends BaseActivity {
         return ssb;
     }
 
-    private static void applySpan(SpannableStringBuilder ssb, Pattern p, int color) {
+    static void applySpan(SpannableStringBuilder ssb, Pattern p, int color) {
         Matcher m = p.matcher(ssb);
         while (m.find()) {
             ssb.setSpan(new ForegroundColorSpan(color), m.start(), m.end(),
@@ -1265,491 +1259,18 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void renderHexTab(int onSurface, int onSurfaceVariant) { hexTab.renderHexTab(this, onSurface, onSurfaceVariant); }
 
+    // W-13 P2: disassembly tab moved to FunctionDetailDisasmTab.
+    private void renderDisassemblyTab(int onSurface, int onSurfaceVariant) { disasmTab.renderDisassemblyTab(this, onSurface, onSurfaceVariant); }
+    RowPalette currentPalette() { return disasmTab.currentPalette(this); }
+    SpannableStringBuilder highlightAsmSyntax(String text) { return disasmTab.highlightAsmSyntax(this, text); }
 
-    private RowPalette currentPalette() {
-        RowPalette p = new RowPalette();
-        p.addr = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-        p.branch = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
-        p.ret = MaterialColors.getColor(this, com.google.android.material.R.attr.colorError, Color.TRANSPARENT);
-        p.load = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);
-        p.normal = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
-        p.hex = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-        return p;
-    }
 
-    private ArmFunction findNeighborFunction(int delta) {
-        if (currentFunction == null) return null;
-        long curVa = currentFunction.vaddr;
-        if (!allFunctions.isEmpty()) {
-            int idx = -1;
-            for (int i = 0; i < allFunctions.size(); i++) {
-                if (allFunctions.get(i).vaddr == curVa) { idx = i; break; }
-            }
-            if (idx >= 0) {
-                int target = idx + delta;
-                if (target >= 0 && target < allFunctions.size()) return allFunctions.get(target);
-            }
-        }
-        if (functionIsDart && dartFuncNames != null && !dartFuncNames.isEmpty()) {
-            long bestVa = delta < 0 ? -1L : Long.MAX_VALUE;
-            String bestName = null;
-            for (Map.Entry<Long, String> e : dartFuncNames.entrySet()) {
-                long va = e.getKey();
-                if (delta < 0 && va < curVa && va > bestVa) {
-                    bestVa = va;
-                    bestName = e.getValue();
-                } else if (delta > 0 && va > curVa && va < bestVa) {
-                    bestVa = va;
-                    bestName = e.getValue();
-                }
-            }
-            if (bestName != null) {
-                return new ArmFunction(bestVa, bestVa, 0L, bestName);
-            }
-        }
-        return null;
-    }
-
-    private void addFunctionHeaderDivider(LinearLayout parent, int onSurface, int onSurfaceVariant) {
-        addBoundaryHeaderRow(parent, getDisplayName(), functionLibrary,
-                currentFunction != null ? currentFunction.size : functionSize,
-                true, null);
-    }
-
-    private void addBoundaryHeaderRow(LinearLayout parent, String name, String lib,
-                                      long sizeBytes, boolean active, View.OnClickListener onClick) {
-        int outline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutline, Color.TRANSPARENT);
-        int outlineVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT);
-        int containerHigh = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT);
-        int containerLow = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT);
-        int secondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);
-        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-
-        View topRule = new View(this);
-        topRule.setBackgroundColor(active ? outline : outlineVariant);
-        topRule.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        parent.addView(topRule);
-
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(active ? containerHigh : containerLow);
-        bar.setPadding(dp(10), dp(7), dp(10), dp(7));
-        if (onClick != null) {
-            bar.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-            bar.setClickable(true);
-            bar.setFocusable(true);
-            bar.setOnClickListener(onClick);
-        }
-
-        TextView left = new TextView(this);
-        String title = (name != null && !name.isEmpty()) ? name : "unnamed";
-        if (lib != null && !lib.isEmpty()) {
-            title += " · " + lib;
-        }
-        left.setText(title);
-        left.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        left.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        left.setTextColor(active ? secondary : onSurfaceVariant);
-        left.setSingleLine(true);
-        left.setEllipsize(TextUtils.TruncateAt.START);
-        left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bar.addView(left);
-
-        TextView right = new TextView(this);
-        right.setText(sizeBytes > 0 ? (sizeBytes + " B") : "jump");
-        right.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        right.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        right.setTextColor(active ? secondary : onSurfaceVariant);
-        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-        pill.setCornerRadius(dp(8));
-        pill.setColor(active ? containerHigh : containerLow);
-        right.setBackground(pill);
-        right.setPadding(dp(7), dp(2), dp(7), dp(2));
-        bar.addView(right);
-
-        parent.addView(bar);
-
-        View botRule = new View(this);
-        botRule.setBackgroundColor(active ? outline : outlineVariant);
-        botRule.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        parent.addView(botRule);
-    }
-
-    private void renderDisassemblyTab(int onSurface, int onSurfaceVariant) {
-        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
-
-        // Header
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(dp(4), dp(4), dp(4), dp(8));
-
-        TextView hName = new TextView(this);
-        hName.setText(getDisplayName());
-        hName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        AppFont.bold(hName);
-        hName.setTextColor(onSurface);
-        AppFont.applyTo(hName);
-        header.addView(hName);
-
-        if (currentFunction.name != null && !currentFunction.name.isEmpty()
-                && !currentFunction.name.equals(getDisplayName())) {
-            TextView hRaw = new TextView(this);
-            hRaw.setText(currentFunction.name);
-            hRaw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            hRaw.setTypeface(Typeface.MONOSPACE);
-            hRaw.setTextColor(onSurfaceVariant);
-            hRaw.setPadding(0, dp(2), 0, 0);
-            AppFont.applyTo(hRaw);
-            header.addView(hRaw);
-        }
-
-        String mode = isArm64 ? "AArch64" : (currentFunction.isThumb ? "Thumb" : "A32");
-        String bind = currentFunction.bindName != null && !currentFunction.bindName.isEmpty()
-                ? currentFunction.bindName : "LOCAL";
-        TextView hMeta = new TextView(this);
-        hMeta.setText(String.format(Locale.US, "VA %s · Off %s · %d B · %s · %s",
-                formatHex(currentFunction.vaddr), formatHex(Math.max(0, currentFunction.fileOffset)),
-                currentFunction.size, bind, mode));
-        hMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        hMeta.setTextColor(onSurfaceVariant);
-        hMeta.setPadding(0, dp(2), 0, 0);
-        AppFont.applyTo(hMeta);
-        header.addView(hMeta);
-
-        if (!instructions.isEmpty()) {
-            TextView hCount = new TextView(this);
-            hCount.setText(getString(R.string.so_editor_instruction_count, instructions.size()));
-            hCount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            hCount.setTextColor(primary);
-            hCount.setPadding(0, dp(2), 0, 0);
-            AppFont.applyTo(hCount);
-            header.addView(hCount);
-        }
-        contentContainer.addView(header);
-
-        View div = new View(this);
-        div.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
-        div.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        ((LinearLayout.LayoutParams) div.getLayoutParams()).setMargins(0, dp(4), 0, dp(8));
-        contentContainer.addView(div);
-
-        if (!supportedElf) {
-            renderPlaceholderTab(getString(R.string.so_editor_arch_unsupported), onSurfaceVariant);
-            return;
-        }
-        if (instructionsLoading) {
-            renderPlaceholderTab(getString(R.string.so_editor_tab_hex_loading), onSurfaceVariant);
-            return;
-        }
-        if (loadError != null && instructions.isEmpty()) {
-            renderPlaceholderTab(loadError, onSurfaceVariant);
-            return;
-        }
-        if (instructions.isEmpty()) {
-            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
-            return;
-        }
-
-        // Expand the visible page when an internal jump asks for a later row.
-        long scrollTarget = -1;
-        if (pendingScrollVa >= 0) {
-            int idx = findInstructionIndex(pendingScrollVa);
-            if (idx >= 0) {
-                if (idx >= visibleInstructionCount) {
-                    visibleInstructionCount = Math.min(instructions.size(), idx + 1);
-                }
-                scrollTarget = pendingScrollVa;
-            }
-            pendingScrollVa = -1;
-        }
-        if (visibleInstructionCount <= 0) {
-            visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
-        }
-        visibleInstructionCount = Math.min(visibleInstructionCount, instructions.size());
-
-        RowPalette palette = currentPalette();
-        LinearLayout insnList = new LinearLayout(this);
-        insnList.setOrientation(LinearLayout.VERTICAL);
-
-        ArmFunction prevNeighbor = findNeighborFunction(-1);
-        if (prevNeighbor != null) {
-            final ArmFunction target = prevNeighbor;
-            addBoundaryHeaderRow(insnList, "↑ " + target.getDisplayName(), "",
-                    target.size, false, v -> navigateToFunction(target));
-        }
-
-        addFunctionHeaderDivider(insnList, onSurface, onSurfaceVariant);
-        contentContainer.addView(insnList);
-        appendInstructionRows(insnList, 0, visibleInstructionCount, palette);
-
-        LinearLayout footer = new LinearLayout(this);
-        footer.setOrientation(LinearLayout.VERTICAL);
-        footer.setPadding(0, dp(8), 0, dp(8));
-        contentContainer.addView(footer);
-        addDisassemblyFooter(footer, insnList, palette);
-
-        ArmFunction nextNeighbor = findNeighborFunction(1);
-        if (nextNeighbor != null) {
-            final ArmFunction target = nextNeighbor;
-            addBoundaryHeaderRow(footer, "↓ " + target.getDisplayName(), "",
-                    target.size, false, v -> navigateToFunction(target));
-        }
-
-        if (scrollTarget >= 0) {
-            final View targetRow = renderedInstructionRows.get(scrollTarget);
-            if (targetRow != null) {
-                contentScroll.post(() -> {
-                    int[] rowLoc = new int[2];
-                    int[] scrollLoc = new int[2];
-                    targetRow.getLocationOnScreen(rowLoc);
-                    contentScroll.getLocationOnScreen(scrollLoc);
-                    int delta = rowLoc[1] - scrollLoc[1];
-                    contentScroll.smoothScrollTo(0, Math.max(0,
-                            contentScroll.getScrollY() + delta - dp(16)));
-                });
-            }
-        }
-    }
-
-    private void appendInstructionRows(LinearLayout insnList, int from, int to, RowPalette palette) {
-        for (int i = from; i < to && i < instructions.size(); i++) {
-            ArmInstruction inst = instructions.get(i);
-            LinearLayout row = makeInsnRow(inst, palette);
-            insnList.addView(row);
-            renderedInstructionRows.put(inst.address, row);
-        }
-    }
-
-    private void addDisassemblyFooter(LinearLayout footer, LinearLayout insnList, RowPalette palette) {
-        footer.removeAllViews();
-        int remainingInstr = instructions.size() - visibleInstructionCount;
-        if (remainingInstr > 0) {
-            MaterialButton more = UiButtons.create(this,
-                    getString(R.string.so_editor_show_more, remainingInstr),
-                    UiButtons.Variant.OUTLINED);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, dp(4), 0, dp(4));
-            more.setLayoutParams(lp);
-            more.setOnClickListener(v -> {
-                int next = Math.min(instructions.size(),
-                        visibleInstructionCount + INSTRUCTION_PAGE_SIZE);
-                appendInstructionRows(insnList, visibleInstructionCount, next, palette);
-                visibleInstructionCount = next;
-                addDisassemblyFooter(footer, insnList, palette);
-            });
-            footer.addView(more);
-        }
-        if (supportedElf && currentFunction != null
-                && currentFunction.fileOffset >= 0 && currentFunction.size > loadedBytes) {
-            MaterialButton loadMore = UiButtons.create(this,
-                    R.string.so_editor_load_more_code, UiButtons.Variant.OUTLINED);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, dp(4), 0, dp(4));
-            loadMore.setLayoutParams(lp);
-            loadMore.setOnClickListener(v -> loadMoreCode());
-            footer.addView(loadMore);
-        }
-    }
-
-    private LinearLayout makeInsnRow(ArmInstruction inst, RowPalette palette) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(dp(4), dp(4), dp(4), dp(4));
-        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-
-        TextView addr = new TextView(this);
-        addr.setText(formatHex(inst.address));
-        addr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        addr.setTypeface(Typeface.MONOSPACE);
-        addr.setTextColor(palette.addr);
-        addr.setWidth(dp(76));
-        AppFont.applyTo(addr);
-
-        LinearLayout textColumn = new LinearLayout(this);
-        textColumn.setOrientation(LinearLayout.VERTICAL);
-        textColumn.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        String line = inst.fullAsm != null && !inst.fullAsm.isEmpty()
-                ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
-        long branchTarget = inst.branchTarget;
-        String annotation = "";
-        if (branchTarget > 0) {
-            long lookup = port().normalizeSymbolAddress(branchTarget, isArm64);
-            ArmFunction target = functionByVa.get(lookup);
-            if (target != null && (currentFunction == null || target.vaddr != currentFunction.vaddr)) {
-                annotation = "  <" + target.getDisplayName() + ">";
-            } else if (functionIsDart && dartFuncNames != null) {
-                String dName = dartFuncNames.get(lookup);
-                if (dName != null && !dName.isEmpty()) {
-                    annotation = "  <" + dName + ">";
-                }
-            }
-        }
-
-        if (annotation.isEmpty() && functionIsDart && dartPoolNotes != null && !dartPoolNotes.isEmpty()
-                && (line.contains("X27") || line.contains("x27"))) {
-            int hash = line.indexOf('#');
-            if (hash >= 0) {
-                int endIdx = hash + 1;
-                while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
-                        || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
-                        || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
-                        || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) {
-                    endIdx++;
-                }
-                String tok = line.substring(hash + 1, endIdx);
-                try {
-                    long poolOff = (tok.startsWith("0x") || tok.startsWith("0X"))
-                            ? Long.parseUnsignedLong(tok.substring(2), 16)
-                            : Long.parseLong(tok);
-                    String note = dartPoolNotes.get(poolOff);
-                    if (note != null && !note.isEmpty()) {
-                        annotation = "  ; PP -> " + note;
-                    }
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        if (annotation.isEmpty() && functionIsDart) {
-            String low = line.toLowerCase(Locale.ROOT);
-            if (low.startsWith("brk")) {
-                annotation = "  ; Throw or rethrow stub";
-            } else {
-                String sem = dartSemanticAnnotation(line);
-                if (sem != null && !sem.isEmpty()) {
-                    annotation = "  ; " + sem;
-                }
-            }
-        }
-        if (annotation.isEmpty() && !functionIsDart && isArm64
-                && (line.contains("[X0") || line.contains("[x0")) && line.contains("#")) {
-            int hash = line.indexOf('#');
-            int endIdx = hash + 1;
-            while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
-                    || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
-                    || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
-                    || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) endIdx++;
-            String tok = line.substring(hash + 1, endIdx);
-            try {
-                long off = (tok.startsWith("0x") || tok.startsWith("0X"))
-                        ? Long.parseUnsignedLong(tok.substring(2), 16) : Long.parseLong(tok);
-                String jni = port().lookupJniEnv64(off);
-                if (jni != null) annotation = "  ; JNIEnv->" + jni;
-            } catch (NumberFormatException ignored) {}
-        }
-        TextView asm = new TextView(this);
-        String displayLine = formatDartStyleAsm(line, functionIsDart && isArm64);
-        asm.setText(highlightAsmSyntax(displayLine + annotation));
-        asm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        asm.setTypeface(Typeface.MONOSPACE);
-        asm.setTextColor(palette.normal);
-        AppFont.applyTo(asm);
-        textColumn.addView(asm);
-
-        TextView hex = new TextView(this);
-        hex.setText(inst.getHexBytes());
-        hex.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        hex.setTypeface(Typeface.MONOSPACE);
-        hex.setTextColor(palette.hex);
-        AppFont.applyTo(hex);
-        textColumn.addView(hex);
-
-        row.addView(addr);
-        row.addView(textColumn);
-        if (branchTarget > 0) {
-            TextView chevron = new TextView(this);
-            chevron.setText(">");
-            chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            chevron.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            chevron.setTextColor(palette.branch);
-            chevron.setPadding(dp(12), dp(8), dp(8), dp(8));
-            chevron.setGravity(Gravity.CENTER_VERTICAL);
-            chevron.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-            chevron.setClickable(true);
-            chevron.setFocusable(true);
-            chevron.setOnClickListener(v -> navigateToAddress(branchTarget));
-            row.addView(chevron);
-        }
-
-        row.setContentDescription(formatHex(inst.address) + ", " + line);
-        row.setMinimumHeight(dp(44));
-        row.setClickable(true);
-        row.setFocusable(true);
-        boolean isSelected = selectedInstructionVa > 0 && inst.address == selectedInstructionVa;
-        applyInsnRowSelectionBg(row, isSelected);
-        row.setOnClickListener(v -> {
-            if (selectedInstructionVa == inst.address) {
-                // Second tap on already-selected instruction opens Edit instructions dialog.
-                showEditInstructionsDialog(inst);
-            } else {
-                // First tap selects and highlights the instruction without opening the dialog.
-                long prevVa = selectedInstructionVa;
-                selectedInstructionVa = inst.address;
-                if (prevVa > 0) {
-                    View prevRow = renderedInstructionRows.get(prevVa);
-                    if (prevRow != null) applyInsnRowSelectionBg(prevRow, false);
-                }
-                applyInsnRowSelectionBg(row, true);
-                if (subtitleView != null) {
-                    subtitleView.setText(getDisplayName() + " · VA " + formatHex(inst.address));
-                }
-                updateBottomBar();
-            }
-        });
-        row.setOnLongClickListener(v -> {
-            copyToClipboard(formatHex(inst.address) + ": " + line
-                    + " [" + inst.getHexBytes() + "]",
-                    getString(R.string.so_editor_instruction_label));
-            return true;
-        });
-        return row;
-    }
-
-    private void applyInsnRowSelectionBg(View row, boolean selected) {
-        if (selected) {
-            row.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.TRANSPARENT));
-        } else {
-            row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        }
-    }
 
     /** Formats ARM64 disassembly to lowercase MT-style syntax with Dart ABI register aliases. */
-    private static String formatDartStyleAsm(String raw, boolean dartMode) {
+    static String formatDartStyleAsm(String raw, boolean dartMode) {
         return InstructionFormatRules.defaultInstance.formatDartStyleAsm(raw, dartMode);
     }
 
-    private SpannableStringBuilder highlightAsmSyntax(String text) {
-        SpannableStringBuilder sb = new SpannableStringBuilder(text);
-        if (text == null || text.isEmpty()) return sb;
-        int colorOpcode = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);  // cyan / light blue
-        int colorReg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);     // light grey / white
-        int colorHex = MaterialColors.getColor(this, com.google.android.material.R.attr.colorTertiary, Color.TRANSPARENT);      // purple / lavender
-        int colorAnnot = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);     // green
-        int colorComment = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT); // muted grey
-
-        // Opcode (first token)
-        int endOp = text.indexOf(' ');
-        if (endOp <= 0) endOp = text.length();
-        sb.setSpan(new ForegroundColorSpan(colorOpcode), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        // Registers
-        applySpan(sb, Pattern.compile("\\b([xwXW]\\d{1,2}|wzr|xzr|sp|SP|xPP|xFP|xLR|xSP|xTHR|xDT|xHEAP|xNULL|r\\d{1,2}|lr|pc|fp)\\b"), colorReg);
-        // Hex offsets, immediates, and branch target labels
-        applySpan(sb, Pattern.compile("-?#?0x[0-9a-fA-F]+|#?-?\\d+\\b|\\b(sub|loc)_[0-9a-fA-F]+\\b"), colorHex);
-        // Inline annotations / resolved target names / strings
-        applySpan(sb, Pattern.compile("<[^>]+>|\"[^\"\\n]*\""), colorAnnot);
-        // Secondary comments
-        applySpan(sb, Pattern.compile("(//|;).*$"), colorComment);
-        return sb;
-    }
 
     private void renderControlFlowList(int onSurface, int onSurfaceVariant) {
         if (instructionsLoading) {
@@ -1850,7 +1371,7 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     /** Returns MT-style inline Dart AOT semantic annotation for a CFG instruction, if any. */
-    private String dartSemanticAnnotation(String rawText) {
+    String dartSemanticAnnotation(String rawText) {
         if (!functionIsDart || rawText == null || rawText.isEmpty()) return null;
         String lower = rawText.toLowerCase(Locale.ROOT).replace('	', ' ').trim();
         // LoadClassId: ubfx xD, xS, #12, #20
@@ -2081,252 +1602,13 @@ public class FunctionDetailActivity extends BaseActivity {
     // ---- Xrefs bottom sheet ----
     // W-13 P1: xrefs sheet moved to FunctionDetailXrefsSheet.
     private void showXrefsSheet() { xrefsSheet.showXrefsSheet(this); }
-    private void copyToClipboard(String text, String label) { FunctionDetailXrefsSheet.copyToClipboard(this, text, label); }
+    void copyToClipboard(String text, String label) { FunctionDetailXrefsSheet.copyToClipboard(this, text, label); }
 
 
-    // ---- Edit instructions dialog ----
 
-    void showEditInstructionsDialog() {
-        ArmInstruction target = null;
-        if (selectedInstructionVa > 0) {
-            int idx = findInstructionIndex(selectedInstructionVa);
-            if (idx >= 0) target = instructions.get(idx);
-        }
-        if (target == null && !instructions.isEmpty()) {
-            target = instructions.get(0);
-        }
-        showEditInstructionsDialog(target);
-    }
-
-    private void showEditInstructionsDialog(ArmInstruction targetInst) {
-        long targetVa = targetInst != null ? targetInst.address
-                : (selectedInstructionVa > 0 ? selectedInstructionVa : functionVa);
-        long baseOff = currentFunction != null ? currentFunction.fileOffset : functionOffset;
-        long baseVa = currentFunction != null ? currentFunction.vaddr : functionVa;
-        long targetOff = (baseOff >= 0 && targetVa >= baseVa) ? (baseOff + (targetVa - baseVa)) : baseOff;
-        final boolean arm64Mode = isArm64;
-        final boolean thumbEdit = !isArm64 && currentFunction != null && currentFunction.isThumb;
-        final int maxBytes = arm64Mode ? 4 : (targetInst != null && targetInst.rawBytes != null
-                && targetInst.rawBytes.length > 0 ? targetInst.rawBytes.length
-                : (thumbEdit ? 2 : 4));
-        String initialAsm;
-        if (arm64Mode) {
-            initialAsm = targetInst != null && targetInst.fullAsm != null
-                    && !targetInst.fullAsm.isEmpty()
-                    ? formatDartStyleAsm(targetInst.fullAsm, functionIsDart)
-                    : "nop";
-        } else {
-            initialAsm = formatDataFallbackInitial(targetInst, maxBytes);
-        }
-        final long editVa = targetVa;
-        final long editOff = targetOff;
-
-        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
-        b.setTitle(getString(R.string.so_editor_dialog_edit_title));
-        String offsetText = editOff < 0 ? "n/a" : formatHex(editOff);
-        b.setMessage(getString(R.string.so_editor_dialog_edit_subtitle) + "\n"
-                + String.format(Locale.US, "VA %s · OFF %s", formatHex(editVa), offsetText));
-
-        Context dialogContext = b.getContext();
-        LinearLayout body = new LinearLayout(dialogContext);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(18), dp(6), dp(18), dp(4));
-
-        TextInputLayout field = MpFields.outlinedText(dialogContext,
-                getString(R.string.so_editor_dialog_edit_field), null, false);
-        TextInputEditText input = (TextInputEditText) field.getEditText();
-        if (input != null) {
-            input.setTypeface(Typeface.MONOSPACE);
-            input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            input.setText(initialAsm);
-            input.setSelection(initialAsm.length());
-        }
-        body.addView(field);
-
-        final int normalHelpColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-        final int errorColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorError, Color.TRANSPARENT);
-        final int okColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
-
-        // Plain-language semantic description, or a validation error.
-        TextView helperTv = new TextView(dialogContext);
-        helperTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        helperTv.setTextColor(normalHelpColor);
-        helperTv.setPadding(dp(2), dp(8), dp(2), dp(8));
-        AppFont.applyTo(helperTv);
-        body.addView(helperTv);
-
-        // Checkbox "Fill remaining bytes with NOPs" + byte budget indicator on right.
-        LinearLayout optsRow = new LinearLayout(dialogContext);
-        optsRow.setOrientation(LinearLayout.HORIZONTAL);
-        optsRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        MaterialCheckBox nopFill = MpFields.checkBox(dialogContext,
-                getString(R.string.so_editor_edit_fill_nops), true, null);
-        nopFill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        nopFill.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView budgetTv = new TextView(dialogContext);
-        budgetTv.setText(maxBytes + "/" + maxBytes + " B");
-        budgetTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        budgetTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        budgetTv.setTextColor(okColor);
-        optsRow.addView(nopFill);
-        optsRow.addView(budgetTv);
-        body.addView(optsRow);
-
-        b.setView(body);
-
-        final AlertDialog[] dialogRef = new AlertDialog[1];
-        final boolean[] valid = new boolean[]{false};
-        final Runnable updateState = () -> {
-            String txt = input == null || input.getText() == null
-                    ? "" : input.getText().toString().trim();
-            byte[] assembled = null;
-            String err = null;
-            if (txt.isEmpty()) {
-                err = getString(R.string.so_editor_edit_empty);
-            } else {
-                try {
-                    assembled = assembleEditBytes(txt, editVa, maxBytes,
-                            nopFill.isChecked(), arm64Mode, thumbEdit);
-                } catch (IOException e) {
-                    err = e.getMessage();
-                }
-            }
-            boolean fits = assembled != null;
-            if (fits) {
-                budgetTv.setText(assembled.length + "/" + maxBytes + " B");
-                budgetTv.setTextColor(okColor);
-                String help = arm64Mode ? describeInstructionSemantics(txt)
-                        : getString(R.string.so_editor_edit_data_only);
-                helperTv.setText(help);
-                helperTv.setTextColor(normalHelpColor);
-            } else {
-                budgetTv.setText("?/" + maxBytes + " B");
-                budgetTv.setTextColor(errorColor);
-                helperTv.setText(err == null ? "" : err);
-                helperTv.setTextColor(errorColor);
-            }
-            valid[0] = fits;
-            AlertDialog dlg = dialogRef[0];
-            if (dlg != null) {
-                Button okBtn = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
-                if (okBtn != null) okBtn.setEnabled(fits);
-            }
-        };
-
-        b.setPositiveButton(getString(R.string.so_editor_dialog_edit_ok), (d, w) -> {
-            if (!valid[0]) return;
-            if (editOff < 0 || soPath == null) {
-                MpFeedback.show(this, getString(R.string.so_editor_edit_no_offset), bottomBar);
-                return;
-            }
-            String instText = input == null || input.getText() == null
-                    ? "" : input.getText().toString().trim();
-            try {
-                byte[] bytes = assembleEditBytes(instText, editVa, maxBytes,
-                        nopFill.isChecked(), arm64Mode, thumbEdit);
-                queueInstructionPatch(editOff, bytes, instText);
-                d.dismiss();
-            } catch (Exception e) {
-                MpFeedback.show(this, Exceptions.briefMessage(e), bottomBar);
-            }
-        });
-        b.setNegativeButton(getString(R.string.so_editor_dialog_edit_cancel),
-                (d, w) -> d.dismiss());
-
-        AlertDialog dialog = DialogUtil.showStyled(b, true);
-        dialogRef[0] = dialog;
-        updateState.run();
-
-        nopFill.setOnCheckedChangeListener((buttonView, isChecked) -> updateState.run());
-        if (input != null) {
-            input.addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    updateState.run();
-                }
-                @Override public void afterTextChanged(Editable s) {}
-            });
-        }
-    }
-
-    private static String formatDataFallbackInitial(ArmInstruction inst, int maxBytes) {
-        if (inst != null && inst.rawBytes != null && inst.rawBytes.length > 0) {
-            byte[] raw = inst.rawBytes;
-            if (raw.length == 2) {
-                int value = (raw[0] & 0xFF) | ((raw[1] & 0xFF) << 8);
-                return String.format(Locale.US, ".hword 0x%04X", value);
-            }
-            if (raw.length == 4) {
-                int value = (raw[0] & 0xFF) | ((raw[1] & 0xFF) << 8)
-                        | ((raw[2] & 0xFF) << 16) | ((raw[3] & 0xFF) << 24);
-                return String.format(Locale.US, ".word 0x%08X", value);
-            }
-            return port().bytesToHex(raw);
-        }
-        return maxBytes == 2 ? ".hword 0x0000" : ".word 0x00000000";
-    }
-
-    /**
-     * Assembles ARM64 instructions, or parses .word/.inst/raw hex bytes for
-     * ARM32 and Thumb through the inspection port. Failures throw IOException
-     * carrying the assembler diagnostic message.
-     */
-    private static byte[] assembleEditBytes(String text, long pc, int maxBytes, boolean nopFill,
-                                            boolean arm64, boolean thumb)
-            throws IOException {
-        return port().assembleInstructionBytes(text, pc, maxBytes, nopFill, arm64, thumb);
-    }
-
-    private void queueInstructionPatch(long offset, byte[] replacement, String instText)
-            throws IOException {
-        if (soPath == null) throw new IOException("Source file is missing");
-        File source = new File(soPath);
-        if (!source.isFile()) throw new IOException("Source file is missing");
-        byte[] current = new byte[replacement.length];
-        try (RandomAccessFile raf = new RandomAccessFile(source, "r")) {
-            if (offset < 0 || offset > raf.length() - replacement.length) {
-                throw new IOException("Patch exceeds end of file");
-            }
-            raf.seek(offset);
-            raf.readFully(current);
-        }
-        long start = offset;
-        long end = offset + replacement.length;
-        List<ElfPatch> overlapping = new ArrayList<>();
-        for (ElfPatch existing : patchQueue.all()) {
-            if (existing.offset < end && start < existing.endOffset()) {
-                overlapping.add(existing);
-            }
-        }
-        if (Arrays.equals(current, replacement)) {
-            for (ElfPatch existing : overlapping) {
-                patchQueue.remove(existing.id);
-                SOEditorShared.recordPatchRemove(patchUndoStack, patchRedoStack, existing);
-            }
-            updateSaveButtonState();
-            updateOverlaySaveButton();
-            if (changesListContainer != null) renderChangesList();
-            MpFeedback.show(this, getString(R.string.so_editor_patch_no_change), bottomBar);
-            return;
-        }
-        for (ElfPatch existing : overlapping) {
-            patchQueue.remove(existing.id);
-            SOEditorShared.recordPatchRemove(patchUndoStack, patchRedoStack, existing);
-        }
-        String oneLine = instText.replace('\n', ' ').replace('\r', ' ').trim();
-        if (oneLine.length() > 64) oneLine = oneLine.substring(0, 61) + "...";
-        String label = String.format(Locale.US, "0x%X · %s", offset, oneLine);
-        ElfPatch added = patchQueue.add(source, offset, replacement, label);
-        SOEditorShared.recordPatchAdd(patchUndoStack, patchRedoStack, added);
-        updateSaveButtonState();
-        updateOverlaySaveButton();
-        if (changesListContainer != null) renderChangesList();
-        MpFeedback.show(this, getString(R.string.so_editor_patch_added, oneLine), bottomBar);
-    }
-
+    // W-13 P1: edit instructions dialog moved to FunctionDetailEditDialog.
+    void showEditInstructionsDialog() { editDialog.showEditInstructionsDialog(this); }
+    void showEditInstructionsDialog(ArmInstruction inst) { editDialog.showEditInstructionsDialog(this, inst); }
     // ---- Pending patch queue actions ----
 
     private void undoLastPatchChange() {
@@ -2353,11 +1635,11 @@ public class FunctionDetailActivity extends BaseActivity {
                 });
     }
 
-    private void updateSaveButtonState() {
+    void updateSaveButtonState() {
         SOEditorShared.updateSaveButtonState(this, saveBtn, savingPatches, patchQueue);
     }
 
-    private void updateOverlaySaveButton() {
+    void updateOverlaySaveButton() {
         SOEditorShared.updateOverlaySaveButton(this, overlaySaveBtn, savingPatches, patchQueue);
     }
 
@@ -2448,7 +1730,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 c -> changesListContainer = c, v -> changesEmptyView = v, this::renderChangesList);
     }
 
-    private void renderChangesList() {
+    void renderChangesList() {
         if (changesListContainer == null) return;
         changesListContainer.removeAllViews();
         List<ElfPatch> patches = patchQueue.all();
@@ -2568,7 +1850,7 @@ public class FunctionDetailActivity extends BaseActivity {
         super.onBackPressed();
     }
 
-    private static String describeInstructionSemantics(String asm) {
+    static String describeInstructionSemantics(String asm) {
         return InstructionSemanticsText.describe(InstructionFormatRules.defaultInstance.explainInstruction(asm));
     }
 
