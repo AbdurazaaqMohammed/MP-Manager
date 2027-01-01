@@ -274,8 +274,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     HistoryAdapter historyAdapter;
     public DrawerLayout drawerLayout;
     int touchedPane;
-    private float paneTouchDownX;
-    private float paneTouchDownY;
+    float paneTouchDownX;
+    float paneTouchDownY;
     boolean paneSelectedOnGesture;
     BottomSheetBehavior<LinearLayout> bottomSheetBehavior;
     public boolean isSidebarDrawerOpen;
@@ -340,6 +340,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     final MainZipBindOps zipBindOps = new MainZipBindOps(this);
     final MainPaneStateOps paneStateOps = new MainPaneStateOps(this);
     final MainPaneRefreshOps paneRefreshOps = new MainPaneRefreshOps(this);
+    final MainArchiveParentOps archiveParentOps = new MainArchiveParentOps(this);
+    final MainNavTouchOps navTouchOps = new MainNavTouchOps(this);
+    final MainExternalLaunchOps externalLaunchOps = new MainExternalLaunchOps(this);
+    final MainLocateDiffOps locateDiffOps = new MainLocateDiffOps(this);
 
     public void removePendingDeletes(java.util.Collection<String> paths) {
         if (paths != null) pendingDeletes.removeAll(paths);
@@ -371,12 +375,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return p;
     }
 
-    private final FileSearchController fileSearch = new FileSearchController(this);
+    final FileSearchController fileSearch = new FileSearchController(this);
     /** Right (more-options) drawer content; see RightMenuController. */
     final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
     final SidebarController sidebar = new SidebarController(this);
-    private boolean lastCanGoBack;
-    private boolean lastCanGoForward;
+    boolean lastCanGoBack;
+    boolean lastCanGoForward;
     boolean trackingDrawerLaunch;
     boolean drawerLaunchedActivity;
     int pendingBackgroundDrawerClose;
@@ -704,9 +708,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     };
     boolean isServiceBound = false;
-    private Consumer<ActivityResult> pendingExternalFile;
-    private Consumer<ActivityResult> pendingExternalSetting;
-    private final ActivityResultLauncher<Intent> externalFileLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+    Consumer<ActivityResult> pendingExternalFile;
+    Consumer<ActivityResult> pendingExternalSetting;
+    final ActivityResultLauncher<Intent> externalFileLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         Consumer<ActivityResult> cb = pendingExternalFile;
         pendingExternalFile = null;
         if (cb != null) {
@@ -716,7 +720,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
         }
     });
-    private final ActivityResultLauncher<Intent> externalSettingLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+    final ActivityResultLauncher<Intent> externalSettingLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         Consumer<ActivityResult> cb = pendingExternalSetting;
         pendingExternalSetting = null;
         if (cb != null) {
@@ -728,22 +732,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     });
 
     /** Launches an external file-plugin activity; result goes to cb (may be null). */
-    public void launchExternalFile(Intent intent, Consumer<ActivityResult> cb) {
-        if (pendingExternalFile != null) {
-            if (cb != null) cb.accept(null);
-            return;
-        }
-        try {
-            pendingExternalFile = cb;
-            externalFileLauncher.launch(intent);
-        } catch (Exception ignored) {
-            pendingExternalFile = null;
-            if (cb != null) cb.accept(null);
-        }
-    }
+    public void launchExternalFile(Intent intent, Consumer<ActivityResult> cb) { externalLaunchOps.launchExternalFile(intent, cb); }
 
-    private Consumer<ActivityResult> pendingExternalApk;
-    private final ActivityResultLauncher<Intent> externalApkLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+    Consumer<ActivityResult> pendingExternalApk;
+    final ActivityResultLauncher<Intent> externalApkLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         Consumer<ActivityResult> cb = pendingExternalApk;
         pendingExternalApk = null;
         if (cb != null) {
@@ -755,34 +747,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     });
 
     /** Launches an external APK-plugin activity; result goes to cb (may be null). */
-    public void launchExternalApk(Intent intent, Consumer<ActivityResult> cb) {
-        if (pendingExternalApk != null) {
-            if (cb != null) cb.accept(null);
-            return;
-        }
-        try {
-            pendingExternalApk = cb;
-            externalApkLauncher.launch(intent);
-        } catch (Exception ignored) {
-            pendingExternalApk = null;
-            if (cb != null) cb.accept(null);
-        }
-    }
+    public void launchExternalApk(Intent intent, Consumer<ActivityResult> cb) { externalLaunchOps.launchExternalApk(intent, cb); }
 
     /** Launches an external setting config activity; result goes to cb (may be null). */
-    public void launchExternalSetting(Intent intent, Consumer<ActivityResult> cb) {
-        if (pendingExternalSetting != null) {
-            if (cb != null) cb.accept(null);
-            return;
-        }
-        try {
-            pendingExternalSetting = cb;
-            externalSettingLauncher.launch(intent);
-        } catch (Exception ignored) {
-            pendingExternalSetting = null;
-            if (cb != null) cb.accept(null);
-        }
-    }
+    public void launchExternalSetting(Intent intent, Consumer<ActivityResult> cb) { externalLaunchOps.launchExternalSetting(intent, cb); }
 
     final ActivityResultLauncher<Intent> colorPickerLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
         if (result.getResultCode() == RESULT_OK) {
@@ -995,24 +963,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         StartupLoadOps.runStartupLoads(this, locate, startupState, startHome1, startHome2, settings);
     }
 
-    void setupNavigationButtons() {
-        View backButton = findViewById(R.id.backButton);
-        View forwardButton = findViewById(R.id.forwardButton);
-        if (backButton != null) {
-            BottomBarLongPressHelper.bindBottomLongPress(this, backButton, BottomBarButtonId.BACK);
-            backButton.setOnClickListener(v -> navigateBack(lastPaneSelected == 1));
-        }
-        if (forwardButton != null) {
-            BottomBarLongPressHelper.bindBottomLongPress(this, forwardButton, BottomBarButtonId.FORWARD);
-            forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
-        }
-        buildPane1Button = findViewById(R.id.buildPane1);
-        buildPane2Button = findViewById(R.id.buildPane2);
-        if (buildPane1Button != null) buildPane1Button.setOnClickListener(v -> BuildSaveFabOps.onBuildButtonClicked(this, true));
-        if (buildPane2Button != null) buildPane2Button.setOnClickListener(v -> BuildSaveFabOps.onBuildButtonClicked(this, false));
-        ensureArchiveSaveButtonViews();
-        updateNavigationButtons();
-    }
+    void setupNavigationButtons() { navTouchOps.setupNavigationButtons(); }
 
     String resolveNewEntryName(File parent, String inputStr, boolean isFolder) { return NewEntryNameOps.resolveNewEntryName(parent, inputStr, isFolder); }
 
@@ -1029,87 +980,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     void toggleRightMenuDrawer() { BottomBarGestureOps.toggleRightMenuDrawer(this); }
 
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent event) {
-        if (event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                toggleRightMenuDrawer();
-            }
-            return true;
-        }
-        return super.dispatchKeyEvent(event);
-    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event) { return navTouchOps.dispatchKeyEvent(event); }
 
-    @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        int action = ev.getActionMasked();
-        boolean drawersClosed = !isBookmarksDrawerOpen && drawerLayout != null
-                && !drawerLayout.isDrawerVisible(GravityCompat.START)
-                && !drawerLayout.isDrawerVisible(GravityCompat.END);
-        if (action == MotionEvent.ACTION_DOWN) {
-            touchedPane = 0;
-            paneSelectedOnGesture = false;
-            if (drawersClosed) {
-                Rect bounds = new Rect();
-                for (int pane = 1; pane <= 2; pane++) {
-                    View list = findViewById(pane == 1 ? R.id.listViewPane1 : R.id.listViewPane2);
-                    if (list != null && list.getGlobalVisibleRect(bounds)
-                            && bounds.contains((int) ev.getX(), (int) ev.getY())) {
-                        touchedPane = pane;
-                        paneTouchDownX = ev.getRawX();
-                        paneTouchDownY = ev.getRawY();
-                        int edgeGuardPx = TouchDispatchRules.defaultInstance.edgeGuardPx(getResources().getDisplayMetrics().density);
-                        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-                        if (TouchDispatchRules.defaultInstance.isInteriorX(paneTouchDownX, edgeGuardPx, screenWidth)) {
-                            // Switch immediately on interior touches; leave edge bezel for back/drawer swipes.
-                            if (TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
-                            onPaneTouched(pane);
-                            paneSelectedOnGesture = true;
-                        }
-                        break;
-                    }
-                }
-            }
-        } else if (action == MotionEvent.ACTION_MOVE) {
-            if (TouchDispatchRules.defaultInstance.canCommitOnMove(touchedPane, paneSelectedOnGesture, drawersClosed)) {
-                int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-                float dx = Math.abs(ev.getRawX() - paneTouchDownX);
-                float dy = Math.abs(ev.getRawY() - paneTouchDownY);
-                if (TouchDispatchRules.defaultInstance.isVerticalSwipe(dx, dy, touchSlop)) {
-                    int pane = touchedPane;
-                    if (TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
-                    onPaneTouched(pane);
-                    paneSelectedOnGesture = true;
-                }
-            }
-        } else if (TouchDispatchRules.defaultInstance.isResetAction(action)) {
-            touchedPane = 0;
-            paneSelectedOnGesture = false;
-        }
-        if (isBookmarksDrawerOpen && ev.getAction() == MotionEvent.ACTION_DOWN) {
-            View drawer = findViewById(R.id.bookmarks_drawer);
-            if (drawer != null && drawer.getVisibility() == View.VISIBLE) {
-                Rect outRect = new Rect();
-                drawer.getGlobalVisibleRect(outRect);
-                if (!outRect.contains((int) ev.getRawX(), (int) ev.getRawY())) {
-                    closeBookmarksDrawer();
-                    return true;
-                }
-            }
-        }
-        boolean handled = super.dispatchTouchEvent(ev);
-        if (action == MotionEvent.ACTION_UP) {
-            int pane = touchedPane;
-            boolean alreadySelected = paneSelectedOnGesture;
-            touchedPane = 0;
-            paneSelectedOnGesture = false;
-            if (TouchDispatchRules.defaultInstance.commitsPaneOnUp(pane, alreadySelected)) {
-                if (TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
-                onPaneTouched(pane);
-            }
-        }
-        return handled;
-    }
+    @Override public boolean dispatchTouchEvent(MotionEvent ev) { return navTouchOps.dispatchTouchEvent(ev); }
+    public boolean superDispatchKeyEvent(KeyEvent event) { return super.dispatchKeyEvent(event); }
+    public boolean superDispatchTouchEvent(MotionEvent ev) { return super.dispatchTouchEvent(ev); }
 
     @Override
     public void onBackPressed() { exitFlowOps.onBackPressed(); }
@@ -1131,25 +1006,15 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         navigation.navigateForward(pane1);
     }
 
-    public void clearSearchResults(boolean pane1) {
-        File dir = fileSearch.getLastSearchStartDir();
-        if (dir == null) dir = paneFolder(pane1);
-        loadFolderInPaneAsync(dir, pane1);
-    }
+    public void clearSearchResults(boolean pane1) { navTouchOps.clearSearchResults(pane1); }
 
-    void updateNavigationButtons() {
-        navigation.refreshButtons();
-        updateBuildButtons();
-    }
+    void updateNavigationButtons() { navTouchOps.updateNavigationButtons(); }
 
     void pushNavigationHistory(boolean pane1, NavigationHistoryEntry entry) {
         navigation.push(pane1, entry);
     }
 
-    public void recordOpenedFileHistory(boolean pane1, File file) {
-        if (file == null || file.isDirectory()) return;
-        navigation.push(pane1, NavigationHistoryEntry.openedFile(file));
-    }
+    public void recordOpenedFileHistory(boolean pane1, File file) { navTouchOps.recordOpenedFileHistory(pane1, file); }
 
     private void refreshHistoryTab() {
         navigation.refresh();
@@ -1168,41 +1033,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         loadZipFolderInPane(zipFile, path, pane1, addToHistory);
     }
 
-    @Override
-    public void openFile(File file, boolean pane1) {
-        // Restored history entries can hold a plain File with a saf: path.
-        // Wrap it so exists() and byte access go to the provider.
-        file = file == null ? null : SafFs.wrap(file);
-        if (file == null || !file.exists()) {
-            MpFeedback.show(this, getString(R.string.invalid_file_path), findViewById(R.id.bottomBar));
-            return;
-        }
-        RecyclerView rv = paneView(pane1);
-        if (rv != null && rv.getAdapter() instanceof MainFilesArrayAdapter adapter) {
-            adapter.getFileOpener().handleFileClick(file, file.getName());
-        }
-    }
+    @Override public void openFile(File file, boolean pane1) { navTouchOps.openFile(file, pane1); }
 
-    @Override
-    public void applyNavButtons(boolean canGoBack, boolean canGoForward) {
-        lastCanGoBack = canGoBack;
-        lastCanGoForward = canGoForward;
-        BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.backButton, canGoBack, BottomBarButtonId.BACK);
-        BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.forwardButton, canGoForward, BottomBarButtonId.FORWARD);
-        BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.addButton,
-                !(getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter),
-                BottomBarButtonId.ADD);
-    }
+    @Override public void applyNavButtons(boolean canGoBack, boolean canGoForward) { navTouchOps.applyNavButtons(canGoBack, canGoForward); }
 
-    @Override
-    public void showHistory(List<NavigationHistoryEntry> history) {
-        try {
-            if (historyAdapter != null) {
-                historyAdapter.setData(history);
-            }
-        } catch (Exception ignored) {
-        }
-    }
+    @Override public void showHistory(List<NavigationHistoryEntry> history) { navTouchOps.showHistory(history); }
 
     @Override
     public String shownPath() {
@@ -1558,21 +1393,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void highlightAndFocusItems(boolean pane1, Collection<String> names) {
-        if (names == null || names.isEmpty()) return;
-        for (String name : names) {
-            if (name != null) markGreen(pane1, name);
-        }
-        boolean syncOther = isSameLocationInPanes();
-        if (syncOther) {
-            for (String name : names) {
-                if (name != null) markGreen(!pane1, name);
-            }
-        }
-        reloadPane(pane1, true);
-        handler.postDelayed(() -> focusFirstItem(pane1, names), 120);
-        if (syncOther) {
-            handler.postDelayed(() -> focusFirstItem(!pane1, names), 120);
-        }
+        locateDiffOps.highlightAndFocusItems(pane1, names);
     }
 
     public void highlightAndFocusItem(boolean pane1, String name) {
@@ -1580,26 +1401,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void focusFirstItem(boolean pane1, Collection<String> names) {
-        try {
-            RecyclerView pane = paneView(pane1);
-            if (pane == null || !(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
-            RecyclerView.Adapter<?> adapter = pane.getAdapter();
-            if (!(adapter instanceof MainFilesArrayAdapter filesAdapter)) return;
-            int minPos = Integer.MAX_VALUE;
-            for (String name : names) {
-                if (name == null) continue;
-                int pos = filesAdapter.findPositionByName(name);
-                if (pos >= 0 && pos < minPos) {
-                    minPos = pos;
-                }
-            }
-            if (minPos != Integer.MAX_VALUE) {
-                int itemHeight = pane.getChildCount() > 0 ? pane.getChildAt(0).getHeight() : (int) (pane.getResources().getDisplayMetrics().density * 56);
-                int centerOffset = Math.max(0, (pane.getHeight() - itemHeight) / 2);
-                lm.scrollToPositionWithOffset(minPos, centerOffset);
-            }
-        } catch (Exception ignored) {
-        }
+        locateDiffOps.focusFirstItem(pane1, names);
     }
 
     public void refreshPaneAfterChange(boolean pane1, String followName) {
@@ -1607,88 +1409,32 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void flashPaneItem(boolean pane1, String name) {
-        if (name != null) {
-            highlightAndFocusItem(pane1, name);
-        }
+        locateDiffOps.flashPaneItem(pane1, name);
     }
 
     /** Opens {@code target}'s parent folder in {@code targetPane1} and highlights it cleanly. */
     public boolean locateFileInPane(File target, boolean targetPane1, boolean selectTargetPane) {
-        if (target == null) {
-            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
-            return false;
-        }
-        File parent = target.getParentFile();
-        if (parent == null) {
-            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
-            return false;
-        }
-        if (selectTargetPane) {
-            clearGreen(targetPane1);
-            setSelectedPane(targetPane1 ? 1 : 2);
-        }
-        String itemName = target.getName();
-        loadFolderInPaneAsync(parent, targetPane1, true,
-                () -> highlightLocatedItemAfterBind(targetPane1, itemName));
-        return true;
+        return locateDiffOps.locateFileInPane(target, targetPane1, selectTargetPane);
     }
 
     /** Opens an archive entry's parent folder in {@code targetPane1} and highlights it cleanly. */
     public boolean locateZipEntryInPane(File zipFile, String entryFullPath,
                                         boolean targetPane1, boolean selectTargetPane) {
-        if (zipFile == null || entryFullPath == null || entryFullPath.isEmpty()) {
-            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
-            return false;
-        }
-        String normalized = entryFullPath.replace('\\', '/');
-        while (normalized.endsWith("/")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
-        }
-        if (normalized.isEmpty()) {
-            MpFeedback.show(this, getString(R.string.locate_failed), findViewById(R.id.bottomBar));
-            return false;
-        }
-        int slash = normalized.lastIndexOf('/');
-        String parentPath = slash >= 0 ? normalized.substring(0, slash + 1) : "";
-        String itemName = slash >= 0 ? normalized.substring(slash + 1) : normalized;
-        if (selectTargetPane) {
-            clearGreen(targetPane1);
-            setSelectedPane(targetPane1 ? 1 : 2);
-        }
-        loadZipFolderInPane(zipFile, parentPath, targetPane1, true,
-                () -> highlightLocatedItemAfterBind(targetPane1, itemName));
-        return true;
+        return locateDiffOps.locateZipEntryInPane(zipFile, entryFullPath, targetPane1, selectTargetPane);
     }
 
     private void highlightLocatedItemAfterBind(boolean pane1, String name) {
-        if (name == null || name.isEmpty() || isFinishing() || isDestroyed()) return;
-        clearGreen(pane1);
-        markGreen(pane1, name);
-        RecyclerView pane = paneView(pane1);
-        if (pane == null) return;
-        pane.post(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (!(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
-            RecyclerView.Adapter<?> adapter = pane.getAdapter();
-            if (!(adapter instanceof MainFilesArrayAdapter filesAdapter)) return;
-            int pos = filesAdapter.findPositionByName(name);
-            if (pos < 0) return;
-            filesAdapter.notifyItemChanged(pos);
-            int itemHeight = pane.getChildCount() > 0 ? pane.getChildAt(0).getHeight()
-                    : (int) (pane.getResources().getDisplayMetrics().density * 56);
-            int centerOffset = Math.max(0, (pane.getHeight() - itemHeight) / 2);
-            lm.scrollToPositionWithOffset(pos, centerOffset);
-        });
+        locateDiffOps.highlightLocatedItemAfterBind(pane1, name);
     }
 
-    private final Set<String> greenNames1 = new HashSet<>();
-    private final Set<String> greenNames2 = new HashSet<>();
+    final Set<String> greenNames1 = new HashSet<>();
+    final Set<String> greenNames2 = new HashSet<>();
 
     public static final int COLOR_DIFF_ADDED = 0xFF4CAF50;    // Green
     public static final int COLOR_DIFF_MODIFIED = 0xFFFFB300; // Amber / Yellow
     public static final int COLOR_DIFF_MISSING = 0xFFF44336;  // Red
 
-    private final Map<String, Integer> diffColors2 = new ConcurrentHashMap<>();
+    final Map<String, Integer> diffColors2 = new ConcurrentHashMap<>();
 
     public void setDiffColorsPane2(Map<String, Integer> colors) {
         diffColors2.clear();
@@ -1698,16 +1444,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public Integer getDiffColor(boolean pane1, String name) {
-        if (pane1 || name == null) return null;
-        return diffColors2.get(name);
+        return locateDiffOps.getDiffColor(pane1, name);
     }
 
     public void clearDiffColors() {
-        if (!diffColors2.isEmpty()) {
-            diffColors2.clear();
-            RecyclerView pane2 = findViewById(R.id.listViewPane2);
-            if (pane2 != null && pane2.getAdapter() != null) pane2.getAdapter().notifyDataSetChanged();
-        }
+        locateDiffOps.clearDiffColors();
     }
 
     public void performFolderCompare() {
@@ -1767,47 +1508,15 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void markGreen(boolean pane1, String name) {
-        if (name == null) return;
-        try {
-            (pane1 ? greenNames1 : greenNames2).add(name);
-        } catch (Exception ignored) {
-        }
+        locateDiffOps.markGreen(pane1, name);
     }
 
     public void unmarkGreen(boolean pane1, String name) {
-        if (name == null) return;
-        try {
-            (pane1 ? greenNames1 : greenNames2).remove(name);
-        } catch (Exception ignored) {
-        }
+        locateDiffOps.unmarkGreen(pane1, name);
     }
 
     public void focusAndBlinkItem(boolean pane1, String name) {
-        if (name == null || name.isEmpty()) return;
-        handler.postDelayed(() -> {
-            try {
-                RecyclerView pane = paneView(pane1);
-                if (pane == null || !(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
-                RecyclerView.Adapter<?> adapter = pane.getAdapter();
-                if (!(adapter instanceof MainFilesArrayAdapter filesAdapter)) return;
-                int pos = filesAdapter.findPositionByName(name);
-                if (pos < 0) return;
-                int itemHeight = pane.getChildCount() > 0 ? pane.getChildAt(0).getHeight() : (int) (pane.getResources().getDisplayMetrics().density * 56);
-                int centerOffset = Math.max(0, (pane.getHeight() - itemHeight) / 2);
-                lm.scrollToPositionWithOffset(pos, centerOffset);
-
-                // Single Green Flash: ON
-                markGreen(pane1, name);
-                filesAdapter.notifyItemChanged(pos);
-
-                // Single Green Flash: OFF after 300ms
-                handler.postDelayed(() -> {
-                    unmarkGreen(pane1, name);
-                    filesAdapter.notifyItemChanged(pos);
-                }, 300);
-            } catch (Exception ignored) {
-            }
-        }, 120);
+        locateDiffOps.focusAndBlinkItem(pane1, name);
     }
 
     public void focusAndBlinkItemTwice(boolean pane1, String name) {
@@ -1815,26 +1524,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public boolean isGreen(boolean pane1, String name) {
-        if (name == null) return false;
-        try {
-            return (pane1 ? greenNames1 : greenNames2).contains(name);
-        } catch (Exception ignored) {
-            return false;
-        }
+        return locateDiffOps.isGreen(pane1, name);
     }
 
     public void clearGreen(boolean pane1) {
-        try {
-            Set<String> set = pane1 ? greenNames1 : greenNames2;
-            if (set.isEmpty()) return;
-            set.clear();
-            RecyclerView pane = paneView(pane1);
-            if (pane != null && pane.getAdapter() != null) pane.getAdapter().notifyDataSetChanged();
-        } catch (Exception ignored) {
-        }
+        locateDiffOps.clearGreen(pane1);
     }
 
-    private final Map<String, ArchiveParent> archiveParents = new HashMap<>();
+    final Map<String, ArchiveParent> archiveParents = new HashMap<>();
     public void noteArchiveParent(File staged, File outer, String entryPath) {
         if (staged == null || outer == null || entryPath == null) return;
         try {
@@ -1843,14 +1540,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
-    public ArchiveParent archiveParentOf(String stagedPath) {
-        if (stagedPath == null) return null;
-        try {
-            return archiveParents.get(new File(stagedPath).getCanonicalPath());
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
+    public ArchiveParent archiveParentOf(String stagedPath) { return archiveParentOps.archiveParentOf(stagedPath); }
 
     // ReHost implementation (io.github.abdurazaaqmohammed.re.api.ReHost).
     // The reverse-engineering domain drives these instead of importing
@@ -1902,41 +1592,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public android.content.Intent soEditorIntentForFile(java.io.File soFile, java.io.File originalFile,
                                                         java.io.File archive, String entry,
-                                                        long functionAddress) {
-        if (soFile == null) return null;
-        android.content.Intent intent = new android.content.Intent(this, SOEditorActivity.class)
-                .putExtra(SOEditorActivity.EXTRA_SO_PATH, soFile.getAbsolutePath())
-                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH,
-                        originalFile != null ? originalFile.getAbsolutePath() : soFile.getAbsolutePath());
-        if (functionAddress != -1L) intent.putExtra(SOEditorActivity.EXTRA_FUNCTION_ADDRESS, functionAddress);
-        if (archive != null) {
-            intent.putExtra(SOEditorActivity.EXTRA_ZIP_PATH, archive.getAbsolutePath());
-            intent.putExtra("zf", archive.getAbsolutePath());
-        }
-        if (entry != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_ENTRY, entry);
-        return intent;
-    }
+                                                        long functionAddress) { return archiveParentOps.soEditorIntentForFile(soFile, originalFile, archive, entry, functionAddress); }
 
     @Override
     public android.content.Intent arscEditorIntentForFile(android.content.Context context, String mode,
                                                           java.io.File arscFile, java.io.File apkFile,
-                                                          String entryPath, String sourceFilePath) {
-        if (arscFile == null || mode == null) return null;
-        boolean editor = io.github.abdurazaaqmohammed.re.api.ReContract.ARSC_MODE_EDITOR.equals(mode);
-        // Plus / querier stay in ArscEditorPlusActivity (legacy DexTools
-        // behavior); callers route translate through arscTranslationIntent.
-        android.content.Intent intent = new android.content.Intent(context,
-                editor ? io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity.class
-                        : io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity.class)
-                .putExtra("path", arscFile.getAbsolutePath())
-                .putExtra("apkPath", apkFile == null ? null : apkFile.getAbsolutePath())
-                .putExtra("zipEntryPath", entryPath)
-                .putExtra("arscMode", mode);
-        if (apkFile == null && sourceFilePath != null) {
-            intent.putExtra("sourceFilePath", sourceFilePath);
-        }
-        return intent;
-    }
+                                                          String entryPath, String sourceFilePath) { return archiveParentOps.arscEditorIntentForFile(context, mode, arscFile, apkFile, entryPath, sourceFilePath); }
 
     @Override
     public void promptDecompileAction(java.util.List<java.io.File> dexFiles, @Nullable java.io.File zipFile, String baseName, Runnable onBrowseJava) {
@@ -2047,38 +1708,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         paneStateOps.setCurrentFolderFromSelected(curr, files);
     }
 
-    private void checkPendingEditorResult(Intent intent) {
-        if (intent != null && intent.hasExtra("pending_editor_request")) {
-            int req = intent.getIntExtra("pending_editor_request", -1);
-            int code = intent.getIntExtra("pending_editor_code", RESULT_CANCELED);
-            Intent data = intent.getParcelableExtra("pending_editor_data");
-            long seq = intent.getLongExtra("pending_editor_seq", -1L);
-            intent.removeExtra("pending_editor_request");
-            intent.removeExtra("pending_editor_code");
-            intent.removeExtra("pending_editor_data");
-            intent.removeExtra("pending_editor_seq");
-            // Only dispatch the forwarded result if this call actually claimed
-            // it from the queue. EditorTasks.finished may have already removed
-            // and dispatched the same result via its DecorView post callback;
-            // dispatching unconditionally here would deliver it twice.
-            // A negative seq falls back to the oldest queued result.
-            EditorTasks.Result claimed = seq >= 0
-                    ? EditorTasks.getAndClearPendingResult(seq)
-                    : (req >= 0 ? EditorTasks.getAndClearPendingResult() : null);
-            if (claimed != null && req >= 0) {
-                handler.post(() -> dispatchEditorResult(req, code, data));
-            }
-        }
-        // Drain every queued result: independent windows can finish several
-        // editors with the same requestCode before this activity resumes.
-        EditorTasks.Result res;
-        while ((res = EditorTasks.getAndClearPendingResult()) != null) {
-            if (res.request >= 0) {
-                EditorTasks.Result pending = res;
-                handler.post(() -> dispatchEditorResult(pending.request, pending.code, pending.data));
-            }
-        }
-    }
+    private void checkPendingEditorResult(Intent intent) { externalLaunchOps.checkPendingEditorResult(intent); }
 
     @Override
     protected void onNewIntent(Intent intent) {
