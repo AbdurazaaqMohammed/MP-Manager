@@ -1212,8 +1212,6 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="storage_clear_mode">Temizleme modu</string>
     <string name="storage_auto_selected">Seçileni otomatik temizle</string>
     <string name="storage_auto_all">Tümünü otomatik temizle</string>
-    <string name="storage_testing_rw">Root okuma+yazma test ediliyor</string>
-    <string name="storage_roundtrip_done">Döngü tamamlandı</string>
     <string name="storage_nothing_selected">Hiçbir şey seçilmedi, önce Yükle\'ye dokunun</string>
     <string name="storage_enable_autoclear">Otomatik temizleme hizmetini etkinleştir</string>
     <string name="storage_autoclear_need">Otomatik temizleme için MP Manager Önbellek Temizleyici erişilebilirlik hizmeti gerekir. Sistem ayarlarından etkinleştirip tekrar başlatın.</string>
@@ -1917,7 +1915,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="restore_all">Tümünü geri yükle</string>
     <string name="delete_all">Tümünü sil</string>
     <string name="item_deleted">Öğe silindi</string>
-    <string name="renamed">Yeniden adlandırıldı</string>
     <string name="restored">Geri yüklendi</string>
     <string name="failed">Başarısız</string>
 

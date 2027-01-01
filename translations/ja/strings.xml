@@ -1187,8 +1187,6 @@
 <string name="storage_clear_mode">削除モード</string>
 <string name="storage_auto_selected">選択した項目を自動削除</string>
 <string name="storage_auto_all">すべて自動削除</string>
-<string name="storage_testing_rw">rootの読み書きをテスト中</string>
-<string name="storage_roundtrip_done">読み書きテスト完了</string>
 <string name="storage_nothing_selected">何も選択されていません。先に「読み込む」をタップしてください</string>
 <string name="storage_enable_autoclear">自動削除サービスを有効にする</string>
 <string name="storage_autoclear_need">自動削除にはMP Manager Cache Cleanerのユーザー補助サービスが必要です。システム設定で有効にしてから、再度開始してください。</string>
@@ -1887,7 +1885,6 @@
 <string name="restore_all">すべて復元</string>
 <string name="delete_all">すべて削除</string>
 <string name="item_deleted">アイテムを削除しました</string>
-<string name="renamed">名前を変更しました</string>
 <string name="restored">復元しました</string>
 <string name="failed">失敗</string>
 <string name="npatch_integrated">LSPatch</string>

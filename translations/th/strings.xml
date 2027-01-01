@@ -1116,7 +1116,6 @@ androidx/
     <string name="storage_perm_needed">ต้องมีสิทธิ์พื้นที่จัดเก็บในฐานะตัวจัดการไฟล์</string>
     <string name="storage_root_need_msg">การล้างด้วยการแตะครั้งเดียวต้องใช้ root หากไม่มี root ให้ใช้ล้างอัตโนมัติด้านล่าง ซึ่งจะแตะล้างแคชสำหรับแต่ละแอปโดยใช้การช่วยการเข้าถึง หรือกดค้างที่แอปเพื่อเปิดข้อมูลแอปด้วยตนเอง</string>
     <string name="storage_root_needed">ต้องใช้ Root</string>
-    <string name="storage_roundtrip_done">ทดสอบไปกลับเสร็จแล้ว</string>
     <string name="storage_scan_now">สแกนตอนนี้</string>
     <string name="storage_scanning">กำลังสแกน</string>
     <string name="storage_scanning_n">กำลังสแกน %1$d ไฟล์</string>
@@ -1124,7 +1123,6 @@ androidx/
     <string name="storage_some_not_cleared">แคชบางส่วนไม่ถูกล้าง</string>
     <string name="storage_space_by_type">พื้นที่ตามประเภท</string>
     <string name="storage_tap_type_hint">แตะประเภทเพื่อกรองไฟล์ที่ใหญ่ที่สุดด้านล่าง</string>
-    <string name="storage_testing_rw">กำลังทดสอบอ่าน+เขียนด้วย root</string>
     <string name="storage_use_autoclear">ใช้ล้างอัตโนมัติ</string>
     <string name="storage_volumes">วอลุ่ม</string>
     <string name="storage_will_be_freed">%1$s จะถูกเพิ่มเป็นพื้นที่ว่าง</string>
@@ -1725,7 +1723,6 @@ androidx/
     <string name="restore_all">กู้ คนื ทั้ งหมด</string>
     <string name="delete_all">ลบทั้งหมด</string>
     <string name="item_deleted">ลบรายการแล้ว</string>
-    <string name="renamed">เปลี่ ยนชื่ อแล้ว</string>
     <string name="restored">กู้ คนื แล้ว</string>
     <string name="failed">ล้มเหลว</string>
     <string name="npatch_integrated">ตัวแพตช์ Xposed</string>

@@ -2071,12 +2071,10 @@ final View.OnClickListener originalClickListener;
         fileOpener.openTextEditors(textFiles);
         return true;
     }
-
     /** Selected plain text files, in position order; used for menu enable state too. */
     private List<File> selectedTextFiles() {
         return selectedTextFiles(selectedPositions);
     }
-
     List<File> selectedTextFiles(Set<Integer> positions) {
         List<Integer> sorted = new ArrayList<>(positions);
         Collections.sort(sorted);

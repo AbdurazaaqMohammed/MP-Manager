@@ -963,8 +963,6 @@ Layout Inspector
     <string name="storage_clear_all">全部清除</string>
     <string name="storage_auto_selected">自动清除所选</string>
     <string name="storage_auto_all">全部自动清除</string>
-    <string name="storage_testing_rw">正在测试 root 读+写</string>
-    <string name="storage_roundtrip_done">往返完成</string>
     <string name="storage_nothing_selected">未选择任何内容，请先点击加载</string>
     <string name="storage_enable_autoclear">启用自动清除服务</string>
     <string name="storage_autoclear_need">自动清除需要 MP Manager 缓存清理器无障碍服务。请在系统设置中启用它，然后再次启动。</string>
@@ -1994,7 +1992,6 @@ Layout Inspector
     <string name="restore_all">全部恢复</string>
     <string name="delete_all">全部删除</string>
     <string name="item_deleted">项目已删除</string>
-    <string name="renamed">已重命名</string>
     <string name="restored">已恢复</string>
     <string name="failed">失败</string>
     <string name="npatch_integrated">Xposed 修补器</string>

@@ -3298,8 +3298,6 @@
     <string name="arsc_translation_applied">%1$d تغییر رشته اعمال شد</string>
     <string name="shared_entry_other_profile">از نمایه دیگری به اشتراک گذاشته شد</string>
     <string name="shared_entry_other_profile_hint">این فایل در نمایه دیگری (به عنوان مثال نمایه کاری) است، بنابراین نمی توان آن را در اینجا قرار داد. از Save to folder برای کپی کردن آن استفاده کنید.</string>
-    <string name="storage_testing_rw">تست خواندن + نوشتن ریشه</string>
-    <string name="storage_roundtrip_done">رفت و برگشت انجام شد</string>
     <string name="dex_need_two_to_merge">برای ادغام حداقل به ۲ پرونده dex نیاز است</string>
     <string name="dex_anti_confuse_noop">Anti Confuse: هیچ آشغال گیج کننده ای یافت نشد - dex بدون تغییر باقی ماند (%1$d روش اسکن شد، 0 بار حذف شد)</string>
     <string name="framework_download_title">منابع فریمورک را دانلود کنید</string>
@@ -3504,7 +3502,6 @@
     <string name="log_inject_running">در حال تزریق گزارش‌ها به %1$s…</string>
     <string name="log_inject_done">%1$s: %2$d روش در %3$d کلاس. برنامه را اجرا کنید و logcat را با MP/ فیلتر کنید.</string>
     <string name="log_inject_unsigned">خروجی بدون امضا است (پچ کردن امضای اصلی را باطل می کند) - قبل از نصب آن را امضا کنید.</string>
-    <string name="renamed">تغییر نام داد</string>
     <string name="failed">شکست خورد</string>
     <string name="il2cpp_dump_title">دامپر زمان اجرا IL2CPP</string>
     <string name="il2cpp_dump_desc">libil2cppdumper.so را به این APK تزریق می کند و آن را از برنامه اولیه استاتیک کلاس برنامه بارگیری می کند. هنگامی که برنامه وصله‌شده اجرا می‌شود، منتظر می‌ماند تا زمان اجرا Unity IL2CPP مقداردهی شود، سپس یک Dump مانند C# از هر نوع مدیریت شده (dump.cs) به اضافه اسکریپت‌های IDA/Ghidra (script.json) می‌نویسد. بدون قلاب کردن، بدون نیاز به روت روی هدف.</string>

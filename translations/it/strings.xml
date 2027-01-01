@@ -1193,8 +1193,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="storage_clear_mode">Modalità pulizia</string>
 <string name="storage_auto_selected">Pulizia automatica selezionati</string>
 <string name="storage_auto_all">Pulizia automatica di tutto</string>
-<string name="storage_testing_rw">Verifica lettura+scrittura root</string>
-<string name="storage_roundtrip_done">Verifica completata</string>
 <string name="storage_nothing_selected">Nessuna selezione: tocca prima Carica</string>
 <string name="storage_enable_autoclear">Attiva servizio di pulizia automatica</string>
 <string name="storage_autoclear_need">La pulizia automatica richiede il servizio di accessibilità MP Manager Cache Cleaner. Attivalo nelle impostazioni di sistema, poi riavvia.</string>
@@ -1899,7 +1897,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
 <string name="restore_all">Ripristina tutti</string>
 <string name="delete_all">Elimina tutti</string>
 <string name="item_deleted">Elemento eliminato</string>
-<string name="renamed">Rinominato</string>
 <string name="restored">Ripristinato</string>
 <string name="failed">Non riuscito</string>
 <string name="npatch_integrated">LSPatch</string>

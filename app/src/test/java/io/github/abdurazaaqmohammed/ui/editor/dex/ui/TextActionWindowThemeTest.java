@@ -104,8 +104,13 @@ public class TextActionWindowThemeTest {
 
         String fragment = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java");
         assertTrue(
-                "UnifiedEditorFragment.applyThemeInPlace should refresh TextActionWindow",
-                fragment.contains("currentActionWindow.applyTheme()")
+                "UnifiedEditorFragment.applyThemeInPlace should delegate to the syntax ops satellite",
+                fragment.contains("UnifiedEditorSyntaxUiOps.applyThemeInPlace(this)")
+        );
+        String syntaxOps = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSyntaxUiOps.java");
+        assertTrue(
+                "UnifiedEditorSyntaxUiOps.applyThemeInPlace should refresh TextActionWindow",
+                syntaxOps.contains("fragment.currentActionWindow.applyTheme()")
         );
     }
 

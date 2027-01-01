@@ -1178,8 +1178,6 @@
     <string name="storage_clear_mode">Chế độ dọn dẹp</string>
     <string name="storage_auto_selected">Tự động dọn dẹp mục đã chọn</string>
     <string name="storage_auto_all">Tự động dọn dẹp tất cả</string>
-    <string name="storage_testing_rw">Đang thử đọc+ghi qua root</string>
-    <string name="storage_roundtrip_done">Hoàn tất kiểm tra ghi-đọc</string>
     <string name="storage_nothing_selected">Chưa chọn gì, hãy nhấn Tải trước</string>
     <string name="storage_enable_autoclear">Bật dịch vụ tự động dọn dẹp</string>
     <string name="storage_autoclear_need">Tự động dọn dẹp cần dịch vụ khả năng tiếp cận MP Manager Cache Cleaner. Hãy bật nó trong cài đặt hệ thống rồi bắt đầu lại.</string>
@@ -1876,7 +1874,6 @@
     <string name="restore_all">Khôi phục tất cả</string>
     <string name="delete_all">Xóa tất cả</string>
     <string name="item_deleted">Đã xóa mục</string>
-    <string name="renamed">Đã đổi tên</string>
     <string name="restored">Đã khôi phục</string>
     <string name="failed">Thất bại</string>
     <string name="npatch_integrated">LSPatch</string>

@@ -896,8 +896,6 @@ Layout Inspector
     <string name="storage_clear_mode">Modo de borrado</string>
     <string name="storage_auto_selected">Autoborrado seleccionados</string>
     <string name="storage_auto_all">Autoborrado todo</string>
-    <string name="storage_testing_rw">Probando lectura+escritura con root</string>
-    <string name="storage_roundtrip_done">Prueba completada</string>
     <string name="storage_nothing_selected">Nada seleccionado, toca Cargar primero</string>
     <string name="storage_enable_autoclear">Habilitar servicio de autoborrado</string>
     <string name="storage_autoclear_need">El autoborrado necesita el servicio de accesibilidad MP Manager Cache Cleaner. Actívalo en ajustes del sistema y vuelve a iniciar.</string>
@@ -1717,7 +1715,6 @@ Layout Inspector
     <string name="restore_all">Restaurar todo</string>
     <string name="delete_all">Eliminar todo</string>
     <string name="item_deleted">Elemento eliminado</string>
-    <string name="renamed">Renombrado</string>
     <string name="restored">Restaurado</string>
     <string name="failed">Error</string>
     <string name="npatch_integrated">Parcheador Xposed</string>
