@@ -81,14 +81,19 @@ public final class InstallerConfig {
                 .apply();
     }
 
-    public static String getCustomPackage(Context context) {
+    /** Reads and trims one preference value; empty string when unset. */
+    private static String readPrefTrimmed(Context context, String key) {
         try {
             String v = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString(KEY_CUSTOM_PACKAGE, "");
+                    .getString(key, "");
             return v == null ? "" : v.trim();
         } catch (Exception ignored) {
             return "";
         }
+    }
+
+    public static String getCustomPackage(Context context) {
+        return readPrefTrimmed(context, KEY_CUSTOM_PACKAGE);
     }
 
     /**
@@ -107,13 +112,7 @@ public final class InstallerConfig {
     }
 
     public static String peekInitiatorPackage(Context context) {
-        try {
-            String v = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString(KEY_INITIATOR, "");
-            return v == null ? "" : v.trim();
-        } catch (Exception ignored) {
-            return "";
-        }
+        return readPrefTrimmed(context, KEY_INITIATOR);
     }
 
 

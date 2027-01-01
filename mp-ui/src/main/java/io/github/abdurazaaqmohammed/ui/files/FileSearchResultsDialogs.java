@@ -118,7 +118,7 @@ import io.github.abdurazaaqmohammed.domain.files.SizeUnitRules;
 import io.github.abdurazaaqmohammed.domain.files.SearchHistoryRules;
 
 /** File search results dialog: chrome, rows, row actions, open in pane. */
-class FileSearchResultsDialogs {
+public class FileSearchResultsDialogs {
 
     private final FileSearchController ctrl;
     private final FileSearchRefineDialogs refineDialogs;

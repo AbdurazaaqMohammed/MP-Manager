@@ -835,24 +835,45 @@ public final class ShizukuManager {
         return n != null && (n.startsWith("/storage/emulated/") || "/sdcard".equals(n) || n.startsWith("/sdcard/"));
     }
 
-    public static void copyFile(Context context, String src, String dest) throws IOException {
+    /**
+     * Copies one path through the shell or the binder service. The shell
+     * branch differs per kind: files go through {@code cp}, directories
+     * through a {@code tar} pipe with a copy fallback.
+     */
+    private static void copyPath(Context context, String src, String dest, boolean dir) throws IOException {
         try {
             if (useShell(src) || useShell(dest)) {
                 File destParent = new File(dest).getParentFile();
                 StringBuilder cmd = new StringBuilder();
                 if (destParent != null) cmd.append("mkdir -p ").append(shellArg(destParent.getAbsolutePath())).append(" && ");
-                // cp, not "cat > dest": the shell copies in the kernel instead of
-                // pushing every byte through a pipe, which is what makes a copy from
-                // Android/data as fast as the same copy in a native file manager.
-                // Shared FUSE storage rejects chmod/chown/utimes from cp -p; fall back to cp -f.
-                String copyCmd = "cp -pf -- " + shellArg(src) + ' ' + shellArg(dest);
-                if (isSharedStoragePath(dest)) {
-                    cmd.append('(').append(copyCmd)
-                            .append(" || cp -f -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                if (dir) {
+                    if (isSharedStoragePath(dest)) {
+                        cmd.append("((mkdir -p ").append(shellArg(dest))
+                                .append(" && (tar -c -C ").append(shellArg(src))
+                                .append(" . | tar -xom -C ").append(shellArg(dest))
+                                .append(")) || (rm -rf -- ").append(shellArg(dest))
+                                .append(" && cp -rf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append("))");
+                    } else {
+                        cmd.append("((mkdir -p ").append(shellArg(dest))
+                                .append(" && (tar -c -C ").append(shellArg(src))
+                                .append(" . | tar -x -C ").append(shellArg(dest))
+                                .append(")) || cp -rpf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                    }
+                    throwIfShellFails(cmd.toString(), "copy", 300);
                 } else {
-                    cmd.append(copyCmd);
+                    // cp, not "cat > dest": the shell copies in the kernel instead of
+                    // pushing every byte through a pipe, which is what makes a copy from
+                    // Android/data as fast as the same copy in a native file manager.
+                    // Shared FUSE storage rejects chmod/chown/utimes from cp -p; fall back to cp -f.
+                    String copyCmd = "cp -pf -- " + shellArg(src) + ' ' + shellArg(dest);
+                    if (isSharedStoragePath(dest)) {
+                        cmd.append('(').append(copyCmd)
+                                .append(" || cp -f -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
+                    } else {
+                        cmd.append(copyCmd);
+                    }
+                    throwIfShellFails(cmd.toString(), "copy", 600);
                 }
-                throwIfShellFails(cmd.toString(), "copy", 600);
                 return;
             }
             requireAllowed(src);
@@ -860,7 +881,7 @@ public final class ShizukuManager {
             if (isTopLevel(src) || isTopLevel(dest)) throw new IOException("Refusing protected top-level path");
             IFileService s = serviceSync(context);
             try {
-                if (!s.copyFile(src, dest)) throw new IOException(serviceError(s));
+                if (dir ? !s.copyDir(src, dest) : !s.copyFile(src, dest)) throw new IOException(serviceError(s));
             } catch (IOException e) {
                 throw e;
             } catch (Exception e) {
@@ -871,41 +892,12 @@ public final class ShizukuManager {
         }
     }
 
+    public static void copyFile(Context context, String src, String dest) throws IOException {
+        copyPath(context, src, dest, false);
+    }
+
     public static void copyDir(Context context, String src, String dest) throws IOException {
-        try {
-            if (useShell(src) || useShell(dest)) {
-                File destParent = new File(dest).getParentFile();
-                StringBuilder cmd = new StringBuilder();
-                if (destParent != null) cmd.append("mkdir -p ").append(shellArg(destParent.getAbsolutePath())).append(" && ");
-                if (isSharedStoragePath(dest)) {
-                    cmd.append("((mkdir -p ").append(shellArg(dest))
-                            .append(" && (tar -c -C ").append(shellArg(src))
-                            .append(" . | tar -xom -C ").append(shellArg(dest))
-                            .append(")) || (rm -rf -- ").append(shellArg(dest))
-                            .append(" && cp -rf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append("))");
-                } else {
-                    cmd.append("((mkdir -p ").append(shellArg(dest))
-                            .append(" && (tar -c -C ").append(shellArg(src))
-                            .append(" . | tar -x -C ").append(shellArg(dest))
-                            .append(")) || cp -rpf -- ").append(shellArg(src)).append(' ').append(shellArg(dest)).append(')');
-                }
-                throwIfShellFails(cmd.toString(), "copy", 300);
-                return;
-            }
-            requireAllowed(src);
-            requireAllowed(dest);
-            if (isTopLevel(src) || isTopLevel(dest)) throw new IOException("Refusing protected top-level path");
-            IFileService s = serviceSync(context);
-            try {
-                if (!s.copyDir(src, dest)) throw new IOException(serviceError(s));
-            } catch (IOException e) {
-                throw e;
-            } catch (Exception e) {
-                throw new IOException("copy failed: " + e.getMessage());
-            }
-        } finally {
-            ShizukuListingCache.invalidateTree(dest);
-        }
+        copyPath(context, src, dest, true);
     }
 
     /**
@@ -1109,24 +1101,30 @@ public final class ShizukuManager {
         }
     }
 
-    public static void mkdir(Context context, String path) throws IOException {
+    /** Creates or timestamps one path through the shell or the binder service. */
+    private static void mkOrTouch(Context context, String path, boolean mkdir) throws IOException {
+        String label = mkdir ? "mkdir" : "touch";
         try {
             if (useShell(path)) {
-                throwIfShellFails("mkdir -p " + shellArg(path), "mkdir", 30);
+                throwIfShellFails((mkdir ? "mkdir -p " : "touch ") + shellArg(path), label, 30);
                 return;
             }
             requireAllowed(path);
             IFileService s = serviceSync(context);
             try {
-                if (!s.mkdir(path)) throw new IOException(serviceError(s));
+                if (mkdir ? !s.mkdir(path) : !s.touchPath(path)) throw new IOException(serviceError(s));
             } catch (IOException e) {
                 throw e;
             } catch (Exception e) {
-                throw new IOException("mkdir failed: " + e.getMessage());
+                throw new IOException(label + " failed: " + e.getMessage());
             }
         } finally {
             ShizukuListingCache.invalidateTree(path);
         }
+    }
+
+    public static void mkdir(Context context, String path) throws IOException {
+        mkOrTouch(context, path, true);
     }
 
     public static void delete(Context context, String path) throws IOException {
@@ -1400,23 +1398,7 @@ public final class ShizukuManager {
     }
 
     public static void touch(Context context, String path) throws IOException {
-        try {
-            if (useShell(path)) {
-                throwIfShellFails("touch " + shellArg(path), "touch", 30);
-                return;
-            }
-            requireAllowed(path);
-            IFileService s = serviceSync(context);
-            try {
-                if (!s.touchPath(path)) throw new IOException(serviceError(s));
-            } catch (IOException e) {
-                throw e;
-            } catch (Exception e) {
-                throw new IOException("touch failed: " + e.getMessage());
-            }
-        } finally {
-            ShizukuListingCache.invalidateTree(path);
-        }
+        mkOrTouch(context, path, false);
     }
 
     public static void touchMtime(Context context, String path, long millis) throws IOException {

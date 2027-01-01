@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.files;
 
+import io.github.abdurazaaqmohammed.ui.main.BookmarksLazyInitOps;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -54,7 +55,7 @@ public class HistoryMenuInstrumentedTest {
                     new File("/storage/emulated/0/Download"), false, null));
             initialHistoryCount = nav.historyFor(true).size();
         });
-        instrumentation.runOnMainSync(host::openBookmarksDrawer);
+        instrumentation.runOnMainSync(() -> BookmarksLazyInitOps.openBookmarksDrawer(host));
         instrumentation.waitForIdleSync();
         bookmarksUI = readField(host, "bookmarksUI", BookmarksController.class);
         pollUntil(() -> {

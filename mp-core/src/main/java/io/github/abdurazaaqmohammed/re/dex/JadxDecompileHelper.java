@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 
+import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafePath;
 import jadx.api.JadxDecompiler;
@@ -30,27 +31,17 @@ public final class JadxDecompileHelper {
         boolean isCancelled();
     }
 
-    public static final class BatchResult {
-        public final int totalClasses;
-        public final int exportedCount;
-        public final int failedCount;
-        public final boolean cancelled;
-        public final Throwable firstError;
-
+    public static final class BatchResult extends DexDecompiler.BatchResult {
         public BatchResult(int totalClasses, int exportedCount, boolean cancelled) {
-            this(totalClasses, exportedCount, 0, cancelled, null);
+            super(totalClasses, exportedCount, 0, cancelled, null);
         }
 
         public BatchResult(int totalClasses, int exportedCount, int failedCount, boolean cancelled) {
-            this(totalClasses, exportedCount, failedCount, cancelled, null);
+            super(totalClasses, exportedCount, failedCount, cancelled, null);
         }
 
         public BatchResult(int totalClasses, int exportedCount, int failedCount, boolean cancelled, Throwable firstError) {
-            this.totalClasses = totalClasses;
-            this.exportedCount = exportedCount;
-            this.failedCount = failedCount;
-            this.cancelled = cancelled;
-            this.firstError = firstError;
+            super(totalClasses, exportedCount, failedCount, cancelled, firstError);
         }
     }
 

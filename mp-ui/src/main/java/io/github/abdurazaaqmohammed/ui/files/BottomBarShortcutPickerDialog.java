@@ -192,6 +192,44 @@ public final class BottomBarShortcutPickerDialog {
         void onActionSelected(ActionItem item);
     }
 
+    /** Builds the shared section-header and shortcut-row holders for both bottom bar pickers. */
+    static RecyclerView.ViewHolder createPickerHolder(Activity activity, ViewGroup parent, boolean header) {
+        if (header) {
+            float d = activity.getResources().getDisplayMetrics().density;
+            TextView tv = new TextView(activity);
+            tv.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            tv.setPadding((int) (8 * d), (int) (12 * d), (int) (8 * d), (int) (4 * d));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            AppFont.bold(tv);
+            TypedValue color = new TypedValue();
+            activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimary, color, true);
+            tv.setTextColor(color.data);
+            return new HeaderHolder(tv);
+        }
+        View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_shortcut_picker_row, parent, false);
+        return new ItemHolder(v);
+    }
+
+    static final class HeaderHolder extends RecyclerView.ViewHolder {
+        HeaderHolder(@NonNull View itemView) { super(itemView); }
+    }
+
+    static final class ItemHolder extends RecyclerView.ViewHolder {
+        final ImageView icon;
+        final TextView title;
+        final TextView subtitle;
+        final ImageView selectedIcon;
+
+        ItemHolder(@NonNull View itemView) {
+            super(itemView);
+            icon = itemView.findViewById(R.id.shortcutActionIcon);
+            title = itemView.findViewById(R.id.shortcutActionTitle);
+            subtitle = itemView.findViewById(R.id.shortcutActionSubtitle);
+            selectedIcon = itemView.findViewById(R.id.shortcutActionSelectedIcon);
+        }
+    }
+
     private static final class PickerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private static final int TYPE_HEADER = 0;
         private static final int TYPE_ITEM = 1;
@@ -216,21 +254,7 @@ public final class BottomBarShortcutPickerDialog {
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            if (viewType == TYPE_HEADER) {
-                float d = activity.getResources().getDisplayMetrics().density;
-                TextView tv = new TextView(activity);
-                tv.setLayoutParams(new RecyclerView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                tv.setPadding((int) (8 * d), (int) (12 * d), (int) (8 * d), (int) (4 * d));
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                AppFont.bold(tv);
-                TypedValue color = new TypedValue();
-                activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimary, color, true);
-                tv.setTextColor(color.data);
-                return new HeaderHolder(tv);
-            }
-            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_shortcut_picker_row, parent, false);
-            return new ItemHolder(v);
+            return createPickerHolder(activity, parent, viewType == TYPE_HEADER);
         }
 
         @Override
@@ -255,25 +279,6 @@ public final class BottomBarShortcutPickerDialog {
         @Override
         public int getItemCount() {
             return rows.size();
-        }
-
-        static final class HeaderHolder extends RecyclerView.ViewHolder {
-            HeaderHolder(@NonNull View itemView) { super(itemView); }
-        }
-
-        static final class ItemHolder extends RecyclerView.ViewHolder {
-            final ImageView icon;
-            final TextView title;
-            final TextView subtitle;
-            final ImageView selectedIcon;
-
-            ItemHolder(@NonNull View itemView) {
-                super(itemView);
-                icon = itemView.findViewById(R.id.shortcutActionIcon);
-                title = itemView.findViewById(R.id.shortcutActionTitle);
-                subtitle = itemView.findViewById(R.id.shortcutActionSubtitle);
-                selectedIcon = itemView.findViewById(R.id.shortcutActionSelectedIcon);
-            }
         }
     }
 }

@@ -33,7 +33,7 @@ public interface ArscTranslationService {
     String FORMAT_JSON = "json";
 
     /** One {@code string} resource configuration in {@code resources.arsc}. */
-    final class ConfigEntry {
+    class ConfigEntry {
         /** Name of the package that owns the string resources. */
         public final String packageName;
         /** Raw REAndroid qualifiers, for example {@code ""} or {@code "-ar-rSA"}. */

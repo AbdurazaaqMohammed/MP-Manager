@@ -75,7 +75,7 @@ public class RightMenuControllerFeedbackInstrumentedTest {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        rightMenu = host.getRightMenu();
+        rightMenu = host.rightMenu;
         assertTrue("Right menu controller available", rightMenu != null);
     }
 

@@ -41,7 +41,7 @@ public interface DexDecompiler {
     }
 
     /** Outcome of a batch decompile. */
-    final class BatchResult {
+    class BatchResult {
         public final int totalClasses;
         public final int exportedCount;
         public final int failedCount;

@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.rive;
 
 import java.io.File;
-import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -94,9 +93,7 @@ public final class RiveRuntimeFiles {
     }
 
     public static String sha256Hex(byte[] data) {
-        MessageDigest digest = HashUtil.newSha256();
-        digest.update(data);
-        return HashUtil.toHex(digest.digest());
+        return HashUtil.toHex(HashUtil.newSha256().digest(data));
     }
 
     /** ELF magic check; the loader would reject anything else anyway. */

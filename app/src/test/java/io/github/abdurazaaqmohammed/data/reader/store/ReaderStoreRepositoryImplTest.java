@@ -127,7 +127,7 @@ public class ReaderStoreRepositoryImplTest {
         // And legacy store writes -> repository reads.
         legacyLoaded.unit = 12;
         legacyLoaded.fraction = 0.75f;
-        legacyLoaded.bookmarks.add(new ReaderStore.Bookmark(12, 0.75f, "legacy bookmark", 555L));
+        legacyLoaded.bookmarks.add(new Bookmark(12, 0.75f, "legacy bookmark", 555L));
         legacy.save(book, legacyLoaded);
         BookState viaRepo = reopened.load(book);
         assertEquals(12, viaRepo.unit);

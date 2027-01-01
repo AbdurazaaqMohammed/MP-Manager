@@ -39,7 +39,6 @@ import io.github.abdurazaaqmohammed.ui.editor.diff.DiffColumnSelection;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffHorizontalScrollController;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffSelectionOverlayView;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasView;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity.DiffAdapter;
 
 /** Zoom, selection, and copy helpers extracted from {@link CompareTextActivity}. */
 public final class CompareTextActivityMergeHelperSelection {
@@ -79,7 +78,7 @@ public final class CompareTextActivityMergeHelperSelection {
                 new DiffHorizontalScrollController.Host() {
                     @Override
                     public void applyScrollToHolder(@NonNull RecyclerView.ViewHolder holder, int scrollX) {
-                        if (holder instanceof DiffAdapter.UnifiedHolder unified) {
+                        if (holder instanceof UnifiedHolder unified) {
                             if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
                             if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
                         }
@@ -135,7 +134,7 @@ public final class CompareTextActivityMergeHelperSelection {
         int count = host.diffListView.getChildCount();
         for (int i = 0; i < count; i++) {
             RecyclerView.ViewHolder holder = host.diffListView.getChildViewHolder(host.diffListView.getChildAt(i));
-            if (holder instanceof DiffAdapter.UnifiedHolder u) {
+            if (holder instanceof UnifiedHolder u) {
                 DiffHorizontalScrollController.applyUnifiedZoom(
                         u.numOld, u.markerOld, u.textOld,
                         u.numNew, u.markerNew, u.textNew,
@@ -177,7 +176,7 @@ public final class CompareTextActivityMergeHelperSelection {
             @Nullable
             @Override
             public TextView findRowTextView(@NonNull RecyclerView.ViewHolder holder, int side, int subLine) {
-                if (holder instanceof DiffAdapter.UnifiedHolder u) {
+                if (holder instanceof UnifiedHolder u) {
                     return subLine == 1 ? u.textNew : u.textOld;
                 }
                 return null;
@@ -190,7 +189,7 @@ public final class CompareTextActivityMergeHelperSelection {
 
             @Override
             public int detectSubLineAt(@NonNull RecyclerView.ViewHolder holder, int side, float yInRecycler) {
-                if (holder instanceof DiffAdapter.UnifiedHolder u) {
+                if (holder instanceof UnifiedHolder u) {
                     return CompareTextViewMath.defaultInstance.detectUnifiedSubLine(
                             yInRecycler, u.itemView.getTop(), u.rowOld.getBottom(),
                             u.rowNew.getVisibility() == View.VISIBLE,

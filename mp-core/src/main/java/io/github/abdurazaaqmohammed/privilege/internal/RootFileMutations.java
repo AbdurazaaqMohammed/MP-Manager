@@ -237,10 +237,15 @@ final class RootFileMutations {
         return !rm.exists(path);
     }
 
-    public void copyFile(String src, String dest) throws IOException {
-        ShellResult result = rm.executeFs("cp -f " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 60);
+    /** Runs one elevated {@code cp} with the given flags and timeout. */
+    private void cp(String flags, String src, String dest, int timeoutSec) throws IOException {
+        ShellResult result = rm.executeFs("cp " + flags + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), timeoutSec);
         if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
         rm.invalidateListCache();
+    }
+
+    public void copyFile(String src, String dest) throws IOException {
+        cp("-f ", src, dest, 60);
     }
 
     /**
@@ -249,21 +254,15 @@ final class RootFileMutations {
      * file, which dominates the runtime for small and empty files.
      */
     public void copyFilePreserving(String src, String dest) throws IOException {
-        ShellResult result = rm.executeFs("cp -pf " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 60);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        rm.invalidateListCache();
+        cp("-pf ", src, dest, 60);
     }
 
     public void copyDir(String src, String dest) throws IOException {
-        ShellResult result = rm.executeFs("cp -rf " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 120);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        rm.invalidateListCache();
+        cp("-rf ", src, dest, 120);
     }
 
     public void copyDirPreserving(String src, String dest) throws IOException {
-        ShellResult result = rm.executeFs("cp -rpf " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 120);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        rm.invalidateListCache();
+        cp("-rpf ", src, dest, 120);
     }
 
     public void touch(String path) throws IOException {

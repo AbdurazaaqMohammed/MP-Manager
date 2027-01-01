@@ -533,7 +533,8 @@ public final class TranslationEntriesCodec {
         return -1;
     }
 
-    private static int skipWs(String s, int idx) {
+    /** Skips JSON whitespace at {@code idx}. Shared with dictionary block parsing. */
+    public static int skipWs(String s, int idx) {
         int len = s.length();
         while (idx < len && Character.isWhitespace(s.charAt(idx))) idx++;
         return idx;

@@ -413,7 +413,7 @@ public final class OrganizerActivity extends BaseActivity {
 
     /** Two-line recap of what a rule will do, used in the run-all dialog. */
     private CharSequence batchLine(OrganizerRule r, int index) {
-        String action = actionDisplayName(r.action);
+        String action = actionDisplayName(this, r.action);
         String from = r.sourceDir == null || r.sourceDir.trim().isEmpty() ? "-" : r.sourceDir;
         StringBuilder line = new StringBuilder();
         if (r.action == OrganizerRule.Action.DELETE) {
@@ -433,27 +433,27 @@ public final class OrganizerActivity extends BaseActivity {
         }
         if (r.usesConflict()) {
             line.append('\n').append(getString(R.string.organizer_batch_summary_conflict,
-                    conflictDisplayName(r.conflict)));
+                    conflictDisplayName(this, r.conflict)));
         }
         return line.toString();
     }
 
-    private String actionDisplayName(OrganizerRule.Action a) {
-        if (a == null) return getString(R.string.organizer_action_move);
+    static String actionDisplayName(Context ctx, OrganizerRule.Action a) {
+        if (a == null) return ctx.getString(R.string.organizer_action_move);
         return switch (a) {
-            case MOVE -> getString(R.string.organizer_action_move);
-            case COPY -> getString(R.string.organizer_action_copy);
-            case RENAME -> getString(R.string.organizer_action_rename);
-            case DELETE -> getString(R.string.organizer_action_delete);
+            case MOVE -> ctx.getString(R.string.organizer_action_move);
+            case COPY -> ctx.getString(R.string.organizer_action_copy);
+            case RENAME -> ctx.getString(R.string.organizer_action_rename);
+            case DELETE -> ctx.getString(R.string.organizer_action_delete);
         };
     }
 
-    private String conflictDisplayName(OrganizerRule.Conflict c) {
-        if (c == null) return getString(R.string.organizer_conflict_skip);
+    static String conflictDisplayName(Context ctx, OrganizerRule.Conflict c) {
+        if (c == null) return ctx.getString(R.string.organizer_conflict_skip);
         return switch (c) {
-            case SKIP -> getString(R.string.organizer_conflict_skip);
-            case OVERWRITE -> getString(R.string.organizer_conflict_overwrite);
-            case AUTO_RENAME -> getString(R.string.organizer_conflict_auto_rename);
+            case SKIP -> ctx.getString(R.string.organizer_conflict_skip);
+            case OVERWRITE -> ctx.getString(R.string.organizer_conflict_overwrite);
+            case AUTO_RENAME -> ctx.getString(R.string.organizer_conflict_auto_rename);
         };
     }
 
@@ -480,7 +480,7 @@ public final class OrganizerActivity extends BaseActivity {
             // Accent comes from the theme so dark mode and custom themes stay
             // consistent; destructive rules read red, renames stay neutral.
             int accent = accentColor(h.itemView, rule.action);
-            h.badge.setText(actionDisplayName(rule.action));
+            h.badge.setText(actionDisplayName(OrganizerActivity.this, rule.action));
             h.badge.setTextColor(accent);
             GradientDrawable badgeBg = new GradientDrawable();
             badgeBg.setCornerRadius(UiButtons.dp(ctx, 6));

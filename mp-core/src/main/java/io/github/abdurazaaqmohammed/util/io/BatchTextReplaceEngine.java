@@ -632,8 +632,8 @@ public final class BatchTextReplaceEngine {
         rewriteArchiveWithZip4j(archive, headers, changedByIndex, isApk, progress, stats);
     }
 
-    private static boolean canUseIncremental(IncrementalZipUpdater updater,
-            List<FileHeader> headers, Map<Integer, ChangedEntry> changedByIndex,
+    public static boolean canUseIncremental(IncrementalZipUpdater updater,
+            List<FileHeader> headers, Map<Integer, ?> changedByIndex,
             List<String> signatureEntries) {
         Map<String, IncrementalZipUpdater.ZipEntryRecord> existing = updater.getExistingEntries();
         for (Integer index : changedByIndex.keySet()) {

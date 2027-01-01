@@ -70,11 +70,16 @@ final class RootFileQueries {
         return files;
     }
 
-    public boolean exists(String path) {
+    /** One stat test: native serve stat first, then a shell {@code test}. */
+    private boolean statTest(String path, String testFlag, boolean fileMode) {
         RootManager.RootEntry nativeStat = NativeRootManager.stat(rm.context, path);
-        if (nativeStat != null) return nativeStat.exists();
-        ShellResult result = rm.executeFs("test -e " + ShellQuote.escapeShellArg(RootManager.emulatedAlias(path)) + " && echo yes || echo no", 30);
+        if (nativeStat != null) return fileMode ? nativeStat.isFile() : nativeStat.exists();
+        ShellResult result = rm.executeFs("test " + testFlag + " " + ShellQuote.escapeShellArg(RootManager.emulatedAlias(path)) + " && echo yes || echo no", 30);
         return result.isSuccess() && result.output().trim().equals("yes");
+    }
+
+    public boolean exists(String path) {
+        return statTest(path, "-e", false);
     }
 
     public boolean isDirectory(String path) {
@@ -91,10 +96,7 @@ final class RootFileQueries {
     }
 
     public boolean isFile(String path) {
-        RootManager.RootEntry nativeStat = NativeRootManager.stat(rm.context, path);
-        if (nativeStat != null) return nativeStat.isFile();
-        ShellResult result = rm.executeFs("test -f " + ShellQuote.escapeShellArg(RootManager.emulatedAlias(path)) + " && echo yes || echo no", 30);
-        return result.isSuccess() && result.output().trim().equals("yes");
+        return statTest(path, "-f", true);
     }
 
     public long getFileSize(String path) {

@@ -27,6 +27,7 @@ import java.util.zip.ZipInputStream;
 import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import static io.github.abdurazaaqmohammed.util.io.FileUtils.deleteQuietly;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
@@ -354,12 +355,6 @@ public final class FrameworkExtractor {
             while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
         return HashUtil.toHex(digest.digest());
-    }
-
-    private static void deleteQuietly(File file) {
-        if (file != null && file.exists() && !file.delete()) {
-            file.deleteOnExit();
-        }
     }
 
     private static UiPrefsPort uiPrefs() {

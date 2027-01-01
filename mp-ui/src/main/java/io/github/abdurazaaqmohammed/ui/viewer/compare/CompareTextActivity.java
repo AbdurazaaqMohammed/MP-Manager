@@ -33,7 +33,6 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -819,11 +818,7 @@ public class CompareTextActivity extends BaseActivity {
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-            if (viewType == TYPE_UNIFIED) {
-                return new UnifiedHolder(inflater.inflate(R.layout.item_dex_diff_unified, parent, false));
-            }
-            return new SideHolder(inflater.inflate(R.layout.item_dex_diff_side, parent, false));
+            return DiffHolders.create(parent, viewType == TYPE_UNIFIED);
         }
 
         @Override
@@ -945,44 +940,6 @@ public class CompareTextActivity extends BaseActivity {
         @Override
         public int getItemCount() {
             return visibleLines.size();
-        }
-
-        class SideHolder extends RecyclerView.ViewHolder {
-            final TextView numOld;
-            final TextView old;
-            final TextView numNew;
-            final TextView newText;
-
-            SideHolder(View view) {
-                super(view);
-                numOld = view.findViewById(R.id.side_num_old);
-                old = view.findViewById(R.id.side_old);
-                numNew = view.findViewById(R.id.side_num_new);
-                newText = view.findViewById(R.id.side_new);
-            }
-        }
-
-        class UnifiedHolder extends RecyclerView.ViewHolder {
-            final View rowOld;
-            final View rowNew;
-            final TextView numOld;
-            final TextView markerOld;
-            final TextView textOld;
-            final TextView numNew;
-            final TextView markerNew;
-            final TextView textNew;
-
-            UnifiedHolder(View view) {
-                super(view);
-                rowOld = view.findViewById(R.id.unified_row_old);
-                rowNew = view.findViewById(R.id.unified_row_new);
-                numOld = view.findViewById(R.id.unified_num_old);
-                markerOld = view.findViewById(R.id.unified_marker_old);
-                textOld = view.findViewById(R.id.unified_text_old);
-                numNew = view.findViewById(R.id.unified_num_new);
-                markerNew = view.findViewById(R.id.unified_marker_new);
-                textNew = view.findViewById(R.id.unified_text_new);
-            }
         }
     }
 

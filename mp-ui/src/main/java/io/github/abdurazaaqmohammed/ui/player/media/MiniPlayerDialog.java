@@ -146,7 +146,7 @@ public class MiniPlayerDialog {
         return String.format("%d:%02d", totalSec / 60, totalSec % 60);
     }
 
-    private static void applyBodyChrome(View root) {
+    public static void applyBodyChrome(View root) {
         if (root instanceof TextView text) AppFont.applyTo(text);
         if (root instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {

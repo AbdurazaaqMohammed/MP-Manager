@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import io.github.abdurazaaqmohammed.ui.main.BookmarksLazyInitOps;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -51,7 +52,7 @@ public class BookmarksDrawerGestureInstrumentedTest {
                 new Intent(context, MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        instrumentation.runOnMainSync(host::openBookmarksDrawer);
+        instrumentation.runOnMainSync(() -> BookmarksLazyInitOps.openBookmarksDrawer(host));
         pollUntil(() -> host.isBookmarksDrawerOpen, "Bookmarks drawer opens");
         awaitDrawerSettled();
     }

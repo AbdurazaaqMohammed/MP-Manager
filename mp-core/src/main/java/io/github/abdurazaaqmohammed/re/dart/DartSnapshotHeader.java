@@ -30,7 +30,7 @@ public final class DartSnapshotHeader {
         if (data == null || data.length < 0x35) {
             throw new IOException("Snapshot data too short for header");
         }
-        int magic = readInt32LE(data, 0);
+        int magic = DartInstructionsTable.readInt32LE(data, 0);
         if (magic != MAGIC) {
             throw new IOException(String.format("Invalid Dart snapshot magic: 0x%08X", magic));
         }
@@ -80,13 +80,6 @@ public final class DartSnapshotHeader {
             throw new IOException("Instructions payload exceeds image size");
         }
         return new CodeRegion(codeStart, payloadLen);
-    }
-
-    private static int readInt32LE(byte[] b, int off) {
-        return (b[off] & 0xFF)
-                | ((b[off + 1] & 0xFF) << 8)
-                | ((b[off + 2] & 0xFF) << 16)
-                | ((b[off + 3] & 0xFF) << 24);
     }
 
     private static long readInt64LE(byte[] b, int off) {

@@ -106,7 +106,7 @@ public final class DartInstructionsTable {
         return ranges;
     }
 
-    private static int readInt32LE(byte[] b, int off) {
+    static int readInt32LE(byte[] b, int off) {
         return (b[off] & 0xFF)
                 | ((b[off + 1] & 0xFF) << 8)
                 | ((b[off + 2] & 0xFF) << 16)

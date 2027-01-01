@@ -1104,6 +1104,14 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
+    // Intentional monospace log data, not app-font chrome.
+    private TextView monoText(int sp, boolean bold) {
+        TextView tv = new TextView(this);
+        AppFont.monoBold(tv, bold);
+        tv.setTextSize(sp);
+        return tv;
+    }
+
     private final class LogcatAdapter extends RecyclerView.Adapter<LogcatAdapter.Holder> {
 
         @NonNull
@@ -1156,14 +1164,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         @Override
         public int getItemCount() {
             return visible.size();
-        }
-
-        // Intentional monospace log data, not app-font chrome.
-        private TextView monoText(int sp, boolean bold) {
-            TextView tv = new TextView(LogcatActivity.this);
-            AppFont.monoBold(tv, bold);
-            tv.setTextSize(sp);
-            return tv;
         }
 
         final class Holder extends RecyclerView.ViewHolder {
@@ -1229,13 +1229,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         @Override
         public int getItemCount() {
             return visibleCrashes.size();
-        }
-
-        private TextView monoText(int sp, boolean bold) {
-            TextView tv = new TextView(LogcatActivity.this);
-            AppFont.monoBold(tv, bold);
-            tv.setTextSize(sp);
-            return tv;
         }
 
         final class Holder extends RecyclerView.ViewHolder {

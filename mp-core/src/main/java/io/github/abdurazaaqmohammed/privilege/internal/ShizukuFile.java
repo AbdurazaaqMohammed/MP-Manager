@@ -263,14 +263,16 @@ public class ShizukuFile extends File {
 
     @Override
     public boolean mkdir() {
-        boolean ok = ShizukuShell.exec("mkdir " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
-        if (ok) ShizukuListingCache.invalidateTree(getAbsolutePath());
-        return ok;
+        return execMkdir("");
     }
 
     @Override
     public boolean mkdirs() {
-        boolean ok = ShizukuShell.exec("mkdir -p " + ShellQuote.escapeShellArg(getAbsolutePath())).success;
+        return execMkdir("-p ");
+    }
+
+    private boolean execMkdir(String flag) {
+        boolean ok = ShizukuShell.exec("mkdir " + flag + ShellQuote.escapeShellArg(getAbsolutePath())).success;
         if (ok) ShizukuListingCache.invalidateTree(getAbsolutePath());
         return ok;
     }

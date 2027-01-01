@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.domain.reader.core;
 
+import io.github.abdurazaaqmohammed.domain.reader.epub.BookZipXml;
 import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlPullParserFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -55,7 +55,7 @@ public final class BookMetadataParser {
             int spineRefs = 0;
             int event;
             while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-                String name = BookMetadataParseOps.local(parser);
+                String name = BookZipXml.local(parser);
                 if (event == XmlPullParser.START_TAG) {
                     if (name.equals("metadata")) inMetadata = true;
                     else if (name.equals("spine")) inSpine = true;
@@ -66,7 +66,7 @@ public final class BookMetadataParser {
                         creatorRole = parser.getAttributeValue(null, "role");
                         if (creatorRole == null) {
                             for (int i = 0; i < parser.getAttributeCount(); i++) {
-                                if (BookMetadataParseOps.localAttr(parser, i).equals("role")) {
+                                if (BookZipXml.local(parser, i).equals("role")) {
                                     creatorRole = parser.getAttributeValue(i);
                                 }
                             }
@@ -123,7 +123,7 @@ public final class BookMetadataParser {
         XmlPullParser parser = xmlParser(new ByteArrayInputStream(container));
         int event;
         while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG && "rootfile".equals(BookMetadataParseOps.local(parser))) {
+            if (event == XmlPullParser.START_TAG && "rootfile".equals(BookZipXml.local(parser))) {
                 String fullPath = parser.getAttributeValue(null, "full-path");
                 if (fullPath != null && !fullPath.isEmpty()) return fullPath;
             }
@@ -135,13 +135,7 @@ public final class BookMetadataParser {
     public static Info parseFb2TitleInfo(String xml, String currentTitle) throws Exception {
         Info info = new Info();
         info.title = currentTitle;
-        XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
-        factory.setNamespaceAware(true);
-        XmlPullParser parser = factory.newPullParser();
-        try {
-            parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
-        } catch (Exception ignored) {
-        }
+        XmlPullParser parser = BookZipXml.newParser();
         parser.setInput(new StringReader(xml));
         boolean inTitleInfo = false;
         boolean inAuthor = false;
@@ -152,7 +146,7 @@ public final class BookMetadataParser {
         String capture = null;
         int event;
         while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-            String name = BookMetadataParseOps.local(parser);
+            String name = BookZipXml.local(parser);
             if (event == XmlPullParser.START_TAG) {
                 if (name.equals("body")) break;
                 if (name.equals("title-info")) inTitleInfo = true;
@@ -449,7 +443,7 @@ public final class BookMetadataParser {
         StringBuilder text = new StringBuilder();
         int event;
         while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-            String name = BookMetadataParseOps.local(parser);
+            String name = BookZipXml.local(parser);
             if (event == XmlPullParser.START_TAG) {
                 if (name.equals("title") || name.equals("creator")) {
                     capture = name;
@@ -473,15 +467,7 @@ public final class BookMetadataParser {
 
     /** Moved from ReaderMetadata.java:229-239 (xmlParser); row 20. */
     public static XmlPullParser xmlParser(InputStream in) throws Exception {
-        XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
-        factory.setNamespaceAware(true);
-        XmlPullParser parser = factory.newPullParser();
-        try {
-            parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
-        } catch (Exception ignored) {
-        }
-        parser.setInput(in, null);
-        return parser;
+        return BookZipXml.xmlParser(in);
     }
 
     /** Moved from ReaderMetadata.java:255-261 (readZipEntry); row 23. */

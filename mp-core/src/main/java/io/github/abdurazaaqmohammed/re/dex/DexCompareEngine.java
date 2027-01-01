@@ -101,6 +101,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.domain.compare.core.CompareProgress;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -135,10 +136,6 @@ public final class DexCompareEngine {
         public String displayName() {
             return DexCompareEngine.displayName(type);
         }
-    }
-
-    public interface Progress {
-        void onProgress(int done, int total);
     }
 
     /**
@@ -408,15 +405,15 @@ public final class DexCompareEngine {
         return type;
     }
 
-    public void loadLeft(List<File> files, File cacheDir, Progress progress) throws Exception {
+    public void loadLeft(List<File> files, File cacheDir, CompareProgress progress) throws Exception {
         load(files, left, new File(cacheDir, "left"), progress);
     }
 
-    public void loadRight(List<File> files, File cacheDir, Progress progress) throws Exception {
+    public void loadRight(List<File> files, File cacheDir, CompareProgress progress) throws Exception {
         load(files, right, new File(cacheDir, "right"), progress);
     }
 
-    private void load(List<File> files, Map<String, ClassDef> into, File cacheDir, Progress progress) throws Exception {
+    private void load(List<File> files, Map<String, ClassDef> into, File cacheDir, CompareProgress progress) throws Exception {
         if (!cacheDir.exists() && !cacheDir.mkdirs()) {
             // best effort, a failed mkdir is reported by the loads below
         }
@@ -516,7 +513,7 @@ public final class DexCompareEngine {
      * <p>Classes are compared on worker threads in parallel; each class is only
      * ever touched by one thread, which is what the dexlib2 reads require.</p>
      */
-    public List<ComparedClass> computeDifferences(Progress progress) throws Exception {
+    public List<ComparedClass> computeDifferences(CompareProgress progress) throws Exception {
         TreeSet<String> allTypes = new TreeSet<>(left.keySet());
         allTypes.addAll(right.keySet());
         String[] types = allTypes.toArray(new String[0]);
@@ -539,7 +536,7 @@ public final class DexCompareEngine {
     }
 
     private void compareParallel(String[] types, int total, ComparedClass[] results,
-                                        Progress progress, AtomicInteger done, int cores) throws Exception {
+                                        CompareProgress progress, AtomicInteger done, int cores) throws Exception {
         int threads = Math.min(cores, 8);
         ExecutorService pool = AppExecutors.cpu();
         AtomicReference<Exception> failure = new AtomicReference<>();
@@ -566,7 +563,7 @@ public final class DexCompareEngine {
     }
 
     private void compareRange(String[] types, int from, int to, ComparedClass[] results,
-                              Progress progress, AtomicInteger done) throws Exception {
+                              CompareProgress progress, AtomicInteger done) throws Exception {
         for (int i = from; i < to; i++) {
             String type = types[i];
             ClassDef l = left.get(type);

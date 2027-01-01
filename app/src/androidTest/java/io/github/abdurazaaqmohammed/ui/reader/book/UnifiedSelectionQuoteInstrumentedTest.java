@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.reader.book;
 
+import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
+import io.github.abdurazaaqmohammed.domain.reader.library.Quote;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -164,7 +166,7 @@ public class UnifiedSelectionQuoteInstrumentedTest {
         instrumentation.runOnMainSync(saveButton::performClick);
 
         await(() -> storedQuotes().size() == 1, "quote stored", 20_000);
-        ReaderStore.Quote quote = storedQuotes().get(0);
+        Quote quote = storedQuotes().get(0);
         assertEquals("stored text matches the selection", captured.trim(), quote.text);
         assertEquals(0, quote.unit);
         assertTrue("suffix anchor present: " + quote.suffix, quote.suffix.contains("far"));
@@ -178,7 +180,7 @@ public class UnifiedSelectionQuoteInstrumentedTest {
         assertTrue("needle inside mark", needleAt > markAt && needleAt < closeAt);
     }
 
-    private List<ReaderStore.Quote> storedQuotes() {
+    private List<Quote> storedQuotes() {
         ReaderStore store = new ReaderStore(new File(context.getFilesDir(), "reader-store"));
         return store.load(epubFile).quotes;
     }

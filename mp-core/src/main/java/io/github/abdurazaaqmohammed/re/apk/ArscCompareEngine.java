@@ -38,6 +38,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.domain.apk.ArscCompareEngineRules;
 import io.github.abdurazaaqmohammed.domain.apk.ArscHeapGuard;
+import io.github.abdurazaaqmohammed.domain.compare.core.CompareProgress;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
@@ -65,10 +66,6 @@ public final class ArscCompareEngine {
             this.path = path;
             this.status = status;
         }
-    }
-
-    public interface Progress {
-        void onProgress(int done, int total);
     }
 
     /** Comparison options selected before comparing two resource tables. */
@@ -142,7 +139,7 @@ public final class ArscCompareEngine {
         this.options = options != null ? options : new Options();
     }
 
-    public void loadLeft(File file, Progress progress) throws IOException {
+    public void loadLeft(File file, CompareProgress progress) throws IOException {
         if (progress != null) progress.onProgress(0, 1);
         TableBlock loaded = loadTable(file);
         synchronized (this) {
@@ -153,7 +150,7 @@ public final class ArscCompareEngine {
         if (progress != null) progress.onProgress(1, 1);
     }
 
-    public void loadRight(File file, Progress progress) throws IOException {
+    public void loadRight(File file, CompareProgress progress) throws IOException {
         if (progress != null) progress.onProgress(0, 1);
         TableBlock loaded = loadTable(file);
         synchronized (this) {
@@ -176,7 +173,7 @@ public final class ArscCompareEngine {
         if (table != null) rightLeaves.putAll(indexTable(table, options));
     }
 
-    public List<ComparedEntry> computeDifferences(Progress progress) throws Exception {
+    public List<ComparedEntry> computeDifferences(CompareProgress progress) throws Exception {
         final Map<String, LeafRef> leftSnapshot;
         final Map<String, LeafRef> rightSnapshot;
         final Options opts;

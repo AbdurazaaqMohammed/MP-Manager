@@ -39,6 +39,9 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
+import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
@@ -147,6 +150,12 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         final List<EntrySnapshot> oldList = lastSnapshots;
         final List<EntrySnapshot> newList = captureSnapshots();
         lastSnapshots = newList;
+        dispatchDiff(oldList, newList, this,
+                (a, b) -> a.type == b.type && Objects.equals(a.section, b.section) && Objects.equals(a.id, b.id));
+    }
+
+    static <T> void dispatchDiff(List<T> oldList, List<T> newList, RecyclerView.Adapter<?> target,
+            BiPredicate<T, T> sameItem) {
         DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override
             public int getOldListSize() { return oldList.size(); }
@@ -156,16 +165,14 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
 
             @Override
             public boolean areItemsTheSame(int oldPos, int newPos) {
-                EntrySnapshot a = oldList.get(oldPos);
-                EntrySnapshot b = newList.get(newPos);
-                return a.type == b.type && Objects.equals(a.section, b.section) && Objects.equals(a.id, b.id);
+                return sameItem.test(oldList.get(oldPos), newList.get(newPos));
             }
 
             @Override
             public boolean areContentsTheSame(int oldPos, int newPos) {
                 return oldList.get(oldPos).equals(newList.get(newPos));
             }
-        }).dispatchUpdatesTo(this);
+        }).dispatchUpdatesTo(target);
     }
 
     public void setData(List<String> order, boolean showBookmarks, boolean showGroups,
@@ -792,14 +799,19 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     @Override
     public void onViewAttachedToWindow(@NonNull ViewHolder holder) {
         super.onViewAttachedToWindow(holder);
-        if (marqueeActive) {
+        postAttachMarquee(holder, () -> marqueeActive, SidebarAdapter::applyMarquee);
+    }
+
+    static <VH extends RecyclerView.ViewHolder> void postAttachMarquee(VH holder, BooleanSupplier marqueeActive,
+            BiConsumer<VH, Boolean> apply) {
+        if (marqueeActive.getAsBoolean()) {
             holder.itemView.post(() -> {
-                if (marqueeActive && holder.itemView.isAttachedToWindow()) {
-                    applyMarquee(holder, true);
+                if (marqueeActive.getAsBoolean() && holder.itemView.isAttachedToWindow()) {
+                    apply.accept(holder, true);
                 }
             });
         } else {
-            applyMarquee(holder, false);
+            apply.accept(holder, false);
         }
     }
 

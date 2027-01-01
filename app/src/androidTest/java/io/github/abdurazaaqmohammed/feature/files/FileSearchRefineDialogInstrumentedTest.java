@@ -282,7 +282,7 @@ public class FileSearchRefineDialogInstrumentedTest {
     private View showResults() throws Exception {
         instrumentation.runOnMainSync(() -> {
             FileSearchController controller = new FileSearchController(host);
-            controller.showSearchResultsDialog(fixtureDir,
+            controller.resultsDialogs.showSearchResultsDialog(fixtureDir,
                     List.of(alphaFile, betaFile, gammaFile), true);
         });
         View results = pollByText("search results (3)", 30_000);

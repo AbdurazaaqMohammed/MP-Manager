@@ -118,7 +118,7 @@ public class SharedRootDialogInstrumentedTest {
     @Test public void multiSelectHelpDialogChrome() throws Exception {
         launchMain();
         instrumentation.runOnMainSync(() ->
-                assertTrue(host.getMultiSelectController().executeSelectionAction("help")));
+                assertTrue(host.multiSelect.executeSelectionAction("help")));
         View dialog = pollByTitle(host, host.getString(R.string.multi_select), 30_000);
         assertNotNull("Multi-select help dialog shown", dialog);
         instrumentation.runOnMainSync(() -> {

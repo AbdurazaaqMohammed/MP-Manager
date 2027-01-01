@@ -222,7 +222,7 @@ public final class FileIconArt {
 
     // ---------- Shared Lighting, Gradient, Shadow & Page Primitives ----------
 
-    private static Paint fillPaint(int color) {
+    static Paint fillPaint(int color) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         p.setStyle(Paint.Style.FILL);
         p.setColor(color);

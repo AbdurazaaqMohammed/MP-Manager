@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.domain.translation;
 
+import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodec;
+
 import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -132,7 +134,7 @@ public final class SavedDictionaryHelper {
         Map<String, String> map = new LinkedHashMap<>();
         if (content == null || content.isEmpty()) return map;
         int[] pos = new int[]{0};
-        int start = skipWs(content, pos[0]);
+        int start = TranslationEntriesCodec.skipWs(content, pos[0]);
         if (start >= content.length()) return map;
         pos[0] = start;
         char first = content.charAt(start);
@@ -148,7 +150,7 @@ public final class SavedDictionaryHelper {
         int len = s.length();
         pos[0]++; // skip '['
         while (pos[0] < len) {
-            int i = skipWs(s, pos[0]);
+            int i = TranslationEntriesCodec.skipWs(s, pos[0]);
             pos[0] = i;
             if (i >= len || s.charAt(i) == ']') {
                 if (i < len) pos[0]++;
@@ -177,7 +179,7 @@ public final class SavedDictionaryHelper {
         if (pos[0] >= len || s.charAt(pos[0]) != '{') return;
         pos[0]++; // skip '{'
         while (pos[0] < len) {
-            int i = skipWs(s, pos[0]);
+            int i = TranslationEntriesCodec.skipWs(s, pos[0]);
             pos[0] = i;
             if (i >= len || s.charAt(i) == '}') {
                 if (i < len) pos[0]++;
@@ -193,12 +195,12 @@ public final class SavedDictionaryHelper {
             }
             String key = readQuotedToken(s, pos);
             if (key == null) return;
-            i = skipWs(s, pos[0]);
+            i = TranslationEntriesCodec.skipWs(s, pos[0]);
             if (i >= len || s.charAt(i) != ':') {
                 pos[0] = i;
                 return;
             }
-            pos[0] = skipWs(s, i + 1);
+            pos[0] = TranslationEntriesCodec.skipWs(s, i + 1);
             if (pos[0] < len && s.charAt(pos[0]) == '"') {
                 String val = readQuotedToken(s, pos);
                 if (val != null && !key.isEmpty() && !val.isEmpty()) {
@@ -212,7 +214,7 @@ public final class SavedDictionaryHelper {
 
     private static void skipJsonValue(String s, int[] pos) {
         int len = s.length();
-        int i = skipWs(s, pos[0]);
+        int i = TranslationEntriesCodec.skipWs(s, pos[0]);
         pos[0] = i;
         if (i >= len) return;
         char ch = s.charAt(i);
@@ -362,15 +364,9 @@ public final class SavedDictionaryHelper {
         return sb.toString();
     }
 
-    private static int skipWs(String s, int idx) {
-        int len = s.length();
-        while (idx < len && Character.isWhitespace(s.charAt(idx))) idx++;
-        return idx;
-    }
-
     private static String readQuotedToken(String s, int[] pos) {
         int len = s.length();
-        int idx = skipWs(s, pos[0]);
+        int idx = TranslationEntriesCodec.skipWs(s, pos[0]);
         if (idx >= len || s.charAt(idx) != '"') {
             pos[0] = idx;
             return null;

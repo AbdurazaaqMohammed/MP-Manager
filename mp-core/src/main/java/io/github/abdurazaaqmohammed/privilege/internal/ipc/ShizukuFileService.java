@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.internal.ipc;
 
 import io.github.abdurazaaqmohammed.privilege.internal.PrivilegedInstaller;
+import io.github.abdurazaaqmohammed.privilege.internal.ShizukuManager;
 
 
 import android.app.PendingIntent;
@@ -414,20 +415,7 @@ public class ShizukuFileService extends IFileService.Stub {
     }
 
     private String norm(String path) {
-        if (path == null || !path.startsWith("/")) return null;
-        String[] parts = path.split("/");
-        ArrayDeque<String> out = new ArrayDeque<>();
-        for (String p : parts) {
-            if (p.isEmpty() || p.equals(".")) continue;
-            if (p.equals("..")) {
-                if (!out.isEmpty()) out.removeLast();
-            } else {
-                out.add(p);
-            }
-        }
-        StringBuilder sb = new StringBuilder();
-        for (String s : out) sb.append('/').append(s);
-        return sb.length() == 0 ? "/" : sb.toString();
+        return ShizukuManager.normalize(path);
     }
 
     private String canon(String path) {

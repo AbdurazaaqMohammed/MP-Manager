@@ -86,6 +86,7 @@ import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.plugins.ext.CodeEditorHandle;
 import io.github.abdurazaaqmohammed.plugins.ext.EditorAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
@@ -667,15 +668,6 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		MpFeedback.show(activity, activity.getString(resId), null);
 	}
 
-	private static Activity asActivity(Context context) {
-		Context current = context;
-		while (current instanceof android.content.ContextWrapper wrapper) {
-			if (current instanceof Activity activity) return activity;
-			current = wrapper.getBaseContext();
-		}
-		return current instanceof Activity activity ? activity : null;
-	}
-
 	private boolean runPluginAction(String buttonId) {
 		EditorAction ext = null;
 		try {
@@ -1124,7 +1116,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 			intent.setData(Uri.parse(normalizedUrl));
 			context.startActivity(intent);
 		} catch (Exception e) {
-			Activity activity = asActivity(context);
+			Activity activity = UIHelper.asActivity(context);
 			if (activity != null) {
 				feedback(activity, R.string.editor_no_browser_available);
 			} else {

@@ -25,7 +25,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffColumnSelection;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffSelectionOverlayView;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity.DiffAdapter;
 
 /** Rendering helpers for the diff screen of {@link CompareDexActivity}. */
 final class CompareDexDiffRenderHelper {
@@ -140,10 +139,10 @@ final class CompareDexDiffRenderHelper {
             @Nullable
             @Override
             public TextView findRowTextView(@NonNull RecyclerView.ViewHolder holder, int side, int subLine) {
-                if (holder instanceof DiffAdapter.SideHolder sideHolder) {
+                if (holder instanceof SideHolder sideHolder) {
                     return side == DiffColumnSelection.SIDE_RIGHT ? sideHolder.newText : sideHolder.old;
                 }
-                if (holder instanceof DiffAdapter.UnifiedHolder unifiedHolder) {
+                if (holder instanceof UnifiedHolder unifiedHolder) {
                     return subLine == 1 ? unifiedHolder.textNew : unifiedHolder.textOld;
                 }
                 return null;
@@ -152,7 +151,7 @@ final class CompareDexDiffRenderHelper {
             @Override
             public int detectSideAt(@NonNull RecyclerView.ViewHolder holder, float xInRecycler) {
                 if (host.isUnified()) return DiffColumnSelection.SIDE_UNIFIED;
-                if (holder instanceof DiffAdapter.SideHolder sideHolder) {
+                if (holder instanceof SideHolder sideHolder) {
                     float dividerX = sideHolder.old.getWidth() > 0
                             ? sideHolder.itemView.getLeft() + sideHolder.old.getRight()
                             : holder.itemView.getLeft() + holder.itemView.getWidth() * 0.5f;
@@ -166,7 +165,7 @@ final class CompareDexDiffRenderHelper {
             @Override
             public int detectSubLineAt(@NonNull RecyclerView.ViewHolder holder, int side, float yInRecycler) {
                 if (!host.isUnified()) return 0;
-                if (holder instanceof DiffAdapter.UnifiedHolder unifiedHolder) {
+                if (holder instanceof UnifiedHolder unifiedHolder) {
                     if (unifiedHolder.rowNew.getVisibility() != View.VISIBLE) return 0;
                     if (unifiedHolder.rowOld.getVisibility() != View.VISIBLE) return 1;
                     float splitY = unifiedHolder.itemView.getTop() + unifiedHolder.rowOld.getBottom();

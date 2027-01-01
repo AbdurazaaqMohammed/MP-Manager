@@ -208,7 +208,7 @@ public final class KeyboardUtil {
     }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
+    public static int minimumHeight(View view) {
         if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
         if (view instanceof ViewGroup group && group.getChildCount() == 1) {
             return minimumHeight(group.getChildAt(0));

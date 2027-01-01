@@ -200,7 +200,7 @@ public final class FileIconModernArt {
         if (includeCardBg && customCardBg != spec.background()) {
             float rad = sizePx * 0.20f;
             canvas.drawRoundRect(new RectF(sizePx * 0.02f, sizePx * 0.02f,
-                    sizePx * 0.98f, sizePx * 0.98f), rad, rad, fillPaint(customCardBg));
+                    sizePx * 0.98f, sizePx * 0.98f), rad, rad, FileIconArt.fillPaint(customCardBg));
             canvas.translate(sizePx * 0.10f, sizePx * 0.10f);
             canvas.scale(0.8f, 0.8f);
         }
@@ -258,7 +258,7 @@ public final class FileIconModernArt {
 
         int save = canvas.save();
         canvas.clipPath(clipPath);
-        canvas.drawRect(tileRect, fillPaint(tileColor));
+        canvas.drawRect(tileRect, FileIconArt.fillPaint(tileColor));
 
         @DrawableRes int glyphRes = (spec == FileIconSpec.FOLDER && parentUp)
                 ? R.drawable.ic_ms_folder_up_24
@@ -277,11 +277,11 @@ public final class FileIconModernArt {
 
             int stripColor = ColorUtils.blendARGB(tileColor, Color.BLACK, 0.28f);
             int dividerColor = ColorUtils.blendARGB(tileColor, Color.BLACK, 0.38f);
-            canvas.drawRect(tileRect.left, stripTop, tileRect.right, tileRect.bottom, fillPaint(stripColor));
+            canvas.drawRect(tileRect.left, stripTop, tileRect.right, tileRect.bottom, FileIconArt.fillPaint(stripColor));
             float dividerH = Math.max(1f, sizePx * 0.008f);
-            canvas.drawRect(tileRect.left, stripTop, tileRect.right, stripTop + dividerH, fillPaint(dividerColor));
+            canvas.drawRect(tileRect.left, stripTop, tileRect.right, stripTop + dividerH, FileIconArt.fillPaint(dividerColor));
 
-            Paint text = fillPaint(FG_TEXT_COLOR);
+            Paint text = FileIconArt.fillPaint(FG_TEXT_COLOR);
             text.setTypeface(Typeface.DEFAULT_BOLD);
             text.setTextAlign(Paint.Align.CENTER);
             text.setLetterSpacing(0.10f);
@@ -344,13 +344,6 @@ public final class FileIconModernArt {
             }
         }
         return true;
-    }
-
-    private static Paint fillPaint(int color) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(color);
-        return p;
     }
 
     private static Paint strokePaint(int color, float width) {

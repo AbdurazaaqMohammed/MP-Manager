@@ -3,6 +3,8 @@ package io.github.abdurazaaqmohammed.re.impl;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
+import io.github.abdurazaaqmohammed.re.api.ReHost;
+
 /**
  * Reflective lookup for the app-backed bind target. The re files must stay
  * free of app, ui, provider and data imports for the mp-core module, so the
@@ -41,5 +43,13 @@ public final class ReAppBinds {
             throw new IllegalStateException("ReUiBinds." + method + " is not accessible", e);
         }
         throw new IllegalStateException("ReUiBinds lacks " + method);
+    }
+
+    /** Shows the anchored feedback message on the host activity; quiet when absent. */
+    public static void feedback(ReHost context, CharSequence message) {
+        android.app.Activity activity =
+                context == null ? null : (android.app.Activity) context.context();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        invoke("feedback", activity, message);
     }
 }
