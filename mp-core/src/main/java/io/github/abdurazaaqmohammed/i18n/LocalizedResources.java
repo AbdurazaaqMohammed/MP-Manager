@@ -34,7 +34,6 @@ import io.github.abdurazaaqmohammed.util.misc.CorePortsHolder;
  */
 public class LocalizedResources extends Resources {
 
-    private static final String APP_PACKAGE = CorePortsHolder.applicationId();
     private static final String NO_KEY = "";
 
     private final Resources base;
@@ -55,7 +54,8 @@ public class LocalizedResources extends Resources {
         if (cached == null) {
             String key = NO_KEY;
             try {
-                if (APP_PACKAGE.equals(base.getResourcePackageName(id))
+                String pkg = appPackage();
+                if (pkg != null && pkg.equals(base.getResourcePackageName(id))
                         && expectedType.equals(base.getResourceTypeName(id))) {
                     key = base.getResourceEntryName(id);
                 }
@@ -65,6 +65,10 @@ public class LocalizedResources extends Resources {
             cached = key;
         }
         return NO_KEY.equals(cached) ? null : cached;
+    }
+
+    private static String appPackage() {
+        return CorePortsHolder.applicationId();
     }
 
     private static Locale formatLocale() {

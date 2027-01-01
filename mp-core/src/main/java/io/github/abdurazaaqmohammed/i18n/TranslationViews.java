@@ -35,7 +35,6 @@ import io.github.abdurazaaqmohammed.util.misc.CorePortsHolder;
  */
 public final class TranslationViews {
 
-    private static final String APP_PACKAGE = CorePortsHolder.applicationId();
     private static final String[] ARRAY_KEYS = {
             "install_locations", "font_styles", "pref_magnifier_size_entries",
             "pref_capture_range_entries", "pref_capture_speed_entries",
@@ -53,6 +52,10 @@ public final class TranslationViews {
         return resources instanceof LocalizedResources lr ? lr.getBase() : resources;
     }
 
+    private static String appPackage() {
+        return CorePortsHolder.applicationId();
+    }
+
     private static Map<String, String> reverseMap(Resources base) {
         if (base == null) return Collections.emptyMap();
         int generation = LanguagePacks.generation();
@@ -68,7 +71,9 @@ public final class TranslationViews {
             Map<String, String> map = new HashMap<>();
             for (Map.Entry<String, String> entry : pack.strings().entrySet()) {
                 try {
-                    int id = base.getIdentifier(entry.getKey(), "string", APP_PACKAGE);
+                    String pkg = appPackage();
+                    if (pkg == null) continue;
+                    int id = base.getIdentifier(entry.getKey(), "string", pkg);
                     if (id == 0) continue;
                     String english = base.getString(id);
                     if (english == null || english.isEmpty() || english.equals(entry.getValue())) {
@@ -82,7 +87,9 @@ public final class TranslationViews {
                 List<String> translatedItems = pack.array(key);
                 if (translatedItems == null) continue;
                 try {
-                    int id = base.getIdentifier(key, "array", APP_PACKAGE);
+                    String pkg = appPackage();
+                    if (pkg == null) continue;
+                    int id = base.getIdentifier(key, "array", pkg);
                     if (id == 0) continue;
                     String[] englishItems = base.getStringArray(id);
                     if (englishItems == null || englishItems.length != translatedItems.size()) continue;
