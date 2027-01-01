@@ -62,13 +62,14 @@ public class ApkEndpointToolsImplTest {
                 "/api/v1/items", EndpointCategory.ENDPOINT,
                 List.of(new EndpointEvidence("classes.dex", "fixture.Net", "fetch")));
         ApkEndpointReport report = new ApkEndpointReport(
-                List.of(entry), 1, 5, 0, false);
+                List.of(entry), 1, 5, 0, false, 2, 12);
         ApkEndpointToolsImpl tools = new ApkEndpointToolsImpl();
         File out = new File(dir, "endpoints.txt");
         tools.exportToFile(report, out);
         assertEquals(report.toText(),
                 Files.readString(out.toPath(), StandardCharsets.UTF_8));
         assertTrue(report.toText().contains("[Endpoint] /api/v1/items"));
+        assertTrue(report.toText().contains("# Dart files: 2 | Dart strings: 12\n"));
         assertThrows(IOException.class, () -> tools.extract(null));
     }
 }

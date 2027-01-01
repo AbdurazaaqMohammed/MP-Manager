@@ -45,7 +45,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
 
-/** Scans APK DEX and resource strings and lists extracted URLs and endpoints. */
+/** Scans APK DEX, resource, and Flutter strings and lists extracted URLs and endpoints. */
 public final class ApkEndpointDialog {
 
     private ApkEndpointDialog() {
@@ -100,7 +100,8 @@ public final class ApkEndpointDialog {
         TextView summaryView = root.findViewById(R.id.endpointSummary);
         summaryView.setText(dialogContext.getString(R.string.apk_endpoints_summary,
                 report.urlCount(), report.endpointCount(),
-                report.dexFilesScanned(), report.arscStringsScanned()));
+                report.dexFilesScanned(), report.arscStringsScanned(),
+                report.dartFilesScanned(), report.dartStringsScanned()));
         AppFont.applyTo(summaryView);
 
         TextInputEditText searchInput = root.findViewById(R.id.endpointSearchInput);
@@ -219,7 +220,8 @@ public final class ApkEndpointDialog {
         File out = FileUtils.getUnusedFile(new File(dir, apkFile.getName() + "_endpoints.txt"));
         ApkEndpointReport export = new ApkEndpointReport(new ArrayList<>(entries),
                 report.dexFilesScanned(), report.dexStringsScanned(),
-                report.arscStringsScanned(), report.resourcesArscPresent());
+                report.arscStringsScanned(), report.resourcesArscPresent(),
+                report.dartFilesScanned(), report.dartStringsScanned());
         AppExecutors.io().execute(() -> {
             try {
                 ServiceLocator.get().apkToolsEndpoints().exportToFile(export, out);

@@ -14,7 +14,7 @@ import io.github.abdurazaaqmohammed.domain.apk.endpoints.EndpointEvidence;
 
 /**
  * MCP endpoint extraction. Reads URL and API path string literals from every
- * dex file and the resources.arsc global string pool of an APK.
+ * dex file, the resources.arsc global string pool, and Flutter Dart libraries.
  */
 public final class McpEndpointTools {
 
@@ -82,6 +82,8 @@ public final class McpEndpointTools {
         result.addProperty("dex_strings", report.dexStringsScanned());
         result.addProperty("arsc_strings", report.arscStringsScanned());
         result.addProperty("resources_arsc", report.resourcesArscPresent());
+        result.addProperty("dart_files", report.dartFilesScanned());
+        result.addProperty("dart_strings", report.dartStringsScanned());
         result.addProperty("urls", report.urlCount());
         result.addProperty("endpoints", report.endpointCount());
         result.addProperty("total", matched.size());

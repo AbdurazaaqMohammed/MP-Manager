@@ -28,6 +28,16 @@ public final class DartStringsExtractor {
         void onProgress(long bytesRead, long totalBytes);
     }
 
+    /** Safe point that can pause, cancel, or stop a scan. */
+    public interface Checkpoint {
+        void check() throws IOException;
+    }
+
+    /** Receives each unique printable string from one stream. */
+    public interface StringConsumer {
+        void accept(String text) throws IOException;
+    }
+
     private static final Pattern URL_PATTERN =
             Pattern.compile("https?://[a-zA-Z0-9.-]+(?:/[a-zA-Z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]*)?");
 
@@ -67,8 +77,7 @@ public final class DartStringsExtractor {
         for (FileHeader fh : headers) {
             if (control != null) control.checkpoint();
             String name = fh.getFileName();
-            if (name == null) continue;
-            if (name.endsWith(FlutterDetector.LIB_APP) || name.endsWith(FlutterDetector.LIB_FLUTTER)) {
+            if (FlutterDetector.isFlutterLibraryEntry(name)) {
                 matching.add(fh);
                 total += Math.max(0L, fh.getUncompressedSize());
             }
@@ -86,48 +95,58 @@ public final class DartStringsExtractor {
         return results;
     }
 
+    /** Scans unique printable strings from one stream and gives them to the consumer. */
+    public static void scanStream(InputStream in, int minLength,
+                                  Checkpoint checkpoint, StringConsumer consumer) throws IOException {
+        if (in == null) return;
+        scanStreamInternal(in, minLength, checkpoint, consumer, null, null, 0L);
+    }
+
     private static List<DartStringItem> extractFromStream(
             InputStream in, int minLength, TransferControl control, ProgressCallback progress,
             long[] bytesDone, long totalBytes) throws IOException {
-        Set<String> seen = new HashSet<>();
         List<DartStringItem> items = new ArrayList<>();
+        scanStreamInternal(in, minLength,
+                control == null ? null : control::checkpoint,
+                text -> items.add(new DartStringItem(text, categorize(text))),
+                progress, bytesDone, totalBytes);
+        return items;
+    }
 
+    private static void scanStreamInternal(
+            InputStream in, int minLength, Checkpoint checkpoint, StringConsumer consumer,
+            ProgressCallback progress, long[] bytesDone, long totalBytes) throws IOException {
+        Set<String> seen = new HashSet<>();
         byte[] buf = new byte[64 * 1024];
         StringBuilder current = new StringBuilder();
         int n;
 
         while ((n = in.read(buf)) != -1) {
-            if (control != null) control.checkpoint();
+            if (checkpoint != null) checkpoint.check();
             for (int i = 0; i < n; i++) {
                 byte b = buf[i];
                 if ((b >= 32 && b <= 126) || b == 9 || b == 10) {
                     current.append((char) b);
                 } else {
-                    if (current.length() >= minLength) {
-                        String s = current.toString().trim();
-                        if (s.length() >= minLength && !seen.contains(s)) {
-                            seen.add(s);
-                            String cat = categorize(s);
-                            items.add(new DartStringItem(s, cat));
-                        }
-                    }
+                    emit(current, minLength, seen, consumer);
                     current.setLength(0);
                 }
             }
-            bytesDone[0] += n;
+            if (bytesDone != null) bytesDone[0] += n;
             if (progress != null && totalBytes > 0) {
                 progress.onProgress(Math.min(bytesDone[0], totalBytes), totalBytes);
             }
         }
+        emit(current, minLength, seen, consumer);
+    }
 
-        if (current.length() >= minLength) {
-            String s = current.toString().trim();
-            if (!seen.contains(s)) {
-                items.add(new DartStringItem(s, categorize(s)));
-            }
+    private static void emit(StringBuilder current, int minLength,
+                             Set<String> seen, StringConsumer consumer) throws IOException {
+        if (current.length() < minLength) return;
+        String text = current.toString().trim();
+        if (text.length() >= minLength && seen.add(text) && consumer != null) {
+            consumer.accept(text);
         }
-
-        return items;
     }
 
     private static String categorize(String text) {
