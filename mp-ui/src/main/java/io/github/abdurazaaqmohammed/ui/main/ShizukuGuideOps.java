@@ -18,13 +18,6 @@ final class ShizukuGuideOps {
     private ShizukuGuideOps() {
     }
 
-    static boolean canListViaRoot(MainActivity main, File folder) {
-        try {
-            return PrivilegeManager.Files.fileOpsOn(main) && folder != null && PrivilegeManager.Files.exists(main, folder.getAbsolutePath());
-        } catch (Exception e) {
-            return false;
-        }
-    }
 
     /** Nudge to install/start/grant Shizuku when the user hits an Android/data folder without it. */
     static void showShizukuGuideOnce(MainActivity main, File folder, boolean pane1) {

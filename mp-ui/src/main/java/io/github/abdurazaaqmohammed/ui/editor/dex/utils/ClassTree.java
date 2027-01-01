@@ -451,15 +451,6 @@ public class ClassTree implements DexTreePort {
     }
 
     @Deprecated
-    private void initDex() throws Exception {
-        byte[] read = read(this.Path);
-        this.input = read;
-        int verifyDexHeader = DexUtil.verifyDexHeader(read, 0);
-        this.dexVersion = verifyDexHeader;
-        dexFile = DexBackedDexFile.fromInputStream(Opcodes.forDexVersion(verifyDexHeader), new ByteArrayInputStream(input));
-        classDefList.addAll(dexFile.getClasses());
-        initClassMap();
-    }
 
     private void initMultiDex() throws Exception {
         dexFiles = new ArrayList<>();
@@ -630,29 +621,8 @@ public class ClassTree implements DexTreePort {
         }
     }
 
-    private void initClassMap() {
-        if (classMap == null) classMap = new HashMap<>();
-        else classMap.clear();
-
-        for (ClassDef classDef : classDefList) {
-            String type = classDef.getType();
-            type = ClassNameRules.defaultInstance.descriptorToTypeName(type);
-            if (!isClassDeleted(type)) {
-                classMap.put(type, classDef);
-            }
-        }
-        tree = new Tree(classMap);
-    }
 
     // checking if the class is beigh deleted usefull in case of searching
-    private boolean isClassDeleted(String type) {
-        String fileName = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(type));
-        if (fileName != null) {
-            HashSet<String> deleted = deletedClassJson.get(fileName);
-            return deleted != null && deleted.contains(type);
-        }
-        return false;
-    }
 
     // removal of batch or single classes from tree node
     public void removeClasses(List<String> classNames) {

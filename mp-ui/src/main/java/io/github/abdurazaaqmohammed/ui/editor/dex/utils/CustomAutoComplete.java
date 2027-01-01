@@ -259,30 +259,6 @@ public class CustomAutoComplete extends EmptyLanguage {
 		return sb.toString();
 	}
 	
-	public static boolean isOnlySpaces(String str) {
-		if (str == null || str.isEmpty()) {
-			return false;
-		}
-		
-		for (int i = 0; i < str.length(); i++) {
-			if (!Character.isWhitespace(str.charAt(i))) {
-				return false;
-			}
-		}
-		
-		return true;
-	}
 	
-	public static int leadingSpaceCount(String str) {
-		int count = 0;
-		int index = 0;
-		
-		while (index < str.length() && str.charAt(index) == ' ') {
-			count++;
-			index++;
-		}
-		
-		return count;
-	}
 	
 }

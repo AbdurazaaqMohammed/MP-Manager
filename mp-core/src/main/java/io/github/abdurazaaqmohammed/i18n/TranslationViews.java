@@ -267,10 +267,6 @@ public final class TranslationViews {
         }
     }
 
-    public static String translateText(String text, Resources resources) {
-        if (text == null || text.isEmpty()) return null;
-        return reverseMap(unwrap(resources)).get(text);
-    }
 
 
     /** Translate a view tree immediately after layout inflation. */

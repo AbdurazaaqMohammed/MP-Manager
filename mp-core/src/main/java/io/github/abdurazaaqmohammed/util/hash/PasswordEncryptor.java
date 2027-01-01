@@ -40,24 +40,6 @@ public class PasswordEncryptor {
         }
     }
 
-    public static String decryptString(String cipherText) {
-        if (cipherText == null || cipherText.isEmpty()) return cipherText;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return cipherText;
-        try {
-            SecretKey secretKey = getOrCreateSecretKey();
-            byte[] combined = Base64.decode(cipherText, Base64.NO_WRAP);
-            if (combined.length < GCM_IV_LENGTH + 1) return cipherText;
-            byte[] iv = new byte[GCM_IV_LENGTH];
-            byte[] encryption = new byte[combined.length - GCM_IV_LENGTH];
-            System.arraycopy(combined, 0, iv, 0, GCM_IV_LENGTH);
-            System.arraycopy(combined, GCM_IV_LENGTH, encryption, 0, encryption.length);
-            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH, iv));
-            return new String(cipher.doFinal(encryption), StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return cipherText;
-        }
-    }
 
     /**
      * Strict decrypt for credential use: returns {@code null} when the stored

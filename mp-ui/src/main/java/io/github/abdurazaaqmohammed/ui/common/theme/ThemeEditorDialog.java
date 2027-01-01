@@ -94,19 +94,6 @@ public final class ThemeEditorDialog {
      * so the user lands on the current palette and can refine it in place.
      * This replaces the old standalone accent-color chooser.
      */
-    public static void editCurrent(AppCompatActivity activity,
-                                   ExternalSettingLauncher launcher,
-                                   LauncherIconChoices iconChoices,
-                                   Runnable onApplied) {
-        AppExecutors.io().execute(() -> {
-            final LocalThemes.Draft draft =
-                    LocalThemes.draftFromSnapshot(activity, null);
-            AppExecutors.runOnUiIfAlive(activity, () -> {
-                if (activity.isFinishing() || activity.isDestroyed()) return;
-                showEditor(activity, launcher, iconChoices, onApplied, draft);
-            });
-        });
-    }
 
     // ---------- manager (list of saved local themes) ----------
 

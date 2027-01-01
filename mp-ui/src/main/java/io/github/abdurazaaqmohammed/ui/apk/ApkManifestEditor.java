@@ -1362,77 +1362,8 @@ public class ApkManifestEditor {
         }
     }
 
-    public String readManifestAttrValue(File apkFile, String attrName) {
-        List<XMLEntry> entries = decodeManifest(apkFile);
-        if (entries == null) return "";
-        String v = readApplicationAttr(entries, attrName);
-        if (v != null) return v;
-        for (XMLEntry e : entries) {
-            if ("=\"".equals(e.getMiddleTag()) && attrName.equals(e.getTag().trim())) {
-                return e.getValue() != null ? e.getValue() : "";
-            }
-            if (isInlinedElement(e)) {
-                String iv = inlineAttrValue(e.getTag(), attrName);
-                if (iv != null) return iv;
-            }
-        }
-        return "";
-    }
 
-    public void writeManifestAttrValue(File apkFile, String attrName, String newValue) throws Exception {
-        ManifestData data = decodeManifestWithRes(apkFile);
-        List<XMLEntry> entries = data != null ? data.entries : decodeManifest(apkFile);
-        List<ResEntry> res = data != null ? data.res : null;
-        if (entries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
 
-        boolean found = false;
-        if (readApplicationAttr(entries, attrName) != null) {
-            found = upsertApplicationAttr(entries, attrName, newValue);
-        }
-        if (!found) {
-            for (XMLEntry e : entries) {
-                if ("=\"".equals(e.getMiddleTag()) && attrName.equals(e.getTag().trim())) {
-                    e.setValue(newValue);
-                    found = true;
-                } else if (isInlinedElement(e) && inlineAttrValue(e.getTag(), attrName) != null) {
-                    setInlineAttr(e, attrName, newValue);
-                    found = true;
-                }
-            }
-        }
-        boolean nonApplicationAttr = "package".equals(attrName)
-                || "android:versionCode".equals(attrName)
-                || "android:versionName".equals(attrName)
-                || "android:installLocation".equals(attrName)
-                || "android:minSdkVersion".equals(attrName)
-                || "android:targetSdkVersion".equals(attrName)
-                || "android:maxSdkVersion".equals(attrName)
-                || "android:compileSdkVersion".equals(attrName)
-                || "android:compileSdkVersionCodename".equals(attrName)
-                || "android:sharedUserId".equals(attrName);
-        if (!found && !nonApplicationAttr) {
-            found = upsertApplicationAttr(entries, attrName, newValue);
-        }
-        if (!found) {
-            throw new IOException(rss.getString(R.string.me_attr_missing, attrName));
-        }
-        backupApk(apkFile);
-        writeManifestEntries(apkFile, entries, res);
-    }
-
-    public void removeManifestAttr(File apkFile, String attrName) throws Exception {
-        List<XMLEntry> entries = decodeManifest(apkFile);
-        if (entries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
-        for (int i = 0, listSize = entries.size(); i < listSize; i++) {
-            XMLEntry item = entries.get(i);
-            if (!item.getTag().contains(attrName)) continue;
-            // An inlined line holds the whole element; deleting the row would
-            // take the element with it, so only the attribute is stripped.
-            if (isInlinedElement(item)) removeInlineAttr(item, attrName);
-            else entries.remove(i);
-        }
-        writeManifestEntries(apkFile, entries);
-    }
 
     /** Prefix marking a permission ineffective while keeping it declared (and re-listable). */
     public static final String DISABLED_PREFIX = ManifestRules.DISABLED_PREFIX;

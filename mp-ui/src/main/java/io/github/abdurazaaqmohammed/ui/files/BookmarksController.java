@@ -1358,23 +1358,6 @@ public class BookmarksController {
         return -1;
     }
 
-    public void moveBookmark(String key, String fromPath, String toPath) {
-        BookmarkListController controller = key.equals("bookmarks")
-                ? mainBookmarkController : groupControllers.get(key);
-        if (controller == null) return;
-        int from = -1;
-        int to = -1;
-        for (int i = 0; i < controller.items.size(); i++) {
-            if (fromPath.equals(controller.items.get(i).getPath())) from = i;
-            if (toPath.equals(controller.items.get(i).getPath())) to = i;
-        }
-        if (from < 0 || to < 0 || from == to) return;
-        File file = controller.items.remove(from);
-        if (to > from) to--;
-        controller.items.add(to, file);
-        persistBookmarkOrder(controller);
-        controller.adapter.notifyDataSetChanged();
-    }
 
     /** Persists a full reordered bookmark list (for in-place sidebar drag). */
     public void saveBookmarkOrder(String key, List<File> ordered) {

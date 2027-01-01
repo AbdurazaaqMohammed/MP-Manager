@@ -75,29 +75,6 @@ public final class PackCatalog {
     }
 
     /** Best-effort refresh on a worker thread; callback runs on that thread. */
-    public static void refreshAsync(Context context, RefreshCallback callback) {
-        AppExecutors.io().execute(() -> {
-            List<PackDescriptor> fresh = null;
-            try {
-                byte[] body = fetch(REMOTE_URL);
-                String sig = null;
-                if (body != null) {
-                    byte[] sigBytes = fetch(REMOTE_SIG_URL);
-                    if (sigBytes != null) sig = new String(sigBytes, "UTF-8").trim();
-                }
-                if (body != null && sig != null && !sig.isEmpty()
-                        && verifySignature(body, sig)) {
-                    String text = new String(body, "UTF-8");
-                    fresh = parse(text);
-                    if (!fresh.isEmpty()) {
-                        writeFile(cachedFile(context), text);
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-            if (callback != null) callback.onDone(fresh);
-        });
-    }
 
     private static byte[] fetch(String url) {
         HttpURLConnection conn = null;
@@ -125,23 +102,6 @@ public final class PackCatalog {
     }
 
     /** RSA/SHA-256 verification of the catalog bytes. Fail closed. */
-    static boolean verifySignature(byte[] data, String sigB64) {
-        try {
-            byte[] keyBytes = Base64.decode(CATALOG_PUBLIC_KEY_B64,
-                    Base64.DEFAULT);
-            X509EncodedKeySpec spec =
-                    new X509EncodedKeySpec(keyBytes);
-            PublicKey key =
-                    KeyFactory.getInstance("RSA").generatePublic(spec);
-            Signature sig = Signature.getInstance("SHA256withRSA");
-            sig.initVerify(key);
-            sig.update(data);
-            byte[] raw = Base64.decode(sigB64.trim(), Base64.DEFAULT);
-            return sig.verify(raw);
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
 
     public interface RefreshCallback {
         void onDone(List<PackDescriptor> freshOrNull);

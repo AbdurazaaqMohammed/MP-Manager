@@ -392,11 +392,6 @@ public class ApkOverlayTools {
         return ExitCodeTextRules.defaultInstance.clampOffset(text);
     }
 
-    private void runAddToast(File file, List<String> selectedActivities, String message, boolean sign) {
-        OverlayOptions.ToastOptions toast = new OverlayOptions.ToastOptions();
-        toast.message = message;
-        runAddOverlay(file, selectedActivities, toast, null, sign);
-    }
 
     private interface OverlayOperation {
         File run(APKLogger logger) throws Exception;

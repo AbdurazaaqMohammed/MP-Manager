@@ -51,16 +51,6 @@ public final class MainPaneStateOps {
     }
 
     /** True when both panes list the same folder and the same location inside an archive. */
-    boolean panesShowSameFolder() {
-        File first = main.pane1Folder;
-        File second = main.pane2Folder;
-        if (first == null || !first.equals(second)) return false;
-        MainFilesArrayAdapter a = paneFilesAdapter(true);
-        MainFilesArrayAdapter b = paneFilesAdapter(false);
-        if (a == null || b == null) return false;
-        if (a.isInZip != b.isInZip) return false;
-        return Objects.equals(a.currentZipPath, b.currentZipPath);
-    }
 
     void refreshAllPanes() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -204,18 +194,6 @@ public final class MainPaneStateOps {
         });
     }
 
-    void setCurrentFolderFromSelected(File curr, Set<File> files) {
-        main.folderHeaderGeneration.incrementAndGet();
-        TextView currentFolderPath = main.findViewById(R.id.currentFolderPath);
-        main.uiHelper.applyFolderPath(currentFolderPath, SafFile.displayPathOf(curr));
-        int foldersCount = 0;
-        for (File file : files)
-            if (file.isDirectory())
-                foldersCount++;
-        main.<TextView>findViewById(R.id.folderCount).setText(
-                new StringBuilder("Folders: ").append(foldersCount).append(" Files: ")
-                        .append(files.size() - foldersCount));
-    }
 
     int[] capturePaneScroll(boolean pane1) {
         try {

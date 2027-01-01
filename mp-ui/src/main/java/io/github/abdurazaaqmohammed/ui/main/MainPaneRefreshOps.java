@@ -140,24 +140,6 @@ final class MainPaneRefreshOps {
         reloadOnePane(pane1, preserveScroll);
         reloadOnePane(!pane1, preserveScroll);
     }
-    void syncOppositePaneIfSame(boolean sourcePane1, File folder, boolean isZip, String zipPath) {
-        if (main.isSyncingOpposite) return;
-        boolean targetPane1 = !sourcePane1;
-        boolean same;
-        if (isZip) {
-            same = main.sameZipFolderShown(folder, zipPath, targetPane1);
-        } else {
-            same = main.samePlainFolderShown(folder, targetPane1);
-        }
-        if (same) {
-            main.isSyncingOpposite = true;
-            try {
-                reloadOnePane(targetPane1, true);
-            } finally {
-                main.isSyncingOpposite = false;
-            }
-        }
-    }
     void reloadOnePane(boolean pane1, boolean preserveScroll) {
         int[] saved = preserveScroll ? main.paneStateOps.capturePaneScroll(pane1) : null;
         RecyclerView pane = main.paneView(pane1);

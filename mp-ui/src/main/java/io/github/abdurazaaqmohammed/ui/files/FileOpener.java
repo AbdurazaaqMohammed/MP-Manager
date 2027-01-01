@@ -2868,41 +2868,6 @@ public class FileOpener {
         });
     }
 
-    private void restoreBakRootAware(File bakFile, File origFile, String fileName) {
-        String bakPath = bakFile.getPath();
-        String origPath = origFile.getPath();
-        boolean useElevated = PrivilegeManager.Files.fileOpsOn(host.hostContext())
-                && (PrivilegeManager.Staging.needsStaging(host.hostContext(), bakPath) || PrivilegeManager.Staging.needsStaging(host.hostContext(), origPath));
-        if (useElevated) {
-            AppExecutors.io().execute(() -> {
-                try {
-                    boolean origExists = PrivilegeManager.Files.exists(host.hostContext(), origPath) || origFile.exists();
-                    if (origExists) PrivilegeManager.Files.rename(host.hostContext(), origPath, origPath + "_tmp_.bak", true);
-                    PrivilegeManager.Files.rename(host.hostContext(), bakPath, origPath, true);
-                    if (origExists) PrivilegeManager.Files.rename(host.hostContext(), origPath + "_tmp_.bak", bakPath, true);
-                    host.mainHandler().post(() -> host.loadFolderInPane(
-                            bakFile.getParentFile() != null ? bakFile.getParentFile() : new File("/"), pane1));
-                } catch (Exception e) {
-                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
-                }
-            });
-            return;
-        }
-        boolean origExists = origFile.exists();
-        File tmpFile = new File(origPath + "_tmp_.bak");
-        if (origExists) {
-            //noinspection ResultOfMethodCallIgnored
-            origFile.renameTo(tmpFile);
-        }
-        //noinspection ResultOfMethodCallIgnored
-        bakFile.renameTo(new File(origPath));
-        if (origExists) {
-            //noinspection ResultOfMethodCallIgnored
-            tmpFile.renameTo(new File(bakPath));
-        }
-        host.mainHandler().post(() -> host.loadFolderInPane(
-                bakFile.getParentFile() != null ? bakFile.getParentFile() : new File("/"), pane1));
-    }
 
     void showSplitApkMenu(File readable, String displayName) {
         String[] items = new String[] {
