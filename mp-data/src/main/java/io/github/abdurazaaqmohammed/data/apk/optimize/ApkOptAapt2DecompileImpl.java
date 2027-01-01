@@ -17,7 +17,6 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /** Resource-only AAPT2 decompile adapter. */
 public final class ApkOptAapt2DecompileImpl implements ApkOptAapt2DecompilePort {
-    private final Context context;
     private final ApkOptResourceEntryPort entryHelper;
     private final ApkOptDecompileEnginePort decompileEngine;
 

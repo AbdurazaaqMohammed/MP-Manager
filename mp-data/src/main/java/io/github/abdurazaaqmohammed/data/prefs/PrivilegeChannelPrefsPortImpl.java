@@ -7,7 +7,6 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
 /** Pure delegation adapter for the privilege channel switches. */
 public final class PrivilegeChannelPrefsPortImpl implements PrivilegeChannelPrefsPort {
 
-    private final Context context;
 
     public PrivilegeChannelPrefsPortImpl(Context context) {
         this.context = context;
