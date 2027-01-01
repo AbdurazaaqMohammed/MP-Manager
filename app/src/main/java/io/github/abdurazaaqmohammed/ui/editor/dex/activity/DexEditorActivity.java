@@ -56,7 +56,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -3876,7 +3876,7 @@ public class DexEditorActivity extends BaseActivity {
                         @Override public long baseRevision() { return baseRevision; }
                     };
                     DexImageRepository repository =
-                            ServiceLocator.get().dexImageRepository(classTree, outputRoot);
+                            UiPortsEditor.dexImageRepository(classTree, outputRoot);
                     DexSaveResult result = repository.commitImage(snapshot).get();
                     if (result == null || result.status() != SaveResult.Status.SAVED) {
                         aggregate.complete(result != null ? result : new DexSaveResult(
