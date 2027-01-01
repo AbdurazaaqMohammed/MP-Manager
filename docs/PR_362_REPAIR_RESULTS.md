@@ -692,3 +692,33 @@ Design review: preserve production behavior and wait for the existing modal inpu
 No dependency changed.
 The compliance command returned zero with six cached passing tests.
 Log: `build/pr362-openwith-focus-compliance.log`.
+
+## Frida picker visibility wait
+
+PR #395 merged at `684db3824` after CI run `53169587521` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr395-post-merge-compliance.log`.
+
+The updated API 37 run failed the Frida sort test during a one-millisecond picker lookup.
+The unchanged API 36 replay passed all five class methods.
+The fixture now polls the original picker for attachment and visibility on the main thread.
+The fixture retains sort persistence, picker visibility, and cancellation assertions.
+The repaired API 36 class passed all five tests in 24 seconds.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.FridaConsoleDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-frida-picker-final.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
+```
+
+All commands returned zero.
+The compliance command reused six cached passing tests.
+Logs: `build/pr362-frida-picker-build.log`, `build/pr362-frida-picker-final.log`, and `build/pr362-frida-picker-compliance.log`.
+The unchanged SQLite picker class also passed both methods on API 36.
+Log: `build/pr362-sqlite-updated-replay.log`.
+The API 37 ordered run retains its rejected Back-input failure.
+Design review: preserve production behavior and use the existing main-thread polling helper.
+No dependency changed.
