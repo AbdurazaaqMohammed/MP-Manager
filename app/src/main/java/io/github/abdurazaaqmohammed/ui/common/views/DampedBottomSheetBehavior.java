@@ -103,6 +103,14 @@ public class DampedBottomSheetBehavior<V extends View> extends BottomSheetBehavi
         return super.onInterceptTouchEvent(parent, child, event);
     }
 
+    void lockHorizontalGesture(V child) {
+        horizontalGesture = true;
+        downDragActive = false;
+        accumulatedDownPx = 0f;
+        ViewCompat.offsetTopAndBottom(child, getExpandedOffset() - child.getTop());
+        setState(STATE_EXPANDED);
+    }
+
     @Override
     public boolean onStartNestedScroll(@NonNull CoordinatorLayout parent, @NonNull V child,
                                        @NonNull View directTargetChild, @NonNull View target,
@@ -169,6 +177,10 @@ public class DampedBottomSheetBehavior<V extends View> extends BottomSheetBehavi
     @Override
     public void onStopNestedScroll(@NonNull CoordinatorLayout coordinatorLayout, @NonNull V child,
                                    @NonNull View target, int type) {
+        if (horizontalGesture) {
+            lockHorizontalGesture(child);
+            return;
+        }
         if (type == ViewCompat.TYPE_TOUCH && downDragActive) {
             int moved = child.getTop() - getExpandedOffset();
             boolean hide = shouldHideAfterDrag(moved, child.getHeight(), hideFraction);
