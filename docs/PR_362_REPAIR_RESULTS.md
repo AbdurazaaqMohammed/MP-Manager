@@ -913,3 +913,43 @@ adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class 
 The Linux command used a copied NDK JNI header under `build/`.
 The first Linux attempt failed because this WSL distribution has no JDK headers.
 Design review: repair the existing runner, retain interfaces, and add no dependencies.
+
+
+## Translation feedback fixture isolation
+
+PR #399 merged at `837d9ad24` after CI run `53186013649` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr399-post-merge-compliance.log`.
+The API 36 full run later repeated the translation invalid-path feedback failure.
+The fixture previously waited for its controller before the ARSC model finished loading.
+The activity can show its first-use hint after that asynchronous load.
+The fixture now suppresses and restores that hint preference.
+The fixture waits for the parsed model and owns a unique private ARSC file.
+Cleanup removes the fixture and its backup.
+The assertion now reports observed Toast text when feedback remains missing.
+The four-second feedback limit and behavioral assertions remain unchanged.
+This setup repair does not establish the cause of every ordered feedback failure.
+
+The unchanged API 31 class passed three tests in 21.441 seconds.
+The repaired signing and translation group passed nine tests in 82.126 seconds on API 31.
+Logs: `build/pr362-translation-api31-baseline.log` and `build/pr362-translation-isolated-group.log`.
+The test APK build returned zero.
+Log: `build/pr362-translation-isolation-build.log`.
+The architecture, design, and line-count command returned zero with forty-four cached passing tests.
+Log: `build/pr362-translation-isolation-host.log`.
+The UI audit and diff check returned zero.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-isolated-group.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/re/apk/TranslationExportFeedbackInstrumentedTest.java
+```
+
+The instrumentation shell command returned zero with complete passing protocol records.
+Design review: reuse existing preference isolation and model readiness checks without changing production behavior.
+Both full runs continue with their original APKs.
+Keep their failures separate from focused passes.

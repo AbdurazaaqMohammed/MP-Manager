@@ -370,6 +370,9 @@ A separate ordered AAPT2 replay exposed an inherited file-stream lock during glo
 The runner now flushes command output only; the native regression test checks both output streams.
 The repaired group completed twenty-three methods: twenty-two passed and one skipped by assumption.
 Both full runs retain their original APKs and failure records.
+The translation feedback fixture now isolates its hint preference and waits for the parsed model.
+Its API 31 signing and translation group passed nine tests.
+The earlier ordered feedback failure remains open pending verification.
 The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.
