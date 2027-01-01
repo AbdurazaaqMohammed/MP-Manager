@@ -161,11 +161,6 @@ public final class AdbAccess {
         readError = error;
     }
 
-    /** Blocking. Replaces a connection that stopped answering. */
-    public static boolean reset() {
-        return link != null && link.reset();
-    }
-
     /** True while MP Manager turns Wireless debugging back on by itself. */
     public static boolean keepsWirelessOn() {
         return state != null && state.getBoolean("keep_wireless", false);

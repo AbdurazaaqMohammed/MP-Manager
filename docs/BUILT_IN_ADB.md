@@ -40,8 +40,8 @@ The app stores two flags and one encrypted key. It does not store the pairing co
 
 ## Failed reads
 
-A failed read is not an empty folder. The app connects again and tries one time more.
-If that fails, the ADB window shows the error.
+A failed read is not an empty folder. An empty answer from the native helper is checked again with `ls`.
+If `ls` fails, the ADB window shows the error. Tap Retry to connect again.
 
 ## Writes
 

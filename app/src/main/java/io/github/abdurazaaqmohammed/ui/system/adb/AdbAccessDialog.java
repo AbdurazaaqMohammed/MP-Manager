@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.system.adb;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -61,13 +62,24 @@ public final class AdbAccessDialog {
 
         addButton(developer, R.string.adb_open_about_phone, () -> openAboutPhone(activity));
         addButton(wireless, R.string.adb_open_developer_options, () -> openDeveloperOptions(activity));
-        addButton(pair, R.string.adb_pair_notification, () -> {
-            if (!requestPermissions(activity)) {
-                status.setText(R.string.adb_notification_denied);
-                return;
-            }
+        // True while the user still has to allow notifications.
+        boolean[] waiting = {false};
+        Runnable sendNotification = () -> {
+            waiting[0] = false;
             AdbPairingReceiver.notifyWaiting(activity);
             openDeveloperOptions(activity);
+        };
+        addButton(pair, R.string.adb_pair_notification, () -> {
+            boolean askedBefore = waiting[0];
+            if (requestPermissions(activity) && notificationsEnabled(activity)) {
+                sendNotification.run();
+                return;
+            }
+            waiting[0] = true;
+            status.setText(R.string.adb_notification_denied);
+            status.getParent().requestChildFocus(status, status);
+            // The system asks only a few times; after that only Settings can allow it.
+            if (askedBefore) openNotificationSettings(activity);
         });
         LinearLayout manual = new LinearLayout(pair.getContext());
         manual.setOrientation(LinearLayout.VERTICAL);
@@ -131,6 +143,10 @@ public final class AdbAccessDialog {
         dialog.setOnDismissListener(d -> AdbAccess.removeListener(listener));
         dialog.show();
         DialogUtil.applyAppFont(dialog);
+        // Send the notification as soon as the user returns from allowing it.
+        root.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+            if (focused && waiting[0] && notificationsEnabled(activity)) sendNotification.run();
+        });
         if (supported) {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 requestPermissions(activity);
@@ -218,6 +234,16 @@ public final class AdbAccessDialog {
                     : new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_CODE);
         }
         return notifications;
+    }
+
+    private static boolean notificationsEnabled(Activity activity) {
+        return activity.getSystemService(NotificationManager.class).areNotificationsEnabled();
+    }
+
+    private static void openNotificationSettings(Activity activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        activity.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName()));
     }
 
     private static void openAboutPhone(Activity activity) {

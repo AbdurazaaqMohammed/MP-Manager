@@ -171,10 +171,7 @@ public class ShizukuFile extends File {
             }
             // Guard against listing a file as a folder or running two separate shell spawns
             // for symlinks or traversable parents: single-pass command handles both.
-            String command = LsListingSupport.buildSingleCallLsOrProbeCommand(path);
-            ShizukuShell.Result r = ShizukuShell.exec(command);
-            // Listing changes nothing, so a lost connection allows one more try.
-            if (r.exitCode == -1 && AdbAccess.reset()) r = ShizukuShell.exec(command);
+            ShizukuShell.Result r = ShizukuShell.exec(LsListingSupport.buildSingleCallLsOrProbeCommand(path));
             if (r.exitCode == 4 || r.stdout == null) {
                 return new ShizukuListingCache.FetchResult(null, false);
             }
