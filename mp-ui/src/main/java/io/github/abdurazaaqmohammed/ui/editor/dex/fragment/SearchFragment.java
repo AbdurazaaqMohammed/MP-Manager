@@ -1567,12 +1567,6 @@ public class SearchFragment extends Fragment {
      */
     static class SearchTask {
         private DexEditorActivity editorActivity;
-        private static final Object POOL_MATCH_CACHE_LOCK = new Object();
-        /** Lazily materialised pool text: only built when the cheap fingerprint says "maybe". */
-        private static final Map<DexBackedDexFile, char[]> POOL_TEXT_CACHE = new java.util.WeakHashMap<>();
-        /** Per-dex fingerprint of the string pool, used as an O(1) conservative pre-filter. */
-        private static final Map<DexBackedDexFile, DexPoolFingerprint> POOL_FILTER_CACHE = new java.util.WeakHashMap<>();
-        private static final Map<DexBackedDexFile, ConcurrentHashMap<String, Boolean>> POOL_MATCH_CACHE = new java.util.WeakHashMap<>();
 
         private final WeakReference<SearchFragment> fragmentRef;
         private final String query, path, type, highlightQuery;
@@ -1594,7 +1588,6 @@ public class SearchFragment extends Fragment {
         private final AtomicBoolean isFinalized = new AtomicBoolean(false);
         // Written by every worker thread and read by every worker thread -> must be atomic.
         private final AtomicLong lastProgressUpdateTime = new AtomicLong(0);
-        private static final Set<String> SKIP_REF_FILTER = Collections.unmodifiableSet(new HashSet<>(0));
         private volatile ExecutorService executor;
         private Map<DexBackedDexFile, Set<String>> dexMatchedStrings = Collections.emptyMap();
         private final boolean queryCouldMatchHeader;
@@ -1661,9 +1654,9 @@ public class SearchFragment extends Fragment {
                     && (lowerQuery.startsWith("#") || lowerQuery.contains("classes") || lowerQuery.contains("dex"));
             this.excludeArray = excludeList.toArray(new String[0]);
             this.poolPrefilterEnabled = "Smali".equals(this.type) && !this.isRegex
-                    && !isPotentialSmaliSyntaxToken(query)
+                    && !SmaliSyntaxCorpus.isPotentialSmaliSyntaxToken(query)
                     && !isCommonSmaliWord(query)
-                    && !containsNonPoolContextChar(query);
+                    && !SmaliSyntaxCorpus.containsNonPoolContextChar(query);
         }
 
         private void initSmaliKeywords() {
@@ -1729,7 +1722,7 @@ public class SearchFragment extends Fragment {
 
                 try {
                     java.util.Collection<DexBackedDexFile> live = editorActivity.classTree.getDexFiles();
-                    synchronized (POOL_MATCH_CACHE_LOCK) { POOL_TEXT_CACHE.keySet().retainAll(live); POOL_FILTER_CACHE.keySet().retainAll(live); POOL_MATCH_CACHE.keySet().retainAll(live); }
+                    synchronized (DexPoolPrefilter.POOL_MATCH_CACHE_LOCK) { DexPoolPrefilter.POOL_TEXT_CACHE.keySet().retainAll(live); DexPoolPrefilter.POOL_FILTER_CACHE.keySet().retainAll(live); DexPoolPrefilter.POOL_MATCH_CACHE.keySet().retainAll(live); }
                 } catch (Exception ignored) {}
 
                 // Building the list of classes to search based on the scope
@@ -1875,18 +1868,18 @@ public class SearchFragment extends Fragment {
                                                     DexBackedDexFile dex = ((DexBackedClassDef) classDef).dexFile;
                                                     if (dexMatchedStrings.containsKey(dex)) {
                                                         Set<String> matched = dexMatchedStrings.get(dex);
-                                                        if (matched != null && matched != SKIP_REF_FILTER
-                                                                && (matched.isEmpty() || !classReferencesAnyString(classDef, matched))) {
+                                                        if (matched != null && matched != DexPoolPrefilter.SKIP_REF_FILTER
+                                                                && (matched.isEmpty() || !DexReferenceScan.classReferencesAnyString(classDef, matched))) {
                                                             updateProgress(processedCount.incrementAndGet(), finalTotal);
                                                             continue;
                                                         }
-                                                    } else if (!checkDexPool(dex, query, matchCase)) {
+                                                    } else if (!DexPoolPrefilter.checkDexPool(dex, query, matchCase)) {
                                                         updateProgress(processedCount.incrementAndGet(), finalTotal);
                                                         continue;
                                                     }
                                                 }
                                                 String rawSmali = SharedSmaliUtils.disassembleClassRaw(classDef);
-                                                if (!isRegex && !queryHasNewline && !hasWhitespace(query) && !queryCouldMatchHeader && !checkMatch(rawSmali)) {
+                                                if (!isRegex && !queryHasNewline && !SmaliSyntaxCorpus.hasWhitespace(query) && !queryCouldMatchHeader && !checkMatch(rawSmali)) {
                                                     updateProgress(processedCount.incrementAndGet(), finalTotal);
                                                     continue;
                                                 }
@@ -2235,47 +2228,6 @@ public class SearchFragment extends Fragment {
             return false;
         }
 
-        private static final String SMALI_SYNTAX_CORPUS = buildSmaliSyntaxCorpus();
-        private static final Pattern REGISTER_PATTERN = Pattern.compile("^[vp][0-9]+$");
-        private static final Pattern NUMERIC_PATTERN = Pattern.compile("^(?:0x)?[0-9a-f]+[lsdft]?$");
-
-        private static String buildSmaliSyntaxCorpus() {
-            StringBuilder sb = new StringBuilder(4096);
-            for (Opcode op : Opcode.values()) {
-                if (op.name != null) {
-                    sb.append(op.name.toLowerCase(java.util.Locale.ROOT)).append('\n');
-                }
-            }
-            String[] tokens = {
-                    ".class", ".super", ".implements", ".source", ".field", ".end field",
-                    ".method", ".end method", ".registers", ".locals", ".param", ".end param",
-                    ".prologue", ".epilogue", ".line", ".local", ".end local", ".restart local",
-                    ".annotation", ".end annotation", ".subannotation", ".end subannotation",
-                    ".array-data", ".end array-data", ".packed-switch", ".end packed-switch",
-                    ".sparse-switch", ".end sparse-switch", ".catch", ".catchall", ".enum",
-                    "public", "private", "protected", "static", "final", "synchronized",
-                    "volatile", "bridge", "transient", "varargs", "native", "interface",
-                    "abstract", "strictfp", "synthetic", "annotation", "enum", "constructor",
-                    "declared-synchronized",
-                    "build", "runtime", "system",
-                    "cond_", "goto_", "try_start_", "try_end_", "catch_", "catchall_",
-                    "pswitch_", "pswitch_data_", "sswitch_", "sswitch_data_", "array_",
-                    "true", "false", "null", "nan", "infinity", "classes", ".dex",
-                    "fields", "methods", "annotations"
-            };
-            for (String token : tokens) {
-                sb.append(token).append('\n');
-            }
-            return sb.toString();
-        }
-
-        private static boolean isPotentialSmaliSyntaxToken(String query) {
-            if (query == null || query.length() < 3) return true;
-            String lower = query.toLowerCase(java.util.Locale.ROOT);
-            if (SMALI_SYNTAX_CORPUS.contains(lower)) return true;
-            return REGISTER_PATTERN.matcher(lower).matches() || NUMERIC_PATTERN.matcher(lower).matches();
-        }
-
         private Map<DexBackedDexFile, Set<String>> buildDexMatchedStrings(List<ClassDef> classes, int numThreads) {
             if (isStopped) return Collections.emptyMap();
             Set<DexBackedDexFile> uniqueDex = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -2307,7 +2259,7 @@ public class SearchFragment extends Fragment {
         }
 
         private Set<String> scanDexMatchedStrings(DexBackedDexFile dex) {
-            if (isStopped || !maybeInDexPool(dex, query, matchCase)) {
+            if (isStopped || !DexPoolPrefilter.maybeInDexPool(dex, query, matchCase)) {
                 return Collections.emptySet();
             }
             List<String> pool = dex.getStringSection();
@@ -2322,153 +2274,14 @@ public class SearchFragment extends Fragment {
                     matched.add(s);
                     if (matched.size() * 4 > poolSize) {
                         // Too common in this DEX; skip per-class reference scan and disassemble directly.
-                        return SKIP_REF_FILTER;
+                        return DexPoolPrefilter.SKIP_REF_FILTER;
                     }
                 }
             }
             return matched.isEmpty() ? Collections.emptySet() : matched;
         }
 
-        private boolean classReferencesAnyString(ClassDef classDef, Set<String> matched) {
-            try {
-                if (matched.contains(classDef.getType())) return true;
-                String sup = classDef.getSuperclass();
-                if (sup != null && matched.contains(sup)) return true;
-                String src = classDef.getSourceFile();
-                if (src != null && matched.contains(src)) return true;
-                for (String iface : classDef.getInterfaces()) {
-                    if (matched.contains(iface)) return true;
-                }
-                if (annotationsContainAny(classDef.getAnnotations(), matched)) return true;
 
-                for (Field field : classDef.getFields()) {
-                    if (matched.contains(field.getName()) || matched.contains(field.getType())) return true;
-                    if (encodedValueContainsAny(field.getInitialValue(), matched)) return true;
-                    if (annotationsContainAny(field.getAnnotations(), matched)) return true;
-                }
-
-                for (Method method : classDef.getMethods()) {
-                    if (matched.contains(method.getName()) || matched.contains(method.getReturnType())) return true;
-                    for (MethodParameter param : method.getParameters()) {
-                        if (matched.contains(param.getType())) return true;
-                        String pName = param.getName();
-                        if (pName != null && matched.contains(pName)) return true;
-                        if (annotationsContainAny(param.getAnnotations(), matched)) return true;
-                    }
-                    if (annotationsContainAny(method.getAnnotations(), matched)) return true;
-                    MethodImplementation impl = method.getImplementation();
-                    if (impl != null) {
-                        for (Instruction inst : impl.getInstructions()) {
-                            if (inst instanceof ReferenceInstruction refInst) {
-                                if (referenceContainsAny(refInst.getReference(), matched)) return true;
-                            }
-                            if (inst instanceof DualReferenceInstruction dual) {
-                                if (referenceContainsAny(dual.getReference2(), matched)) return true;
-                            }
-                        }
-                        for (TryBlock<? extends ExceptionHandler> tb : impl.getTryBlocks()) {
-                            for (ExceptionHandler eh : tb.getExceptionHandlers()) {
-                                String exType = eh.getExceptionType();
-                                if (exType != null && matched.contains(exType)) return true;
-                            }
-                        }
-                        for (DebugItem dbg : impl.getDebugItems()) {
-                            if (dbg instanceof StartLocal local) {
-                                String ln = local.getName();
-                                String lt = local.getType();
-                                String ls = local.getSignature();
-                                if ((ln != null && matched.contains(ln))
-                                        || (lt != null && matched.contains(lt))
-                                        || (ls != null && matched.contains(ls))) {
-                                    return true;
-                                }
-                            } else if (dbg instanceof SetSourceFile ssf) {
-                                String sf = ssf.getSourceFile();
-                                if (sf != null && matched.contains(sf)) return true;
-                            }
-                        }
-                    }
-                }
-                return false;
-            } catch (Exception ignored) {
-                return true;
-            }
-        }
-
-        private static boolean annotationsContainAny(Set<? extends Annotation> annotations, Set<String> matched) {
-            if (annotations == null) return false;
-            for (Annotation a : annotations) {
-                if (matched.contains(a.getType())) return true;
-                for (AnnotationElement e : a.getElements()) {
-                    if (matched.contains(e.getName())) return true;
-                    if (encodedValueContainsAny(e.getValue(), matched)) return true;
-                }
-            }
-            return false;
-        }
-
-        private static boolean encodedValueContainsAny(EncodedValue v, Set<String> matched) {
-            if (v == null) return false;
-            if (v instanceof StringEncodedValue sv) return matched.contains(sv.getValue());
-            if (v instanceof TypeEncodedValue tv) return matched.contains(tv.getValue());
-            if (v instanceof FieldEncodedValue fv) return referenceContainsAny(fv.getValue(), matched);
-            if (v instanceof EnumEncodedValue ev) return referenceContainsAny(ev.getValue(), matched);
-            if (v instanceof MethodEncodedValue mv) return referenceContainsAny(mv.getValue(), matched);
-            if (v instanceof MethodTypeEncodedValue mtv) return referenceContainsAny(mtv.getValue(), matched);
-            if (v instanceof MethodHandleEncodedValue) return true;
-            if (v instanceof AnnotationEncodedValue av) {
-                if (matched.contains(av.getType())) return true;
-                for (AnnotationElement e : av.getElements()) {
-                    if (matched.contains(e.getName())) return true;
-                    if (encodedValueContainsAny(e.getValue(), matched)) return true;
-                }
-                return false;
-            }
-            if (v instanceof ArrayEncodedValue arr) {
-                for (EncodedValue sub : arr.getValue()) {
-                    if (encodedValueContainsAny(sub, matched)) return true;
-                }
-                return false;
-            }
-            return false;
-        }
-
-        private static boolean referenceContainsAny(Reference ref, Set<String> matched) {
-            if (ref == null) return false;
-            if (ref instanceof StringReference sr) return matched.contains(sr.getString());
-            if (ref instanceof TypeReference tr) return matched.contains(tr.getType());
-            if (ref instanceof FieldReference fr) {
-                return matched.contains(fr.getDefiningClass())
-                        || matched.contains(fr.getName())
-                        || matched.contains(fr.getType());
-            }
-            if (ref instanceof MethodReference mr) {
-                if (matched.contains(mr.getDefiningClass())
-                        || matched.contains(mr.getName())
-                        || matched.contains(mr.getReturnType())) {
-                    return true;
-                }
-                for (CharSequence p : mr.getParameterTypes()) {
-                    if (matched.contains(p.toString())) return true;
-                }
-                return false;
-            }
-            if (ref instanceof MethodProtoReference pr) {
-                if (matched.contains(pr.getReturnType())) return true;
-                for (CharSequence p : pr.getParameterTypes()) {
-                    if (matched.contains(p.toString())) return true;
-                }
-                return false;
-            }
-            return ref instanceof CallSiteReference || ref instanceof MethodHandleReference;
-        }
-
-        private static boolean hasWhitespace(String s) {
-            for (int i = 0; i < s.length(); i++) {
-                if (Character.isWhitespace(s.charAt(i))) return true;
-            }
-            return false;
-        }
 
         private String generateSmaliUnpooled(ClassDef classDef, String rawSmali) {
             String body = SmaliIndentFormatter.format(rawSmali);
@@ -2496,172 +2309,7 @@ public class SearchFragment extends Fragment {
          * the pooled method name with the generated parameter list). Such queries must be
          * matched against the smali text itself instead of being skipped.
          */
-        private static final String NON_POOL_CONTEXT_CHARS = "(){}<>-,. \t\r\n\"'|:\\#";
 
-        private static boolean containsNonPoolContextChar(String query) {
-            final int n = query.length();
-            for (int i = 0; i < n; i++)
-                if (NON_POOL_CONTEXT_CHARS.indexOf(query.charAt(i)) >= 0) return true;
-            return false;
-        }
-
-        private boolean checkDexPool(DexBackedDexFile dex, String query, boolean matchCase) {
-            ConcurrentHashMap<String, Boolean> matchCache;
-            synchronized (POOL_MATCH_CACHE_LOCK) {
-                matchCache = POOL_MATCH_CACHE.computeIfAbsent(dex, k -> new ConcurrentHashMap<>());
-            }
-            String key = matchCase + "\u0000" + query;
-            Boolean cached = matchCache.get(key);
-            if (cached != null) return cached;
-
-            // Step 1 (cheap): fingerprint the dex string pool once and test |query| bits.
-            // A clear bit means the query provably cannot occur inside the pool text, so the
-            // class can be skipped without ever materialising or scanning the pool blob.
-            boolean found = maybeInDexPool(dex, query, matchCase);
-
-            // Step 2 (exact): only when the filter says "maybe" do we build the concatenated
-            // pool text (lazily, once per dex) and verify exactly.
-            if (found) {
-                char[] text; synchronized (POOL_MATCH_CACHE_LOCK) { text = POOL_TEXT_CACHE.get(dex); }
-                if (text == null) { text = DexPoolFingerprint.buildPoolText(dex); synchronized (POOL_MATCH_CACHE_LOCK) { POOL_TEXT_CACHE.putIfAbsent(dex, text); } }
-                found = regionContains(text, query, matchCase);
-            }
-            if (matchCache.size() >= 512) matchCache.clear();
-            matchCache.put(key, found); return found;
-        }
-        private static boolean maybeInDexPool(DexBackedDexFile dex, String query, boolean matchCase) {
-            DexPoolFingerprint fp; synchronized (POOL_MATCH_CACHE_LOCK) { fp = POOL_FILTER_CACHE.get(dex); }
-            if (fp == null) { fp = new DexPoolFingerprint(dex); synchronized (POOL_MATCH_CACHE_LOCK) { POOL_FILTER_CACHE.putIfAbsent(dex, fp); } }
-            return fp.maybeContains(query, matchCase);
-        }
-
-        /**
-         * A compact, conservative fingerprint of a DEX string pool.
-         * <p>
-         * For every string in the pool it records the adjacent character pairs (bigrams) that occur
-         * inside it. A query can only be a substring of the concatenated pool text if all of its
-         * bigrams occur inside some pooled string, so a missing bigram proves the query is absent.
-         * <p>
-         * This may produce false positives (never false negatives); those are resolved by the exact
-         * {@link #regionContains(char[], String, boolean)} verification.
-         * <p>
-         * Memory is O(pool size) bits (~8-32 KB for a typical APK) instead of the multi-megabyte
-         * {@code char[]} blob built by the old implementation, and building it is a single linear
-         * pass over the pool with no intermediate StringBuilder/String/char[] copies.
-         * <p>
-         * Case-insensitivity is handled safely by storing, for each bigram, the hash of its
-         * lowercased and uppercased forms as well, and accepting a query bigram if any of those
-         * forms is present. That is a superset of every comparison
-         * {@link #regionMatchesAt(char[], int, String, boolean)} can accept, so the filter stays
-         * conservative. A case-sensitive query only tests the exact form.
-         */
-        private static final class DexPoolFingerprint {
-            private final BitSet bits;
-            private final int mask;
-
-            DexPoolFingerprint(DexBackedDexFile dex) {
-                List<String> pool = dex.getStringSection();
-                int count = pool.size();
-
-                // Size the filter so even a string-heavy dex keeps a low collision rate,
-                // but never exceed 2^21 bits (256 KB) per dex.
-                long target = Math.min(1L << 21, Math.max(1L << 16, (long) count * 64L));
-                int bitsCount = 1 << 16;
-                while (bitsCount < target) bitsCount <<= 1;
-
-                BitSet set = new BitSet(bitsCount);
-                int m = bitsCount - 1;
-
-                for (int i = 0; i < count; i++) {
-                    String s = pool.get(i);
-                    if (s == null) continue;
-                    int len = s.length();
-                    for (int j = 0; j + 1 < len; j++) {
-                        char a = s.charAt(j), b = s.charAt(j + 1);
-                        set.set(hashPair(a, b) & m);
-                        char la = Character.toLowerCase(a), lb = Character.toLowerCase(b);
-                        if (la != a || lb != b) set.set(hashPair(la, lb) & m);
-                        char ua = Character.toUpperCase(a), ub = Character.toUpperCase(b);
-                        if (ua != a || ub != b) set.set(hashPair(ua, ub) & m);
-                    }
-                }
-                this.bits = set;
-                this.mask = m;
-            }
-
-            /**
-             * @return false only when the query is provably absent from this dex's string pool.
-             */
-            boolean maybeContains(String query, boolean matchCase) {
-                int len = query.length();
-                if (len < 2) return true; // a single char carries no bigram information
-                // A query containing '\n' can match across the '\n' separators of the concatenated
-                // pool text, which the per-string fingerprint cannot see. Fall back to the exact
-                // scan for those (they were also exact-scanned before, so behaviour is unchanged).
-                if (query.indexOf('\n') >= 0) return true;
-                for (int j = 0; j + 1 < len; j++) {
-                    char a = query.charAt(j), b = query.charAt(j + 1);
-                    if (bits.get(hashPair(a, b) & mask)) continue;
-                    if (matchCase) return false;
-                    if (bits.get(hashPair(Character.toLowerCase(a), Character.toLowerCase(b)) & mask)) continue;
-                    if (bits.get(hashPair(Character.toUpperCase(a), Character.toUpperCase(b)) & mask)) continue;
-                    return false;
-                }
-                return true;
-            }
-
-            /** FNV-1a over a character pair, with a final avalanche mix for bit distribution. */
-            private static int hashPair(char a, char b) {
-                int h = 0x811C9DC5;
-                h = (h ^ a) * 0x01000193;
-                h = (h ^ b) * 0x01000193;
-                return h ^ (h >>> 15);
-            }
-
-            /** Original pool-text builder, now only reached on the exact-verification path. */
-            static char[] buildPoolText(DexBackedDexFile dex) {
-                List<String> pool = dex.getStringSection();
-                int count = pool.size();
-                StringBuilder sb = new StringBuilder(Math.max(1024, count * 32));
-                for (int i = 0; i < count; i++) {
-                    String s = pool.get(i);
-                    if (s != null) {
-                        sb.append(s).append('\n');
-                    }
-                }
-                return sb.toString().toCharArray();
-            }
-        }
-
-        private static boolean regionContains(char[] text, String query, boolean matchCase) {
-            int len = query.length();
-            int limit = text.length - len;
-            if (limit < 0) return false;
-            char first = query.charAt(0);
-            char firstLower = Character.toLowerCase(first);
-            char firstUpper = Character.toUpperCase(first);
-            for (int i = 0; i <= limit; i++) {
-                char c = text[i];
-                if (c != first && c != firstLower && c != firstUpper) continue;
-                if (regionMatchesAt(text, i, query, matchCase)) return true;
-            }
-            return false;
-        }
-
-        private static boolean regionMatchesAt(char[] text, int offset, String query, boolean matchCase) {
-            int len = query.length();
-            for (int j = 0; j < len; j++) {
-                char a = text[offset + j];
-                char b = query.charAt(j);
-                if (a != b) {
-                    if (matchCase) return false;
-                    if (Character.toLowerCase(a) != Character.toLowerCase(b) && Character.toUpperCase(a) != Character.toUpperCase(b)) {
-                        return false;
-                    }
-                }
-            }
-            return true;
-        }
 
         private boolean contains(String text, String query, boolean matchCase) {
             return text != null && (matchCase ? text.contains(query) : containsIgnoreCase(text, query));
