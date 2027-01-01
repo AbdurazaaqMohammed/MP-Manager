@@ -722,3 +722,60 @@ Log: `build/pr362-sqlite-updated-replay.log`.
 The API 37 ordered run retains its rejected Back-input failure.
 Design review: preserve production behavior and use the existing main-thread polling helper.
 No dependency changed.
+
+
+## Locale cleanup and MCP row readiness
+
+PR #396 merged at `06df397ae` after CI run `53170818423` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr396-post-merge-compliance.log`.
+
+The ordered API 37 run retained Ukrainian after the language-pack test finished.
+Later failures compared English expectations with Ukrainian activity text.
+The language-pack fixture now reads framework application locales on API 33 and later.
+The fixture restores locales before closing its settings activities.
+The fixture checks locale restoration, active language restoration, and test-pack removal.
+Older platforms retain the AppCompat locale path.
+The fixture preserves the original application locales.
+
+The API 36 ordered locale, feedback, ARSC, and Jiagu group passed all sixteen tests.
+Log: `build/pr362-locale-cleanup-group.log`.
+The broader eighteen-class replay completed fifty-two tests with fifty-one passes and one failure.
+The translation export feedback observer missed its invalid-path message.
+Log: `build/pr362-locale-cascade-group.log`.
+The unchanged translation export class later passed all three methods with the repaired MCP class.
+That focused group passed all seven tests in 31 seconds.
+Log: `build/pr362-mcp-translation-replay.log`.
+These focused passes do not erase the ordered translation failure.
+The ARSC dialog fixtures remain unchanged.
+
+The ordered API 37 MCP deletion test clicked a missing child row.
+The repaired fixture finds the named seeded rule and waits for visibility.
+The fixture retains cancellation, confirmation, and persistence assertions.
+The final MCP implementation uses an optional lookup so polling can retry.
+The final seven-test group includes all four MCP methods.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.JiaguDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-cleanup-group.log 2>&1'
+$classArg = 'io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.mcp.McpServerDialogInstrumentedTest,io.github.abdurazaaqmohammed.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscQuerierDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.JiaguDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialogsInstrumentedTest'
+adb -s emulator-5558 shell "am instrument -w -r -e timeout_msec 240000 -e class $classArg io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-cascade-group.log 2>&1"
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.mcp.McpServerDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mcp-translation-replay.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/i18n/UkrainianPackInstrumentedTest.java app/src/androidTest/java/io/github/abdurazaaqmohammed/mcp/McpServerDialogInstrumentedTest.java
+```
+
+All shell commands returned zero, including the instrumentation command with one test failure.
+The host command passed forty-four tests without failures or skips.
+The final repeated host command returned zero and reused those passing tests.
+Log: `build/pr362-locale-mcp-final-host.log`.
+Log: `build/pr362-locale-cleanup-host.log`.
+The build logs are `build/pr362-locale-cleanup-build.log` and `build/pr362-locale-mcp-final-build.log`.
+The UI audit found zero violations.
+Design review: reuse existing polling and lifecycle APIs, preserve production behavior, and add no dependencies.
+The API 37 full run continues with its original APK and failure record.
+The API 33-and-later locale cleanup passed on API 36.
+This slice does not establish older-platform locale cleanup or complete device acceptance.

@@ -355,6 +355,12 @@ The original API 36 runner reported 1,204 tests and 44 failures before these lat
 ADB transport loss left only 875 complete protocol records.
 Keep the runner summary separate from the incomplete protocol counts.
 The complete updated ordered matrix remains open.
+The Ukrainian fixture now restores framework application locales before closing settings activities.
+The ordered API 36 locale, feedback, ARSC, and Jiagu group passed sixteen tests.
+A broader replay completed fifty-two tests with one translation feedback observer failure.
+The later focused MCP and translation group passed all seven tests.
+The MCP fixture now waits for the named seeded rule before deletion.
+Keep the ordered translation failure separate from its focused pass.
 The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.
