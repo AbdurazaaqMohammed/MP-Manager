@@ -68,25 +68,24 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules;
  * 3. Efficient Matching: Case-insensitive search without new string allocations.
  */
 class SearchTask {
-    private DexEditorActivity editorActivity;
+    DexEditorActivity editorActivity;
 
     private final WeakReference<SearchFragment> fragmentRef;
-    private final String query, path, type, highlightQuery;
-    private final boolean searchSubfolders, matchCase, isRegex, exactlyMatch, finalIsNumberValid;
+    final String query, path, type, highlightQuery;
+    final boolean searchSubfolders, matchCase, isRegex, exactlyMatch, finalIsNumberValid;
     // Hoisted out of the per-class worker loop: these are constant for the whole search.
     private final boolean typeIsInteger, typeIsClassName;
     private final boolean queryHasDotOrSlash, queryHasNewline, poolPrefilterEnabled;
     private final List<String> scopeClasses, excludeList = new ArrayList<>();
     /** excludeList in array form: tight per-class prefix scan without ListIterator overhead. */
     private final String[] excludeArray;
-    private final Pattern compiledPattern;
+    final Pattern compiledPattern;
     private final long finalTargetValue;
     private final AtomicInteger foundCount = new AtomicInteger(0), processedCount = new AtomicInteger(0);
     private final Handler mainHandler = AppExecutors.mainHandler();
-    private final Map<String, String> openEditorsContent = new HashMap<>();
-    private final Set<String> smaliKeywords = new HashSet<>();
+    final Map<String, String> openEditorsContent = new HashMap<>();
     private ProgressManager progressDialog;
-    private volatile boolean isStopped = false, warningShown = false, hasConfirmedLargeSearch = false;
+    volatile boolean isStopped = false, warningShown = false, hasConfirmedLargeSearch = false;
     private final AtomicBoolean isFinalized = new AtomicBoolean(false);
     // Written by every worker thread and read by every worker thread -> must be atomic.
     private final AtomicLong lastProgressUpdateTime = new AtomicLong(0);
@@ -107,7 +106,7 @@ class SearchTask {
         this.exactlyMatch = exactlyMatch && !"Smali".equals(type);
         this.scopeClasses = scopeClasses;
 
-        initSmaliKeywords();
+        SearchTaskOps.initSmaliKeywords();
 
         long targetValue = 0;
         boolean isNumberValid = false;
@@ -157,21 +156,8 @@ class SearchTask {
         this.excludeArray = excludeList.toArray(new String[0]);
         this.poolPrefilterEnabled = "Smali".equals(this.type) && !this.isRegex
                 && !SmaliSyntaxCorpus.isPotentialSmaliSyntaxToken(query)
-                && !isCommonSmaliWord(query)
+                && !SearchTaskOps.isCommonSmaliWord(query)
                 && !SmaliSyntaxCorpus.containsNonPoolContextChar(query);
-    }
-
-    private void initSmaliKeywords() {
-        // Directives, registers, and opcode segments
-        String[] words = {
-            ".class", ".super", ".implements", ".source", ".field", ".method", ".end", ".registers", ".locals",
-            ".array-data", ".packed-switch", ".sparse-switch", ".catch", ".catchall", ".line", ".local", ".prologue",
-            ".epilogue", ".param", ".annotation", "move", "return", "const", "monitor", "check-cast", "instance-of",
-            "array-length", "new-instance", "new-array", "filled-new-array", "fill-array-data", "throw", "goto",
-            "cmpl", "cmpg", "cmp", "if", "aget", "aput", "sget", "sput", "iget", "iput", "invoke", "v0", "v1", "v2",
-            "v3", "v4", "v5", "p0", "p1", "p2"
-        };
-        Collections.addAll(smaliKeywords, words);
     }
 
     void start() {
@@ -253,7 +239,7 @@ class SearchTask {
             final int finalTotal = total;
 
             if (poolPrefilterEnabled && total > 0) {
-                dexMatchedStrings = buildDexMatchedStrings(classesToSearch, numThreads);
+                dexMatchedStrings = SearchTaskOps.buildDexMatchedStrings(this, classesToSearch, numThreads);
             }
 
             final AtomicInteger nextIndex = new AtomicInteger(0);
@@ -333,10 +319,10 @@ class SearchTask {
                                 String clsNamePart = className.contains("/") ? className.substring(className.lastIndexOf('/') + 1) : className;
                                 boolean matchCls = false;
                                 if (queryHasDotOrSlash) {
-                                    if (checkMatch(className) || checkMatch(className.replace('/', '.')))
+                                    if (SearchTaskOps.checkMatch(this, className) || SearchTaskOps.checkMatch(this, className.replace('/', '.')))
                                         matchCls = true;
                                 } else {
-                                    if (checkMatch(clsNamePart)) matchCls = true;
+                                    if (SearchTaskOps.checkMatch(this, clsNamePart)) matchCls = true;
                                 }
                                 if (matchCls) {
                                     if (foundCount.incrementAndGet() >= 250000) {
@@ -381,15 +367,15 @@ class SearchTask {
                                                 }
                                             }
                                             String rawSmali = SharedSmaliUtils.disassembleClassRaw(classDef);
-                                            if (!isRegex && !queryHasNewline && !SmaliSyntaxCorpus.hasWhitespace(query) && !queryCouldMatchHeader && !checkMatch(rawSmali)) {
+                                            if (!isRegex && !queryHasNewline && !SmaliSyntaxCorpus.hasWhitespace(query) && !queryCouldMatchHeader && !SearchTaskOps.checkMatch(this, rawSmali)) {
                                                 updateProgress(processedCount.incrementAndGet(), finalTotal);
                                                 continue;
                                             }
-                                            smali = generateSmaliUnpooled(classDef, rawSmali);
+                                            smali = SearchTaskOps.generateSmaliUnpooled(this, classDef, rawSmali);
                                         }
 
                                         if (!isRegex && !queryHasNewline) {
-                                            if (!checkMatch(smali)) {
+                                            if (!SearchTaskOps.checkMatch(this, smali)) {
                                                 updateProgress(processedCount.incrementAndGet(), finalTotal);
                                                 continue;
                                             }
@@ -419,7 +405,7 @@ class SearchTask {
                                                 int lineEnd = smali.indexOf('\n', startPos);
                                                 if (lineEnd == -1) lineEnd = smali.length();
                                                 if (lineStart != lastLineStart) {
-                                                    lineIdx += countNewlines(smali, lastLineStart, lineStart);
+                                                    lineIdx += SearchTaskOps.countNewlines(smali, lastLineStart, lineStart);
                                                     lastLineStart = lineStart;
                                                 }
                                                 String lineText = smali.substring(lineStart, lineEnd);
@@ -432,7 +418,7 @@ class SearchTask {
                                         } else {
                                             int start = 0, lineIdx = 0, end;
                                             while ((end = smali.indexOf('\n', start)) != -1) {
-                                                if (checkMatchInRange(smali, start, end)) {
+                                                if (SearchTaskOps.checkMatchInRange(this, smali, start, end)) {
                                                     if (foundCount.incrementAndGet() >= 250000) {
                                                         stopSearchWithLimit(activity);
                                                         return;
@@ -447,7 +433,7 @@ class SearchTask {
                                                 start = end + 1;
                                                 lineIdx++;
                                             }
-                                            if (start < smali.length() && checkMatchInRange(smali, start, smali.length())) {
+                                            if (start < smali.length() && SearchTaskOps.checkMatchInRange(this, smali, start, smali.length())) {
                                                 if (foundCount.incrementAndGet() >= 250000) {
                                                     stopSearchWithLimit(activity);
                                                     return;
@@ -465,15 +451,15 @@ class SearchTask {
                                     break;
                                 case "Field name":
                                     for (Field field : classDef.getFields()) {
-                                        if (checkMatch(field.getName())) {
+                                        if (SearchTaskOps.checkMatch(this, field.getName())) {
                                             if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
-                                            if (smali == null) smali = generateSmaliSafe(classDef);
+                                            if (smali == null) smali = SearchTaskOps.generateSmaliSafe(this, classDef);
                                             String snippetText = ".field " + AccessFlags.formatAccessFlagsForField(field.getAccessFlags()) + " " + field.getName() + ":" + field.getType();
                                             int lineIdx = SmaliSearchText.declarationLine(smali, ".field", field.getName() + ":" + field.getType());
                                             TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                             snippet.setSnippet(true);
                                             snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                            preHighlightSnippet(snippet, highlightQuery);
+                                            SearchTaskOps.preHighlightSnippet(snippet, highlightQuery);
                                             snippets.add(snippet);
                                             match = true;
                                         }
@@ -481,9 +467,9 @@ class SearchTask {
                                     break;
                                 case "Method name":
                                     for (Method method : classDef.getMethods()) {
-                                        if (checkMatch(method.getName())) {
+                                        if (SearchTaskOps.checkMatch(this, method.getName())) {
                                             if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
-                                            if (smali == null) smali = generateSmaliSafe(classDef);
+                                            if (smali == null) smali = SearchTaskOps.generateSmaliSafe(this, classDef);
                                             StringBuilder desc = new StringBuilder("(");
                                             for (MethodParameter param : method.getParameters()) desc.append(param.getType());
                                             desc.append(")").append(method.getReturnType());
@@ -492,7 +478,7 @@ class SearchTask {
                                             TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                             snippet.setSnippet(true);
                                             snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                            preHighlightSnippet(snippet, highlightQuery);
+                                            SearchTaskOps.preHighlightSnippet(snippet, highlightQuery);
                                             snippets.add(snippet);
                                             match = true;
                                         }
@@ -501,11 +487,11 @@ class SearchTask {
                                 case "String":
                                     String openContentStr = openEditorsContent.get(className);
                                     boolean hasPendingStr = editorActivity.classTree.getPendingSmaliMap().containsKey(className);
-                                    if (openContentStr != null || hasPendingStr || hasMatchingString(classDef)) {
-                                        smali = openContentStr != null ? openContentStr : generateSmaliSafe(classDef);
+                                    if (openContentStr != null || hasPendingStr || SearchTaskOps.hasMatchingString(this, classDef)) {
+                                        smali = openContentStr != null ? openContentStr : SearchTaskOps.generateSmaliSafe(this, classDef);
                                         for (SmaliSearchText.Literal literal : SmaliSearchText.literals(smali)) {
                                             if (isStopped || Thread.currentThread().isInterrupted()) return;
-                                            if (!checkMatch(literal.value())) continue;
+                                            if (!SearchTaskOps.checkMatch(this, literal.value())) continue;
                                             if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
                                             TreeNode snippet = new TreeNode(literal.source(), className, 0, false);
                                             snippet.setSnippet(true);
@@ -517,7 +503,7 @@ class SearchTask {
                                             } else {
                                                 snippet.setSubtitle("Line " + (literal.line() + 1));
                                             }
-                                            preHighlightSnippet(snippet, highlightQuery);
+                                            SearchTaskOps.preHighlightSnippet(snippet, highlightQuery);
                                             snippets.add(snippet);
                                             match = true;
                                         }
@@ -551,7 +537,7 @@ class SearchTask {
 
                                     if (hasMatched) {
                                         try {
-                                            smali = generateSmali(classDef);
+                                            smali = SearchTaskOps.generateSmali(this, classDef);
                                             String[] lines = smali.split("\n");
                                             String pattern = highlightQuery;
                                             for (int i = 0; i < lines.length; i++) {
@@ -568,7 +554,7 @@ class SearchTask {
                                                     TreeNode snippet = new TreeNode(line.trim(), className, 0, false);
                                                     snippet.setSnippet(true);
                                                     snippet.setLineNumber(i);
-                                                    preHighlightSnippet(snippet, highlightQuery);
+                                                    SearchTaskOps.preHighlightSnippet(snippet, highlightQuery);
                                                     snippets.add(snippet);
                                                     match = true;
                                                 }
@@ -660,243 +646,6 @@ class SearchTask {
             progressDialog.setProgress(processed, total);
             progressDialog.setText("Found: " + foundCount.get());
         }
-    }
-
-    private boolean checkMatchInRange(String text, int start, int end) {
-        if (isRegex) return compiledPattern != null && RegexGuard.boundedMatcher(compiledPattern, text.subSequence(start, end)).find();
-        boolean ignoreCase = !matchCase;
-        int len = query.length();
-        int lastStart = end - len;
-        if (lastStart < start) return false; // range shorter than the query: no match possible
-        if (exactlyMatch) return (lastStart == start) && text.regionMatches(ignoreCase, start, query, 0, len);
-        if (!ignoreCase) {
-            // Fast path: String.indexOf is intrinsified, regionMatches(ignoreCase) is not.
-            int at = text.indexOf(query, start);
-            return at >= 0 && at <= lastStart;
-        }
-        for (int i = start; i <= lastStart; i++)
-            if (text.regionMatches(ignoreCase, i, query, 0, len)) return true;
-        return false;
-    }
-
-    private boolean checkMatch(String text) {
-        if (isRegex) {
-            if (compiledPattern == null) return false;
-            try {
-                return RegexGuard.boundedMatcher(compiledPattern, text).find();
-            } catch (StackOverflowError | OutOfMemoryError e) {
-                return false;
-            }
-        }
-        if (matchCase) return exactlyMatch ? text.equals(query) : text.contains(query);
-        return exactlyMatch ? text.equalsIgnoreCase(query) : containsIgnoreCase(text, query);
-    }
-
-    private boolean hasMatchingString(ClassDef def) {
-        if (matchingAnnotations(def.getAnnotations())) return true;
-        for (Field field : def.getFields()) {
-            if (matchingValue(field.getInitialValue()) || matchingAnnotations(field.getAnnotations())) return true;
-        }
-        for (Method method : def.getMethods()) {
-            if (matchingAnnotations(method.getAnnotations())) return true;
-            for (MethodParameter parameter : method.getParameters())
-                if (matchingAnnotations(parameter.getAnnotations())) return true;
-            MethodImplementation implementation = method.getImplementation();
-            if (implementation == null) continue;
-            for (Instruction instruction : implementation.getInstructions()) {
-                if (instruction instanceof ReferenceInstruction reference
-                        && reference.getReference() instanceof StringReference string
-                        && checkMatch(string.getString())) return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean matchingAnnotations(Set<? extends Annotation> annotations) {
-        for (Annotation annotation : annotations)
-            for (AnnotationElement element : annotation.getElements())
-                if (matchingValue(element.getValue())) return true;
-        return false;
-    }
-
-    private boolean matchingValue(EncodedValue value) {
-        if (value instanceof StringEncodedValue string) return checkMatch(string.getValue());
-        if (value instanceof ArrayEncodedValue array) {
-            for (EncodedValue child : array.getValue()) if (matchingValue(child)) return true;
-        } else if (value instanceof AnnotationEncodedValue annotation) {
-            for (AnnotationElement element : annotation.getElements())
-                if (matchingValue(element.getValue())) return true;
-        }
-        return false;
-    }
-
-    private Map<DexBackedDexFile, Set<String>> buildDexMatchedStrings(List<ClassDef> classes, int numThreads) {
-        if (isStopped) return Collections.emptyMap();
-        Set<DexBackedDexFile> uniqueDex = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (ClassDef cd : classes) {
-            if (cd instanceof DexBackedClassDef) {
-                uniqueDex.add(((DexBackedClassDef) cd).dexFile);
-            }
-        }
-        if (uniqueDex.isEmpty() || isStopped) return Collections.emptyMap();
-
-        Map<DexBackedDexFile, Set<String>> result = new ConcurrentHashMap<>();
-        List<DexBackedDexFile> dexList = new ArrayList<>(uniqueDex);
-        if (dexList.size() == 1) {
-            DexBackedDexFile dex = dexList.get(0);
-            result.put(dex, scanDexMatchedStrings(dex));
-            return result;
-        }
-        ExecutorService pool = AppExecutors.fixedWorkerPool(Math.min(numThreads, dexList.size()));
-        for (DexBackedDexFile dex : dexList) {
-            pool.execute(() -> result.put(dex, scanDexMatchedStrings(dex)));
-        }
-        pool.shutdown();
-        try {
-            pool.awaitTermination(5, TimeUnit.MINUTES);
-        } catch (InterruptedException ignored) {
-            Thread.currentThread().interrupt();
-        }
-        return result;
-    }
-
-    private Set<String> scanDexMatchedStrings(DexBackedDexFile dex) {
-        if (isStopped || !DexPoolPrefilter.maybeInDexPool(dex, query, matchCase)) {
-            return Collections.emptySet();
-        }
-        List<String> pool = dex.getStringSection();
-        int poolSize = pool.size();
-        Set<String> matched = new HashSet<>();
-        for (int i = 0; i < poolSize; i++) {
-            if ((i & 255) == 0 && isStopped) {
-                return Collections.emptySet();
-            }
-            String s = pool.get(i);
-            if (s != null && contains(s, query, matchCase)) {
-                matched.add(s);
-                if (matched.size() * 4 > poolSize) {
-                    // Too common in this DEX; skip per-class reference scan and disassemble directly.
-                    return DexPoolPrefilter.SKIP_REF_FILTER;
-                }
-            }
-        }
-        return matched.isEmpty() ? Collections.emptySet() : matched;
-    }
-
-
-
-    private String generateSmaliUnpooled(ClassDef classDef, String rawSmali) {
-        String body = SmaliIndentFormatter.format(rawSmali);
-        String dexFileName = "unknown.dex";
-        if (editorActivity.classTree != null) {
-            dexFileName = editorActivity.classTree.findDexFileNameForClass(classDef);
-        }
-        return "# " + dexFileName + "\n\n" + body;
-    }
-
-    private boolean isCommonSmaliWord(String query) {
-        if (query.contains(" ") || query.contains(",") || query.contains("{")) return true;
-        String lower = query.toLowerCase();
-        if (smaliKeywords.contains(lower)) return true;
-        // Literals or register ranges
-        char first = query.charAt(0);
-        return !Character.isLetter(first) && first != 'L';
-    }
-
-    /**
-     * The pool pre-filter can only skip a class when the whole query provably occurs
-     * inside the dex string pool. The generated smali text also contains characters
-     * produced by the writer that never live in the pool, so a query carrying one of
-     * them may span a pool string and a generated token (e.g. {@code renameTo(} joins
-     * the pooled method name with the generated parameter list). Such queries must be
-     * matched against the smali text itself instead of being skipped.
-     */
-
-
-    private boolean contains(String text, String query, boolean matchCase) {
-        return text != null && (matchCase ? text.contains(query) : containsIgnoreCase(text, query));
-    }
-
-    private String generateSmaliOptimized(ClassDef classDef) throws Exception {
-        String body = SharedSmaliUtils.disassembleClass(classDef);
-
-        String dexFileName = "unknown.dex";
-        if (editorActivity.classTree != null) {
-            dexFileName = editorActivity.classTree.findDexFileNameForClass(classDef);
-        }
-        StringBuilder sb = new StringBuilder(body.length() + 32);
-        sb.append("# ").append(dexFileName).append("\n\n").append(body);
-        return sb.toString();
-    }
-
-    private String generateSmali(ClassDef classDef) throws Exception {
-        if (editorActivity.classTree != null) {
-            String type = classDef.getType();
-            String typeKey = type.substring(1, type.length() - 1);
-            // Declaration searches must use the same source the editor
-            // displays, including unsaved whitespace and added lines.
-            String edited = openEditorsContent.get(typeKey);
-            if (edited != null) return edited;
-            String pending = editorActivity.classTree.getPendingSmaliMap().get(typeKey);
-            if (pending != null) {
-                pending = SmaliHelper.stripSmaliHeader(pending);
-                String dexFileName = editorActivity.classTree.findDexFileNameForClass(classDef);
-                return "# " + dexFileName + "\n\n" + pending;
-            }
-            return editorActivity.classTree.getSmaliByType(classDef);
-        }
-        return generateSmaliOptimized(classDef);
-    }
-
-    private String generateSmaliSafe(ClassDef classDef) {
-        try {
-            return generateSmali(classDef);
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private static int countNewlines(String text, int from, int to) {
-        int count = 0; int end = Math.min(to, text.length());
-        for (int i = Math.max(0, from); i < end; i++)
-            if (text.charAt(i) == '\n') count++;
-        return count;
-    }
-
-    private void preHighlightSnippet(TreeNode node, String query) {
-        if (query == null || query.isEmpty()) return; String text = node.getName(); String lowerText = text.toLowerCase(); String lowerQuery = query.toLowerCase(); int firstMatch = lowerText.indexOf(lowerQuery);
-
-        if (firstMatch != -1) {
-            // Priority to highlighted part: center it in the snippet
-            int contextBefore = 40, contextAfter = 60;
-            int startLimit = Math.max(0, firstMatch - contextBefore);
-            int endLimit = Math.min(text.length(), firstMatch + query.length() + contextAfter);
-
-            String prefix = (startLimit > 0) ? "..." : "";
-            String suffix = (endLimit < text.length()) ? "..." : "";
-            String displayText = prefix + text.substring(startLimit, endLimit).replace("\n", " ").replace("\r", " ") + suffix;
-            
-            SpannableString spannable = new SpannableString(displayText);
-            String lowerDisplay = displayText.toLowerCase();
-            int s = 0;
-            while ((s = lowerDisplay.indexOf(lowerQuery, s)) != -1) {
-                spannable.setSpan(new BackgroundColorSpan(0xFFB3E5FC), s, s + query.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                s += query.length();
-            }
-            node.setCachedSpannedName(spannable);
-        } else {
-            String cleanText = text.replace("\n", " ").replace("\r", " ");
-            node.setCachedSpannedName(cleanText);
-        }
-    }
-
-    private boolean containsIgnoreCase(String str, String searchStr) {
-        if (str == null || searchStr == null) return false;
-        final int length = searchStr.length();
-        if (length == 0) return true;
-        for (int i = str.length() - length; i >= 0; i--)
-            if (str.regionMatches(true, i, searchStr, 0, length)) return true;
-        return false;
     }
 
     private void showWarningDialog() {
