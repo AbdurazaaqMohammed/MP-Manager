@@ -17,6 +17,12 @@ The app finds the port with mDNS. It does not scan ports.
 On Android 11 or later, the app never calls the Shizuku app. Every shell feature uses the built-in connection.
 Older versions have no Wireless debugging, so they keep the Shizuku option.
 
+## Keep it on
+
+After you connect, you can select the option to keep Wireless debugging on. MP Manager then grants itself
+`WRITE_SECURE_SETTINGS` through your connection. It turns the switch on when you open the app.
+It needs Wi-Fi. It does not run a background service.
+
 ## Parts
 
 - `AdbAccess` is the entry point for other code.

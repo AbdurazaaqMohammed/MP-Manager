@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.provider.DocumentsContract;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 import androidx.preference.PreferenceManager;
 
@@ -21,6 +22,7 @@ import io.github.abdurazaaqmohammed.privilege.adb.AdbLink;
 import io.github.abdurazaaqmohammed.privilege.adb.AdbShellProcess;
 import io.github.abdurazaaqmohammed.privilege.adb.LibAdbClient;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
+import io.github.abdurazaaqmohammed.privilege.internal.WirelessDebugging;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -31,6 +33,7 @@ public final class AdbAccess {
 
     private static volatile AdbLink link;
     private static Application application;
+    private static SharedPreferences state;
 
     private AdbAccess() {
     }
@@ -68,6 +71,7 @@ public final class AdbAccess {
         });
         link = created;
         application = app;
+        state = prefs;
         app.registerActivityLifecycleCallbacks(new Foreground());
         ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
         if (network != null) {
@@ -121,6 +125,7 @@ public final class AdbAccess {
 
     /** Blocking. */
     public static boolean retry() {
+        if (link != null && keepsWirelessOn()) WirelessDebugging.turnOn(application);
         return link != null && link.retry();
     }
 
@@ -129,12 +134,49 @@ public final class AdbAccess {
     }
 
     public static void forget() {
+        if (state != null) state.edit().remove("keep_wireless").apply();
         if (link != null) link.forget();
     }
 
     public static void reconnectAsync() {
         AdbLink current = link;
-        if (current != null) AppExecutors.io().execute(current::reconnectIfWanted);
+        if (current == null) return;
+        AppExecutors.io().execute(() -> {
+            if (keepsWirelessOn() && state.getBoolean("paired", false)
+                    && state.getBoolean("wanted", false)) {
+                WirelessDebugging.turnOn(application);
+            }
+            current.reconnectIfWanted();
+        });
+    }
+
+    /** True while MP Manager turns Wireless debugging back on by itself. */
+    public static boolean keepsWirelessOn() {
+        return state != null && state.getBoolean("keep_wireless", false);
+    }
+
+    /**
+     * Blocking. Turning this on grants the app {@code WRITE_SECURE_SETTINGS}
+     * through the current connection. Returns false if the system refuses.
+     */
+    public static boolean setKeepWirelessOn(boolean keep) {
+        if (application == null) return false;
+        if (keep && !WirelessDebugging.allowed(application)) {
+            try {
+                AdbShellProcess grant = start("pm grant " + application.getPackageName()
+                        + " android.permission.WRITE_SECURE_SETTINGS");
+                grant.waitForTimeout(20, TimeUnit.SECONDS);
+                grant.destroy();
+            } catch (IOException e) {
+                return false;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+            if (!WirelessDebugging.allowed(application)) return false;
+        }
+        state.edit().putBoolean("keep_wireless", keep).apply();
+        return true;
     }
 
     /** Starts {@code command} in the ADB shell (uid 2000, not root). */

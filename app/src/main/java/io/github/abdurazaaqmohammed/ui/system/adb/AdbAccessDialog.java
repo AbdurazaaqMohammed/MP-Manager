@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -59,6 +60,7 @@ public final class AdbAccessDialog {
         content.addView(pairing);
         content.addView(paired);
 
+        addButton(pairing, R.string.adb_open_about_phone, () -> openAboutPhone(activity));
         addButton(pairing, R.string.adb_open_developer_options, () -> openDeveloperOptions(activity));
         addButton(pairing, R.string.adb_pair_notification, () -> {
             if (!requestPermissions(activity)) {
@@ -86,6 +88,8 @@ public final class AdbAccessDialog {
         addButton(paired, R.string.adb_forget,
                 () -> AppExecutors.io().execute(AdbAccess::forget));
 
+        MaterialButton keep = addButton(content, R.string.adb_keep_on, () -> { });
+
         boolean[] notified = {AdbAccess.connected()};
         Runnable render = () -> {
             AdbLink.State state = AdbAccess.state();
@@ -94,6 +98,9 @@ public final class AdbAccessDialog {
             pairing.setVisibility(supported && !connected ? View.VISIBLE : View.GONE);
             steps.setVisibility(pairing.getVisibility());
             paired.setVisibility(connected ? View.VISIBLE : View.GONE);
+            boolean keeping = AdbAccess.keepsWirelessOn();
+            keep.setText(keeping ? R.string.adb_keep_off : R.string.adb_keep_on);
+            keep.setVisibility(connected || keeping ? View.VISIBLE : View.GONE);
             View retry = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             if (retry != null && supported) retry.setEnabled(state != AdbLink.State.CONNECTING);
             if (connected && !notified[0]) {
@@ -104,6 +111,13 @@ public final class AdbAccessDialog {
                 }
             }
         };
+        keep.setOnClickListener(v -> AppExecutors.io().execute(() -> {
+            boolean done = AdbAccess.setKeepWirelessOn(!AdbAccess.keepsWirelessOn());
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                render.run();
+                if (!done) status.setText(R.string.adb_keep_failed);
+            });
+        }));
         AdbLink.Listener listener = state -> AppExecutors.runOnUiIfAlive(activity, render);
         AdbAccess.addListener(listener);
         dialog.setOnDismissListener(d -> AdbAccess.removeListener(listener));
@@ -120,6 +134,8 @@ public final class AdbAccessDialog {
             });
         }
         render.run();
+        // A paired device may only need the switch turned on again.
+        AdbAccess.reconnectAsync();
     }
 
     @StringRes
@@ -141,11 +157,13 @@ public final class AdbAccessDialog {
         }
     }
 
-    private static void addButton(LinearLayout parent, @StringRes int label, Runnable action) {
-        View button = UiButtons.create(parent.getContext(), label, UiButtons.Variant.TONAL);
+    private static MaterialButton addButton(LinearLayout parent, @StringRes int label,
+                                            Runnable action) {
+        MaterialButton button = UiButtons.create(parent.getContext(), label, UiButtons.Variant.TONAL);
         button.setOnClickListener(v -> action.run());
         parent.addView(button, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return button;
     }
 
     private static TextInputLayout field(LinearLayout parent, @StringRes int label) {
@@ -185,6 +203,14 @@ public final class AdbAccessDialog {
                     : new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_CODE);
         }
         return notifications;
+    }
+
+    private static void openAboutPhone(Activity activity) {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS));
+        } catch (Exception unavailable) {
+            activity.startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
     }
 
     private static void openDeveloperOptions(Activity activity) {
