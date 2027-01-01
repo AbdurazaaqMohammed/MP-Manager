@@ -26,11 +26,14 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkBundle;
 import com.reandroid.apk.ApkModule;
+import com.reandroid.apk.UncompressedFiles;
 import com.reandroid.apkeditor.Util;
 import com.reandroid.apkeditor.common.AndroidManifestHelper;
 import com.reandroid.app.AndroidManifest;
 import com.reandroid.archive.ArchiveFile;
+import com.reandroid.archive.InputSource;
 import com.reandroid.archive.ZipEntryMap;
+import com.reandroid.archive.block.ApkSignatureBlock;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
@@ -72,10 +75,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.zip.Deflater;
 
 public class MergeUtil {
     public static final String APK_COMPRESS_LEVEL_KEY = "apk_compress_level";
+    private static final Pattern SIGNATURE_ENTRY_PATTERN = Pattern.compile(
+            "(?i)^META-INF/(?:MANIFEST\\.MF|[^/]+\\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)$");
 
     private static void feedback(MainActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -127,6 +133,113 @@ public class MergeUtil {
         try {
             bundle.setCompressionLevel(toDeflaterLevel(getPreferredCompressionLevel(context)));
         } catch (Exception ignored) { }
+    }
+
+    public static void applyUltraMergeCompression(ApkModule mergedModule, Context context) {
+        applyUltraMergeCompression(mergedModule, context, null);
+    }
+
+    /**
+     * When ULTRA compression is selected, forces root {@code classes*.dex} (unless the manifest
+     * sets {@code android:useEmbeddedDex="true"}) and {@code lib/*.so} entries to DEFLATE level 9
+     * while leaving {@code resources.arsc}, {@code AndroidManifest.xml}, {@code assets/}, and
+     * {@code res/} entries at their original method. If any {@code lib/*.so} entry is compressed,
+     * {@code extractNativeLibs} is forced to {@code true} so Android extracts them cleanly on
+     * install. Other levels are left untouched.
+     */
+    public static void applyUltraMergeCompression(ApkModule mergedModule, Context context, APKLogger logger) {
+        if (mergedModule == null || context == null
+                || getPreferredCompressionLevel(context) != CompressionLevel.ULTRA) {
+            return;
+        }
+        boolean keepDexUncompressed = isUseEmbeddedDexEnabled(mergedModule);
+        if (keepDexUncompressed && logger != null) {
+            logger.logMessage("ULTRA: keeping DEX uncompressed (useEmbeddedDex=true)");
+        }
+        boolean compressedNativeLib = false;
+        UncompressedFiles uncompressed = mergedModule.getUncompressedFiles();
+        for (InputSource source : mergedModule.getInputSources()) {
+            String name = source.getAlias();
+            if (name == null) name = source.getName();
+            if (name == null) continue;
+            boolean isRootDex = !keepDexUncompressed && name.endsWith(".dex") && name.indexOf('/') < 0;
+            boolean isNativeLib = name.startsWith("lib/") && name.endsWith(".so");
+            if (!isRootDex && !isNativeLib) continue;
+            source.setUncompressed(false);
+            uncompressed.removePath(source.getName());
+            uncompressed.removePath(source.getAlias());
+            if (isNativeLib) compressedNativeLib = true;
+        }
+        if (compressedNativeLib) {
+            try {
+                mergedModule.setExtractNativeLibs(true);
+                if (logger != null) {
+                    logger.logMessage(context.getString(R.string.logger_extract_native_libs, "true (ULTRA)"));
+                }
+            } catch (Exception ignored) { }
+        }
+        mergedModule.setCompressionLevel(Deflater.BEST_COMPRESSION);
+    }
+
+    private static boolean isUseEmbeddedDexEnabled(ApkModule module) {
+        try {
+            if (!module.hasAndroidManifest()) return false;
+            AndroidManifestBlock manifest = module.getAndroidManifest();
+            ResXmlElement app = manifest != null ? manifest.getApplicationElement() : null;
+            ResXmlAttribute attr = app != null ? app.searchAttributeByResourceId(0x0101059E) : null;
+            return attr != null && attr.getValueType() == ValueType.BOOLEAN && attr.getValueAsBoolean();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Restores the base split's original signature block and signature metadata entries on a
+     * merged module when auto-sign is disabled (matching pre-46462e338 AntiSplit behavior).
+     * Call while {@code bundle} is still open so copied {@link InputSource} entries stay readable.
+     */
+    public static void preserveOriginalSignatures(ApkBundle bundle, ApkModule mergedModule) {
+        if (bundle == null || mergedModule == null) return;
+        ApkModule base = bundle.getBaseModule();
+        if (base == null) {
+            int maxChunkSize = -1;
+            for (ApkModule module : bundle.getApkModuleList()) {
+                if (module == null || !module.hasTableBlock()) continue;
+                int size = module.getTableBlock().getHeaderBlock().getChunkSize();
+                if (base == null || size > maxChunkSize) {
+                    maxChunkSize = size;
+                    base = module;
+                }
+            }
+        }
+        ApkSignatureBlock sigBlock = base != null ? base.getApkSignatureBlock() : null;
+        if (sigBlock == null) {
+            for (ApkModule module : bundle.getApkModuleList()) {
+                if (module != null && module.getApkSignatureBlock() != null) {
+                    sigBlock = module.getApkSignatureBlock();
+                    break;
+                }
+            }
+        }
+        if (sigBlock != null) {
+            mergedModule.setApkSignatureBlock(sigBlock);
+        }
+        if (base == null) return;
+        ZipEntryMap dest = mergedModule.getZipEntryMap();
+        UncompressedFiles uncompressed = mergedModule.getUncompressedFiles();
+        for (InputSource source : base.getInputSources()) {
+            String alias = source.getAlias();
+            if (alias == null) alias = source.getName();
+            if (alias == null) continue;
+            if (("stamp-cert-sha256".equals(alias)
+                    || SIGNATURE_ENTRY_PATTERN.matcher(alias).matches())
+                    && !dest.contains(alias)) {
+                dest.add(source);
+                if (source.isUncompressed()) {
+                    uncompressed.addPath(alias);
+                }
+            }
+        }
     }
 
 
@@ -554,6 +667,10 @@ public class MergeUtil {
                         } catch (Exception e) {
                             logger.logMessage(context.getString(R.string.logger_extract_native_libs, String.valueOf(e.getMessage())));
                         }
+                        if (!options.autosign) {
+                            preserveOriginalSignatures(bundle, mergedModule);
+                        }
+                        applyUltraMergeCompression(mergedModule, context, logger);
                         mergedModule.refreshTable();
                         mergedModule.refreshManifest();
                         pm.control().checkpoint();
@@ -628,6 +745,7 @@ public class MergeUtil {
             if (context != null) {
                 try { mergedModule.setCompressionLevel(toDeflaterLevel(getPreferredCompressionLevel(context))); }
                 catch (Exception ignored) { }
+                applyUltraMergeCompression(mergedModule, context, mergedModule.getApkLogger());
             }
             mergedModule.refreshTable();
             mergedModule.refreshManifest();
