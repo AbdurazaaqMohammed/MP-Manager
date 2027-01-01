@@ -64,6 +64,7 @@ public final class ServiceLocator {
         io.github.abdurazaaqmohammed.util.misc.ErrorUtil.setModeLabelSupplier(() -> io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs.get(context).label);
         io.github.abdurazaaqmohammed.app.RbTextBindings.bind(context);
         io.github.abdurazaaqmohammed.app.RbTextBindingsT2.bind(context);
+        io.github.abdurazaaqmohammed.app.FeaturePortsBindings.bind();
         return instance;
     }
     public static ServiceLocator get() {

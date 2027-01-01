@@ -120,6 +120,9 @@ public class App extends Application {
         // activity can route a file open into the domain.
         io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(
                 io.github.abdurazaaqmohammed.re.impl.ReBinder.newGateway());
+        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bind(ServiceLocator.get().appSettingsPrefs(), ServiceLocator.get().privilegeChannelPrefs());
+        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindConfig(io.github.abdurazaaqmohammed.MPManager.BuildConfig.VERSION_CODE, io.github.abdurazaaqmohammed.MPManager.BuildConfig.APPLICATION_ID, io.github.abdurazaaqmohammed.MPManager.BuildConfig.DEBUG);
+        io.github.abdurazaaqmohammed.ui.common.util.UtilPortBindings.bind();
         EditorNavigationHolder.bind(new DefaultEditorNavigation());
         bindMinimizedEditorsHost();
         // APK tools can be opened directly without starting MainActivity first.
