@@ -3,8 +3,8 @@
 Persistent recovery reference for every active ticket. Update this file at the end
 of every work session and after every shipped stage.
 
-Last updated: 2027-01-02.
-Branch: W-13 giant-file split campaign (shells + satellites landed per pass; see git log).
+Last updated: 2026-12-31.
+Branch: `local/three-layer-wave2` (uncommitted; main at 701ad4fa0).
 Production code baseline: `fbffab214` (not pushed to upstream).
 CI workflow gate commit: `75ee16e4f` (adds the explicit CI line-count gate).
 Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
