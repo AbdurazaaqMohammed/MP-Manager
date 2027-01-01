@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 
 public final class RightMenuOrder {
 
@@ -109,28 +110,16 @@ public final class RightMenuOrder {
 
     public static void save(Context context, List<String> order) {
         if (order == null) return;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < order.size(); i++) {
-            if (i > 0) sb.append(',');
-            sb.append(order.get(i));
-        }
-        appSettingsPrefs().putString("right_menu_order", sb.toString());
+        appSettingsPrefs().putString("right_menu_order",
+                android.text.TextUtils.join(",", order));
     }
 
     public static Set<String> getHiddenIds(Context context) {
-        try {
-            Set<String> set = defaultStore(context).getStringSet("right_menu_hidden_ids", null);
-            if (set != null) return new HashSet<>(set);
-        } catch (Exception ignored) {}
-        return new HashSet<>();
+        return ApkMoreMenuOrder.loadStringSet(defaultStore(context), "right_menu_hidden_ids");
     }
 
     public static void setHiddenIds(Context context, Set<String> hiddenIds) {
-        try {
-            defaultStore(context).edit()
-                    .putStringSet("right_menu_hidden_ids", hiddenIds == null ? new HashSet<>() : new HashSet<>(hiddenIds))
-                    .apply();
-        } catch (Exception ignored) {}
+        ApkMoreMenuOrder.saveStringSet(defaultStore(context), "right_menu_hidden_ids", hiddenIds);
     }
 
     public static String sectionFor(String id) {

@@ -3,10 +3,6 @@ package io.github.abdurazaaqmohammed.data.network.sftp;
 import android.Manifest;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.os.Build;
-
-import androidx.core.content.ContextCompat;
 
 import java.io.File;
 
@@ -191,16 +187,12 @@ public final class SftpServerPortImpl implements SftpServerPort {
 
     @Override
     public boolean needsLocalNetworkPermission() {
-        return Build.VERSION.SDK_INT >= 37
-                && ContextCompat.checkSelfPermission(appContext, localNetworkPermissionName())
-                != PackageManager.PERMISSION_GRANTED;
+        return NetworkHostSupport.needsLocalNetworkPermission(appContext);
     }
 
     @Override
     public boolean needsNotificationPermission() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(appContext, notificationPermissionName())
-                != PackageManager.PERMISSION_GRANTED;
+        return NetworkHostSupport.needsNotificationPermission(appContext);
     }
 
     @Override
