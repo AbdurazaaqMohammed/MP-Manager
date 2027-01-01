@@ -22,6 +22,8 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.re.api.ReNativeDetail;
 import io.github.abdurazaaqmohammed.re.api.ReNativeDetailHolder;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgSnapshot;
@@ -122,7 +124,7 @@ public final class FunctionDetailDialog {
                         // AlertDialogLayout reserves only the footer minimum
                         // before measuring us. Leave room for its full height,
                         // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
+                        available -= Math.max(0, buttons.getMeasuredHeight() - KeyboardUtil.minimumHeight(buttons));
                     }
                     maxHeight = Math.min(maxHeight, Math.max(0, available));
                 }
@@ -261,31 +263,13 @@ public final class FunctionDetailDialog {
     // anchored at its bottom bar when present, and through its Context
     // overload otherwise.
     private static void feedback(Context context, @androidx.annotation.StringRes int messageRes) {
-        Activity activity = asActivity(context);
+        Activity activity = UIHelper.asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
         } else {
             MpFeedback.show(context, context.getString(messageRes), null);
         }
-    }
-
-    private static Activity asActivity(Context context) {
-        Context current = context;
-        while (current instanceof android.content.ContextWrapper wrapper) {
-            if (current instanceof Activity activity) return activity;
-            current = wrapper.getBaseContext();
-        }
-        return current instanceof Activity activity ? activity : null;
-    }
-
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
     }
 
     private static int dp(float density, int value) {

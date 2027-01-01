@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -227,6 +228,16 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
             SignSettingsOpener opener = sSignSettingsOpener;
             if (opener != null) opener.open(context);
         };
+    }
+
+    /** Unwraps ContextWrapper chains to the hosting Activity, or null. */
+    public static Activity asActivity(Context context) {
+        Context current = context;
+        while (current instanceof android.content.ContextWrapper wrapper) {
+            if (current instanceof Activity activity) return activity;
+            current = wrapper.getBaseContext();
+        }
+        return current instanceof Activity activity ? activity : null;
     }
 
     public static String radioGroupValue(RadioGroup group, String defaultValue) {

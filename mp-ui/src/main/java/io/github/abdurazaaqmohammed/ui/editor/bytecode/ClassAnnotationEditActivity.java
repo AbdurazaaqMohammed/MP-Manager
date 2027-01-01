@@ -4,7 +4,6 @@ import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
@@ -150,7 +149,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (entry.editable) {
-            row.setBackgroundResource(selectableBackground());
+            row.setBackgroundResource(ClassAccessEditActivity.selectableBackground(this));
             row.setClickable(true);
             row.setFocusable(true);
             row.setOnClickListener(v -> showEditor(entry));
@@ -218,37 +217,11 @@ public class ClassAnnotationEditActivity extends BaseActivity {
                     return;
                 }
                 MpFeedback.show(this, getString(R.string.jasm_annotations_saved), null);
-                reportSavedFile();
+                ClassAccessEditActivity.reportSavedFile(this, file);
                 reload();
             });
         });
     }
-
-    /**
-     * Hands the saved staged copy to the viewer. The viewer decides whether it
-     * has an archive context; the archive prompt stays with the opener.
-     */
-    private void reportSavedFile() {
-        if (file == null) return;
-        Intent result = new Intent();
-        result.setData(Uri.fromFile(file));
-        Intent source = getIntent();
-        String zip = source == null ? null
-                : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE);
-        String entry = source == null ? null
-                : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY);
-        if (zip != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE, zip);
-        if (entry != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY, entry);
-        setResult(RESULT_OK, result);
-    }
-
-    private int selectableBackground() {
-        android.util.TypedValue value = new android.util.TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
-        return value.resourceId;
-    }
-
-
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);

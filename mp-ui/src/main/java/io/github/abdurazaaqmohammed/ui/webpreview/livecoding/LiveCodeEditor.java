@@ -41,6 +41,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxLanguage;
 import io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxRegistry;
 import io.github.rosemoe.sora.event.ClickEvent;
@@ -193,18 +194,9 @@ public final class LiveCodeEditor {
     // The root context is the hosting activity; unwrap defensively and
     // stay silent when no live activity can be resolved.
     private void feedback(CharSequence message) {
-        Activity activity = asActivity(context);
+        Activity activity = UIHelper.asActivity(context);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, null);
-    }
-
-    private static Activity asActivity(Context context) {
-        Context current = context;
-        while (current instanceof android.content.ContextWrapper wrapper) {
-            if (current instanceof Activity activity) return activity;
-            current = wrapper.getBaseContext();
-        }
-        return current instanceof Activity activity ? activity : null;
     }
 
     public void setListener(EditorEventsListener listener) {

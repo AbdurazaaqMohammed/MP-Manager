@@ -19,6 +19,7 @@ import com.google.android.material.color.MaterialColors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -194,22 +195,13 @@ public final class NativeReRowAdapter extends RecyclerView.Adapter<NativeReRowAd
     // MpFeedback anchored at its bottom bar when present, and through its
     // Context overload otherwise.
     private void feedback(@androidx.annotation.StringRes int messageRes) {
-        Activity activity = asActivity(context);
+        Activity activity = UIHelper.asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
         } else {
             MpFeedback.show(context, context.getString(messageRes), null);
         }
-    }
-
-    private static Activity asActivity(Context context) {
-        Context current = context;
-        while (current instanceof android.content.ContextWrapper wrapper) {
-            if (current instanceof Activity activity) return activity;
-            current = wrapper.getBaseContext();
-        }
-        return current instanceof Activity activity ? activity : null;
     }
 
     @Override

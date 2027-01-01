@@ -465,10 +465,10 @@ public class CompareDexActivity extends BaseActivity {
                 new DiffHorizontalScrollController.Host() {
                     @Override
                     public void applyScrollToHolder(@NonNull RecyclerView.ViewHolder holder, int scrollX) {
-                        if (holder instanceof DiffAdapter.SideHolder side) {
+                        if (holder instanceof SideHolder side) {
                             if (side.old.getScrollX() != scrollX) side.old.scrollTo(scrollX, 0);
                             if (side.newText.getScrollX() != scrollX) side.newText.scrollTo(scrollX, 0);
-                        } else if (holder instanceof DiffAdapter.UnifiedHolder unified) {
+                        } else if (holder instanceof UnifiedHolder unified) {
                             if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
                             if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
                         }
@@ -524,10 +524,10 @@ public class CompareDexActivity extends BaseActivity {
         int count = diffListView.getChildCount();
         for (int i = 0; i < count; i++) {
             RecyclerView.ViewHolder holder = diffListView.getChildViewHolder(diffListView.getChildAt(i));
-            if (holder instanceof DiffAdapter.SideHolder side) {
+            if (holder instanceof SideHolder side) {
                 DiffHorizontalScrollController.applySideZoom(
                         side.numOld, side.old, side.numNew, side.newText, scale, containerW, maxLineNumber);
-            } else if (holder instanceof DiffAdapter.UnifiedHolder u) {
+            } else if (holder instanceof UnifiedHolder u) {
                 DiffHorizontalScrollController.applyUnifiedZoom(
                         u.numOld, u.markerOld, u.textOld,
                         u.numNew, u.markerNew, u.textNew,
@@ -1898,11 +1898,7 @@ public class CompareDexActivity extends BaseActivity {
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-            if (viewType == TYPE_UNIFIED) {
-                return new UnifiedHolder(inflater.inflate(R.layout.item_dex_diff_unified, parent, false));
-            }
-            return new SideHolder(inflater.inflate(R.layout.item_dex_diff_side, parent, false));
+            return DiffHolders.create(parent, viewType == TYPE_UNIFIED);
         }
 
         @Override
@@ -2032,44 +2028,6 @@ public class CompareDexActivity extends BaseActivity {
         @Override
         public int getItemCount() {
             return diffLines.size();
-        }
-
-        class SideHolder extends RecyclerView.ViewHolder {
-            final TextView numOld;
-            final TextView old;
-            final TextView numNew;
-            final TextView newText;
-
-            SideHolder(View view) {
-                super(view);
-                numOld = view.findViewById(R.id.side_num_old);
-                old = view.findViewById(R.id.side_old);
-                numNew = view.findViewById(R.id.side_num_new);
-                newText = view.findViewById(R.id.side_new);
-            }
-        }
-
-        class UnifiedHolder extends RecyclerView.ViewHolder {
-            final View rowOld;
-            final View rowNew;
-            final TextView numOld;
-            final TextView markerOld;
-            final TextView textOld;
-            final TextView numNew;
-            final TextView markerNew;
-            final TextView textNew;
-
-            UnifiedHolder(View view) {
-                super(view);
-                rowOld = view.findViewById(R.id.unified_row_old);
-                rowNew = view.findViewById(R.id.unified_row_new);
-                numOld = view.findViewById(R.id.unified_num_old);
-                markerOld = view.findViewById(R.id.unified_marker_old);
-                textOld = view.findViewById(R.id.unified_text_old);
-                numNew = view.findViewById(R.id.unified_num_new);
-                markerNew = view.findViewById(R.id.unified_marker_new);
-                textNew = view.findViewById(R.id.unified_text_new);
-            }
         }
     }
 

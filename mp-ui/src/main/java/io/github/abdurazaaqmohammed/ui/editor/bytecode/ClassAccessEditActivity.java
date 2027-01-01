@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor.bytecode;
 
 import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -161,7 +162,7 @@ public class ClassAccessEditActivity extends BaseActivity {
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (entry.editable) {
-            row.setBackgroundResource(selectableBackground());
+            row.setBackgroundResource(selectableBackground(this));
             row.setClickable(true);
             row.setFocusable(true);
             row.setOnClickListener(v -> showFlags(entry));
@@ -247,7 +248,7 @@ public class ClassAccessEditActivity extends BaseActivity {
                     return;
                 }
                 MpFeedback.show(this, getString(R.string.jasm_access_saved), null);
-                reportSavedFile();
+                reportSavedFile(this, file);
                 reload();
             });
         });
@@ -258,18 +259,18 @@ public class ClassAccessEditActivity extends BaseActivity {
      * annotation editors, so archive-backed edits reach the write-back
      * prompt instead of dying in the cache copy.
      */
-    private void reportSavedFile() {
+    static void reportSavedFile(Activity activity, File file) {
         if (file == null) return;
         Intent result = new Intent();
         result.setData(Uri.fromFile(file));
-        Intent source = getIntent();
+        Intent source = activity.getIntent();
         String zip = source == null ? null
                 : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE);
         String entry = source == null ? null
                 : source.getStringExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY);
         if (zip != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE, zip);
         if (entry != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY, entry);
-        setResult(RESULT_OK, result);
+        activity.setResult(RESULT_OK, result);
     }
 
     private String flagLabel(String target, int bit) {
@@ -306,9 +307,9 @@ public class ClassAccessEditActivity extends BaseActivity {
         return getString(R.string.jasm_flag_transient);
     }
 
-    private int selectableBackground() {
+    static int selectableBackground(Activity activity) {
         android.util.TypedValue value = new android.util.TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
+        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
         return value.resourceId;
     }
 

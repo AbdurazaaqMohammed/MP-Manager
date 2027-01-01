@@ -534,21 +534,12 @@ public final class MinimizedEditors {
     // at its bottom bar when present, and through its Context overload
     // otherwise.
     private static void feedback(Context context, CharSequence message) {
-        Activity activity = asActivity(context);
+        Activity activity = UIHelper.asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
         } else {
             MpFeedback.show(context, message, null);
         }
-    }
-
-    private static Activity asActivity(Context context) {
-        Context current = context;
-        while (current instanceof android.content.ContextWrapper wrapper) {
-            if (current instanceof Activity activity) return activity;
-            current = wrapper.getBaseContext();
-        }
-        return current instanceof Activity activity ? activity : null;
     }
 
     /** Brings the parked editor back to the front, keeping or restoring progress. */
