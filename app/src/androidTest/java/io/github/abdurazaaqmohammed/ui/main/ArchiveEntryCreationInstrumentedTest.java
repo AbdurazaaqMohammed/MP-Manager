@@ -211,7 +211,7 @@ public class ArchiveEntryCreationInstrumentedTest {
         assertArrayEquals(original, Files.readAllBytes(outer.toPath()));
         assertFalse(new File(outer.getPath() + ".bak").exists());
 
-        instrumentation.runOnMainSync(() -> activity.offerOuterUpdate(inner, true));
+        instrumentation.runOnMainSync(() -> activity.lifecycleOps.offerOuterUpdate(inner, true));
         click(dialog(context.getString(R.string.add_to_outer_title)), android.R.id.button1);
         enterPassword(new String(outerPassword));
         await(() -> nestedHasEntry(outer, "created"));
@@ -332,14 +332,14 @@ public class ArchiveEntryCreationInstrumentedTest {
         open(archive, "inside/");
         String expectedPath = archive.getAbsolutePath() + "!inside";
         AtomicReference<String> headerPath = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> activity.setCurrentPane(1));
+        instrumentation.runOnMainSync(() -> activity.paneStateOps.setCurrentPane(1));
         await(() -> {
             instrumentation.runOnMainSync(() -> headerPath.set(UIHelper.fullTextOf(
                     activity.findViewById(R.id.currentFolderPath))));
             return expectedPath.equals(headerPath.get());
         });
 
-        instrumentation.runOnMainSync(() -> activity.setCurrentFolder(
+        instrumentation.runOnMainSync(() -> activity.paneStateOps.setCurrentFolder(
                 "stale-header", Collections.emptyList()));
         await(() -> {
             instrumentation.runOnMainSync(() -> headerPath.set(UIHelper.fullTextOf(

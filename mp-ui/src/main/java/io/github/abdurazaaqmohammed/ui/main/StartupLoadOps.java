@@ -111,7 +111,7 @@ final class StartupLoadOps {
                                     main.loadFolderInPaneAsyncUnchecked(f2, false, true, null);
                                 }
                                 if (restoreDirtyP1 || restoreDirtyP2) {
-                                    main.setCurrentPane(dirtyPanes.activePane());
+                                    main.paneStateOps.setCurrentPane(dirtyPanes.activePane());
                                     File noticeZip = restoreDirtyP1 && (dirtyPanes.activePane() == 1 || !restoreDirtyP2)
                                             ? dirtyPanes.pane1Archive()
                                             : dirtyPanes.pane2Archive();

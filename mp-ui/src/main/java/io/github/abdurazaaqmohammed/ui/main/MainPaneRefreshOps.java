@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
@@ -45,10 +46,10 @@ final class MainPaneRefreshOps {
     void refreshPane(boolean pane1) {
         // Refreshing a pane is an explicit intent on it: make it the active
         // pane so follow-up actions (up button, paste, back) target it.
-        main.setSelectedPane(pane1 ? 1 : 2);
+        main.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
         main.clearGreen(true);
         main.clearGreen(false);
-        main.clearDiffColors();
+        main.locateDiffOps.clearDiffColors();
         try {
             ((SwipeRefreshLayout) main.findViewById(R.id.swipeRefreshPane1)).setRefreshing(false);
             ((SwipeRefreshLayout) main.findViewById(R.id.swipeRefreshPane2)).setRefreshing(false);
@@ -173,7 +174,7 @@ final class MainPaneRefreshOps {
                     main.loadFolderInPaneAsync(targetFolder, pane1, false, saved != null ? () -> main.restorePaneScroll(pane1, saved) : null);
                 }
             } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter && ftpAdapter.getItemCount() > 0)
-                main.fetchFtpDirAndLoad(ftpAdapter.getItem(0).remoteParent(), pane1);
+                main.ftp.fetchFtpDirAndLoad(ftpAdapter.getItem(0).remoteParent(), pane1);
             else if (adapter instanceof RemoteFilesArrayAdapter remote)
                 main.loadFolderInPane(remote.folder, pane1, false);
         } catch (Exception e) {
@@ -227,5 +228,11 @@ final class MainPaneRefreshOps {
         } else {
             reloadPane(pane1, true);
         }
+    }
+    void loadFtpFolderInPane(FTPFileWrapper folder, boolean pane1) {
+        ArchiveExitGuardOps.guardPaneArchiveExit(main, pane1, null, () -> {
+            main.invalidatePaneLoad(pane1);
+            main.ftp.loadFtpFolderInPane(folder, pane1);
+        });
     }
 }

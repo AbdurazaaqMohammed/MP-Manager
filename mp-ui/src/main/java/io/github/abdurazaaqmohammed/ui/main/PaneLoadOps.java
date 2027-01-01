@@ -49,7 +49,7 @@ final class PaneLoadOps {
                 && !SafFs.isSaf(folder)
                 && ArchiveUtil.isSupportedArchive(folder.getName())
                 && !folder.isDirectory()) ? folder : null;
-        main.guardPaneArchiveExit(pane1, destZip, () -> loadFolderInPaneUnchecked(folder, pane1, addToHistory));
+        ArchiveExitGuardOps.guardPaneArchiveExit(main, pane1, destZip, () -> loadFolderInPaneUnchecked(folder, pane1, addToHistory));
     }
 
     void loadFolderInPaneUnchecked(File folder, boolean pane1, boolean addToHistory) {
@@ -81,14 +81,14 @@ final class PaneLoadOps {
         }
         main.saveCurrentPaneScroll(pane1);
         String targetKey = folder == null ? null : "file:" + folder.getAbsolutePath();
-        int[] saved = main.samePlainFolderShown(folder, pane1) ? main.capturePaneScroll(pane1) : main.getSavedScrollForLocation(pane1, targetKey);
+        int[] saved = main.samePlainFolderShown(folder, pane1) ? main.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
         if (!main.samePlainFolderShown(folder, pane1)) {
             main.clearGreen(pane1);
-            if (!pane1) main.clearDiffColors();
+            if (!pane1) main.locateDiffOps.clearDiffColors();
         }
         File[] files = main.listPlainFolder(folder, pane1, pane1 ? main.paneLoadGen1 : main.paneLoadGen2);
         if (files == null) return;
-        main.sortFiles(files, folder.getPath());
+        main.sortFilter.sortFiles(files, folder.getPath());
         main.setPaneBuildType(pane1, BuildSaveFabOps.isPlainLocalBuildFolder(folder)
                 ? ApkBuildTypeDetector.detectDecompiledApkBuildType(files) : null);
         bindListedFolder(folder, files, pane1, addToHistory);
@@ -157,7 +157,7 @@ final class PaneLoadOps {
      * cannot overwrite a newer screen.
      */
     public void loadSafFolderInPane(File folder, boolean pane1, boolean addToHistory) {
-        main.guardPaneArchiveExit(pane1, null, () -> loadSafFolderInPaneUnchecked(folder, pane1, addToHistory));
+        ArchiveExitGuardOps.guardPaneArchiveExit(main, pane1, null, () -> loadSafFolderInPaneUnchecked(folder, pane1, addToHistory));
     }
 
     void loadSafFolderInPaneUnchecked(File folder, boolean pane1, boolean addToHistory) {
@@ -166,7 +166,7 @@ final class PaneLoadOps {
         final SafFile dir = (SafFile) folder;
         final long gen = pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
         main.saveCurrentPaneScroll(pane1);
-        final int[] saved = main.getSavedScrollForLocation(pane1, "saf:" + dir.getAbsolutePath());
+        final int[] saved = main.paneStateOps.getSavedScrollForLocation(pane1, "saf:" + dir.getAbsolutePath());
         main.listingExecutor.execute(() -> {
             final List<SafFile> children = SafFs.children(dir);
             main.handler.post(() -> {
@@ -205,7 +205,7 @@ final class PaneLoadOps {
             main.pane2Folder = folder;
             if (addToHistory) main.pushNavigationHistory(false, new NavigationHistoryEntry(folder, false, null));
         }
-        if (pane1 == (main.lastPaneSelected == 1)) main.setCurrentFolder(folder, files);
+        if (pane1 == (main.lastPaneSelected == 1)) main.paneStateOps.setCurrentFolder(folder, files);
         RecyclerView pane = main.paneView(pane1);
         File parent = SafFs.parentOf(folder);
         // Without a parent the ".." row points at the folder itself, which
@@ -213,18 +213,18 @@ final class PaneLoadOps {
         pane.setAdapter(new MainFilesArrayAdapter(main, files, parent != null ? parent : folder, pane1, false, null));
         main.updatePaneEmptyState(pane1, files.length == 0);
         main.playPaneTransition(pane, pane1);
-        if ((pane1 ? main.lastPaneSelected == 1 : main.lastPaneSelected == 2)) main.setMultiSelectModeUI(false);
+        if ((pane1 ? main.lastPaneSelected == 1 : main.lastPaneSelected == 2)) main.multiSelect.setMultiSelectModeUI(false);
         main.markInitialPaneLoaded(pane1);
         main.updateNavigationButtons();
     }
     void loadRemoteFolder(RemoteFile folder, boolean pane1, boolean addToHistory) {
-        main.guardPaneArchiveExit(pane1, null, () -> loadRemoteFolderUnchecked(folder, pane1, addToHistory));
+        ArchiveExitGuardOps.guardPaneArchiveExit(main, pane1, null, () -> loadRemoteFolderUnchecked(folder, pane1, addToHistory));
     }
 
     void loadRemoteFolderUnchecked(RemoteFile folder, boolean pane1, boolean addToHistory) {
         final long gen = pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
         main.saveCurrentPaneScroll(pane1);
-        final int[] saved = main.getSavedScrollForLocation(pane1, "file:" + folder.getAbsolutePath());
+        final int[] saved = main.paneStateOps.getSavedScrollForLocation(pane1, "file:" + folder.getAbsolutePath());
         main.listingExecutor.execute(() -> {
             try {
                 RemoteFile listedFolder = folder;
@@ -239,8 +239,8 @@ final class PaneLoadOps {
                 }
                 final RemoteFile connectedFolder = listedFolder;
                 RemoteFile[] files = entries.stream().map(e -> new RemoteFile(connectedFolder.connection, e))
-                        .filter(main::isNotHidden).toArray(RemoteFile[]::new);
-                main.sortFiles(files, connectedFolder.displayPath());
+                        .filter(main.paneStateOps::isNotHidden).toArray(RemoteFile[]::new);
+                main.sortFilter.sortFiles(files, connectedFolder.displayPath());
                 main.handler.post(() -> {
                     if (main.isFinishing() || main.isDestroyed() || gen != (pane1 ? main.paneLoadGen1 : main.paneLoadGen2)) return;
                     if (pane1) { main.pane1Folder = connectedFolder; main.currentPane1Files = files; }
@@ -253,8 +253,8 @@ final class PaneLoadOps {
                     main.network.refreshSpace(connectedFolder.connection);
                     main.playPaneTransition(pane, pane1);
                     if (pane1 == (main.lastPaneSelected == 1)) {
-                        main.setMultiSelectModeUI(false);
-                        main.setCurrentPane(main.lastPaneSelected);
+                        main.multiSelect.setMultiSelectModeUI(false);
+                        main.paneStateOps.setCurrentPane(main.lastPaneSelected);
                     }
                     main.markInitialPaneLoaded(pane1);
                     main.updateNavigationButtons();
@@ -291,7 +291,7 @@ final class PaneLoadOps {
         pane.setAdapter(new FtpFilesArrayAdapter(main, rows, pane1, folder.client));
         main.updatePaneEmptyState(pane1, files.length == 0);
         main.playPaneTransition(pane, pane1);
-        if (pane1 == (main.lastPaneSelected == 1)) { main.setMultiSelectModeUI(false); main.setCurrentFolder(folder, files); }
+        if (pane1 == (main.lastPaneSelected == 1)) { main.multiSelect.setMultiSelectModeUI(false); main.paneStateOps.setCurrentFolder(folder, files); }
         main.markInitialPaneLoaded(pane1);
         main.updateNavigationButtons();
     }
@@ -330,7 +330,7 @@ final class PaneLoadOps {
                 main.pushNavigationHistory(false, new NavigationHistoryEntry(folder, false, null));
             }
         }
-        if (pane1 == (main.lastPaneSelected == 1)) main.setCurrentFolder(folder, files);
+        if (pane1 == (main.lastPaneSelected == 1)) main.paneStateOps.setCurrentFolder(folder, files);
         try {
             UiStorePort.Store settings = UiPortsPrefs.uiStore()
                             .open(main.getPackageName() + "_preferences");
@@ -349,7 +349,7 @@ final class PaneLoadOps {
         } catch (Exception ignored) {}
         
         main.playPaneTransition(pane, pane1);
-        if ((pane1 ? main.lastPaneSelected == 1 : main.lastPaneSelected == 2)) main.setMultiSelectModeUI(false);
+        if ((pane1 ? main.lastPaneSelected == 1 : main.lastPaneSelected == 2)) main.multiSelect.setMultiSelectModeUI(false);
         main.markInitialPaneLoaded(pane1);
         main.updateNavigationButtons();
     }
@@ -396,7 +396,7 @@ final class PaneLoadOps {
                 && !SafFs.isSaf(folder)
                 && ArchiveUtil.isSupportedArchive(folder.getName())
                 && !folder.isDirectory()) ? folder : null;
-        main.guardPaneArchiveExit(pane1, destZip,
+        ArchiveExitGuardOps.guardPaneArchiveExit(main, pane1, destZip,
                 () -> loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, afterBind));
     }
 
@@ -418,10 +418,10 @@ final class PaneLoadOps {
         final String folderPath = folder.getAbsolutePath();
         main.saveCurrentPaneScroll(pane1);
         String targetKey = folder == null ? null : "file:" + folder.getAbsolutePath();
-        final int[] saved = main.samePlainFolderShown(folder, pane1) ? main.capturePaneScroll(pane1) : main.getSavedScrollForLocation(pane1, targetKey);
+        final int[] saved = main.samePlainFolderShown(folder, pane1) ? main.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
         if (!main.samePlainFolderShown(folder, pane1)) {
             main.clearGreen(pane1);
-            if (!pane1) main.clearDiffColors();
+            if (!pane1) main.locateDiffOps.clearDiffColors();
         }
         main.listingExecutor.execute(() -> {
             final File[] files;
@@ -436,7 +436,7 @@ final class PaneLoadOps {
             }
             if (files == null || gen != (pane1 ? main.paneLoadGen1 : main.paneLoadGen2)) return;
             try {
-                main.sortFiles(files, folderPath);
+                main.sortFilter.sortFiles(files, folderPath);
             } catch (Exception ignored) {
             }
             if (gen != (pane1 ? main.paneLoadGen1 : main.paneLoadGen2)) return;

@@ -155,7 +155,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     private final Map<String, Boolean> dirMemo = new HashMap<>();
     final Set<String> pinnedFolders;
     public void setMultiSelectMode(boolean multiSelectMode) {
-        context.setMultiSelectModeUI(isMultiSelectMode = multiSelectMode);
+        context.multiSelect.setMultiSelectModeUI(isMultiSelectMode = multiSelectMode);
     }
     private boolean isMultiSelectMode = false;
     public boolean isMultiSelectMode() {
@@ -264,7 +264,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     /** Parent folder / parent archive location the ".." row navigates to. */
     public boolean goUp(boolean blink) {
         context.clearGreen(pane1);
-        context.setSelectedPane(pane1 ? 1 : 2);
+        context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
         if (isSearchResultsMode) {
             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
             context.clearSearchResults(pane1);
@@ -275,14 +275,14 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
             if (upZipPath == null) {
                 final String exitedName = upZipFile.getName();
-                context.leaveArchive(upZipFile, pane1, blink ? exitedName : null);
+                LeaveArchiveOps.leaveArchive(context, upZipFile, pane1, blink ? exitedName : null);
             } else {
                 String currentPath = currentZipPath != null ? currentZipPath : "";
                 String clean = currentPath.endsWith("/") ? currentPath.substring(0, currentPath.length() - 1) : currentPath;
                 int slash = clean.lastIndexOf('/');
                 final String exitedName = slash >= 0 ? clean.substring(slash + 1) : clean;
                 context.loadZipFolderInPane(upZipFile, upZipPath, pane1, true);
-                if (blink && !exitedName.isEmpty()) context.focusAndBlinkItem(pane1, exitedName);
+                if (blink && !exitedName.isEmpty()) context.locateDiffOps.focusAndBlinkItem(pane1, exitedName);
             }
             return true;
         }
@@ -344,7 +344,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         final String exitedName = current != null ? current.getName() : null;
         context.loadFolderInPaneAsync(target, pane1, true, () -> {
             if (blink && exitedName != null) {
-                context.focusAndBlinkItem(pane1, exitedName);
+                context.locateDiffOps.focusAndBlinkItem(pane1, exitedName);
             }
         });
         return true;
@@ -462,15 +462,15 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         if (isDirCached(f)) {
             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.NAVIGATION);
             context.clearGreen(pane1);
-            context.setSelectedPane(pane1 ? 1 : 2);
+            context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
             context.loadFolderInPaneAsync(f, pane1);
             return;
         }
         if (f.isFile()) {
             context.clearGreen(pane1);
-            context.setSelectedPane(pane1 ? 1 : 2);
+            context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
             if (!isSearchResultsMode) {
-                context.setCurrentFolder(f.getParentFile(), getOldValues());
+                context.paneStateOps.setCurrentFolder(f.getParentFile(), getOldValues());
             }
             fileOpener.handleFileClick(f, fileName);
             return;
@@ -478,7 +478,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         String path = f.getAbsolutePath();
         if ("/".equals(path)) {
             context.clearGreen(pane1);
-            context.setSelectedPane(pane1 ? 1 : 2);
+            context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
             context.loadFolderInPaneAsync(f, pane1);
             return;
         }
@@ -486,7 +486,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 || (f instanceof ShizukuFile sf && sf.hasStat())) {
             // Listing already resolved directory/file/symlink target status; avoid a second backend fork.
             context.clearGreen(pane1);
-            context.setSelectedPane(pane1 ? 1 : 2);
+            context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
             context.loadFolderInPaneAsync(f, pane1);
             return;
         }
@@ -495,12 +495,12 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             context.handler.post(() -> {
                 try {
                     context.clearGreen(pane1);
-                    context.setSelectedPane(pane1 ? 1 : 2);
+                    context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
                     if (dir) {
                         context.loadFolderInPaneAsync(f, pane1);
                     } else if (f.isFile() || PrivilegeManager.Files.isFile(context, path)) {
                         if (!isSearchResultsMode) {
-                            context.setCurrentFolder(f.getParentFile(), getOldValues());
+                            context.paneStateOps.setCurrentFolder(f.getParentFile(), getOldValues());
                         }
                         fileOpener.handleFileClick(f, fileName);
                     } else {
@@ -782,7 +782,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             intent.setClipData(clip);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             PluginTrust.ensureTrusted(context, entry.plugin, () ->
-                    context.launchExternalFile(intent, result -> {
+                    context.externalLaunchOps.launchExternalFile(intent, result -> {
                         try {
                             Intent data = result == null ? null : result.getData();
                             if (result != null && result.getResultCode() == Activity.RESULT_OK) {
@@ -895,10 +895,10 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             holder.appliedBackgroundColor = background;
         }
         try {
-            Integer diffColor = context.getDiffColor(pane1, fileName);
+            Integer diffColor = context.locateDiffOps.getDiffColor(pane1, fileName);
             if (diffColor != null) {
                 holder.fileNameView.setTextColor(diffColor);
-            } else if (context.isGreen(pane1, fileName)) {
+            } else if (context.locateDiffOps.isGreen(pane1, fileName)) {
                 holder.fileNameView.setTextColor(GREEN_NAME);
             } else {
                 holder.fileNameView.setTextColor(holder.defaultNameColor);
@@ -940,12 +940,12 @@ final View.OnClickListener originalClickListener;
         } else {
             originalClickListener = isMultiSelectMode ? v -> {
                 context.clearGreen(pane1);
-                context.setSelectedPane(pane1 ? 1 : 2);
+                context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
                 handleMultiSelect(finalPosition);
             } : !isInZip && finalFile != null ?
                 v -> handleRowClick(finalFile, finalFileName) : (View.OnClickListener) v -> {
                     context.clearGreen(pane1);
-                    context.setSelectedPane(pane1 ? 1 : 2);
+                    context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
                     if (isInZip)
                         fileOps.handleZipEntryClick(finalEntry);
                     else
@@ -1442,14 +1442,14 @@ final View.OnClickListener originalClickListener;
                     return;
                 case FileMenuOrder.COMPILE:
                     if (file != null && s.decompiledApkBuildType != null) {
-                        context.showBuildApkDialog(file, s.decompiledApkBuildType, true);
+                        context.setupOps.showBuildApkDialog(file, s.decompiledApkBuildType, true);
                     }
                     return;
                 case FileMenuOrder.COMPILE_RES:
-                    if (file != null) context.compileResourceFolder(file);
+                    if (file != null) context.setupOps.compileResourceFolder(file);
                     return;
                 case FileMenuOrder.COMPILE_SMALI:
-                    if (file != null) context.compileSmaliFolder(file);
+                    if (file != null) context.setupOps.compileSmaliFolder(file);
                     return;
                 default:
                     switch (actionId) {
@@ -1460,7 +1460,7 @@ final View.OnClickListener originalClickListener;
                             } else fileOps.copyAsync(item);
                             break;
                         case FileMenuOrder.MOVE:
-                            if (context.arePanesInSameFolder()) {
+                            if (context.paneStateOps.arePanesInSameFolder()) {
                                 feedback(
                                         context.getString(R.string.move) + ": "
                                                 + context.getString(R.string.same_pane_move_hint));
@@ -1607,10 +1607,10 @@ final View.OnClickListener originalClickListener;
                             if (!isInZip) context.addBookmark(file);
                             break;
                         case FileMenuOrder.LOCATE:
-                            if (!isInZip && file != null) context.locateFileInPane(file, pane1, true);
+                            if (!isInZip && file != null) context.locateDiffOps.locateFileInPane(file, pane1, true);
                             break;
                         case FileMenuOrder.LOCATE_OTHER_PANE:
-                            if (!isInZip && file != null) context.locateFileInPane(file, !pane1, false);
+                            if (!isInZip && file != null) context.locateDiffOps.locateFileInPane(file, !pane1, false);
                             break;
                         case FileMenuOrder.PIN_FOLDER:
                             folderPins().set(s.foldersToPin, !s.removePin);
@@ -1784,11 +1784,11 @@ final View.OnClickListener originalClickListener;
     private void showRowMenu(int finalPosition, File file, ZipEntryInfo entry, String fileName, Object item) {
         if (finalPosition <= 0 || finalPosition >= values.length) return;
         context.clearGreen(pane1);
-        context.setSelectedPane(pane1 ? 1 : 2);
+        context.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
         if (isInZip) {
-            context.setCurrentArchiveFolder(pane1, currentZipPath, Arrays.asList(values));
+            context.paneStateOps.setCurrentArchiveFolder(pane1, currentZipPath, Arrays.asList(values));
         } else if (file != null)
-            context.setCurrentFolder(file.getParentFile(), getOldValues());
+            context.paneStateOps.setCurrentFolder(file.getParentFile(), getOldValues());
 
         final MenuSelectionSnapshot menuSnapshot = captureMenuSelection();
         AppExecutors.io().execute(() -> {
@@ -1812,7 +1812,7 @@ final View.OnClickListener originalClickListener;
                             selection.add(file);
                         }
                         if (!selection.isEmpty()) {
-                            context.startSamePanePaste(FileMenuOrder.MOVE.equals(longPressId), selection, pane1);
+                            context.paneStateOps.startSamePanePaste(FileMenuOrder.MOVE.equals(longPressId), selection, pane1);
                         }
                     } else if (FileMenuOrder.SHARE.equals(longPressId)) {
                         QuickTransferDialog.show(context, s.pluginFiles);
@@ -2004,7 +2004,7 @@ final View.OnClickListener originalClickListener;
     public void handleSwipe(int position) {
         if (position <= 0 || position >= values.length) return;
         Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.SELECTION);
-        context.setCurrentPane(pane1 ? 1 : 2);
+        context.paneStateOps.setCurrentPane(pane1 ? 1 : 2);
         if (isMultiSelectMode) {
             if (rangeStartPosition != null) {
                 int start = Math.min(rangeStartPosition, position);
@@ -2024,7 +2024,7 @@ final View.OnClickListener originalClickListener;
             rangeStartPosition = position;
             selectedPositions.add(position);
             updateFolderCountOnMainScreen(position);
-            context.setMultiSelectModeUI(true);
+            context.multiSelect.setMultiSelectModeUI(true);
         }
         notifyDataSetChanged();
     }
@@ -2037,12 +2037,12 @@ final View.OnClickListener originalClickListener;
             if (selectedPositions.isEmpty()) {
                 isMultiSelectMode = false;
                 rangeStartPosition = null;
-                context.setMultiSelectModeUI(false);
+                context.multiSelect.setMultiSelectModeUI(false);
                 if (isInZip) {
                     List<Object> zipEntryInfos = Arrays.asList(values);
-                    context.setCurrentArchiveFolder(pane1, currentZipPath, zipEntryInfos);
+                    context.paneStateOps.setCurrentArchiveFolder(pane1, currentZipPath, zipEntryInfos);
                 } else
-                    context.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
+                    context.paneStateOps.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
             } else
                 updateFolderCountOnMainScreen(position);
         } else {
@@ -2052,7 +2052,7 @@ final View.OnClickListener originalClickListener;
                 // Cold toggle (e.g. icon tap): enter selection mode like handleSwipe does.
                 isMultiSelectMode = true;
                 rangeStartPosition = position;
-                context.setMultiSelectModeUI(true);
+                context.multiSelect.setMultiSelectModeUI(true);
             }
         }
         notifyDataSetChanged();
@@ -2104,16 +2104,16 @@ final View.OnClickListener originalClickListener;
         selectedPositions.clear();
         isMultiSelectMode = false;
         rangeStartPosition = null;
-        context.setMultiSelectModeUI(false);
+        context.multiSelect.setMultiSelectModeUI(false);
         notifyDataSetChanged();
     }
 
     public void exitMultiSelectMode() {
         clearSelection();
         if (isInZip) {
-            context.setCurrentArchiveFolder(pane1, currentZipPath, Arrays.asList(values));
+            context.paneStateOps.setCurrentArchiveFolder(pane1, currentZipPath, Arrays.asList(values));
         } else {
-            context.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
+            context.paneStateOps.setCurrentFolder(context.paneFolder(pane1), (File[]) values);
         }
     }
 

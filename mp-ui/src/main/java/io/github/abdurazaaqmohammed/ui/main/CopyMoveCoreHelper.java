@@ -377,7 +377,7 @@ final class CopyMoveCoreHelper {
             host.adapter.clearSelection();
             host.clearDirListingCache();
             if (!affectedNames.isEmpty()) {
-                host.context.highlightAndFocusItems(destPane1, affectedNames);
+                host.context.locateDiffOps.highlightAndFocusItems(destPane1, affectedNames);
             } else {
                 host.context.loadFolderInPane(destinationFolder, destPane1);
             }
@@ -570,7 +570,7 @@ final class CopyMoveCoreHelper {
         host.context.handler.post(() -> {
             host.clearDirListingCache();
             if (!affectedNames.isEmpty()) {
-                host.context.highlightAndFocusItems(destPane1, affectedNames);
+                host.context.locateDiffOps.highlightAndFocusItems(destPane1, affectedNames);
             } else {
                 host.context.loadFolderInPane(destinationFolder, destPane1);
             }

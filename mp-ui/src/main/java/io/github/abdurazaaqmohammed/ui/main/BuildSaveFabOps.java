@@ -127,7 +127,7 @@ final class BuildSaveFabOps {
     }
 
     static void onSaveArchiveButtonClicked(MainActivity main, boolean pane1) {
-        main.setSelectedPane(pane1 ? 1 : 2);
+        main.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
         MainFilesArrayAdapter adapter = main.paneFilesAdapter(pane1);
         File zipFile = main.paneFolder(pane1);
         if (adapter == null || !adapter.isInZip || !ArchiveStagingStore.hasPendingChanges(zipFile)) {
@@ -138,7 +138,7 @@ final class BuildSaveFabOps {
     }
 
     static void onSaveArchiveButtonLongClicked(MainActivity main, boolean pane1) {
-        main.setSelectedPane(pane1 ? 1 : 2);
+        main.paneStateOps.setSelectedPane(pane1 ? 1 : 2);
         MainFilesArrayAdapter adapter = main.paneFilesAdapter(pane1);
         File zipFile = main.paneFolder(pane1);
         if (adapter == null || !adapter.isInZip) return;
@@ -188,8 +188,8 @@ final class BuildSaveFabOps {
         // folder alone instead of opening the whole-APK build dialog.
         FolderCompiler.Kind folderKind = FolderCompiler.kindOf(folder);
         if (folderKind != null && isPlainLocalPaneShown(main, pane1)) {
-            if (folderKind == FolderCompiler.Kind.RESOURCES) main.compileResourceFolder(folder);
-            else main.compileSmaliFolder(folder);
+            if (folderKind == FolderCompiler.Kind.RESOURCES) main.setupOps.compileResourceFolder(folder);
+            else main.setupOps.compileSmaliFolder(folder);
             return;
         }
         File[] files = pane1 ? main.currentPane1Files : main.currentPane2Files;
@@ -204,6 +204,6 @@ final class BuildSaveFabOps {
             updateBuildButtons(main);
             return;
         }
-        main.showBuildApkDialog(folder, currentBuildType, false);
+        main.setupOps.showBuildApkDialog(folder, currentBuildType, false);
     }
 }

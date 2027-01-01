@@ -369,4 +369,25 @@ final class MainPaneStateOps {
         while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
         return p;
     }
+
+    public void refreshSidebarAsync(List<String> sectionOrder) {
+        try {
+            main.sidebar.refreshSidebarAsync(sectionOrder != null ? sectionOrder : main.getSidebarSectionOrder());
+        } catch (Exception ignored) {
+        }
+    }
+
+    void markInitialPaneLoaded(boolean pane1) {
+        if (pane1) main.initialPane1Loaded = true;
+        else main.initialPane2Loaded = true;
+    }
+
+    boolean isNotHidden(File f) {
+        if (main.isPendingDelete(f)) return false;
+        return main.sortFilter.isNotHidden(f);
+    }
+
+    boolean isNotHidden(ZipEntryInfo e) {
+        return main.sortFilter.isNotHidden(e);
+    }
 }

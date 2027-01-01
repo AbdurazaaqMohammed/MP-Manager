@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.ui.system.BatteryMonitorHelper;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.codehasan.colorpicker.services.ColorPickerService;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
@@ -24,10 +25,16 @@ import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 
 import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStoragePerm;
 
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.IBinder;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.GravityCompat;
@@ -50,6 +57,22 @@ final class MainLifecycleOps {
 
     MainLifecycleOps(MainActivity activity) {
         this.main = activity;
+        notificationPermissionLauncher =
+                main.registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                    Runnable continuation = notificationPermissionContinuation;
+                    notificationPermissionContinuation = null;
+                    if (continuation != null) continuation.run();
+                });
+        colorPickerLauncher = main.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == main.RESULT_OK) {
+                Intent serviceIntent = new Intent(main, ColorPickerService.class)
+                .putExtra(ColorPickerService.EXTRA_RESULT_CODE, result.getResultCode())
+                .putExtra(ColorPickerService.EXTRA_RESULT_DATA, result.getData());
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) main.startForegroundService(serviceIntent);
+                else main.startService(serviceIntent);
+            } else {
+                MpFeedback.show(main, main.rss.getString(R.string.screen_capture_permission_needed_for_color_picker), main.findViewById(R.id.bottomBar));
+            }});
     }
 
     void startActivityForResult(Intent intent, int requestCode, @Nullable Bundle options) {
@@ -294,7 +317,7 @@ final class MainLifecycleOps {
         } catch (Exception ignored) {
         }
         try {
-            main.refreshSidebarAsync(main.getSidebarSectionOrder());
+            main.paneStateOps.refreshSidebarAsync(main.getSidebarSectionOrder());
         } catch (Exception ignored) {
         }
         // Returning from editors/viewers/background may leave listings stale.
@@ -348,14 +371,14 @@ final class MainLifecycleOps {
                 boolean reachable = folder != null && (folder.exists()
                         || PrivilegeManager.Files.exists(main, folder.getAbsolutePath()));
                 if (reachable) {
-                    main.setSelectedPane(1);
+                    main.paneStateOps.setSelectedPane(1);
                     final String itemName = isFile ? target.getName() : null;
                     final String loadedLabel = SafFile.displayPathOf(SafFs.wrap(target));
                     main.loadFolderInPaneAsync(folder, true, true, () -> {
                         if (itemName != null) {
-                            main.markGreen(true, itemName);
+                            main.locateDiffOps.markGreen(true, itemName);
                             boolean syncOther = main.isSameLocationInPanes();
-                            if (syncOther) main.markGreen(false, itemName);
+                            if (syncOther) main.locateDiffOps.markGreen(false, itemName);
                             RecyclerView rv1 = main.paneView(true);
                             if (rv1 != null && rv1.getAdapter() != null) rv1.getAdapter().notifyDataSetChanged();
                             if (syncOther) {
@@ -383,7 +406,7 @@ final class MainLifecycleOps {
                 main.pendingDirToLoad = null;
                 main.pendingHighlightName = null;
                 boolean p1 = main.lastPaneSelected == 1;
-                main.setSelectedPane(p1 ? 1 : 2);
+                main.paneStateOps.setSelectedPane(p1 ? 1 : 2);
                 main.loadFolderInPaneAsync(new File(toLoad), p1, true, toHighlight != null ? () -> {
                     main.handler.postDelayed(() -> main.highlightAndFocusItem(p1, toHighlight), 150);
                 } : null);
@@ -463,13 +486,45 @@ final class MainLifecycleOps {
         // Keep PackageMonitoringService running when Android destroys this
         // Activity, so a UI Analysis session survives task removal. The
         // overlay, the notification, and the full exit path stop it.
-        if (main.isServiceBound) {
+        if (isServiceBound) {
             try {
-                main.unbindService(main.serviceConnection);
+                main.unbindService(serviceConnection);
             } catch (RuntimeException ignored) {
                 // The connection is already gone after a relaunch.
             }
-            main.isServiceBound = false;
+            isServiceBound = false;
+        }
+    }
+
+    Runnable notificationPermissionContinuation;
+
+    final ActivityResultLauncher<String> notificationPermissionLauncher;
+
+    boolean isServiceBound = false;
+
+    final ServiceConnection serviceConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            isServiceBound = true;
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            // Keep the binding flag until unbindService runs.
+        }
+    };
+
+    final ActivityResultLauncher<Intent> colorPickerLauncher;
+
+    public void refreshMinimizedProcessesUi() {
+        main.refreshRightMenuDrawer();
+        main.sidebar.updateMinimizedProcessesVisibility();
+    }
+
+    public void offerOuterUpdate(File zipFile, boolean pane1) {
+        try {
+            main.apkResults.offerOuterUpdate(zipFile, pane1);
+        } catch (Exception ignored) {
         }
     }
 }

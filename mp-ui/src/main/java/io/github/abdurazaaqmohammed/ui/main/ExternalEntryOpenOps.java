@@ -118,7 +118,7 @@ final class ExternalEntryOpenOps {
         File resolved = target;
         main.handler.post(() -> {
             if (main.isFinishing() || main.isDestroyed()) return;
-            main.setSelectedPane(1);
+            main.paneStateOps.setSelectedPane(1);
             if (directory) {
                 main.loadFolderInPaneAsync(resolved, true, true);
             } else {

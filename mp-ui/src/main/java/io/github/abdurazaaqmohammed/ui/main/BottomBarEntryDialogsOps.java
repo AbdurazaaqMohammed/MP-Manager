@@ -259,7 +259,7 @@ final class BottomBarEntryDialogsOps {
                     File target = wasZip && srcZip != null ? srcZip.getParentFile() : srcZip;
                     String archiveName = wasZip && srcZip != null ? srcZip.getName() : null;
                     if (wasZip && srcZip != null && main.isStagedArchive(srcZip)) {
-                        File outer = main.outermostArchive(srcZip);
+                        File outer = main.compareOps.outermostArchive(srcZip);
                         if (outer != null && outer.getParentFile() != null) {
                             target = outer.getParentFile();
                             archiveName = outer.getName();
@@ -271,7 +271,7 @@ final class BottomBarEntryDialogsOps {
                     final String finalArchiveName = archiveName;
                     final File destZip = ArchiveUtil.isSupportedArchive(finalTarget.getName()) && !finalTarget.isDirectory()
                             ? finalTarget : null;
-                    main.guardPaneArchiveExit(destPane1, destZip, () -> main.loadFolderInPaneAsyncUnchecked(finalTarget, destPane1, true, () -> {
+                    ArchiveExitGuardOps.guardPaneArchiveExit(main, destPane1, destZip, () -> main.loadFolderInPaneAsyncUnchecked(finalTarget, destPane1, true, () -> {
                         main.restorePaneScroll(destPane1, saved);
                         if (finalArchiveName != null) main.flashPaneItem(destPane1, finalArchiveName);
                     }));

@@ -168,7 +168,7 @@ class FileSearchZipResultsDialogs {
                     }
                     if (entry.isDirectory()) {
                         ctrl.activity.clearGreen(isPane1);
-                        ctrl.activity.setSelectedPane(isPane1 ? 1 : 2);
+                        ctrl.activity.paneStateOps.setSelectedPane(isPane1 ? 1 : 2);
                         ctrl.activity.loadZipFolderInPane(entry.getZipFile(), entry.getFullPath(), isPane1, false);
                     } else {
                         MainFilesArrayAdapter a = ctrl.activity.getCurrentFilesAdapter();

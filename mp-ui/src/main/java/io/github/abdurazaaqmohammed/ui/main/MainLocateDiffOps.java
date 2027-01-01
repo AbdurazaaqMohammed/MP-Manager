@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 
 /** W-13 pass 3: locate/highlight/green cluster extracted from MainActivity. Collaborator holds back-ref {@code main}. Bodies byte-identical. */
@@ -162,7 +163,7 @@ final class MainLocateDiffOps {
         }
         if (selectTargetPane) {
             clearGreen(targetPane1);
-            main.setSelectedPane(targetPane1 ? 1 : 2);
+            main.paneStateOps.setSelectedPane(targetPane1 ? 1 : 2);
         }
         String itemName = target.getName();
         main.loadFolderInPaneAsync(parent, targetPane1, true,
@@ -190,7 +191,7 @@ final class MainLocateDiffOps {
         String itemName = slash >= 0 ? normalized.substring(slash + 1) : normalized;
         if (selectTargetPane) {
             clearGreen(targetPane1);
-            main.setSelectedPane(targetPane1 ? 1 : 2);
+            main.paneStateOps.setSelectedPane(targetPane1 ? 1 : 2);
         }
         main.loadZipFolderInPane(zipFile, parentPath, targetPane1, true,
                 () -> highlightLocatedItemAfterBind(targetPane1, itemName));
@@ -216,5 +217,19 @@ final class MainLocateDiffOps {
             int centerOffset = Math.max(0, (pane.getHeight() - itemHeight) / 2);
             lm.scrollToPositionWithOffset(pos, centerOffset);
         });
+    }
+
+    public void setDiffColorsPane2(Map<String, Integer> colors) {
+        main.diffColors2.clear();
+        if (colors != null) main.diffColors2.putAll(colors);
+        RecyclerView pane2 = main.findViewById(R.id.listViewPane2);
+        if (pane2 != null && pane2.getAdapter() != null) pane2.getAdapter().notifyDataSetChanged();
+    }
+
+    public void reloadPaneHighlight() {
+        try {
+            main.paneHighlight.reload();
+        } catch (Exception ignored) {
+        }
     }
 }

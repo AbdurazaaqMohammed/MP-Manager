@@ -71,12 +71,12 @@ final class SystemToolsFlowOps {
                     if (!ActivityExtensions.isNotificationGranted(main)) {
                         requestNotificationPermission(main, () -> {
                             if (!main.isFinishing() && !main.isDestroyed()) {
-                                main.colorPickerLauncher.launch(main.mediaProjectionManager.createScreenCaptureIntent());
+                                main.lifecycleOps.colorPickerLauncher.launch(main.mediaProjectionManager.createScreenCaptureIntent());
                             }
                         });
                         return;
                     }
-                    main.colorPickerLauncher.launch(main.mediaProjectionManager.createScreenCaptureIntent());
+                    main.lifecycleOps.colorPickerLauncher.launch(main.mediaProjectionManager.createScreenCaptureIntent());
                 }
             });
         });
@@ -120,8 +120,8 @@ final class SystemToolsFlowOps {
         DataRepository.getInstance().updateStatus(true);
         Intent intent = new Intent(main, PackageMonitoringService.class);
         main.startService(intent);
-        if (!main.isServiceBound) {
-            main.isServiceBound = main.bindService(intent, main.serviceConnection, Context.BIND_AUTO_CREATE);
+        if (!main.lifecycleOps.isServiceBound) {
+            main.lifecycleOps.isServiceBound = main.bindService(intent, main.lifecycleOps.serviceConnection, Context.BIND_AUTO_CREATE);
         }
         if (!alreadyRunning) new ServiceManager(main).show();
         DataRepository.getInstance().updateData(main.getPackageName(), main.getClass().getName());
@@ -133,12 +133,12 @@ final class SystemToolsFlowOps {
             main.stopService(new Intent(main, PackageMonitoringService.class));
         } catch (RuntimeException ignored) {
         }
-        if (main.isServiceBound) {
+        if (main.lifecycleOps.isServiceBound) {
             try {
-                main.unbindService(main.serviceConnection);
+                main.unbindService(main.lifecycleOps.serviceConnection);
             } catch (RuntimeException ignored) {
             }
-            main.isServiceBound = false;
+            main.lifecycleOps.isServiceBound = false;
         }
     }
 
@@ -147,7 +147,7 @@ final class SystemToolsFlowOps {
             if (onResult != null) onResult.run();
             return;
         }
-        main.notificationPermissionContinuation = onResult;
-        main.notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        main.lifecycleOps.notificationPermissionContinuation = onResult;
+        main.lifecycleOps.notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
     }
 }

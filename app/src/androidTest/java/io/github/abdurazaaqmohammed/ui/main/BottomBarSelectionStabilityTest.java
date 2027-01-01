@@ -187,7 +187,7 @@ public class BottomBarSelectionStabilityTest {
         // MainActivity.onResume). A second load here races that async call and
         // can leave `adapter` pointing at a view the pane later replaces, so
         // selection entered on the captured instance is lost on pane return.
-        instrumentation.runOnMainSync(() -> main.setSelectedPane(1));
+        instrumentation.runOnMainSync(() -> main.paneStateOps.setSelectedPane(1));
         instrumentation.waitForIdleSync();
         await("fixture folder must be listed", () -> {
             RecyclerView pane = main.findViewById(R.id.listViewPane1);
@@ -441,14 +441,14 @@ public class BottomBarSelectionStabilityTest {
 
     private void switchPaneAndBack() throws Exception {
         instrumentation.runOnMainSync(() -> {
-            main.setSelectedPane(2);
-            main.onPaneTouched(2);
+            main.paneStateOps.setSelectedPane(2);
+            main.multiSelect.onPaneTouched(2);
         });
         await("selection helpers should hide on the other pane",
                 () -> selectionExit() == null);
         instrumentation.runOnMainSync(() -> {
-            main.setSelectedPane(1);
-            main.onPaneTouched(1);
+            main.paneStateOps.setSelectedPane(1);
+            main.multiSelect.onPaneTouched(1);
         });
         await("selection helpers should return on the selected pane",
                 () -> selectionExit() != null);

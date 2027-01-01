@@ -84,7 +84,7 @@ final class BottomBarGestureOps {
         } else if (rawDyFromDown >= verticalThreshold
                 && rawDyFromDown > Math.abs(event.getRawX() - downRaw[0])) {
             swipeTriggered[0] = true;
-            main.openBookmarksDrawer();
+            BookmarksLazyInitOps.openBookmarksDrawer(main);
             return true;
         }
         return false;
@@ -113,7 +113,7 @@ final class BottomBarGestureOps {
                         }
                     } else if (dy >= verticalThreshold && velocityY < -150) {
                         swipeTriggered[0] = true;
-                        main.openBookmarksDrawer();
+                        BookmarksLazyInitOps.openBookmarksDrawer(main);
                         return true;
                     }
                     return false;

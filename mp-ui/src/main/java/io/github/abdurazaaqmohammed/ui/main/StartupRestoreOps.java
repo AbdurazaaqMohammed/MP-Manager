@@ -89,7 +89,7 @@ final class StartupRestoreOps {
             main.initialPane2Loaded = true;
         }
         try {
-            main.setCurrentPane(main.lastPaneSelected);
+            main.paneStateOps.setCurrentPane(main.lastPaneSelected);
         } catch (Exception ignored) {
         }
         if (!ok) {

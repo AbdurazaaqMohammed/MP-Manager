@@ -8,6 +8,10 @@ import android.content.Intent;
 
 import androidx.activity.result.ActivityResult;
 
+import androidx.activity.result.ActivityResultLauncher;
+
+import androidx.activity.result.contract.ActivityResultContracts;
+
 
 
 
@@ -19,49 +23,79 @@ final class MainExternalLaunchOps {
 
     MainExternalLaunchOps(MainActivity activity) {
         this.main = activity;
+        externalFileLauncher = main.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            Consumer<ActivityResult> cb = pendingExternalFile;
+            pendingExternalFile = null;
+            if (cb != null) {
+                try {
+                    cb.accept(result);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        externalSettingLauncher = main.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            Consumer<ActivityResult> cb = pendingExternalSetting;
+            pendingExternalSetting = null;
+            if (cb != null) {
+                try {
+                    cb.accept(result);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        externalApkLauncher = main.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            Consumer<ActivityResult> cb = pendingExternalApk;
+            pendingExternalApk = null;
+            if (cb != null) {
+                try {
+                    cb.accept(result);
+                } catch (Exception ignored) {
+                }
+            }
+        });
     }
 
     /** Launches an external file-plugin activity; result goes to cb (may be null). */
     void launchExternalFile(Intent intent, Consumer<ActivityResult> cb) {
-        if (main.pendingExternalFile != null) {
+        if (pendingExternalFile != null) {
             if (cb != null) cb.accept(null);
             return;
         }
         try {
-            main.pendingExternalFile = cb;
-            main.externalFileLauncher.launch(intent);
+            pendingExternalFile = cb;
+            externalFileLauncher.launch(intent);
         } catch (Exception ignored) {
-            main.pendingExternalFile = null;
+            pendingExternalFile = null;
             if (cb != null) cb.accept(null);
         }
     }
 
     /** Launches an external APK-plugin activity; result goes to cb (may be null). */
     void launchExternalApk(Intent intent, Consumer<ActivityResult> cb) {
-        if (main.pendingExternalApk != null) {
+        if (pendingExternalApk != null) {
             if (cb != null) cb.accept(null);
             return;
         }
         try {
-            main.pendingExternalApk = cb;
-            main.externalApkLauncher.launch(intent);
+            pendingExternalApk = cb;
+            externalApkLauncher.launch(intent);
         } catch (Exception ignored) {
-            main.pendingExternalApk = null;
+            pendingExternalApk = null;
             if (cb != null) cb.accept(null);
         }
     }
 
     /** Launches an external setting config activity; result goes to cb (may be null). */
     void launchExternalSetting(Intent intent, Consumer<ActivityResult> cb) {
-        if (main.pendingExternalSetting != null) {
+        if (pendingExternalSetting != null) {
             if (cb != null) cb.accept(null);
             return;
         }
         try {
-            main.pendingExternalSetting = cb;
-            main.externalSettingLauncher.launch(intent);
+            pendingExternalSetting = cb;
+            externalSettingLauncher.launch(intent);
         } catch (Exception ignored) {
-            main.pendingExternalSetting = null;
+            pendingExternalSetting = null;
             if (cb != null) cb.accept(null);
         }
     }
@@ -98,4 +132,16 @@ final class MainExternalLaunchOps {
             }
         }
     }
+
+    Consumer<ActivityResult> pendingExternalFile;
+
+    final ActivityResultLauncher<Intent> externalFileLauncher;
+
+    Consumer<ActivityResult> pendingExternalSetting;
+
+    final ActivityResultLauncher<Intent> externalSettingLauncher;
+
+    Consumer<ActivityResult> pendingExternalApk;
+
+    final ActivityResultLauncher<Intent> externalApkLauncher;
 }

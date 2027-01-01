@@ -275,7 +275,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
     private void refreshMainSidebar() {
         MainActivity main = MainActivity.current();
         if (main != null && !main.isFinishing()) {
-            main.refreshSidebar(main.getSidebarSectionOrder());
+            main.sidebar.refreshSidebar(main.getSidebarSectionOrder());
         }
     }
 

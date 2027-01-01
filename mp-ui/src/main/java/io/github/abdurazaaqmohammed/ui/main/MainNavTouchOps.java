@@ -39,11 +39,11 @@ final class MainNavTouchOps {
         View forwardButton = main.findViewById(R.id.forwardButton);
         if (backButton != null) {
             BottomBarLongPressHelper.bindBottomLongPress(main, backButton, BottomBarButtonId.BACK);
-            backButton.setOnClickListener(v -> main.navigateBack(main.lastPaneSelected == 1));
+            backButton.setOnClickListener(v -> main.navigation.navigateBack(main.lastPaneSelected == 1));
         }
         if (forwardButton != null) {
             BottomBarLongPressHelper.bindBottomLongPress(main, forwardButton, BottomBarButtonId.FORWARD);
-            forwardButton.setOnClickListener(v -> main.navigateForward(main.lastPaneSelected == 1));
+            forwardButton.setOnClickListener(v -> main.navigation.navigateForward(main.lastPaneSelected == 1));
         }
         main.buildPane1Button = main.findViewById(R.id.buildPane1);
         main.buildPane2Button = main.findViewById(R.id.buildPane2);
@@ -84,8 +84,8 @@ final class MainNavTouchOps {
                         int screenWidth = main.getResources().getDisplayMetrics().widthPixels;
                         if (TouchDispatchRules.defaultInstance.isInteriorX(main.paneTouchDownX, edgeGuardPx, screenWidth)) {
                             // Switch immediately on interior touches; leave edge bezel for back/drawer swipes.
-                            if (TouchDispatchRules.defaultInstance.shouldSwitchPane(main.lastPaneSelected, pane)) main.setCurrentPane(pane);
-                            main.onPaneTouched(pane);
+                            if (TouchDispatchRules.defaultInstance.shouldSwitchPane(main.lastPaneSelected, pane)) main.paneStateOps.setCurrentPane(pane);
+                            main.multiSelect.onPaneTouched(pane);
                             main.paneSelectedOnGesture = true;
                         }
                         break;
@@ -99,8 +99,8 @@ final class MainNavTouchOps {
                 float dy = Math.abs(ev.getRawY() - main.paneTouchDownY);
                 if (TouchDispatchRules.defaultInstance.isVerticalSwipe(dx, dy, touchSlop)) {
                     int pane = main.touchedPane;
-                    if (TouchDispatchRules.defaultInstance.shouldSwitchPane(main.lastPaneSelected, pane)) main.setCurrentPane(pane);
-                    main.onPaneTouched(pane);
+                    if (TouchDispatchRules.defaultInstance.shouldSwitchPane(main.lastPaneSelected, pane)) main.paneStateOps.setCurrentPane(pane);
+                    main.multiSelect.onPaneTouched(pane);
                     main.paneSelectedOnGesture = true;
                 }
             }
@@ -126,8 +126,8 @@ final class MainNavTouchOps {
             main.touchedPane = 0;
             main.paneSelectedOnGesture = false;
             if (TouchDispatchRules.defaultInstance.commitsPaneOnUp(pane, alreadySelected)) {
-                if (TouchDispatchRules.defaultInstance.shouldSwitchPane(main.lastPaneSelected, pane)) main.setCurrentPane(pane);
-                main.onPaneTouched(pane);
+                if (TouchDispatchRules.defaultInstance.shouldSwitchPane(main.lastPaneSelected, pane)) main.paneStateOps.setCurrentPane(pane);
+                main.multiSelect.onPaneTouched(pane);
             }
         }
         return handled;

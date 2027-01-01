@@ -40,7 +40,7 @@ final class LeaveArchiveOps {
     ArchiveParent parent = main.archiveParentOf(zipFile.getAbsolutePath());
     File destArchive = (parent != null && parent.outerZip() != null && parent.outerZip().exists())
             ? parent.outerZip() : null;
-    main.guardPaneArchiveExit(pane1, destArchive, () -> leaveArchiveUnchecked(main, zipFile, pane1, blinkName));
+    ArchiveExitGuardOps.guardPaneArchiveExit(main, pane1, destArchive, () -> leaveArchiveUnchecked(main, zipFile, pane1, blinkName));
     }
 
     static void leaveArchiveUnchecked(MainActivity main, File zipFile, boolean pane1, @Nullable String blinkName) {
@@ -54,14 +54,14 @@ final class LeaveArchiveOps {
                 : null;
         boolean synced = main.navigation.syncBackToArchive(pane1, zipFile, parent.outerZip(), parentDir);
         main.loadZipFolderInPaneUnchecked(parent.outerZip(), parentDir, pane1, !synced,
-                highlight != null ? () -> main.focusAndBlinkItem(pane1, highlight) : null);
+                highlight != null ? () -> main.locateDiffOps.focusAndBlinkItem(pane1, highlight) : null);
         return;
     }
-    if (isStagedArchive(main, zipFile) && main.navigateBack(pane1)) return;
+    if (isStagedArchive(main, zipFile) && main.navigation.navigateBack(pane1)) return;
     File outer = zipFile.getParentFile();
     if (outer != null) {
         final String targetBlink = (blinkName != null && !blinkName.isEmpty()) ? blinkName : null;
-        main.loadFolderInPaneAsyncUnchecked( outer, pane1, true, targetBlink != null ? () -> main.focusAndBlinkItem(pane1, targetBlink) : null);
+        main.loadFolderInPaneAsyncUnchecked( outer, pane1, true, targetBlink != null ? () -> main.locateDiffOps.focusAndBlinkItem(pane1, targetBlink) : null);
     }
     }
 }

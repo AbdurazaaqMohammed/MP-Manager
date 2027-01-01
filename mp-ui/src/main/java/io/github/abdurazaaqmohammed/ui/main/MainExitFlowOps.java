@@ -62,7 +62,7 @@ final class MainExitFlowOps {
                 UiPortsPrefs.appSettingsPrefs().backNavigatesFolders(), a instanceof RemoteFilesArrayAdapter);
         switch (backAction) {
             case CLOSE_END_DRAWER -> main.drawerLayout.closeDrawer(GravityCompat.END);
-            case CLOSE_SIDEBAR_DRAWER -> main.closeSidebarDrawer();
+            case CLOSE_SIDEBAR_DRAWER -> DrawerFlowOps.closeSidebarDrawer(main);
             case CLOSE_BOOKMARKS_DRAWER -> main.closeBookmarksDrawer();
             case HIDE_FILTER_BAR -> {
                 topBar.getChildAt(1).setVisibility(View.VISIBLE);
@@ -150,9 +150,9 @@ final class MainExitFlowOps {
         // Layout inspector: stop its UsageStats polling and hide its notification.
         AppExitCoordinator.stopLayoutInspector();
         try {
-            if (main.isServiceBound) {
-                main.unbindService(main.serviceConnection);
-                main.isServiceBound = false;
+            if (main.lifecycleOps.isServiceBound) {
+                main.unbindService(main.lifecycleOps.serviceConnection);
+                main.lifecycleOps.isServiceBound = false;
             }
         } catch (Exception ignored) {
         }

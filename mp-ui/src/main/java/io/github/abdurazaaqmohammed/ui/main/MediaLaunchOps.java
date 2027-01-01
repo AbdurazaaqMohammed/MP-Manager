@@ -27,7 +27,7 @@ final class MediaLaunchOps {
     static void addBookmark(MainActivity main, File toBookmark) {
         try {
             // Needs group metadata; explicit user action so setup cost is fine.
-            main.ensureBookmarksReady();
+            BookmarksLazyInitOps.ensureBookmarksReady(main);
         } catch (Exception ignored) {
         }
         main.bookmarksUI.addBookmark(toBookmark);

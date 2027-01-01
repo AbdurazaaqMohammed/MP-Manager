@@ -31,7 +31,7 @@ final class ZipPaneLoadOps {
      *                  adapter is bound (e.g. scroll restore). Null to skip.
      */
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) {
-        main.guardPaneArchiveExit(pane1, zipFile,
+        ArchiveExitGuardOps.guardPaneArchiveExit(main, pane1, zipFile,
                 () -> loadZipFolderInPaneUnchecked(zipFile, path, pane1, addToHistory, afterBind));
     }
 
@@ -40,7 +40,7 @@ final class ZipPaneLoadOps {
         final long gen = pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
         main.saveCurrentPaneScroll(pane1);
         String targetKey = zipFile == null ? null : "zip:" + zipFile.getAbsolutePath() + "!" + (path == null ? "" : path);
-        final int[] saved = main.sameZipFolderShown(zipFile, path, pane1) ? main.capturePaneScroll(pane1) : main.getSavedScrollForLocation(pane1, targetKey);
+        final int[] saved = main.sameZipFolderShown(zipFile, path, pane1) ? main.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
         final ProgressManager[] zipPm = new ProgressManager[1];
         final Future<?>[] loadFuture = new Future<?>[1];
         final boolean[] loadFinished = new boolean[]{false};
@@ -85,7 +85,7 @@ final class ZipPaneLoadOps {
                 File validFallback = main.findNearestExistingParent(zipFile != null ? zipFile.getParentFile() : null);
                 if (validFallback != null) {
                     AppExecutors.runOnUiIfAlive(main, () -> {
-                        if (main.isNetworkPaneLoadCurrent(pane1, gen)) main.loadFolderInPaneAsync(validFallback, pane1, false);
+                        if (main.paneLoadOps.isNetworkPaneLoadCurrent(pane1, gen)) main.loadFolderInPaneAsync(validFallback, pane1, false);
                     });
                 }
                 return;
@@ -136,7 +136,7 @@ final class ZipPaneLoadOps {
                     File validFallback = main.findNearestExistingParent(zipFile.getParentFile());
                     if (validFallback != null) {
                         AppExecutors.runOnUiIfAlive(main, () -> {
-                            if (main.isNetworkPaneLoadCurrent(pane1, gen)) main.loadFolderInPaneAsync(validFallback, pane1, false);
+                            if (main.paneLoadOps.isNetworkPaneLoadCurrent(pane1, gen)) main.loadFolderInPaneAsync(validFallback, pane1, false);
                         });
                     }
                     return;

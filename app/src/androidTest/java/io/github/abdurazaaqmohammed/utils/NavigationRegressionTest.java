@@ -62,7 +62,7 @@ public class NavigationRegressionTest {
         main = (MainActivity) instrumentation.startActivitySync(new Intent(application, MainActivity.class)
                 .putExtra("locatePath", folder.getAbsolutePath()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         instrumentation.runOnMainSync(() -> {
-            main.setSelectedPane(1);
+            main.paneStateOps.setSelectedPane(1);
             main.loadFolderInPane(folder, true);
         });
         instrumentation.waitForIdleSync();

@@ -56,7 +56,7 @@ final class MainCompareOps {
 
                 AppExecutors.runOnUiIfAlive(main, () -> {
                     if (pm.isCancelling()) return;
-                    main.setDiffColorsPane2(colorMap);
+                    main.locateDiffOps.setDiffColorsPane2(colorMap);
                     String summary = main.getString(R.string.compare_folders_result, res.countAdded, res.countModified, res.countIdentical);
                     MpFeedback.show(main, summary, main.findViewById(R.id.bottomBar));
                 });

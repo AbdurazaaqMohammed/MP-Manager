@@ -310,7 +310,7 @@ public final class BookmarkShortcutDialog {
                         });
                         picker.show();
                     } else {
-                        activity.launchExternalFile(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        activity.externalLaunchOps.launchExternalFile(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                                 .setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), result -> {
                             if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
                             Uri uri = result.getData().getData();

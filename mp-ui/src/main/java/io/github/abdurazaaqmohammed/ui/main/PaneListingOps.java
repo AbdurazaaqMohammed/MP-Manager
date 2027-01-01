@@ -77,7 +77,7 @@ final class PaneListingOps {
         File validFallback = findNearestExistingParent(main, folder.getParentFile());
         if (validFallback != null && !validFallback.equals(folder)) {
             AppExecutors.runOnUiIfAlive(main, () -> {
-                if (main.isNetworkPaneLoadCurrent(pane1, generation)) main.loadFolderInPaneAsync(validFallback, pane1, false);
+                if (main.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation)) main.loadFolderInPaneAsync(validFallback, pane1, false);
             });
             return null;
         }
@@ -103,7 +103,7 @@ final class PaneListingOps {
         files = filterNotHidden(main, PrivilegeManager.Root.listRootFilesWithStat(main, folderPath));
         if (files != null) {
             if (files.length == 0 && !restrictedAppData && main.isDirectLocalPath(folder, folderPath)) {
-                File[] local = new File(folderPath).listFiles(main::isNotHidden);
+                File[] local = new File(folderPath).listFiles(main.paneStateOps::isNotHidden);
                 if (local != null && local.length > 0) return local;
             }
             return files;
@@ -124,11 +124,11 @@ final class PaneListingOps {
 
     // 3. Direct app-uid filesystem listing (normal user storage, app-private, readable mounts).
     if (!restrictedAppData && !(folder instanceof io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile)) {
-        files = folder.listFiles(main::isNotHidden);
+        files = folder.listFiles(main.paneStateOps::isNotHidden);
     }
 
     // 4. Fallback to Shizuku if app-uid listing returned empty/null on an unreadable path and its file engine is selected.
-    if (ElevatedListingPolicy.defaultInstance.decide(files == null ? -1 : files.length, main.canWriteNormally(folder), fileEngine == PrivilegeManager.Backend.SHIZUKU && !shizukuTried) == ElevatedListingPolicy.Decision.RETRY_ELEVATED) {
+    if (ElevatedListingPolicy.defaultInstance.decide(files == null ? -1 : files.length, EntryCreateOps.canWriteNormally(folder), fileEngine == PrivilegeManager.Backend.SHIZUKU && !shizukuTried) == ElevatedListingPolicy.Decision.RETRY_ELEVATED) {
         File[] viaShizuku = (folder instanceof io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile)
                 ? folder.listFiles()
                 : PrivilegeManager.Shizuku.tryList(main, folder);
@@ -139,14 +139,14 @@ final class PaneListingOps {
     // Last-resort app listing on restricted path when neither Root nor Shizuku succeeded
     // (e.g. own app package directory inside Android/data without elevated privileges).
     if (files == null && restrictedAppData) {
-        files = folder.listFiles(main::isNotHidden);
+        files = folder.listFiles(main.paneStateOps::isNotHidden);
     }
 
-    if (!ElevatedListingPolicy.defaultInstance.isListingComplete(files == null ? -1 : files.length, main.canWriteNormally(folder))) {
+    if (!ElevatedListingPolicy.defaultInstance.isListingComplete(files == null ? -1 : files.length, EntryCreateOps.canWriteNormally(folder))) {
         if (fileEngine == PrivilegeManager.Backend.SHIZUKU && restrictedAppData && !PrivilegeManager.Shizuku.ready()) {
             AppExecutors.runOnUiIfAlive(main, () -> {
                 try {
-                    if (main.isNetworkPaneLoadCurrent(pane1, generation)) main.showShizukuGuideOnce(folder, pane1);
+                    if (main.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation)) main.showShizukuGuideOnce(folder, pane1);
                 } catch (Exception ignored) {
                 }
             });
@@ -156,7 +156,7 @@ final class PaneListingOps {
                 File validFallback = findNearestExistingParent(main, folder.getParentFile());
                 if (validFallback != null && !validFallback.equals(folder)) {
                     AppExecutors.runOnUiIfAlive(main, () -> {
-                        if (main.isNetworkPaneLoadCurrent(pane1, generation)) main.loadFolderInPaneAsync(validFallback, pane1, false);
+                        if (main.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation)) main.loadFolderInPaneAsync(validFallback, pane1, false);
                     });
                     return null;
                 }
@@ -165,7 +165,7 @@ final class PaneListingOps {
                     && PrivilegeManager.Files.fileBackend(main) == PrivilegeManager.Backend.SHIZUKU;
             AppExecutors.runOnUiIfAlive(main, () -> {
                 try {
-                    if (main.isNetworkPaneLoadCurrent(pane1, generation)) {
+                    if (main.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation)) {
                         MpFeedback.show(main, shizukuOnlyRootPath
                                 ? main.getString(R.string.shizuku_root_data_unavailable)
                                 : main.getString(R.string.open_folder_failed, folder.getName()),

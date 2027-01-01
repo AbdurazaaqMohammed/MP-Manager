@@ -50,7 +50,7 @@ final class MainZipBindOps {
             }
             main.pushNavigationHistory(pane1, new NavigationHistoryEntry(zipFile, true, path));
         }
-        if (pane1 == (main.lastPaneSelected == 1)) main.setCurrentFolder(ArchiveLocationDisplay.format(zipFile, path), entries);
+        if (pane1 == (main.lastPaneSelected == 1)) main.paneStateOps.setCurrentFolder(ArchiveLocationDisplay.format(zipFile, path), entries);
         RecyclerView pane = main.paneView(pane1);
         if (pane != null) {
             boolean isCurrentPane = pane1 ? main.lastPaneSelected == 1 : main.lastPaneSelected == 2;
@@ -65,8 +65,8 @@ final class MainZipBindOps {
             updatePaneEmptyState(pane1, !hasRealEntry);
             main.playPaneTransition(pane, pane1);
             // Fresh listing = no selection in this pane; sync the bottom bar if it's current.
-            if (isCurrentPane) main.setMultiSelectModeUI(false);
-            main.markInitialPaneLoaded(pane1);
+            if (isCurrentPane) main.multiSelect.setMultiSelectModeUI(false);
+            main.paneStateOps.markInitialPaneLoaded(pane1);
             main.updateNavigationButtons();
         }
         maybeShowArchivePasswordNotice(read, zipFile, pane1);
@@ -188,5 +188,10 @@ final class MainZipBindOps {
             }
             return true;
         });
+    }
+
+    boolean locateZipEntryInPane(File zipFile, String entryFullPath,
+                                        boolean targetPane1, boolean selectTargetPane) {
+        return main.locateDiffOps.locateZipEntryInPane(zipFile, entryFullPath, targetPane1, selectTargetPane);
     }
 }

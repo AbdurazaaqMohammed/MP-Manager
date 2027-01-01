@@ -191,7 +191,7 @@ final class ZipWriteHelper {
         }
         host.context.handler.post(() -> {
             host.context.loadZipFolderInPane(zipFile, currentPath == null ? "" : currentPath, destinationPane1, false);
-            host.context.offerOuterUpdate(zipFile, destinationPane1);
+            host.context.lifecycleOps.offerOuterUpdate(zipFile, destinationPane1);
         });
         return true;
     }

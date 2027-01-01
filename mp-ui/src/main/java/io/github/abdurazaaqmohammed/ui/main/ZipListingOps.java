@@ -81,7 +81,7 @@ final class ZipListingOps {
                 String pName = pe.getFileName();
                 String fullEntryPath = payloadZipPath + "/" + pName;
                 ZipEntryInfo infoEntry = new ZipEntryInfo(pName, fullEntryPath, false, pe.size, zipFile.lastModified(), zipFile);
-                if (main.isNotHidden(infoEntry)) entries.add(infoEntry);
+                if (main.paneStateOps.isNotHidden(infoEntry)) entries.add(infoEntry);
             }
             return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile), true);
         }
@@ -124,7 +124,7 @@ final class ZipListingOps {
                 String cleaned = isDir ? entryPath.replaceAll("/+$", "") : entryPath;
                 String name = cleaned.isEmpty() ? "/" : cleaned.substring(cleaned.lastIndexOf('/') + 1);
                 ZipEntryInfo info = new ZipEntryInfo(name, entryPath, isDir, re.size(), re.lastModified(), zipFile);
-                if (main.isNotHidden(info)) entries.add(info);
+                if (main.paneStateOps.isNotHidden(info)) entries.add(info);
             } else {
                 String childFullPath = prefix + rest.substring(0, nextSlash + 1);
                 long[] st = dirStats.computeIfAbsent(childFullPath, k -> new long[2]);
@@ -138,7 +138,7 @@ final class ZipListingOps {
                             cleaned.isEmpty() ? "/" : cleaned.substring(cleaned.lastIndexOf('/') + 1),
                             childFullPath, true, 0L, 0L, zipFile);
                     dirEntries.put(childFullPath, info2);
-                    if (main.isNotHidden(info2)) entries.add(info2);
+                    if (main.paneStateOps.isNotHidden(info2)) entries.add(info2);
                 }
             }
         }

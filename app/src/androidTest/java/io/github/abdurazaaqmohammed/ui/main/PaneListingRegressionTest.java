@@ -224,7 +224,7 @@ public class PaneListingRegressionTest {
     @Test public void completedScrollSelectsEitherPane() {
         for (int pane : new int[]{1, 2}) {
             final int otherPane = 3 - pane;
-            instrumentation.runOnMainSync(() -> main.setCurrentPane(otherPane));
+            instrumentation.runOnMainSync(() -> main.paneStateOps.setCurrentPane(otherPane));
             paneGesture(pane, false, false);
             assertEquals(pane, main.lastPaneSelected);
         }
@@ -233,14 +233,14 @@ public class PaneListingRegressionTest {
     @Test public void cancelledBackTouchDoesNotSelectEitherPane() {
         for (int pane : new int[]{1, 2}) {
             final int otherPane = 3 - pane;
-            instrumentation.runOnMainSync(() -> main.setCurrentPane(otherPane));
+            instrumentation.runOnMainSync(() -> main.paneStateOps.setCurrentPane(otherPane));
             paneGesture(pane, true, false);
             assertEquals(otherPane, main.lastPaneSelected);
         }
     }
 
     @Test public void drawerTakingOverTouchDoesNotSelectPane() {
-        instrumentation.runOnMainSync(() -> main.setCurrentPane(2));
+        instrumentation.runOnMainSync(() -> main.paneStateOps.setCurrentPane(2));
         paneGesture(1, false, true);
         assertEquals(2, main.lastPaneSelected);
     }

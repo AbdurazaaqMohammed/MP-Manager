@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import android.content.Intent;
+
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.SOEditorActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 
@@ -56,5 +59,23 @@ final class MainArchiveParentOps {
             intent.putExtra("sourceFilePath", sourceFilePath);
         }
         return intent;
+    }
+
+    public void noteArchiveParent(File staged, File outer, String entryPath) {
+        if (staged == null || outer == null || entryPath == null) return;
+        try {
+            main.archiveParents.put(staged.getCanonicalPath(), new ArchiveParent(outer, entryPath));
+        } catch (Exception ignored) {
+        }
+    }
+
+    public Intent nativeReIntentForFile(java.io.File file, java.io.File originalFile,
+                                                        java.io.File archive, String entry) {
+        return io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity.intent(main, file, originalFile, archive, entry);
+    }
+
+    public String resolvePermissionShortComment(String permission) {
+        if (permission == null) return null;
+        return ApkPermissionAnalysis.resolveShortComment(main, permission);
     }
 }

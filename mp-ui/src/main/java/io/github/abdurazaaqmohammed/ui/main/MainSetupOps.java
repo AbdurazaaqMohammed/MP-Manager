@@ -35,7 +35,13 @@ import androidx.core.view.GravityCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import androidx.annotation.Nullable;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+
+import io.github.abdurazaaqmohammed.ui.apk.Aapt2DecompileDialog;
+import io.github.abdurazaaqmohammed.ui.apk.BuildApkDialogHelper;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
@@ -95,8 +101,8 @@ final class MainSetupOps {
         //WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
 
         main.setContentView(R.layout.activity_main);
-        main.setupPaneDivider(savedInstanceState);
-        main.setupSystemBars();
+        setupPaneDivider(savedInstanceState);
+        setupSystemBars();
         main.paneHighlight.attach();
         main.checkStoragePerm();
         io.github.abdurazaaqmohammed.mcp.McpAutoStart.startIfEnabled(main);
@@ -141,7 +147,7 @@ final class MainSetupOps {
 
         View.OnClickListener toggleSidebarDrawer = v -> {
             if (main.drawerLayout.isDrawerOpen(GravityCompat.START))
-                main.closeSidebarDrawer();
+                DrawerFlowOps.closeSidebarDrawer(main);
             else
                 main.openSidebarDrawer();
         };
@@ -202,7 +208,7 @@ final class MainSetupOps {
         RecyclerView.RecycledViewPool sharedPool = new RecyclerView.RecycledViewPool();
         pane1.setRecycledViewPool(sharedPool);
         pane2.setRecycledViewPool(sharedPool);
-        main.setupPullToRefresh();
+        setupPullToRefresh();
 
         // dispatchTouchEvent observes completed pane gestures, including those
         // intercepted by RecyclerView for scrolling or pull-to-refresh.
@@ -233,5 +239,41 @@ final class MainSetupOps {
         final File startHome1 = main.homeDir1;
         final File startHome2 = main.homeDir2;
         StartupLoadOps.runStartupLoads(main, locate, startupState, startHome1, startHome2, settings);
+    }
+
+    void setupPaneDivider(@Nullable Bundle savedInstanceState) {
+        if (main.paneSplitController == null) main.paneSplitController = new PaneSplitController(main);
+        main.paneSplitController.setupPaneDivider(savedInstanceState);
+    }
+
+    public void setPaneResizeMode(boolean enabled) {
+        if (main.paneSplitController == null) main.paneSplitController = new PaneSplitController(main);
+        main.paneSplitController.setPaneResizeMode(enabled);
+    }
+
+    void setupSystemBars() {
+        // Global insets are applied in BaseActivity; status/navigation bar tinting and
+        // light-icon appearance come from the shared ThemeRegistry
+        // implementation so every activity renders bars identically.
+        ThemeRegistry.applySystemBars(main);
+    }
+
+    void setupPullToRefresh() {
+        ((SwipeRefreshLayout) main.findViewById(R.id.swipeRefreshPane1)).setOnRefreshListener(() -> main.refreshPane(true));
+        ((SwipeRefreshLayout) main.findViewById(R.id.swipeRefreshPane2)).setOnRefreshListener(() -> main.refreshPane(false));
+    }
+
+    public void showBuildApkDialog(File folder, String buildType, boolean saveNextToFolder) {
+        BuildApkDialogHelper.showBuildApkDialog(main, folder, buildType, saveNextToFolder,
+                main.uiHelper.showSignSettingsDialog(), main::reloadCurrentFolder);
+    }
+
+    public void compileResourceFolder(File folder) {
+        Aapt2DecompileDialog.ensureBinaryThen(main, () ->
+                BuildApkDialogHelper.runFolderCompile(main, folder, true, main::reloadCurrentFolder));
+    }
+
+    public void compileSmaliFolder(File folder) {
+        BuildApkDialogHelper.runFolderCompile(main, folder, false, main::reloadCurrentFolder);
     }
 }

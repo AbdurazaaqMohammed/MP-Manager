@@ -293,7 +293,7 @@ final class CopyMoveEntryHelper {
                 }
             }
             if (!deferStage && zipFile != null) {
-                host.context.offerOuterUpdate(zipFile, host.adapter.pane1);
+                host.context.lifecycleOps.offerOuterUpdate(zipFile, host.adapter.pane1);
             }
         });
     }
