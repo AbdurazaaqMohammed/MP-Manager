@@ -12,7 +12,14 @@ import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import android.os.Looper;
+import android.view.View;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import java.io.File;
@@ -206,5 +213,160 @@ final class MainPaneStateOps {
         main.<TextView>findViewById(R.id.folderCount).setText(
                 new StringBuilder("Folders: ").append(foldersCount).append(" Files: ")
                         .append(files.size() - foldersCount));
+    }
+
+    int[] capturePaneScroll(boolean pane1) {
+        try {
+            RecyclerView pane = main.paneView(pane1);
+            if (pane == null || pane.getLayoutManager() == null) return null;
+            if (pane.getLayoutManager() instanceof LinearLayoutManager lm) {
+                int pos = lm.findFirstVisibleItemPosition();
+                if (pos == RecyclerView.NO_POSITION) return null;
+                View v = lm.findViewByPosition(pos);
+                return new int[]{pos, v == null ? 0 : v.getTop()};
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    void restorePaneScroll(boolean pane1, int[] saved) {
+        if (saved == null) return;
+        try {
+            RecyclerView pane = main.paneView(pane1);
+            if (pane == null || !(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
+            // Restore before the first frame, so the fade starts at the top visible row.
+            if (pane instanceof FastScrollerRecyclerView list && list.isRowFadeInRunning()
+                    && saved[0] >= 0) {
+                lm.scrollToPositionWithOffset(saved[0], saved[1]);
+            }
+            main.handler.post(() -> {
+                try {
+                    RecyclerView.Adapter<?> adapter = pane.getAdapter();
+                    int count = adapter == null ? 0 : adapter.getItemCount();
+                    int pos = count <= 0 ? 0 : Math.max(0, Math.min(saved[0], count - 1));
+                    lm.scrollToPositionWithOffset(pos, saved[1]);
+                } catch (Exception ignored) {
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    int[] getSavedScrollForLocation(boolean pane1, String key) {
+        if (key == null) return null;
+        try {
+            return (pane1 ? main.folderScrollPositions1 : main.folderScrollPositions2).get(key);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    boolean isSameLocationInPanes() {
+        if (main.pane1Folder == null || main.pane2Folder == null) return false;
+        if (!main.pane1Folder.equals(main.pane2Folder)) return false;
+        try {
+            RecyclerView p1 = main.findViewById(R.id.listViewPane1);
+            RecyclerView p2 = main.findViewById(R.id.listViewPane2);
+            if (p1 != null && p2 != null
+                    && p1.getAdapter() instanceof MainFilesArrayAdapter a1
+                    && p2.getAdapter() instanceof MainFilesArrayAdapter a2) {
+                if (a1.isInZip != a2.isInZip) return false;
+                if (a1.isInZip) {
+                    return Objects.equals(a1.currentZipPath, a2.currentZipPath);
+                }
+            }
+        } catch (Exception ignored) {}
+        return true;
+    }
+
+    boolean arePanesInSameFolder() {
+        if (main.pane1Folder == null || main.pane2Folder == null) return false;
+        if (main.pane1Folder.equals(main.pane2Folder)) return true;
+        try {
+            return main.pane1Folder.getCanonicalFile().equals(main.pane2Folder.getCanonicalFile());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    File unwrapLocalFolder(File folder) {
+        if (folder instanceof RootFile
+                || folder instanceof io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile) {
+            String path = folder.getAbsolutePath();
+            if (main.isDirectLocalPath(folder, path)
+                    && !PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(path)) {
+                return new File(path);
+            }
+        }
+        return folder;
+    }
+
+    boolean paneFolderIsEditableArchive(boolean pane1) {
+        try {
+            File folder = main.paneFolder(pane1);
+            return folder != null && folder.isFile() && ArchiveBrowseUtil.isZipLike(folder);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    boolean isStagedEditPath(File file) {
+        if (file == null) return false;
+        if (UiPortsEditor.dexWorkspaceRepository().workspaceFor(file) != null) return true;
+        try {
+            String path = file.getPath();
+            return path.startsWith(main.getCacheDir().getPath()) || path.startsWith(main.getFilesDir().getPath());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    boolean isPendingDeleteOrDescendant(File f) {
+        if (f == null || main.pendingDeletes.isEmpty()) return false;
+        String target = canonicalPendingKey(f.getAbsolutePath());
+        for (String pending : main.pendingDeletes) {
+            if (pending == null || pending.isEmpty()) continue;
+            String p = canonicalPendingKey(pending);
+            if (target.equals(p) || target.startsWith("/".equals(p) ? "/" : p + "/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void setLogEnabled(boolean logEnabled) {
+        main.logEnabled = logEnabled;
+        try {
+            UiPortsPrefs.appSettingsPrefs()
+                    .putBoolean("logEnabled", logEnabled);
+        } catch (Exception ignored) {
+        }
+    }
+
+    void refreshVisibleFileLists() {
+        for (int id : new int[]{R.id.listViewPane1, R.id.listViewPane2}) {
+            RecyclerView pane = main.findViewById(id);
+            if (pane == null) continue;
+            RecyclerView.Adapter<?> adapter = pane.getAdapter();
+            if (adapter instanceof MainFilesArrayAdapter mfa) {
+                mfa.reloadDisplayPrefs();
+            } else if (adapter instanceof FtpFilesArrayAdapter ftpAdapter) {
+                ftpAdapter.reloadDisplayPrefs();
+            } else if (adapter instanceof RemoteFilesArrayAdapter remoteAdapter) {
+                remoteAdapter.reloadDisplayPrefs();
+            } else if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+        }
+    }
+
+    private static String canonicalPendingKey(String path) {
+        String p = path;
+        if (p.equals("/sdcard") || p.startsWith("/sdcard/")) {
+            p = "/storage/emulated/0" + p.substring("/sdcard".length());
+        }
+        while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
+        return p;
     }
 }
