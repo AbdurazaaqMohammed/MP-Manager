@@ -123,26 +123,28 @@ public class FunctionDetailActivity extends BaseActivity {
     private static final int CTX_GRAPH = 1;
 
     private static final int INSTRUCTION_PAGE_SIZE = 200;
-    private static final int MAX_HEX_BYTES = 256;
+    static final int MAX_HEX_BYTES = 256;
 
-    private static final int XREF_CALL = 0;
-    private static final int XREF_JUMP = 1;
-    private static final int XREF_DATA = 2;
+    static final int XREF_CALL = 0;
+    static final int XREF_JUMP = 1;
+    static final int XREF_DATA = 2;
 
     private Toolbar toolbar;
     private LinearLayout tabStrip;
     private TextView subtitleView;
     private ScrollView contentScroll;
-    private LinearLayout contentContainer;
-    private LinearLayout bottomBar;
+    LinearLayout contentContainer;
+    LinearLayout bottomBar;
+    final FunctionDetailHexTab hexTab = new FunctionDetailHexTab();
+    final FunctionDetailXrefsSheet xrefsSheet = new FunctionDetailXrefsSheet();
 
-    private String soPath;
+    String soPath;
     private String originalPath;
-    private long functionVa;
+    long functionVa;
     private String functionName;
     private String functionRawName;
-    private long functionSize;
-    private long functionOffset = -1;
+    long functionSize;
+    long functionOffset = -1;
     private String functionBind;
     private String functionLibrary;
     private boolean functionArm32;
@@ -164,14 +166,14 @@ public class FunctionDetailActivity extends BaseActivity {
 
     // Shared discovery and decode state.
     private final List<ArmFunction> allFunctions = new ArrayList<>();
-    private final Map<Long, ArmFunction> functionByVa = new HashMap<>();
-    private ArmFunction currentFunction;
-    private final List<ArmInstruction> instructions = new ArrayList<>();
+    final Map<Long, ArmFunction> functionByVa = new HashMap<>();
+    ArmFunction currentFunction;
+    final List<ArmInstruction> instructions = new ArrayList<>();
     private final List<DisasmLine> insnModel = new ArrayList<>();
     private CfgSnapshot currentCfg;
     // Legacy CFG model kept only for CfgDialog.show / CfgView.setGraph boundaries.
     private CfgGraph widgetCfg;
-    private boolean isArm64 = true;
+    boolean isArm64 = true;
     private boolean supportedElf = true;
     private boolean analyzing;
     private boolean analysisFailed;
@@ -653,7 +655,7 @@ public class FunctionDetailActivity extends BaseActivity {
         loadFunctionCode(target);
     }
 
-    private void navigateToAddress(long rawVa) {
+    void navigateToAddress(long rawVa) {
         if (rawVa <= 0) return;
         long targetVa = port().normalizeSymbolAddress(rawVa, isArm64);
         if (currentFunction != null) {
@@ -762,7 +764,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     // ---- Shared discovery and decode ----
 
-    private static NativeInspectPort port() {
+    static NativeInspectPort port() {
         return UiPortsViewer.viewerReNativeInspectPort();
     }
 
@@ -1074,7 +1076,7 @@ public class FunctionDetailActivity extends BaseActivity {
         return -1;
     }
 
-    private String getDisplayName() {
+    String getDisplayName() {
         if (currentFunction != null) {
             String name = currentFunction.getDisplayName();
             if (name != null && !name.isEmpty()) return name;
@@ -1250,7 +1252,7 @@ public class FunctionDetailActivity extends BaseActivity {
         }
     }
 
-    private void renderPlaceholderTab(String message, int color) {
+    void renderPlaceholderTab(String message, int color) {
         TextView tv = new TextView(this);
         tv.setText(message);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -1261,337 +1263,8 @@ public class FunctionDetailActivity extends BaseActivity {
         contentContainer.addView(tv);
     }
 
-    private void renderHexTab(int onSurface, int onSurfaceVariant) {
-        if (currentFunction == null || functionSize <= 0 || functionOffset < 0 || soPath == null) {
-            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
-            return;
-        }
+    private void renderHexTab(int onSurface, int onSurfaceVariant) { hexTab.renderHexTab(this, onSurface, onSurfaceVariant); }
 
-        final HexWindow window;
-        try {
-            window = port().readHexWindow(new File(soPath), currentFunction.fileOffset,
-                    functionSize, MAX_HEX_BYTES);
-        } catch (Exception e) {
-            renderPlaceholderTab(Exceptions.briefMessage(e), onSurfaceVariant);
-            return;
-        }
-        if (window == null || window.isEmpty()) {
-            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
-            return;
-        }
-        long baseAligned = window.baseOffset;
-        long fnStart = window.functionStart;
-        long fnEnd = window.functionEnd;
-        byte[] buf = window.data;
-        int read = window.length;
-
-        int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
-        int dividerCol = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT);
-        int secondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);
-        int onSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondary, Color.TRANSPARENT);
-        int gutterCol = withAlpha(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT), 0x28);
-        int dimCol = withAlpha(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT), 0x33);
-        int selBg = withAlpha(secondary, 0x99);
-
-        // Status bar text showing currently selected byte offset (e.g. "OFF 00AD435C").
-        TextView offStatus = new TextView(this);
-        offStatus.setText(String.format(Locale.US, "OFF %08X", fnStart & 0xFFFFFFFFL));
-        offStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        offStatus.setTypeface(Typeface.MONOSPACE);
-        offStatus.setTextColor(onSurface);
-        offStatus.setPadding(dp(12), dp(8), dp(14), dp(8));
-        offStatus.setClickable(true);
-        offStatus.setFocusable(true);
-        offStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-
-        // 16-byte-per-row Canvas Hex + ASCII grid (matches MT Manager layout).
-        MtHexGridView grid = new MtHexGridView(this, buf, read, baseAligned, fnStart, fnEnd,
-                onSurface, onSurfaceVariant, dividerCol, gutterCol, dimCol, selBg, onSecondary);
-        grid.setOnOffsetSelected(selOff -> {
-            offStatus.setText(String.format(Locale.US, "OFF %08X", selOff & 0xFFFFFFFFL));
-        });
-        offStatus.setOnClickListener(v -> {
-            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (cm != null) {
-                String txt = offStatus.getText().toString();
-                cm.setPrimaryClip(ClipData.newPlainText("OFF", txt));
-                MpFeedback.show(this, "Copied " + txt, bottomBar);
-            }
-        });
-
-        // Fixed column header:  0 1 2 3 4 5 6 7 8 9 A B C D E F | 0123456789ABCDEF
-        MtHexHeaderView header = new MtHexHeaderView(this, onSurfaceVariant, surface, dividerCol);
-        header.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(22)));
-        contentContainer.addView(header);
-
-        View topRule = new View(this);
-        topRule.setBackgroundColor(dividerCol);
-        topRule.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        contentContainer.addView(topRule);
-
-        contentContainer.addView(grid, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Status strip: keyboard/edit icon on left, "OFF 00AD435C" on right.
-        LinearLayout statusBar = new LinearLayout(this);
-        statusBar.setOrientation(LinearLayout.HORIZONTAL);
-        statusBar.setGravity(Gravity.CENTER_VERTICAL);
-        statusBar.setBackgroundColor(surface);
-        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sbLp.topMargin = dp(4);
-        statusBar.setLayoutParams(sbLp);
-
-        ImageButton editHexBtn = new ImageButton(this);
-        editHexBtn.setImageResource(R.drawable.hex_keyboard_24px);
-        editHexBtn.setContentDescription(getString(R.string.cd_edit_bytes));
-        editHexBtn.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-        editHexBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(38)));
-        DrawableCompat.setTint(editHexBtn.getDrawable(), onSurfaceVariant);
-        editHexBtn.setOnClickListener(v -> showEditInstructionsDialog());
-
-        View spacer = new View(this);
-        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
-
-        statusBar.addView(editHexBtn);
-        statusBar.addView(spacer);
-        statusBar.addView(offStatus);
-        contentContainer.addView(statusBar);
-    }
-
-    private interface OnHexOffsetSelected {
-        void onSelected(long fileOffset);
-    }
-
-    /** Fixed column header matching MT Manager: 0..F | 0123456789ABCDEF. */
-    private static final class MtHexHeaderView extends View {
-        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint divPaint = new android.graphics.Paint();
-        private final int bgColor;
-        private static final String[] HEX_DIGITS = {
-                "0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"
-        };
-
-        MtHexHeaderView(Context ctx, int textColor, int bgColor, int divColor) {
-            super(ctx);
-            this.bgColor = bgColor;
-            paint.setColor(textColor);
-            paint.setTypeface(Typeface.MONOSPACE);
-            divPaint.setColor(divColor);
-            divPaint.setStrokeWidth(1f);
-        }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas c) {
-            super.onDraw(c);
-            c.drawColor(bgColor);
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0) return;
-
-            float addrW = w * 0.145f;
-            float hexW = w * 0.575f;
-            float asciiX = addrW + hexW;
-            float cellW = hexW / 16f;
-            float asciiCellW = (w - asciiX - 4f) / 16f;
-
-            paint.setTextSize(Math.min(h * 0.62f, cellW * 0.78f));
-            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
-            float baseY = h * 0.73f;
-
-            for (int i = 0; i < 16; i++) {
-                c.drawText(HEX_DIGITS[i], addrW + cellW * (i + 0.5f), baseY, paint);
-                c.drawText(HEX_DIGITS[i], asciiX + 2f + asciiCellW * (i + 0.5f), baseY, paint);
-            }
-            c.drawLine(addrW, 0, addrW, h, divPaint);
-            c.drawLine(asciiX, 0, asciiX, h, divPaint);
-        }
-    }
-
-    /** 16-byte-per-row Hex + ASCII Canvas grid matching MT Manager. */
-    private static final class MtHexGridView extends View {
-        private final byte[] data;
-        private final int length;
-        private final long baseOff;
-        private final long fnStart;
-        private final long fnEnd;
-        private final int rows;
-        private final float density;
-        private final float rowH;
-        private final int onSurface;
-        private final int onSurfaceVariant;
-        private final int divColor;
-        private final int gutterColor;
-        private final int dimColor;
-        private final int selBgColor;
-        private final int selTextColor;
-        private long selectedOff;
-        private OnHexOffsetSelected listener;
-
-        private final android.graphics.Paint textPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint addrPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint fillPaint = new android.graphics.Paint();
-        private final android.graphics.Paint divPaint = new android.graphics.Paint();
-        private static final char[] HEX = "0123456789ABCDEF".toCharArray();
-
-        MtHexGridView(Context ctx, byte[] data, int length, long baseOff, long fnStart, long fnEnd,
-                      int onSurface, int onSurfaceVariant, int divColor,
-                      int gutterColor, int dimColor, int selBgColor, int selTextColor) {
-            super(ctx);
-            this.data = data;
-            this.length = length;
-            this.baseOff = baseOff;
-            this.fnStart = fnStart;
-            this.fnEnd = fnEnd;
-            this.rows = (length + 15) / 16;
-            this.density = getResources().getDisplayMetrics().density;
-            this.rowH = 19f * density;
-            this.onSurface = onSurface;
-            this.onSurfaceVariant = onSurfaceVariant;
-            this.divColor = divColor;
-            this.gutterColor = gutterColor;
-            this.dimColor = dimColor;
-            this.selBgColor = selBgColor;
-            this.selTextColor = selTextColor;
-            this.selectedOff = fnStart;
-
-            textPaint.setTypeface(Typeface.MONOSPACE);
-            addrPaint.setTypeface(Typeface.MONOSPACE);
-            addrPaint.setColor(onSurfaceVariant);
-            divPaint.setColor(divColor);
-            divPaint.setStrokeWidth(1f);
-        }
-
-        void setOnOffsetSelected(OnHexOffsetSelected l) {
-            this.listener = l;
-        }
-
-        @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int w = MeasureSpec.getSize(widthMeasureSpec);
-            int h = Math.max(1, Math.round(rows * rowH + 4f * density));
-            setMeasuredDimension(w, h);
-        }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas c) {
-            super.onDraw(c);
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0 || length <= 0) return;
-
-            float addrW = w * 0.145f;
-            float hexW = w * 0.575f;
-            float asciiX = addrW + hexW;
-            float cellW = hexW / 16f;
-            float asciiCellW = (w - asciiX - 4f) / 16f;
-
-            float hexTextSize = Math.min(rowH * 0.64f, cellW * 0.68f);
-            float addrTextSize = Math.min(rowH * 0.58f, addrW * 0.245f);
-            float asciiTextSize = Math.min(rowH * 0.64f, asciiCellW * 1.15f);
-
-            // Subtle gutter behind address column
-            fillPaint.setColor(gutterColor);
-            c.drawRect(0, 0, addrW, h, fillPaint);
-
-            for (int r = 0; r < rows; r++) {
-                float yTop = r * rowH;
-                float baseY = yTop + rowH * 0.72f;
-                long rowOff = baseOff + (long) r * 16L;
-
-                // Left address label (e.g. AD4350)
-                addrPaint.setTextSize(addrTextSize);
-                addrPaint.setTextAlign(android.graphics.Paint.Align.RIGHT);
-                c.drawText(String.format(Locale.US, "%06X", rowOff & 0xFFFFFFL),
-                        addrW - 4f * density, baseY, addrPaint);
-
-                int rowStart = r * 16;
-                int rowEnd = Math.min(length, rowStart + 16);
-                for (int col = 0; col < (rowEnd - rowStart); col++) {
-                    int idx = rowStart + col;
-                    long byteOff = baseOff + idx;
-                    int val = data[idx] & 0xFF;
-                    boolean inFn = byteOff >= fnStart && byteOff < fnEnd;
-                    boolean isSel = byteOff == selectedOff;
-
-                    float hx = addrW + col * cellW;
-                    float ax = asciiX + 2f + col * asciiCellW;
-
-                    // Dim out-of-function context bytes (MT Manager style)
-                    if (!inFn) {
-                        fillPaint.setColor(dimColor);
-                        c.drawRect(hx, yTop, hx + cellW, yTop + rowH, fillPaint);
-                        c.drawRect(ax, yTop, ax + asciiCellW, yTop + rowH, fillPaint);
-                    }
-                    // Highlight selected byte in both Hex and ASCII columns
-                    if (isSel) {
-                        fillPaint.setColor(selBgColor);
-                        c.drawRect(hx, yTop + 1f, hx + cellW, yTop + rowH - 1f, fillPaint);
-                        c.drawRect(ax, yTop + 1f, ax + asciiCellW, yTop + rowH - 1f, fillPaint);
-                    }
-
-                    // Hex byte
-                    textPaint.setTextSize(hexTextSize);
-                    textPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
-                    textPaint.setColor(isSel ? selTextColor : (inFn ? onSurface : onSurfaceVariant));
-                    String pair = "" + HEX[(val >> 4) & 0xF] + HEX[val & 0xF];
-                    c.drawText(pair, hx + cellW * 0.5f, baseY, textPaint);
-
-                    // ASCII / Latin-1 char
-                    textPaint.setTextSize(asciiTextSize);
-                    char ch = (val >= 0x20 && val <= 0x7E) ? (char) val
-                            : (val >= 0xA0 ? (char) val : ' ');
-                    if (ch != ' ') {
-                        c.drawText(String.valueOf(ch), ax + asciiCellW * 0.5f, baseY, textPaint);
-                    }
-                }
-            }
-
-            // Crisp vertical column dividers
-            c.drawLine(addrW, 0, addrW, h, divPaint);
-            c.drawLine(asciiX, 0, asciiX, h, divPaint);
-        }
-
-        @Override
-        public boolean onTouchEvent(android.view.MotionEvent e) {
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                int w = getWidth();
-                if (w <= 0) return true;
-                float addrW = w * 0.145f;
-                float hexW = w * 0.575f;
-                float asciiX = addrW + hexW;
-                float cellW = hexW / 16f;
-                float asciiCellW = (w - asciiX - 4f) / 16f;
-
-                int row = (int) (e.getY() / rowH);
-                int col = -1;
-                if (e.getX() >= addrW && e.getX() < asciiX) {
-                    col = (int) ((e.getX() - addrW) / cellW);
-                } else if (e.getX() >= asciiX) {
-                    col = (int) ((e.getX() - asciiX - 2f) / asciiCellW);
-                }
-                if (row >= 0 && row < rows && col >= 0 && col < 16) {
-                    int idx = row * 16 + col;
-                    if (idx < length) {
-                        selectedOff = baseOff + idx;
-                        if (listener != null) listener.onSelected(selectedOff);
-                        invalidate();
-                        performClick();
-                    }
-                }
-                return true;
-            }
-            return super.onTouchEvent(e);
-        }
-
-        @Override
-        public boolean performClick() {
-            super.performClick();
-            return true;
-        }
-    }
 
     private RowPalette currentPalette() {
         RowPalette p = new RowPalette();
@@ -2406,160 +2079,14 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     // ---- Xrefs bottom sheet ----
+    // W-13 P1: xrefs sheet moved to FunctionDetailXrefsSheet.
+    private void showXrefsSheet() { xrefsSheet.showXrefsSheet(this); }
+    private void copyToClipboard(String text, String label) { FunctionDetailXrefsSheet.copyToClipboard(this, text, label); }
 
-    private List<BranchXref> collectXrefs() {
-        return port().collectBranchXrefs(instructions, isArm64);
-    }
-
-    private void showXrefsSheet() {
-        if (currentFunction == null) return;
-        List<BranchXref> allXrefs = collectXrefs();
-
-        BottomSheetDialog sheet = BaseDialog.bottomSheet(this);
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(16), dp(16), dp(16), dp(16));
-
-        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
-        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
-
-        TextView sheetTitle = new TextView(this);
-        sheetTitle.setText(getDisplayName());
-        sheetTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        AppFont.bold(sheetTitle);
-        sheetTitle.setTextColor(onSurface);
-        AppFont.applyTo(sheetTitle);
-        container.addView(sheetTitle);
-
-        TextView sheetSub = new TextView(this);
-        sheetSub.setText(getString(R.string.so_editor_xrefs_title) + " · VA "
-                + formatHex(functionVa));
-        sheetSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        sheetSub.setTextColor(onSurfaceVariant);
-        AppFont.applyTo(sheetSub);
-        container.addView(sheetSub);
-
-        LinearLayout filterTabs = new LinearLayout(this);
-        filterTabs.setOrientation(LinearLayout.HORIZONTAL);
-        filterTabs.setPadding(0, dp(10), 0, dp(10));
-
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        TextView count = new TextView(this);
-        count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        count.setTextColor(onSurfaceVariant);
-        count.setPadding(0, dp(8), 0, 0);
-        AppFont.applyTo(count);
-
-        int[] selectedKind = {-1};
-        Runnable refresh = () -> {
-            list.removeAllViews();
-            List<BranchXref> filtered = new ArrayList<>();
-            for (BranchXref x : allXrefs) {
-                if (selectedKind[0] < 0 || x.kind == selectedKind[0]) filtered.add(x);
-            }
-            if (filtered.isEmpty()) {
-                TextView empty = new TextView(this);
-                empty.setText(getString(R.string.so_editor_no_xrefs));
-                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                empty.setTextColor(onSurfaceVariant);
-                empty.setGravity(Gravity.CENTER);
-                empty.setPadding(0, dp(24), 0, dp(24));
-                AppFont.applyTo(empty);
-                list.addView(empty);
-            } else {
-                for (BranchXref x : filtered) {
-                    TextView row = new TextView(this);
-                    StringBuilder label = new StringBuilder();
-                    label.append("VA ").append(formatHex(x.from))
-                            .append(" → VA ").append(formatHex(x.to))
-                            .append(" · ").append(xrefKindLabel(x.kind));
-                    ArmFunction target = functionByVa.get(x.to);
-                    if (target != null) {
-                        label.append(" · ").append(target.getDisplayName());
-                    }
-                    row.setText(label.toString());
-                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                    row.setTextColor(onSurface);
-                    row.setMinHeight(dp(48));
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setPadding(dp(4), dp(4), dp(4), dp(4));
-                    AppFont.applyTo(row);
-                    row.setClickable(true);
-                    row.setFocusable(true);
-                    row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
-                    row.setOnClickListener(v -> {
-                        sheet.dismiss();
-                        navigateToAddress(x.to);
-                    });
-                    list.addView(row);
-                }
-            }
-            count.setText(getString(R.string.so_editor_xrefs_found, filtered.size()));
-        };
-
-        String[] tabs = {
-                getString(R.string.so_editor_xrefs_tab_all),
-                getString(R.string.so_editor_xrefs_tab_call),
-                getString(R.string.so_editor_xrefs_tab_jump),
-                getString(R.string.so_editor_xrefs_tab_data)
-        };
-        int[] kinds = {-1, XREF_CALL, XREF_JUMP, XREF_DATA};
-        for (int ti = 0; ti < tabs.length; ti++) {
-            final int tabIndex = ti;
-            final int kind = kinds[ti];
-            TextView t = new TextView(this);
-            t.setText(tabs[ti]);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            AppFont.setBold(t, ti == 0);
-            t.setTextColor(ti == 0 ? primary : onSurfaceVariant);
-            t.setMinHeight(dp(48));
-            t.setGravity(Gravity.CENTER_VERTICAL);
-            t.setPadding(dp(10), 0, dp(10), 0);
-            AppFont.applyTo(t);
-            t.setClickable(true);
-            t.setFocusable(true);
-            t.setOnClickListener(v -> {
-                selectedKind[0] = kind;
-                for (int j = 0; j < filterTabs.getChildCount(); j++) {
-                    TextView tabView = (TextView) filterTabs.getChildAt(j);
-                    boolean active = j == tabIndex;
-                    AppFont.setBold(tabView, active);
-                    tabView.setTextColor(active ? primary : onSurfaceVariant);
-                }
-                refresh.run();
-            });
-            filterTabs.addView(t);
-        }
-        container.addView(filterTabs);
-        container.addView(list);
-        container.addView(count);
-        refresh.run();
-
-        sheet.setContentView(container);
-        sheet.show();
-    }
-
-    private String xrefKindLabel(int kind) {
-        if (kind == XREF_CALL) return getString(R.string.so_editor_xrefs_tab_call)
-                .toLowerCase(Locale.ROOT);
-        if (kind == XREF_JUMP) return getString(R.string.so_editor_xrefs_tab_jump)
-                .toLowerCase(Locale.ROOT);
-        return getString(R.string.so_editor_xrefs_tab_data).toLowerCase(Locale.ROOT);
-    }
-
-    private void copyToClipboard(String text, String label) {
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText(label, text));
-            MpFeedback.show(this, getString(R.string.so_editor_copied, label), null);
-        }
-    }
 
     // ---- Edit instructions dialog ----
 
-    private void showEditInstructionsDialog() {
+    void showEditInstructionsDialog() {
         ArmInstruction target = null;
         if (selectedInstructionVa > 0) {
             int idx = findInstructionIndex(selectedInstructionVa);
@@ -3047,15 +2574,15 @@ public class FunctionDetailActivity extends BaseActivity {
 
     // ---- Helpers ----
 
-    private String formatHex(long v) {
+    String formatHex(long v) {
         return InstructionFormatRules.defaultInstance.formatHex(v);
     }
 
 
-    private static int withAlpha(int color, int alpha) {
+    static int withAlpha(int color, int alpha) {
         return (color & 0xFFFFFF) | (alpha << 24);
     }
-    private int dp(int d) {
+    int dp(int d) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, d, getResources().getDisplayMetrics()));
     }
