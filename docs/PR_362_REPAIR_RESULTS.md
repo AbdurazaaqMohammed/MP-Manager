@@ -1033,3 +1033,94 @@ adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class 
 adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-reader-api36.log 2>&1'
 python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
 ```
+
+## Completed API 36 run and merged replay
+
+PR #401 merged at `570c383a3` after CI run `53200654806` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr401-post-merge-compliance.log`.
+The API 36 full run completed 1,207 methods in 12,509.755 seconds.
+It recorded 1,184 passes, thirteen failures, and ten assumption skips.
+The parser confirmed complete records and returned one.
+The run used the PR #397 source before the native flush, translation setup, and media fixture repairs.
+Log: `build/pr362-api36-merged-full-final.log`.
+
+| Failed concern | Count | Later evidence |
+| --- | ---: | --- |
+| AAPT2 link | 1 | Later integration replays passed; the original exit-one cause remains unresolved |
+| Black settings body | 1 | Screenshot shows gray; the longer replay and latest selected replay passed |
+| Open With Back | 1 | The longer replay and latest selected replay passed |
+| Sample plugin absent | 7 | The provisioned latest selected replay passed |
+| Translation invalid-path feedback | 1 | The repaired fifty-two-test groups passed on API 31 and API 36 |
+| Hidden media controls | 1 | The repaired media class and grouped replays passed |
+| Reader picker roots | 1 | Later grouped replays passed; the original shared-process failure remains unresolved |
+
+The latest selected API 36 replay completed thirty-four methods in 241.141 seconds.
+It recorded thirty-three passes, one assumption skip, and zero failures.
+The parser confirmed complete records and returned zero.
+Log: `build/pr362-full-failures-latest-api36.log`.
+This replay covers all thirteen full-run failures through their owning classes.
+Do not replace the full-run result with this selected replay.
+
+The broader media and reader group completed seventeen methods.
+Sixteen passed; PiP expansion failed in the light theme.
+Log: `build/pr362-media-reader-ordered-api36.log`.
+The unchanged PiP class then passed alone in 27.92 seconds.
+The six-method media group later passed in 82.045 seconds.
+Logs: `build/pr362-pip-alone-api36.log` and `build/pr362-pip-ordered-retry-api36.log`.
+The intermittent PiP failure remains distinct from the media fixture repair.
+
+A new API 36 full run uses the merged repairs and both sample packages.
+It retains the OCR models, disposable public volume, notification permission, and Samba port reversal.
+The API 37 run retains its earlier source and known locale contamination.
+Neither active run establishes complete acceptance.
+
+The new API 36 APK hashes are:
+
+| APK | SHA-256 |
+| --- | --- |
+| App | `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4` |
+| Test | `b2d0b55f223d3697adc965483dca3840c5e1a7f30a5547e4306398308841fd80` |
+
+Executed full-run command:
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-api36-latest-full.log 2>&1'
+```
+
+## Boot fixture storage and original failure mapping
+
+The new API 36 full run lost the boot fixture's `seed` file during CPIO creation.
+The fixture used the application cache, which MainActivity destruction clears.
+The failure does not identify the deleting caller conclusively.
+The fixture now uses private file storage through the existing TemporaryFolder rule.
+The rule retains automatic fixture cleanup.
+The repair changes no production code or behavioral assertion.
+The ordered boot feedback and round-trip group passed six tests in 20.42 seconds on API 36.
+The parser confirmed complete records without failures or skips and returned zero.
+Log: `build/pr362-boot-private-fixture-api36.log`.
+The test APK build returned zero.
+Log: `build/pr362-boot-private-fixture-build.log`.
+The architecture, design, and line-count command returned zero with forty-four cached passing tests.
+Log: `build/pr362-boot-private-host.log`.
+The UI audit reported zero violations.
+Design review: reuse private storage and the existing fixture lifecycle without adding dependencies.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.boot.BootInspectFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.boot.MagiskBootRoundTripInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-boot-private-fixture-api36.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/boot/MagiskBootRoundTripInstrumentedTest.java
+```
+
+The original 134 failing methods map to current tests in the completed API 36 run.
+That run passed 127 mapped tests and failed seven missing-plugin tests.
+Five mappings use the updated test contracts from `ed37a6078`.
+Those contracts cover progress ownership, password validation, pane selection, and recording-panel theme roles.
+These mappings do not establish identical assertions or equivalent environments.
+The provisioned selected replay later passed all seven plugin tests.
+Keep those passes separate from the complete run's missing-plugin failures.
+Mapping: `build/pr362-original-failures-api36-mapping.json`.
