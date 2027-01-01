@@ -5301,4 +5301,7 @@
     <string name="apk_endpoints_summary">%1$d روابط · %2$d نقاط نهاية · %3$d ملفات DEX · %4$d سلاسل ARSC</string>
     <string name="apk_endpoints_visible_count">عرض %1$d من %2$d</string>
     <string name="apk_endpoints_more_evidence">+%1$d أخرى</string>
+    <string name="replace_line">استبدال السطر</string>
+    <string name="export_java_requires_android_7">يتطلب تصدير Java نظام Android 7.0 أو أحدث</string>
+    <string name="export_target_is_directory">تعذر التصدير: %1$s مجلد</string>
 </resources>

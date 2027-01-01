@@ -1630,20 +1630,17 @@ public class FileOperationsHelper {
             ll.<TextView>findViewById(R.id.addToZipText).setText(context.rss.getString(R.string.confirm_add_to_zip_f, summarizeItems(items), zipFile.getName()));
 
             AutoCompleteTextView compressLevelInput = ll.findViewById(R.id.compress_level);
-            List<String> compressionLevels = new ArrayList<>();
-            for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-            List<String> compressionLabels = new ArrayList<>();
+            List<String> compressionLevels = CompressionLevelLabels.zipLevels();
+            List<String> compressionLabels = new ArrayList<>(compressionLevels.size());
             for (String level : compressionLevels) {
-                compressionLabels.add(CompressionLevelLabels.label(context, level));
+                compressionLabels.add(CompressionLevelLabels.zipLabel(context, level));
             }
             compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLabels));
-            String storedCompressLevel = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
-            int storedCompressIndex = compressionLevels.indexOf(storedCompressLevel);
-            compressLevelInput.setText(compressionLabels.get(storedCompressIndex >= 0 ? storedCompressIndex
-                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
-            int[] pickedLevel = {compressionLevels.indexOf(storedCompressLevel) >= 0
-                    ? compressionLevels.indexOf(storedCompressLevel)
-                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())};
+            String storedCompressLevel = CompressionLevelLabels.normalizeZipLevel(
+                    settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
+            int storedCompressIndex = Math.max(0, compressionLevels.indexOf(storedCompressLevel));
+            compressLevelInput.setText(compressionLabels.get(storedCompressIndex), false);
+            int[] pickedLevel = {storedCompressIndex};
             compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> {
                 pickedLevel[0] = position2;
                 settings.putString("compressLevel", compressionLevels.get(position2));
@@ -1676,7 +1673,8 @@ public class FileOperationsHelper {
                         // visible text, which is no longer a valid enum name.
                         String level = (pickedLevel[0] >= 0 && pickedLevel[0] < compressionLevels.size())
                                 ? compressionLevels.get(pickedLevel[0])
-                                : settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+                                : CompressionLevelLabels.normalizeZipLevel(
+                                        settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
                         if (!compressionLevels.contains(level)) {
                             level = CompressionLevel.NO_COMPRESSION.name();
                         }

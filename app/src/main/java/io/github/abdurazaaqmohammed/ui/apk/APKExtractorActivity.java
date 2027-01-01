@@ -106,6 +106,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.domain.apk.ExtractSizeRules;
+import io.github.abdurazaaqmohammed.ui.common.components.CompressionSelector;
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
 public class APKExtractorActivity extends BaseActivity {
@@ -372,14 +373,10 @@ public class APKExtractorActivity extends BaseActivity {
         try {
             AutoCompleteTextView compressTv = settingsMenu.findViewById(R.id.compressLevelTv);
             if (compressTv != null) {
-                List<String> levels = new ArrayList<>();
-                for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
-                UiStorePort.Store defSettings =
-                        ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
-                compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()), false);
-                compressTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, levels));
-                compressTv.setOnItemClickListener((p, v2, pos, id) ->
-                        defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(pos)).apply());
+                UiStorePort.Store defSettings = ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences");
+                CompressionSelector.bindApk(compressTv,
+                        defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()),
+                        level -> defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, level).apply());
             }
         } catch (Exception ignored) { }
 

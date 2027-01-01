@@ -1372,17 +1372,15 @@ public class EntryDialogs {
         });
 
         AutoCompleteTextView compressLevelInput = compressView.findViewById(R.id.compress_level);
-        List<String> compressionLevels = new ArrayList<>();
-        for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-        List<String> compressionLabels = new ArrayList<>();
+        List<String> compressionLevels = CompressionLevelLabels.zipLevels();
+        List<String> compressionLabels = new ArrayList<>(compressionLevels.size());
         for (String level : compressionLevels) {
-            compressionLabels.add(CompressionLevelLabels.label(dialogContext, level));
+            compressionLabels.add(CompressionLevelLabels.zipLabel(dialogContext, level));
         }
         compressLevelInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, compressionLabels));
-        String storedCompressLevel = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
-        int storedCompressIndex = compressionLevels.indexOf(storedCompressLevel);
-        compressLevelInput.setText(compressionLabels.get(storedCompressIndex >= 0 ? storedCompressIndex
-                : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
+        String storedCompressLevel = CompressionLevelLabels.normalizeZipLevel(
+                settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
+        compressLevelInput.setText(compressionLabels.get(Math.max(0, compressionLevels.indexOf(storedCompressLevel))), false);
         compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) ->
                 settings.putString("compressLevel", compressionLevels.get(position2)));
         compressDialog.setView(compressView);
@@ -1548,7 +1546,9 @@ public class EntryDialogs {
 
                 if (format.equals(".zip")) {
                     ZipParameters zipParameters = new ZipParameters();
-                    CompressionLevel compressionLevel = CompressionLevel.valueOf(settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
+                    CompressionLevel compressionLevel = CompressionLevel.valueOf(
+                            CompressionLevelLabels.normalizeZipLevel(
+                                    settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name())));
                     zipParameters.setCompressionLevel(compressionLevel);
                     if (compressionLevel == CompressionLevel.NO_COMPRESSION)
                         zipParameters.setCompressionMethod(CompressionMethod.STORE);

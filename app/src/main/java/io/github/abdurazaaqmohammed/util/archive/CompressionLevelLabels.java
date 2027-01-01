@@ -6,7 +6,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,6 +25,10 @@ import java.util.Map;
 public final class CompressionLevelLabels {
 
     private static final Map<String, Integer> LABELS = new HashMap<>();
+    private static final List<String> APK_LEVELS = Collections.unmodifiableList(
+            Arrays.asList("NO_COMPRESSION", "FASTEST", "NORMAL", "ULTRA"));
+    private static final List<String> ZIP_LEVELS = Collections.unmodifiableList(
+            Arrays.asList("NO_COMPRESSION", "FASTEST", "NORMAL", "ULTRA"));
 
     static {
         LABELS.put("NO_COMPRESSION", R.string.compress_level_no_compression);
@@ -59,5 +66,44 @@ public final class CompressionLevelLabels {
     /** All zip4j tokens that have a label; used by tests and future callers. */
     public static java.util.Set<String> labeledNames() {
         return java.util.Collections.unmodifiableSet(LABELS.keySet());
+    }
+
+    /** Streamlined APK compression choices where each option has a distinct output. */
+    public static List<String> apkLevels() {
+        return APK_LEVELS;
+    }
+
+    /** Streamlined ZIP compression choices where each option serves a distinct purpose. */
+    public static List<String> zipLevels() {
+        return ZIP_LEVELS;
+    }
+
+    /** Maps any saved compression token outside the four streamlined choices to NO_COMPRESSION. */
+    public static String normalizeApkLevel(String storedName) {
+        return normalizeLevel(storedName);
+    }
+
+    /** Maps any saved compression token outside the four streamlined choices to NO_COMPRESSION. */
+    public static String normalizeZipLevel(String storedName) {
+        return normalizeLevel(storedName);
+    }
+
+    private static String normalizeLevel(String storedName) {
+        if ("FASTEST".equals(storedName) || "NORMAL".equals(storedName) || "ULTRA".equals(storedName)) {
+            return storedName;
+        }
+        return "NO_COMPRESSION";
+    }
+
+    /** Original label for an APK compression option, falling back to NO_COMPRESSION for legacy tokens. */
+    public static String apkLabel(Context context, String storedName) {
+        String normalized = normalizeApkLevel(storedName);
+        return context == null ? normalized : label(context, normalized);
+    }
+
+    /** Original label for a ZIP compression option, falling back to NO_COMPRESSION for legacy tokens. */
+    public static String zipLabel(Context context, String storedName) {
+        String normalized = normalizeZipLevel(storedName);
+        return context == null ? normalized : label(context, normalized);
     }
 }

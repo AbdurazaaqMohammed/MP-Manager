@@ -4,9 +4,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -25,6 +26,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkBundle;
 import com.reandroid.apk.ApkModule;
+import io.github.abdurazaaqmohammed.data.apk.optimize.MergeCompressionSupport;
 import com.reandroid.apkeditor.Util;
 import com.reandroid.apkeditor.common.AndroidManifestHelper;
 import com.reandroid.app.AndroidManifest;
@@ -91,9 +93,9 @@ public class MergeUtil {
         try {
             String s = ServiceLocator.get().appSettingsPrefs()
                     .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
-            return CompressionLevel.valueOf(s);
+            return CompressionLevel.valueOf(CompressionLevelLabels.normalizeApkLevel(s));
         } catch (Exception e) {
-            return CompressionLevel.NORMAL;
+            return CompressionLevel.NO_COMPRESSION;
         }
     }
 
@@ -128,44 +130,21 @@ public class MergeUtil {
         } catch (Exception ignored) { }
     }
 
+    public static void applyUltraMergeCompression(ApkModule module, Context context) {
+        applyUltraMergeCompression(module, context, null);
+    }
+
+    public static void applyUltraMergeCompression(ApkModule module, Context context, APKLogger logger) {
+        MergeCompressionSupport.applyUltraMergeCompression(module, context, logger);
+    }
 
     public static TextInputLayout createCompressionDropdown(Context context) {
-        String hint;
-        try {
-            hint = context.getString(R.string.compression_level);
-        } catch (Exception ignored) {
-            hint = "Compression level";
-        }
-        TextInputLayout til = UiFields.dropdownBox(context, hint);
-        AutoCompleteTextView tv = new AutoCompleteTextView(til.getContext());
-        UiFields.ensureInputPadding(tv);
-        tv.setInputType(InputType.TYPE_NULL);
-        tv.setSingleLine(false);
-        List<String> levels = new ArrayList<>();
-        for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
-        String current;
-        try {
-            current = ServiceLocator.get().appSettingsPrefs()
-                    .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
-        } catch (Exception e) {
-            current = CompressionLevel.NORMAL.name();
-        }
-        tv.setText(current, false);
-        tv.setAdapter(new ArrayAdapter<>(context,
-                android.R.layout.simple_dropdown_item_1line, levels));
-        tv.setOnItemClickListener((p, v, pos, id) -> {
-            try {
-                ServiceLocator.get().appSettingsPrefs()
-                        .putString(APK_COMPRESS_LEVEL_KEY, levels.get(pos));
-            } catch (Exception ignored) { }
-        });
-        tv.setKeyListener(null);
-        tv.setRawInputType(InputType.TYPE_NULL);
-        tv.setCursorVisible(false);
-        tv.setLongClickable(false);
-        tv.setOnClickListener(v -> tv.showDropDown());
-        til.addView(tv);
-        return til;
+        List<String> levels = CompressionLevelLabels.apkLevels();
+        CharSequence[] labels = new CharSequence[levels.size()];
+        for (int i = 0; i < levels.size(); i++) labels[i] = CompressionLevelLabels.apkLabel(context, levels.get(i));
+        int selected = levels.indexOf(getPreferredCompressionLevel(context).name());
+        return MpFields.exposedSelect(context, context.getString(R.string.compression_level), labels, selected,
+                index -> ServiceLocator.get().appSettingsPrefs().putString(APK_COMPRESS_LEVEL_KEY, levels.get(index)));
     }
 
     /** Same dropdown wrapped in a labeled Material container for dialog rows. */
@@ -385,7 +364,7 @@ public class MergeUtil {
         extractSwitch.setChecked(extractSaved);
         root.addView(extractSwitch);
 
-        root.addView(createCompressionDropdownLayout(context));
+        root.addView(createCompressionDropdownLayout(dialogContext));
 
         LinearLayout signRow = new LinearLayout(dialogContext);
         signRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -549,6 +528,7 @@ public class MergeUtil {
                         } catch (Exception e) {
                             logger.logMessage(context.getString(R.string.logger_extract_native_libs, String.valueOf(e.getMessage())));
                         }
+                        applyUltraMergeCompression(mergedModule, context, logger);
                         mergedModule.refreshTable();
                         mergedModule.refreshManifest();
                         pm.control().checkpoint();
@@ -623,6 +603,7 @@ public class MergeUtil {
             if (context != null) {
                 try { mergedModule.setCompressionLevel(toDeflaterLevel(getPreferredCompressionLevel(context))); }
                 catch (Exception ignored) { }
+                applyUltraMergeCompression(mergedModule, context, mergedModule.getApkLogger());
             }
             mergedModule.refreshTable();
             mergedModule.refreshManifest();

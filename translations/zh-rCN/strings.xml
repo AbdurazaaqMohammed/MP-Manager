@@ -4799,4 +4799,7 @@ Layout Inspector
     <string name="apk_endpoints_summary">%1$d 个 URL · %2$d 个端点 · %3$d 个 DEX 文件 · %4$d 个 ARSC 字符串</string>
     <string name="apk_endpoints_visible_count">显示 %1$d / %2$d</string>
     <string name="apk_endpoints_more_evidence">另有 %1$d 条</string>
+    <string name="replace_line">替换行</string>
+    <string name="export_java_requires_android_7">Java 导出需要 Android 7.0 或更高版本</string>
+    <string name="export_target_is_directory">无法导出：%1$s 是文件夹</string>
 </resources>
