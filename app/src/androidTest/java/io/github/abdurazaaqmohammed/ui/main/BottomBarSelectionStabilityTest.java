@@ -81,6 +81,8 @@ public class BottomBarSelectionStabilityTest {
     private MainActivity main;
     private MainFilesArrayAdapter adapter;
     private File folder;
+    private String animatorScale;
+    private boolean changedAnimatorScale;
 
     @Before public void prepare() throws Exception {
         application = (Application) instrumentation.getTargetContext().getApplicationContext();
@@ -89,7 +91,7 @@ public class BottomBarSelectionStabilityTest {
         originalSelectionBar = preferences.getString(SelectionBarItems.PREF_KEY, null);
 
         String[] keys = {"working_mode", "su_command", "startup_request_root", "root_file_ops",
-                "back_navigates_folders", "show_file_permissions", "icon_tap_toggles_selection"};
+                "back_navigates_folders", "show_file_permissions", "icon_tap_toggles_selection", BottomBarItemsPort.V2_RESET_PROMPTED_KEY};
         for (String key : keys) originalPrefs.put(key, preferences.getAll().get(key));
         preferences.edit()
                 .putString("working_mode", "non_root")
@@ -99,6 +101,7 @@ public class BottomBarSelectionStabilityTest {
                 .putBoolean("back_navigates_folders", true)
                 .putBoolean("show_file_permissions", false)
                 .putBoolean("icon_tap_toggles_selection", false)
+                .putBoolean(BottomBarItemsPort.V2_RESET_PROMPTED_KEY, true)
                 .commit();
         grantStorageForLaunch();
 
@@ -112,6 +115,11 @@ public class BottomBarSelectionStabilityTest {
 
     @After public void cleanup() {
         if (main != null) instrumentation.runOnMainSync(() -> main.finish());
+        if (changedAnimatorScale) {
+            executeShell(animatorScale == null
+                    ? "settings delete global animator_duration_scale"
+                    : "settings put global animator_duration_scale " + animatorScale);
+        }
         if (preferences != null) {
             SharedPreferences.Editor restore = preferences.edit();
             for (Map.Entry<String, Object> entry : originalPrefs.entrySet()) {
@@ -134,6 +142,10 @@ public class BottomBarSelectionStabilityTest {
                 ? "appops set " + application.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow"
                 : "pm grant " + application.getPackageName()
                         + " android.permission.WRITE_EXTERNAL_STORAGE";
+        executeShell(command);
+    }
+
+    private void executeShell(String command) {
         try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
                 .executeShellCommand(command);
              InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
@@ -346,8 +358,15 @@ public class BottomBarSelectionStabilityTest {
                     : step == 16 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
             MotionEvent event = MotionEvent.obtain(down, down + step * 12L,
                     action, start + (end - start) * step / 16f, row.exactCenterY(), 0);
-            instrumentation.sendPointerSync(event);
+            instrumentation.runOnMainSync(() -> {
+                View decor = main.getWindow().getDecorView();
+                int[] origin = new int[2];
+                decor.getLocationOnScreen(origin);
+                event.offsetLocation(-origin[0], -origin[1]);
+                decor.dispatchTouchEvent(event);
+            });
             event.recycle();
+            SystemClock.sleep(12);
         }
         await("swiping a file should show selection controls in the bottom bar",
                 () -> adapter.isMultiSelectMode() && selectionExit() != null);
@@ -486,6 +505,10 @@ public class BottomBarSelectionStabilityTest {
     }
 
     @Test public void addIconRotatesBothWaysWithoutMovingItsSlot() throws Exception {
+        animatorScale = android.provider.Settings.Global.getString(application.getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE);
+        changedAnimatorScale = true;
+        executeShell("settings put global animator_duration_scale 2");
         launchWith(FIVE_BUTTONS);
         Snapshot before = snapshot();
         startSelection();

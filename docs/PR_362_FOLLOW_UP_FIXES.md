@@ -309,7 +309,8 @@ It recorded 799 passes, 13 failures, and seven assumption skips.
 The later API 31 merge-dialog and native-writeback replay passed all eight methods.
 The API 37 device confirms 16 KiB pages.
 AAPT2 still fails ELF alignment checks on that device.
-The later DjVu repair passes normal consent, verified download, and rendering on both page sizes.
+PR #383 merged the DjVu repair at `6f7a99f26`.
+The repair passes normal consent, verified download, and rendering on both page sizes.
 Read [DJVU_PACK.md](DJVU_PACK.md) for the source and build record.
 Do not close F01 through F10 from these focused results.
 The original API 37 and 16 KiB matrix remains separate.

@@ -229,3 +229,47 @@ The signing class timed out after 14 successes.
 Keep this replay separate from the interrupted full-suite invocation.
 The runner summary miscounts skips and omits completed methods in the timed-out class.
 Use parsed method statuses for counts.
+
+
+## Device fixture repairs after PR #383
+
+PR #383 merged at `6f7a99f26` after CI run `53132395753` passed.
+The post-merge design scan returned zero and passed six tests.
+Log: `build/pr383-post-merge-compliance.log`.
+
+The bottom-bar fixture preserves the migration prompt preference and animator scale.
+The swipe uses the activity decor coordinates and retains the selection and geometry assertions.
+The network fixture waits for its named file and compares rendered icon pixels.
+Its files use private persistent storage to avoid cache cleanup.
+The SAF fixture selects primary storage before opening Documents.
+It retains the real system consent and persisted tree assertions.
+
+Executed build command:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+```
+
+The command returned zero.
+The API 36 bottom-bar replay passed all ten tests.
+The API 31 bottom-bar and rename replay passed all sixteen tests.
+Logs: `build/pr362-bottom-bar-repaired.log` and `build/pr362-api31-bottom-rename-replay.log`.
+The API 36 network-row and SAF replay passed both tests.
+Log: `build/pr362-fixtures-reboot-api36.log`.
+
+Executed device command forms:
+
+```powershell
+$runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
+adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.main.BottomBarSelectionStabilityTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.main.BottomBarSelectionStabilityTest,io.github.abdurazaaqmohammed.util.io.MultiRenameDialogThemeInstrumentedTest $runner
+adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.utils.NetworkRegressionTest#ftpWebdavAndSmbRowsShareLocalMetricsAndIcons,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest $runner
+```
+
+These three adb commands returned zero with complete passing instrumentation results.
+API 31 repeats of the network-row and SAF group timed out during launch.
+Log: `build/pr362-fixtures-api31-final.log`.
+Do not infer an API 31 pass from the API 36 result.
+The timed-out signing theme method passed individually on API 36.
+Log: `build/pr362-signing-theme-replay.log`.
+The earlier signing class timeout remains unresolved in the ordered matrix.

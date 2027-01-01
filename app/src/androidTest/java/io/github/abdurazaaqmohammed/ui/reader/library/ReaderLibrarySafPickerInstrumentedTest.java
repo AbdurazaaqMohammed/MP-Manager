@@ -175,13 +175,13 @@ public class ReaderLibrarySafPickerInstrumentedTest {
 
     private void driveDocumentsUiPicker() throws Exception {
         UiDevice device = UiDevice.getInstance(instrumentation);
-        // DocumentsUI reopens at the last-used location, which may already
-        // be inside the fixture folder; otherwise navigate via Documents.
+        // Select primary storage because DocumentsUI can reopen on an SD card.
+        UiObject2 roots = awaitObject(() -> device.findObject(By.desc("Show roots")),
+                "storage roots", 15_000);
+        roots.click();
+        clickText(device, android.os.Build.MODEL, "primary storage root");
         if (findQuiet(device, "picked.epub", 10_000) == null) {
             if (findQuiet(device, FOLDER_NAME, 10_000) == null) {
-                if (findQuiet(device, "Documents", 10_000) == null) {
-                    clickText(device, "Internal storage", "internal storage root");
-                }
                 clickText(device, "Documents", "Documents folder");
             }
             clickText(device, FOLDER_NAME, "fixture folder");
