@@ -60,7 +60,7 @@ public class ReaderStoreCrossCompatibilityTest {
         assertEquals(expected.bookmarks.size(), actual.bookmarks.size());
         for (int i = 0; i < expected.bookmarks.size(); i++) {
             Bookmark e = expected.bookmarks.get(i);
-            ReaderStore.Bookmark a = actual.bookmarks.get(i);
+            Bookmark a = actual.bookmarks.get(i);
             assertEquals(e.unit, a.unit);
             assertEquals(e.fraction, a.fraction, 0f);
             assertEquals(e.label, a.label);
@@ -69,7 +69,7 @@ public class ReaderStoreCrossCompatibilityTest {
         assertEquals(expected.quotes.size(), actual.quotes.size());
         for (int i = 0; i < expected.quotes.size(); i++) {
             Quote e = expected.quotes.get(i);
-            ReaderStore.Quote a = actual.quotes.get(i);
+            Quote a = actual.quotes.get(i);
             assertEquals(e.unit, a.unit);
             assertEquals(e.text, a.text);
             assertEquals(e.note, a.note);
@@ -94,7 +94,7 @@ public class ReaderStoreCrossCompatibilityTest {
         assertEquals(expected.lastOpenedAt, actual.lastOpenedAt);
         assertEquals(expected.bookmarks.size(), actual.bookmarks.size());
         for (int i = 0; i < expected.bookmarks.size(); i++) {
-            ReaderStore.Bookmark e = expected.bookmarks.get(i);
+            Bookmark e = expected.bookmarks.get(i);
             Bookmark a = actual.bookmarks.get(i);
             assertEquals(e.unit, a.unit);
             assertEquals(e.fraction, a.fraction, 0f);
@@ -103,7 +103,7 @@ public class ReaderStoreCrossCompatibilityTest {
         }
         assertEquals(expected.quotes.size(), actual.quotes.size());
         for (int i = 0; i < expected.quotes.size(); i++) {
-            ReaderStore.Quote e = expected.quotes.get(i);
+            Quote e = expected.quotes.get(i);
             Quote a = actual.quotes.get(i);
             assertEquals(e.unit, a.unit);
             assertEquals(e.text, a.text);
@@ -151,24 +151,24 @@ public class ReaderStoreCrossCompatibilityTest {
         }
     }
 
-    private static ReaderStore.Bookmark nativeBookmark(Bookmark b) {
-        return new ReaderStore.Bookmark(b.unit, b.fraction, b.label, b.createdAt);
+    private static Bookmark nativeBookmark(Bookmark b) {
+        return new Bookmark(b.unit, b.fraction, b.label, b.createdAt);
     }
 
-    private static ReaderStore.Quote nativeQuote(Quote q) {
-        return new ReaderStore.Quote(q.unit, q.text, q.note, q.colorIndex, q.createdAt,
+    private static Quote nativeQuote(Quote q) {
+        return new Quote(q.unit, q.text, q.note, q.colorIndex, q.createdAt,
                 q.prefix, q.suffix, q.rect());
     }
 
     private static void addNativeFixture(ReaderStore.BookState state, int seed) {
-        state.bookmarks.add(new ReaderStore.Bookmark(10 + seed, 0.125f,
+        state.bookmarks.add(new Bookmark(10 + seed, 0.125f,
                 "原生书签 " + seed + " & 100% = ok", 1_700_000_000_100L + seed));
-        state.bookmarks.add(new ReaderStore.Bookmark(20 + seed, 0.75f,
+        state.bookmarks.add(new Bookmark(20 + seed, 0.75f,
                 "native-bm-" + seed + "+space", 1_700_000_000_200L + seed));
-        state.quotes.add(new ReaderStore.Quote(10 + seed, "native text " + seed, "native note " + seed,
+        state.quotes.add(new Quote(10 + seed, "native text " + seed, "native note " + seed,
                 seed, 1_700_000_000_300L + seed, "native pre " + seed, "native suf " + seed,
                 new float[]{1.25f + seed, 2.5f, 300.75f, 400.125f}));
-        state.quotes.add(new ReaderStore.Quote(20 + seed, "plain native quote", "",
+        state.quotes.add(new Quote(20 + seed, "plain native quote", "",
                 seed + 3, 1_700_000_000_400L + seed));
     }
 
@@ -255,14 +255,14 @@ public class ReaderStoreCrossCompatibilityTest {
         nativeState.unit = 27;
         nativeState.fraction = 0.34375f;
         nativeState.lastOpenedAt = 555_444_333_222L;
-        nativeState.bookmarks.add(new ReaderStore.Bookmark(0, 0f, "", 99L));
-        nativeState.bookmarks.add(new ReaderStore.Bookmark(27, 0.34375f, "原生第27页 & = % +", 1_650_000_000_001L));
-        nativeState.bookmarks.add(new ReaderStore.Bookmark(3, 1f, "native label 3", Long.MAX_VALUE - 1));
+        nativeState.bookmarks.add(new Bookmark(0, 0f, "", 99L));
+        nativeState.bookmarks.add(new Bookmark(27, 0.34375f, "原生第27页 & = % +", 1_650_000_000_001L));
+        nativeState.bookmarks.add(new Bookmark(3, 1f, "native label 3", Long.MAX_VALUE - 1));
 
-        nativeState.quotes.add(new ReaderStore.Quote(1, "plain ctor quote", "ctor note", 2, 111L));
-        nativeState.quotes.add(new ReaderStore.Quote(7, "7-arg ctor quote", "note with 100%", 6, 222L,
+        nativeState.quotes.add(new Quote(1, "plain ctor quote", "ctor note", 2, 111L));
+        nativeState.quotes.add(new Quote(7, "7-arg ctor quote", "note with 100%", 6, 222L,
                 "before-anchor ", " after-anchor"));
-        nativeState.quotes.add(new ReaderStore.Quote(27, "pdf 选区 rect 文本", "精确批注",
+        nativeState.quotes.add(new Quote(27, "pdf 选区 rect 文本", "精确批注",
                 12, 333L, "锚点前", "锚点后", new float[]{-3.5f, 0.125f, 720.75f, 1024.5f}));
 
         long beforeSave = System.currentTimeMillis();
@@ -316,8 +316,8 @@ public class ReaderStoreCrossCompatibilityTest {
         nativeWritten.unit = 41;
         nativeWritten.fraction = 0.90625f;
         nativeWritten.lastOpenedAt = 1_609_876_543_210L;
-        nativeWritten.bookmarks.add(new ReaderStore.Bookmark(41, 0.90625f, "native direct write", 303L));
-        nativeWritten.quotes.add(new ReaderStore.Quote(41, "native direct quote", "n-note", 3, 404L,
+        nativeWritten.bookmarks.add(new Bookmark(41, 0.90625f, "native direct write", 303L));
+        nativeWritten.quotes.add(new Quote(41, "native direct quote", "n-note", 3, 404L,
                 "np", "ns", new float[]{-1.5f, -2.5f, -3.5f, -4.5f}));
 
         nativeStore.write(repo.stateFile(book), nativeWritten);
@@ -491,9 +491,9 @@ public class ReaderStoreCrossCompatibilityTest {
         ReaderStore.BookState ns = nativeStore.load(book);
         ns.unit = 2;
         ns.fraction = 0.5f;
-        ReaderStore.Bookmark nativeB2 = nativeBookmark(new Bookmark(2, 0.5f, "native-b2", 2L));
+        Bookmark nativeB2 = nativeBookmark(new Bookmark(2, 0.5f, "native-b2", 2L));
         ns.bookmarks.add(nativeB2);
-        ReaderStore.Quote nativeQ1 = nativeQuote(new Quote(2, "native-q1", "nq1-note", 3, 3L,
+        Quote nativeQ1 = nativeQuote(new Quote(2, "native-q1", "nq1-note", 3, 3L,
                 "npre", "nsuf", new float[]{5f, 6f, 7f, 8f}));
         ns.quotes.add(nativeQ1);
         nativeStore.save(book, ns);
@@ -508,7 +508,7 @@ public class ReaderStoreCrossCompatibilityTest {
         // Native session removes its first bookmark and appends one more quote.
         ReaderStore.BookState ns2 = nativeStore.load(book);
         ns2.bookmarks.remove(0);
-        ReaderStore.Quote nativeQ3 = new ReaderStore.Quote(5, "native-q3-after-remove", "", 1, 6L);
+        Quote nativeQ3 = new Quote(5, "native-q3-after-remove", "", 1, 6L);
         ns2.quotes.add(nativeQ3);
         nativeStore.save(book, ns2);
 

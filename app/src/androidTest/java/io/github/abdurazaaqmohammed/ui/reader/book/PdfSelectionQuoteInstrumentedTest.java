@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.reader.book;
 
+import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
+import io.github.abdurazaaqmohammed.domain.reader.library.Quote;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -101,7 +103,7 @@ public class PdfSelectionQuoteInstrumentedTest {
         instrumentation.runOnMainSync(saveButton::performClick);
 
         await(() -> storedQuotes().size() == 1, "quote stored", 20_000);
-        ReaderStore.Quote quote = storedQuotes().get(0);
+        Quote quote = storedQuotes().get(0);
         assertEquals("QuokkaZebra", quote.text);
         assertEquals(0, quote.unit);
         assertTrue("rect present", quote.hasRect());
@@ -127,7 +129,7 @@ public class PdfSelectionQuoteInstrumentedTest {
         await(() -> findMarkedOverlay(activity) != null, "overlay marked", 20_000);
     }
 
-    private List<ReaderStore.Quote> storedQuotes() {
+    private List<Quote> storedQuotes() {
         ReaderStore store = new ReaderStore(new File(context.getFilesDir(), "reader-store"));
         return store.load(pdfFile).quotes;
     }
