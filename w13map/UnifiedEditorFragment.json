@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java",
- "lines": 3145,
+ "lines": 3054,
  "members": [
   {
    "name": "TYPE_TEXT",
@@ -2159,121 +2159,9 @@
    "mods": "public",
    "type": "String",
    "start": 3050,
-   "end": 3066,
-   "doc": ""
-  },
-  {
-   "name": "fragmentRef",
-   "mods": "",
-   "type": "private final WeakReference<UnifiedEditorFragment>",
-   "start": 3069,
-   "end": 3069,
-   "doc": ""
-  },
-  {
-   "name": "target",
-   "mods": "",
-   "type": "private final String",
-   "start": 3070,
-   "end": 3070,
-   "doc": ""
-  },
-  {
-   "name": "text",
-   "mods": "",
-   "type": "private final Content",
-   "start": 3071,
-   "end": 3071,
-   "doc": ""
-  },
-  {
-   "name": "mainHandler",
-   "mods": "",
-   "type": "private final Handler",
-   "start": 3072,
-   "end": 3072,
-   "doc": ""
-  },
-  {
-   "name": "ExtractMethodFieldInfoTask",
-   "mods": "",
-   "type": "",
-   "start": 3074,
-   "end": 3078,
-   "doc": ""
-  },
-  {
-   "name": "execute",
-   "mods": "",
-   "type": "void",
-   "start": 3080,
-   "end": 3085,
-   "doc": ""
-  },
-  {
-   "name": "doInBackground",
-   "mods": "",
-   "type": "protected TextLocation",
-   "start": 3087,
-   "end": 3092,
-   "doc": ""
-  },
-  {
-   "name": "onPostExecute",
-   "mods": "",
-   "type": "protected void",
-   "start": 3094,
-   "end": 3106,
-   "doc": ""
-  },
-  {
-   "name": "findMethodLocation",
-   "mods": "",
-   "type": "private TextLocation",
-   "start": 3108,
-   "end": 3122,
-   "doc": ""
-  },
-  {
-   "name": "findFieldLocation",
-   "mods": "",
-   "type": "private TextLocation",
-   "start": 3124,
-   "end": 3134,
-   "doc": ""
-  },
-  {
-   "name": "lineNumber",
-   "mods": "",
-   "type": "final int",
-   "start": 3138,
-   "end": 3138,
-   "doc": ""
-  },
-  {
-   "name": "startColumn",
-   "mods": "",
-   "type": "final int",
-   "start": 3139,
-   "end": 3139,
-   "doc": ""
-  },
-  {
-   "name": "endColumn",
-   "mods": "",
-   "type": "final int",
-   "start": 3140,
-   "end": 3140,
-   "doc": ""
-  },
-  {
-   "name": "TextLocation",
-   "mods": "",
-   "type": "",
-   "start": 3141,
-   "end": 3143,
+   "end": 3052,
    "doc": ""
   }
  ],
- "sha": "694e247c2f88"
+ "sha": "6248ad667ad5"
 }

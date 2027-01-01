@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayFormatOps.java",
+ "lines": 159,
+ "members": [
+  {
+   "name": "shell",
+   "mods": "private",
+   "type": "final ApkOverlayTools",
+   "start": 18,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final ApkOverlayTools.Host",
+   "start": 19,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 26,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 30,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "attachFormatMenu",
+   "mods": "",
+   "type": "void",
+   "start": 34,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "wrapRange",
+   "mods": "private",
+   "type": "static void",
+   "start": 140,
+   "end": 157,
+   "doc": ""
+  }
+ ],
+ "sha": "de2f13df022c"
+}

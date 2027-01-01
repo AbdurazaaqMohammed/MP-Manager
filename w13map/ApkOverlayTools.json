@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java",
- "lines": 2385,
+ "lines": 2267,
  "members": [
   {
    "name": "uiAlive",
@@ -203,103 +203,95 @@
    "doc": ""
   },
   {
+   "name": "formatOps",
+   "mods": "private",
+   "type": "final ApkOverlayFormatOps",
+   "start": 139,
+   "end": 139,
+   "doc": ""
+  },
+  {
    "name": "renderAdvSafe",
    "mods": "",
    "type": "void",
-   "start": 139,
-   "end": 141,
+   "start": 141,
+   "end": 143,
    "doc": ""
   },
   {
    "name": "imagePlaceholderColor",
    "mods": "static",
    "type": "int",
-   "start": 143,
-   "end": 146,
+   "start": 145,
+   "end": 148,
    "doc": ""
   },
   {
    "name": "onImage",
    "mods": "",
    "type": "void",
-   "start": 149,
-   "end": 149,
+   "start": 151,
+   "end": 151,
    "doc": ""
   },
   {
    "name": "pendingImagePick",
    "mods": "private",
    "type": "ImagePicked",
-   "start": 152,
-   "end": 152,
+   "start": 154,
+   "end": 154,
    "doc": ""
   },
   {
    "name": "pickImage",
    "mods": "",
    "type": "void",
-   "start": 154,
-   "end": 164,
+   "start": 156,
+   "end": 166,
    "doc": ""
   },
   {
    "name": "loadOverlayImageV2",
    "mods": "private",
    "type": "void",
-   "start": 166,
-   "end": 172,
+   "start": 168,
+   "end": 174,
    "doc": ""
   },
   {
    "name": "decodePickedImage",
    "mods": "private",
    "type": "void",
-   "start": 174,
-   "end": 198,
+   "start": 176,
+   "end": 200,
    "doc": ""
   },
   {
    "name": "loadOverlayImage",
    "mods": "private",
    "type": "void",
-   "start": 199,
-   "end": 208,
+   "start": 201,
+   "end": 210,
    "doc": ""
   },
   {
    "name": "decodeSampledBitmap",
    "mods": "private",
    "type": "Bitmap",
-   "start": 210,
-   "end": 223,
+   "start": 212,
+   "end": 225,
    "doc": ""
   },
   {
    "name": "showAddToastDialog",
    "mods": "public",
    "type": "void",
-   "start": 225,
-   "end": 262,
+   "start": 227,
+   "end": 264,
    "doc": ""
   },
   {
    "name": "modeTv",
-   "mods": "",
-   "type": "MaterialAutoCompleteTextView",
-   "start": 265,
-   "end": 265,
-   "doc": ""
-  },
-  {
-   "name": "durationTv",
-   "mods": "",
-   "type": "MaterialAutoCompleteTextView",
-   "start": 266,
-   "end": 266,
-   "doc": ""
-  },
-  {
-   "name": "gravityTv",
    "mods": "",
    "type": "MaterialAutoCompleteTextView",
    "start": 267,
@@ -307,7 +299,7 @@
    "doc": ""
   },
   {
-   "name": "posAction",
+   "name": "durationTv",
    "mods": "",
    "type": "MaterialAutoCompleteTextView",
    "start": 268,
@@ -315,7 +307,7 @@
    "doc": ""
   },
   {
-   "name": "negAction",
+   "name": "gravityTv",
    "mods": "",
    "type": "MaterialAutoCompleteTextView",
    "start": 269,
@@ -323,7 +315,7 @@
    "doc": ""
   },
   {
-   "name": "neuAction",
+   "name": "posAction",
    "mods": "",
    "type": "MaterialAutoCompleteTextView",
    "start": 270,
@@ -331,7 +323,7 @@
    "doc": ""
   },
   {
-   "name": "profileTv",
+   "name": "negAction",
    "mods": "",
    "type": "MaterialAutoCompleteTextView",
    "start": 271,
@@ -339,23 +331,23 @@
    "doc": ""
   },
   {
-   "name": "messageInput",
+   "name": "neuAction",
    "mods": "",
-   "type": "TextInputEditText",
+   "type": "MaterialAutoCompleteTextView",
    "start": 272,
    "end": 272,
    "doc": ""
   },
   {
-   "name": "xInput",
+   "name": "profileTv",
    "mods": "",
-   "type": "TextInputEditText",
+   "type": "MaterialAutoCompleteTextView",
    "start": 273,
    "end": 273,
    "doc": ""
   },
   {
-   "name": "yInput",
+   "name": "messageInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 274,
@@ -363,7 +355,7 @@
    "doc": ""
   },
   {
-   "name": "titleInput",
+   "name": "xInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 275,
@@ -371,7 +363,7 @@
    "doc": ""
   },
   {
-   "name": "msgInput",
+   "name": "yInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 276,
@@ -379,7 +371,7 @@
    "doc": ""
   },
   {
-   "name": "posInput",
+   "name": "titleInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 277,
@@ -387,7 +379,7 @@
    "doc": ""
   },
   {
-   "name": "posUrl",
+   "name": "msgInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 278,
@@ -395,7 +387,7 @@
    "doc": ""
   },
   {
-   "name": "negInput",
+   "name": "posInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 279,
@@ -403,7 +395,7 @@
    "doc": ""
   },
   {
-   "name": "negUrl",
+   "name": "posUrl",
    "mods": "",
    "type": "TextInputEditText",
    "start": 280,
@@ -411,7 +403,7 @@
    "doc": ""
   },
   {
-   "name": "neuInput",
+   "name": "negInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 281,
@@ -419,7 +411,7 @@
    "doc": ""
   },
   {
-   "name": "neuUrl",
+   "name": "negUrl",
    "mods": "",
    "type": "TextInputEditText",
    "start": 282,
@@ -427,23 +419,23 @@
    "doc": ""
   },
   {
-   "name": "toastHtml",
+   "name": "neuInput",
    "mods": "",
-   "type": "MaterialSwitch",
+   "type": "TextInputEditText",
    "start": 283,
    "end": 283,
    "doc": ""
   },
   {
-   "name": "toastB64",
+   "name": "neuUrl",
    "mods": "",
-   "type": "MaterialSwitch",
+   "type": "TextInputEditText",
    "start": 284,
    "end": 284,
    "doc": ""
   },
   {
-   "name": "cancelSwitch",
+   "name": "toastHtml",
    "mods": "",
    "type": "MaterialSwitch",
    "start": 285,
@@ -451,15 +443,15 @@
    "doc": ""
   },
   {
-   "name": "showModeTv",
+   "name": "toastB64",
    "mods": "",
-   "type": "MaterialAutoCompleteTextView",
+   "type": "MaterialSwitch",
    "start": 286,
    "end": 286,
    "doc": ""
   },
   {
-   "name": "movableSwitch",
+   "name": "cancelSwitch",
    "mods": "",
    "type": "MaterialSwitch",
    "start": 287,
@@ -467,31 +459,31 @@
    "doc": ""
   },
   {
-   "name": "countdownSwitch",
+   "name": "showModeTv",
    "mods": "",
-   "type": "MaterialSwitch",
+   "type": "MaterialAutoCompleteTextView",
    "start": 288,
    "end": 288,
    "doc": ""
   },
   {
-   "name": "countdownBox",
+   "name": "movableSwitch",
    "mods": "",
-   "type": "View",
+   "type": "MaterialSwitch",
    "start": 289,
    "end": 289,
    "doc": ""
   },
   {
-   "name": "countdownSecInput",
+   "name": "countdownSwitch",
    "mods": "",
-   "type": "TextInputEditText",
+   "type": "MaterialSwitch",
    "start": 290,
    "end": 290,
    "doc": ""
   },
   {
-   "name": "previewCountdownRow",
+   "name": "countdownBox",
    "mods": "",
    "type": "View",
    "start": 291,
@@ -499,119 +491,119 @@
    "doc": ""
   },
   {
+   "name": "countdownSecInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 292,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "previewCountdownRow",
+   "mods": "",
+   "type": "View",
+   "start": 293,
+   "end": 293,
+   "doc": ""
+  },
+  {
    "name": "previewCountdownText",
    "mods": "",
    "type": "TextView",
-   "start": 292,
-   "end": 292,
+   "start": 294,
+   "end": 294,
    "doc": ""
   },
   {
    "name": "mediaTv",
    "mods": "",
    "type": "MaterialAutoCompleteTextView",
-   "start": 293,
-   "end": 293,
+   "start": 295,
+   "end": 295,
    "doc": ""
   },
   {
    "name": "mediaBox",
    "mods": "",
    "type": "LinearLayout",
-   "start": 294,
-   "end": 294,
+   "start": 296,
+   "end": 296,
    "doc": ""
   },
   {
    "name": "pickMediaBtn",
    "mods": "",
    "type": "MaterialButton",
-   "start": 295,
-   "end": 295,
+   "start": 297,
+   "end": 297,
    "doc": ""
   },
   {
    "name": "videoSummaryTv",
    "mods": "",
    "type": "TextView",
-   "start": 296,
-   "end": 296,
+   "start": 298,
+   "end": 298,
    "doc": ""
   },
   {
    "name": "videoWarnTv",
    "mods": "",
    "type": "TextView",
-   "start": 297,
-   "end": 297,
+   "start": 299,
+   "end": 299,
    "doc": ""
   },
   {
    "name": "audioSection",
    "mods": "",
    "type": "LinearLayout",
-   "start": 298,
-   "end": 298,
+   "start": 300,
+   "end": 300,
    "doc": ""
   },
   {
    "name": "previewAudioBtn",
    "mods": "",
    "type": "MaterialButton",
-   "start": 299,
-   "end": 299,
+   "start": 301,
+   "end": 301,
    "doc": ""
   },
   {
    "name": "clearAudioBtn",
    "mods": "",
    "type": "MaterialButton",
-   "start": 300,
-   "end": 300,
+   "start": 302,
+   "end": 302,
    "doc": ""
   },
   {
    "name": "audioSummaryTv",
    "mods": "",
    "type": "TextView",
-   "start": 301,
-   "end": 301,
+   "start": 303,
+   "end": 303,
    "doc": ""
   },
   {
    "name": "audioWarnTv",
    "mods": "",
    "type": "TextView",
-   "start": 302,
-   "end": 302,
+   "start": 304,
+   "end": 304,
    "doc": ""
   },
   {
    "name": "audioLoopSwitch",
    "mods": "",
    "type": "MaterialSwitch",
-   "start": 303,
-   "end": 303,
-   "doc": ""
-  },
-  {
-   "name": "advPickAudioBtn",
-   "mods": "",
-   "type": "MaterialButton",
-   "start": 304,
-   "end": 304,
-   "doc": ""
-  },
-  {
-   "name": "advPreviewAudioBtn",
-   "mods": "",
-   "type": "MaterialButton",
    "start": 305,
    "end": 305,
    "doc": ""
   },
   {
-   "name": "advClearAudioBtn",
+   "name": "advPickAudioBtn",
    "mods": "",
    "type": "MaterialButton",
    "start": 306,
@@ -619,31 +611,31 @@
    "doc": ""
   },
   {
-   "name": "advAudioSummaryTv",
+   "name": "advPreviewAudioBtn",
    "mods": "",
-   "type": "TextView",
+   "type": "MaterialButton",
    "start": 307,
    "end": 307,
    "doc": ""
   },
   {
-   "name": "advAudioWarnTv",
+   "name": "advClearAudioBtn",
    "mods": "",
-   "type": "TextView",
+   "type": "MaterialButton",
    "start": 308,
    "end": 308,
    "doc": ""
   },
   {
-   "name": "advAudioLoopSwitch",
+   "name": "advAudioSummaryTv",
    "mods": "",
-   "type": "MaterialSwitch",
+   "type": "TextView",
    "start": 309,
    "end": 309,
    "doc": ""
   },
   {
-   "name": "dlgPreviewAudioTv",
+   "name": "advAudioWarnTv",
    "mods": "",
    "type": "TextView",
    "start": 310,
@@ -651,7 +643,7 @@
    "doc": ""
   },
   {
-   "name": "dlgHtml",
+   "name": "advAudioLoopSwitch",
    "mods": "",
    "type": "MaterialSwitch",
    "start": 311,
@@ -659,31 +651,31 @@
    "doc": ""
   },
   {
-   "name": "dlgB64",
+   "name": "dlgPreviewAudioTv",
    "mods": "",
-   "type": "MaterialSwitch",
+   "type": "TextView",
    "start": 312,
    "end": 312,
    "doc": ""
   },
   {
-   "name": "toastSection",
+   "name": "dlgHtml",
    "mods": "",
-   "type": "LinearLayout",
+   "type": "MaterialSwitch",
    "start": 313,
    "end": 313,
    "doc": ""
   },
   {
-   "name": "dialogSection",
+   "name": "dlgB64",
    "mods": "",
-   "type": "LinearLayout",
+   "type": "MaterialSwitch",
    "start": 314,
    "end": 314,
    "doc": ""
   },
   {
-   "name": "posBox",
+   "name": "toastSection",
    "mods": "",
    "type": "LinearLayout",
    "start": 315,
@@ -691,7 +683,7 @@
    "doc": ""
   },
   {
-   "name": "negBox",
+   "name": "dialogSection",
    "mods": "",
    "type": "LinearLayout",
    "start": 316,
@@ -699,7 +691,7 @@
    "doc": ""
   },
   {
-   "name": "neuBox",
+   "name": "posBox",
    "mods": "",
    "type": "LinearLayout",
    "start": 317,
@@ -707,23 +699,23 @@
    "doc": ""
   },
   {
-   "name": "toastPreview",
+   "name": "negBox",
    "mods": "",
-   "type": "TextView",
+   "type": "LinearLayout",
    "start": 318,
    "end": 318,
    "doc": ""
   },
   {
-   "name": "dlgPreviewTitle",
+   "name": "neuBox",
    "mods": "",
-   "type": "TextView",
+   "type": "LinearLayout",
    "start": 319,
    "end": 319,
    "doc": ""
   },
   {
-   "name": "dlgPreviewMsg",
+   "name": "toastPreview",
    "mods": "",
    "type": "TextView",
    "start": 320,
@@ -731,15 +723,15 @@
    "doc": ""
   },
   {
-   "name": "dlgPreviewImage",
+   "name": "dlgPreviewTitle",
    "mods": "",
-   "type": "ImageView",
+   "type": "TextView",
    "start": 321,
    "end": 321,
    "doc": ""
   },
   {
-   "name": "dlgPreviewVideoTv",
+   "name": "dlgPreviewMsg",
    "mods": "",
    "type": "TextView",
    "start": 322,
@@ -747,47 +739,47 @@
    "doc": ""
   },
   {
+   "name": "dlgPreviewImage",
+   "mods": "",
+   "type": "ImageView",
+   "start": 323,
+   "end": 323,
+   "doc": ""
+  },
+  {
+   "name": "dlgPreviewVideoTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 324,
+   "end": 324,
+   "doc": ""
+  },
+  {
    "name": "dlgPreviewBox",
    "mods": "",
    "type": "LinearLayout",
-   "start": 323,
-   "end": 323,
+   "start": 325,
+   "end": 325,
    "doc": ""
   },
   {
    "name": "bgSwitch",
    "mods": "",
    "type": "MaterialSwitch",
-   "start": 324,
-   "end": 324,
+   "start": 326,
+   "end": 326,
    "doc": ""
   },
   {
    "name": "animSwitch",
    "mods": "",
    "type": "MaterialSwitch",
-   "start": 325,
-   "end": 325,
-   "doc": ""
-  },
-  {
-   "name": "bg1Btn",
-   "mods": "",
-   "type": "MaterialButton",
-   "start": 326,
-   "end": 326,
-   "doc": ""
-  },
-  {
-   "name": "bg2Btn",
-   "mods": "",
-   "type": "MaterialButton",
    "start": 327,
    "end": 327,
    "doc": ""
   },
   {
-   "name": "borderColorBtn",
+   "name": "bg1Btn",
    "mods": "",
    "type": "MaterialButton",
    "start": 328,
@@ -795,79 +787,79 @@
    "doc": ""
   },
   {
+   "name": "bg2Btn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 329,
+   "end": 329,
+   "doc": ""
+  },
+  {
+   "name": "borderColorBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 330,
+   "end": 330,
+   "doc": ""
+  },
+  {
    "name": "animColorsRow",
    "mods": "",
    "type": "LinearLayout",
-   "start": 329,
-   "end": 329,
+   "start": 331,
+   "end": 331,
    "doc": ""
   },
   {
    "name": "animColors",
    "mods": "",
    "type": "final ArrayList<Integer>",
-   "start": 330,
-   "end": 331,
+   "start": 332,
+   "end": 333,
    "doc": ""
   },
   {
    "name": "renderAnimChips",
    "mods": "",
    "type": "Runnable",
-   "start": 332,
-   "end": 332,
+   "start": 334,
+   "end": 334,
    "doc": ""
   },
   {
    "name": "titleColorBtn",
    "mods": "",
    "type": "MaterialButton",
-   "start": 333,
-   "end": 333,
+   "start": 335,
+   "end": 335,
    "doc": ""
   },
   {
    "name": "titleColorHex",
    "mods": "",
    "type": "TextInputEditText",
-   "start": 334,
-   "end": 334,
+   "start": 336,
+   "end": 336,
    "doc": ""
   },
   {
    "name": "rainbowSwitch",
    "mods": "",
    "type": "MaterialSwitch",
-   "start": 335,
-   "end": 335,
+   "start": 337,
+   "end": 337,
    "doc": ""
   },
   {
    "name": "animBox",
    "mods": "",
    "type": "View",
-   "start": 336,
-   "end": 336,
-   "doc": ""
-  },
-  {
-   "name": "dlgFontBtn",
-   "mods": "",
-   "type": "MaterialButton",
-   "start": 337,
-   "end": 337,
-   "doc": ""
-  },
-  {
-   "name": "advFontBtn",
-   "mods": "",
-   "type": "MaterialButton",
    "start": 338,
    "end": 338,
    "doc": ""
   },
   {
-   "name": "advFontApplyAllBtn",
+   "name": "dlgFontBtn",
    "mods": "",
    "type": "MaterialButton",
    "start": 339,
@@ -875,31 +867,31 @@
    "doc": ""
   },
   {
-   "name": "advSnapSwitch",
+   "name": "advFontBtn",
    "mods": "",
-   "type": "MaterialSwitch",
+   "type": "MaterialButton",
    "start": 340,
    "end": 340,
    "doc": ""
   },
   {
-   "name": "dlgFont",
+   "name": "advFontApplyAllBtn",
    "mods": "",
-   "type": "String",
+   "type": "MaterialButton",
    "start": 341,
    "end": 341,
    "doc": ""
   },
   {
-   "name": "dlgFontPath",
+   "name": "advSnapSwitch",
    "mods": "",
-   "type": "String",
+   "type": "MaterialSwitch",
    "start": 342,
    "end": 342,
    "doc": ""
   },
   {
-   "name": "advFont",
+   "name": "dlgFont",
    "mods": "",
    "type": "String",
    "start": 343,
@@ -907,7 +899,7 @@
    "doc": ""
   },
   {
-   "name": "advFontPath",
+   "name": "dlgFontPath",
    "mods": "",
    "type": "String",
    "start": 344,
@@ -915,31 +907,31 @@
    "doc": ""
   },
   {
-   "name": "orientTv",
+   "name": "advFont",
    "mods": "",
-   "type": "MaterialAutoCompleteTextView",
+   "type": "String",
    "start": 345,
    "end": 345,
    "doc": ""
   },
   {
-   "name": "radiusInput",
+   "name": "advFontPath",
    "mods": "",
-   "type": "TextInputEditText",
+   "type": "String",
    "start": 346,
    "end": 346,
    "doc": ""
   },
   {
-   "name": "borderWidthInput",
+   "name": "orientTv",
    "mods": "",
-   "type": "TextInputEditText",
+   "type": "MaterialAutoCompleteTextView",
    "start": 347,
    "end": 347,
    "doc": ""
   },
   {
-   "name": "speedInput",
+   "name": "radiusInput",
    "mods": "",
    "type": "TextInputEditText",
    "start": 348,
@@ -947,31 +939,31 @@
    "doc": ""
   },
   {
-   "name": "bgC1",
+   "name": "borderWidthInput",
    "mods": "",
-   "type": "int",
+   "type": "TextInputEditText",
    "start": 349,
    "end": 349,
    "doc": ""
   },
   {
-   "name": "bgC2",
+   "name": "speedInput",
    "mods": "",
-   "type": "int",
+   "type": "TextInputEditText",
    "start": 350,
    "end": 350,
    "doc": ""
   },
   {
-   "name": "bgC2set",
+   "name": "bgC1",
    "mods": "",
-   "type": "boolean",
+   "type": "int",
    "start": 351,
    "end": 351,
    "doc": ""
   },
   {
-   "name": "orient",
+   "name": "bgC2",
    "mods": "",
    "type": "int",
    "start": 352,
@@ -979,39 +971,39 @@
    "doc": ""
   },
   {
+   "name": "bgC2set",
+   "mods": "",
+   "type": "boolean",
+   "start": 353,
+   "end": 353,
+   "doc": ""
+  },
+  {
+   "name": "orient",
+   "mods": "",
+   "type": "int",
+   "start": 354,
+   "end": 354,
+   "doc": ""
+  },
+  {
    "name": "radiusDp",
    "mods": "",
    "type": "float",
-   "start": 353,
-   "end": 353,
+   "start": 355,
+   "end": 355,
    "doc": ""
   },
   {
    "name": "borderDp",
    "mods": "",
    "type": "float",
-   "start": 354,
-   "end": 354,
-   "doc": ""
-  },
-  {
-   "name": "borderC",
-   "mods": "",
-   "type": "int",
-   "start": 355,
-   "end": 355,
-   "doc": ""
-  },
-  {
-   "name": "animOn",
-   "mods": "",
-   "type": "boolean",
    "start": 356,
    "end": 356,
    "doc": ""
   },
   {
-   "name": "animMs",
+   "name": "borderC",
    "mods": "",
    "type": "int",
    "start": 357,
@@ -1019,517 +1011,525 @@
    "doc": ""
   },
   {
+   "name": "animOn",
+   "mods": "",
+   "type": "boolean",
+   "start": 358,
+   "end": 358,
+   "doc": ""
+  },
+  {
+   "name": "animMs",
+   "mods": "",
+   "type": "int",
+   "start": 359,
+   "end": 359,
+   "doc": ""
+  },
+  {
    "name": "titleC",
    "mods": "",
    "type": "int",
-   "start": 358,
-   "end": 358,
+   "start": 360,
+   "end": 360,
    "doc": ""
   },
   {
    "name": "hookMethodTv",
    "mods": "",
    "type": "MaterialAutoCompleteTextView",
-   "start": 359,
-   "end": 359,
+   "start": 361,
+   "end": 361,
    "doc": ""
   },
   {
    "name": "protectCodeSwitch",
    "mods": "",
    "type": "MaterialSwitch",
-   "start": 360,
-   "end": 360,
+   "start": 362,
+   "end": 362,
    "doc": ""
   },
   {
    "name": "fillForm",
    "mods": "private",
    "type": "OverlayForm",
-   "start": 363,
-   "end": 445,
+   "start": 365,
+   "end": 447,
    "doc": ""
   },
   {
    "name": "textOf",
-   "mods": "private",
-   "type": "static String",
-   "start": 447,
-   "end": 449,
+   "mods": "static",
+   "type": "String",
+   "start": 449,
+   "end": 451,
    "doc": ""
   },
   {
    "name": "isActionOpenUrl",
    "mods": "private",
    "type": "boolean",
-   "start": 451,
-   "end": 455,
+   "start": 453,
+   "end": 457,
    "doc": ""
   },
   {
    "name": "collectToast",
    "mods": "private",
    "type": "OverlayOptions.ToastOptions",
-   "start": 457,
-   "end": 483,
+   "start": 459,
+   "end": 485,
    "doc": ""
   },
   {
    "name": "selectedHookMethod",
    "mods": "private",
    "type": "String",
-   "start": 485,
-   "end": 487,
+   "start": 487,
+   "end": 489,
    "doc": ""
   },
   {
    "name": "applyBehaviorToOptions",
    "mods": "private",
    "type": "void",
-   "start": 489,
-   "end": 498,
+   "start": 491,
+   "end": 500,
    "doc": ""
   },
   {
    "name": "collectDialog",
    "mods": "private",
    "type": "OverlayOptions.DialogOptions",
-   "start": 500,
-   "end": 584,
+   "start": 502,
+   "end": 586,
    "doc": ""
   },
   {
    "name": "collectAdvanced",
    "mods": "private",
    "type": "OverlayOptions.DialogOptions",
-   "start": 586,
-   "end": 632,
+   "start": 588,
+   "end": 634,
    "doc": ""
   },
   {
    "name": "collectStyle",
    "mods": "private",
    "type": "void",
-   "start": 634,
-   "end": 658,
+   "start": 636,
+   "end": 660,
    "doc": ""
   },
   {
    "name": "applyAdvanced",
    "mods": "private",
    "type": "void",
-   "start": 660,
-   "end": 675,
+   "start": 662,
+   "end": 677,
    "doc": ""
   },
   {
    "name": "setText",
    "mods": "private",
    "type": "static void",
-   "start": 677,
-   "end": 679,
+   "start": 679,
+   "end": 681,
    "doc": ""
   },
   {
    "name": "applyProtectionUi",
    "mods": "private",
    "type": "static void",
-   "start": 681,
-   "end": 688,
+   "start": 683,
+   "end": 690,
    "doc": ""
   },
   {
    "name": "applyToast",
    "mods": "private",
    "type": "void",
-   "start": 690,
-   "end": 702,
+   "start": 692,
+   "end": 704,
    "doc": ""
   },
   {
    "name": "applyDialog",
    "mods": "private",
    "type": "void",
-   "start": 704,
-   "end": 771,
+   "start": 706,
+   "end": 773,
    "doc": ""
   },
   {
    "name": "setupButtonBox",
    "mods": "private",
    "type": "void",
-   "start": 773,
-   "end": 786,
+   "start": 775,
+   "end": 788,
    "doc": ""
   },
   {
    "name": "refreshProfiles",
    "mods": "private",
    "type": "void",
-   "start": 788,
-   "end": 797,
+   "start": 790,
+   "end": 799,
    "doc": ""
   },
   {
    "name": "attachFormatMenu",
    "mods": "",
    "type": "void",
-   "start": 799,
-   "end": 903,
-   "doc": ""
-  },
-  {
-   "name": "wrapRange",
-   "mods": "private",
-   "type": "static void",
-   "start": 905,
-   "end": 922,
+   "start": 802,
+   "end": 804,
    "doc": ""
   },
   {
    "name": "formatVideoSummary",
    "mods": "private",
    "type": "String",
-   "start": 924,
-   "end": 929,
+   "start": 806,
+   "end": 811,
    "doc": ""
   },
   {
    "name": "syncMediaUi",
    "mods": "private",
    "type": "void",
-   "start": 931,
-   "end": 956,
+   "start": 813,
+   "end": 838,
    "doc": ""
   },
   {
    "name": "formatAudioSummary",
    "mods": "private",
    "type": "String",
-   "start": 958,
-   "end": 963,
+   "start": 840,
+   "end": 845,
    "doc": ""
   },
   {
    "name": "stopAudioPreview",
    "mods": "private",
    "type": "void",
-   "start": 965,
-   "end": 984,
+   "start": 847,
+   "end": 866,
    "doc": ""
   },
   {
    "name": "toggleAudioPreview",
    "mods": "private",
    "type": "void",
-   "start": 986,
-   "end": 1039,
+   "start": 868,
+   "end": 921,
    "doc": ""
   },
   {
    "name": "syncAudioUi",
    "mods": "private",
    "type": "void",
-   "start": 1041,
-   "end": 1085,
+   "start": 923,
+   "end": 967,
    "doc": ""
   },
   {
    "name": "updatePreviewImage",
    "mods": "private",
    "type": "void",
-   "start": 1087,
-   "end": 1117,
+   "start": 969,
+   "end": 999,
    "doc": ""
   },
   {
    "name": "setupStyleControls",
    "mods": "private",
    "type": "void",
-   "start": 1119,
-   "end": 1257,
+   "start": 1001,
+   "end": 1139,
    "doc": ""
   },
   {
    "name": "shortHex",
    "mods": "static",
    "type": "String",
-   "start": 1259,
-   "end": 1259,
+   "start": 1141,
+   "end": 1141,
    "doc": ""
   },
   {
    "name": "refreshStyleLabels",
    "mods": "private",
    "type": "void",
-   "start": 1261,
-   "end": 1277,
+   "start": 1143,
+   "end": 1159,
    "doc": ""
   },
   {
    "name": "parseHexColor",
    "mods": "private",
    "type": "static int",
-   "start": 1279,
-   "end": 1279,
+   "start": 1161,
+   "end": 1161,
    "doc": ""
   },
   {
    "name": "parseFloatSafe",
    "mods": "private",
    "type": "static float",
-   "start": 1281,
-   "end": 1287,
+   "start": 1163,
+   "end": 1169,
    "doc": ""
   },
   {
    "name": "parseIntSafe",
    "mods": "private",
    "type": "static int",
-   "start": 1289,
-   "end": 1289,
+   "start": 1171,
+   "end": 1171,
    "doc": ""
   },
   {
    "name": "updateStylePreview",
    "mods": "private",
    "type": "void",
-   "start": 1291,
-   "end": 1334,
+   "start": 1173,
+   "end": 1216,
    "doc": ""
   },
   {
    "name": "displayText",
    "mods": "static",
    "type": "CharSequence",
-   "start": 1336,
-   "end": 1345,
+   "start": 1218,
+   "end": 1227,
    "doc": ""
   },
   {
    "name": "buildButtonDrawable",
    "mods": "",
    "type": "GradientDrawable",
-   "start": 1347,
-   "end": 1366,
+   "start": 1229,
+   "end": 1248,
    "doc": ""
   },
   {
    "name": "snapWidget",
    "mods": "static",
    "type": "int[]",
-   "start": 1368,
-   "end": 1429,
+   "start": 1250,
+   "end": 1311,
    "doc": ""
   },
   {
    "name": "refreshFontLabels",
    "mods": "private",
    "type": "void",
-   "start": 1431,
-   "end": 1431,
+   "start": 1313,
+   "end": 1313,
    "doc": ""
   },
   {
    "name": "refreshAdvFontLabels",
    "mods": "private",
    "type": "void",
-   "start": 1433,
-   "end": 1433,
+   "start": 1315,
+   "end": 1315,
    "doc": ""
   },
   {
    "name": "loadTypeface",
    "mods": "private",
    "type": "static Typeface",
-   "start": 1435,
-   "end": 1435,
+   "start": 1317,
+   "end": 1317,
    "doc": ""
   },
   {
    "name": "widgetFontLabel",
    "mods": "",
    "type": "String",
-   "start": 1437,
-   "end": 1437,
+   "start": 1319,
+   "end": 1319,
    "doc": ""
   },
   {
    "name": "showFontPickerDialog",
    "mods": "private",
    "type": "void",
-   "start": 1439,
-   "end": 1442,
+   "start": 1321,
+   "end": 1324,
    "doc": ""
   },
   {
    "name": "showFontPicker",
    "mods": "",
    "type": "void",
-   "start": 1444,
-   "end": 1444,
+   "start": 1326,
+   "end": 1326,
    "doc": ""
   },
   {
    "name": "pickAudioFile",
    "mods": "private",
    "type": "void",
-   "start": 1446,
-   "end": 1446,
+   "start": 1328,
+   "end": 1328,
    "doc": ""
   },
   {
    "name": "pickVideoFile",
    "mods": "private",
    "type": "void",
-   "start": 1448,
-   "end": 1448,
+   "start": 1330,
+   "end": 1330,
    "doc": ""
   },
   {
    "name": "applyWidgetTypeface",
    "mods": "static",
    "type": "void",
-   "start": 1450,
-   "end": 1450,
+   "start": 1332,
+   "end": 1332,
    "doc": ""
   },
   {
    "name": "showToastMessageDialog",
    "mods": "private",
    "type": "void",
-   "start": 1452,
-   "end": 1971,
+   "start": 1334,
+   "end": 1853,
    "doc": ""
   },
   {
    "name": "syncUrlBox",
    "mods": "private",
    "type": "void",
-   "start": 1973,
-   "end": 1977,
+   "start": 1855,
+   "end": 1859,
    "doc": ""
   },
   {
    "name": "syncUrlBoxes",
    "mods": "private",
    "type": "void",
-   "start": 1979,
-   "end": 1984,
+   "start": 1861,
+   "end": 1866,
    "doc": ""
   },
   {
    "name": "bindUrlVisibility",
    "mods": "private",
    "type": "void",
-   "start": 1986,
-   "end": 1993,
+   "start": 1868,
+   "end": 1875,
    "doc": ""
   },
   {
    "name": "actionUrl",
    "mods": "private",
    "type": "String",
-   "start": 1995,
-   "end": 2009,
+   "start": 1877,
+   "end": 1891,
    "doc": ""
   },
   {
    "name": "addFormatRow",
    "mods": "",
    "type": "void",
-   "start": 2011,
-   "end": 2047,
+   "start": 1893,
+   "end": 1929,
    "doc": ""
   },
   {
    "name": "wrapSelection",
    "mods": "private",
    "type": "static void",
-   "start": 2049,
-   "end": 2076,
+   "start": 1931,
+   "end": 1958,
    "doc": ""
   },
   {
    "name": "showColorWheelDialog",
    "mods": "private",
    "type": "void",
-   "start": 2078,
-   "end": 2087,
+   "start": 1960,
+   "end": 1969,
    "doc": ""
   },
   {
    "name": "onColor",
    "mods": "",
    "type": "void",
-   "start": 2090,
-   "end": 2090,
+   "start": 1972,
+   "end": 1972,
    "doc": ""
   },
   {
    "name": "showColorWheel",
    "mods": "",
    "type": "void",
-   "start": 2093,
-   "end": 2215,
+   "start": 1975,
+   "end": 2097,
    "doc": ""
   },
   {
    "name": "showColorWheelDialog",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2217,
-   "end": 2237,
+   "start": 2099,
+   "end": 2119,
    "doc": ""
   },
   {
    "name": "clampOffset",
    "mods": "private",
    "type": "static int",
-   "start": 2239,
-   "end": 2241,
+   "start": 2121,
+   "end": 2123,
    "doc": ""
   },
   {
    "name": "runAddToast",
    "mods": "private",
    "type": "void",
-   "start": 2243,
-   "end": 2247,
+   "start": 2125,
+   "end": 2129,
    "doc": ""
   },
   {
    "name": "runAddOverlay",
    "mods": "private",
    "type": "void",
-   "start": 2249,
-   "end": 2301,
+   "start": 2131,
+   "end": 2183,
    "doc": ""
   },
   {
    "name": "showRemoveAllToastsDialog",
    "mods": "public",
    "type": "void",
-   "start": 2303,
-   "end": 2331,
+   "start": 2185,
+   "end": 2213,
    "doc": ""
   },
   {
    "name": "runRemoveAllToasts",
    "mods": "private",
    "type": "void",
-   "start": 2333,
-   "end": 2381,
+   "start": 2215,
+   "end": 2263,
    "doc": ""
   },
   {
    "name": "getPackageNameFromApk",
    "mods": "public",
    "type": "String",
-   "start": 2382,
-   "end": 2384,
+   "start": 2264,
+   "end": 2266,
    "doc": ""
   }
  ],
- "sha": "b7db5f6fd2fc"
+ "sha": "50da1c9d4c2f"
 }

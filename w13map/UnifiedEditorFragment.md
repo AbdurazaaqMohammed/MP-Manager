@@ -1,6 +1,6 @@
-# UnifiedEditorFragment — 3145L  (sha 694e247c2f88)
+# UnifiedEditorFragment — 3054L  (sha 6248ad667ad5)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 284 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 270 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -273,18 +273,4 @@
 | 3040-3040 | package | `Supplier<List<ResolveInfo>> translationServicesOverrideForTest(...)` |  |
 | 3042-3044 | private | `void showAvailableTranslationDlg(...)` |  |
 | 3046-3048 | public | `static void clearCache(...)` |  |
-| 3050-3066 | public | `String getCurrentLineSmaliInstruction(...)` |  |
-| 3069-3069 | package | `private final WeakReference<UnifiedEditorFragment> fragmentRef(...)` |  |
-| 3070-3070 | package | `private final String target(...)` |  |
-| 3071-3071 | package | `private final Content text(...)` |  |
-| 3072-3072 | package | `private final Handler mainHandler(...)` |  |
-| 3074-3078 | package | ` ExtractMethodFieldInfoTask(...)` |  |
-| 3080-3085 | package | `void execute(...)` |  |
-| 3087-3092 | package | `protected TextLocation doInBackground(...)` |  |
-| 3094-3106 | package | `protected void onPostExecute(...)` |  |
-| 3108-3122 | package | `private TextLocation findMethodLocation(...)` |  |
-| 3124-3134 | package | `private TextLocation findFieldLocation(...)` |  |
-| 3138-3138 | package | `final int lineNumber(...)` |  |
-| 3139-3139 | package | `final int startColumn(...)` |  |
-| 3140-3140 | package | `final int endColumn(...)` |  |
-| 3141-3143 | package | ` TextLocation(...)` |  |
+| 3050-3052 | public | `String getCurrentLineSmaliInstruction(...)` |  |

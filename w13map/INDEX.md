@@ -5,7 +5,8 @@
 | [Aapt2MultiSelectAdapter](Aapt2MultiSelectAdapter.md) | 109 | 14 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/Aapt2MultiSelectAdapter.java` |
 | [ApkInfoDialogs](ApkInfoDialogs.md) | 1500 | 36 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java` |
 | [ApkOverlayFontOps](ApkOverlayFontOps.md) | 282 | 25 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayFontOps.java` |
-| [ApkOverlayTools](ApkOverlayTools.md) | 2385 | 191 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java` |
+| [ApkOverlayFormatOps](ApkOverlayFormatOps.md) | 159 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayFormatOps.java` |
+| [ApkOverlayTools](ApkOverlayTools.md) | 2267 | 191 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java` |
 | [AppRecyclerViewAdapter](AppRecyclerViewAdapter.md) | 451 | 31 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/AppRecyclerViewAdapter.java` |
 | [ArchiveExitGuardOps](ArchiveExitGuardOps.md) | 184 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ArchiveExitGuardOps.java` |
 | [ArchiveExitGuardOps](ArchiveExitGuardOps.md) | 184 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ArchiveExitGuardOps.java` |
@@ -48,8 +49,9 @@
 | [EntryDialogs](EntryDialogs.md) | 1660 | 39 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java` |
 | [ExternalEntryOpenOps](ExternalEntryOpenOps.md) | 136 | 5 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ExternalEntryOpenOps.java` |
 | [ExternalEntryOpenOps](ExternalEntryOpenOps.md) | 136 | 5 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ExternalEntryOpenOps.java` |
+| [ExtractMethodFieldInfoTask](ExtractMethodFieldInfoTask.md) | 78 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/ExtractMethodFieldInfoTask.java` |
 | [ExtractOptionAdapter](ExtractOptionAdapter.md) | 83 | 15 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ExtractOptionAdapter.java` |
-| [FileOperationsHelper](FileOperationsHelper.md) | 2074 | 87 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` |
+| [FileOperationsHelper](FileOperationsHelper.md) | 1825 | 80 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` |
 | [FileSearchController](FileSearchController.md) | 1574 | 73 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
 | [FileSearchController](FileSearchController.md) | 1574 | 73 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
 | [FileSearchCriteriaDialogs](FileSearchCriteriaDialogs.md) | 476 | 17 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchCriteriaDialogs.java` |
@@ -106,9 +108,9 @@
 | [RightMenuController](RightMenuController.md) | 590 | 23 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RightMenuController.java` |
 | [RightMenuController](RightMenuController.md) | 590 | 23 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RightMenuController.java` |
 | [RootManager](RootManager.md) | 2488 | 162 | `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootManager.java` |
-| [SOEditorActivity](SOEditorActivity.md) | 1871 | 195 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorActivity.java` |
-| [SOEditorChrome](SOEditorChrome.md) | 227 | 1 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorChrome.java` |
-| [SOEditorChrome](SOEditorChrome.md) | 227 | 1 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorChrome.java` |
+| [SOEditorActivity](SOEditorActivity.md) | 472 | 160 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorActivity.java` |
+| [SOEditorChrome](SOEditorChrome.md) | 570 | 7 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorChrome.java` |
+| [SOEditorChrome](SOEditorChrome.md) | 570 | 7 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorChrome.java` |
 | [SOEditorOverlayScreens](SOEditorOverlayScreens.md) | 634 | 33 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorOverlayScreens.java` |
 | [SOEditorOverlayScreens](SOEditorOverlayScreens.md) | 634 | 33 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorOverlayScreens.java` |
 | [SOEditorPatchDialogs](SOEditorPatchDialogs.md) | 514 | 14 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorPatchDialogs.java` |
@@ -179,9 +181,9 @@
 | [TextWebPreviewOps](TextWebPreviewOps.md) | 139 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextWebPreviewOps.java` |
 | [ThemeUpgradeOps](ThemeUpgradeOps.md) | 38 | 2 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ThemeUpgradeOps.java` |
 | [ThemeUpgradeOps](ThemeUpgradeOps.md) | 38 | 2 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ThemeUpgradeOps.java` |
-| [UnifiedEditorFragment](UnifiedEditorFragment.md) | 3145 | 284 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` |
+| [UnifiedEditorFragment](UnifiedEditorFragment.md) | 3054 | 270 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` |
 | [UnifiedEditorNavigationOps](UnifiedEditorNavigationOps.md) | 113 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorNavigationOps.java` |
-| [UnifiedEditorSmaliNavOps](UnifiedEditorSmaliNavOps.md) | 76 | 7 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSmaliNavOps.java` |
+| [UnifiedEditorSmaliNavOps](UnifiedEditorSmaliNavOps.md) | 97 | 8 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSmaliNavOps.java` |
 | [UnifiedEditorStatusOps](UnifiedEditorStatusOps.md) | 103 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorStatusOps.java` |
 | [UnifiedEditorSyntaxCatalog](UnifiedEditorSyntaxCatalog.md) | 95 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSyntaxCatalog.java` |
 | [UnifiedEditorTranslationOps](UnifiedEditorTranslationOps.md) | 70 | 3 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorTranslationOps.java` |

@@ -1,63 +1,71 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSmaliNavOps.java",
- "lines": 76,
+ "lines": 97,
  "members": [
   {
    "name": "UnifiedEditorSmaliNavOps",
    "mods": "",
    "type": "private",
-   "start": 15,
-   "end": 16,
+   "start": 18,
+   "end": 19,
    "doc": ""
   },
   {
    "name": "showMethodFieldList",
    "mods": "static",
    "type": "void",
-   "start": 18,
-   "end": 24,
+   "start": 21,
+   "end": 27,
    "doc": ""
   },
   {
    "name": "updateEditorLineNumber",
    "mods": "static",
    "type": "void",
-   "start": 26,
-   "end": 34,
+   "start": 29,
+   "end": 37,
    "doc": ""
   },
   {
    "name": "smali2java",
    "mods": "static",
    "type": "void",
-   "start": 36,
-   "end": 41,
+   "start": 39,
+   "end": 44,
    "doc": ""
   },
   {
    "name": "showInstructionsQuery",
    "mods": "static",
    "type": "void",
-   "start": 43,
-   "end": 50,
+   "start": 46,
+   "end": 53,
    "doc": ""
   },
   {
    "name": "extractProto",
    "mods": "static",
    "type": "String",
-   "start": 52,
-   "end": 56,
+   "start": 55,
+   "end": 59,
    "doc": ""
   },
   {
    "name": "showLabelsCompletion",
    "mods": "static",
    "type": "void",
-   "start": 58,
-   "end": 74,
+   "start": 61,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "getCurrentLineSmaliInstruction",
+   "mods": "static",
+   "type": "String",
+   "start": 79,
+   "end": 95,
    "doc": ""
   }
  ],
- "sha": "1da2c389d5b1"
+ "sha": "a23aa2fe138c"
 }
