@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.files;
 
-import io.github.abdurazaaqmohammed.ui.files.SidebarAdapter;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
@@ -36,7 +35,6 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 
@@ -46,52 +44,38 @@ import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
  * organize mode, and drawer-scoped horizontal marquee.
  */
 public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.ViewHolder> {
-
     public enum EntryType {
         MEDIA, HEADER, ITEM, MINIMIZED_ITEM
     }
-
     public record RightEntry(EntryType type, String section, String id, String label, int icon,
                              boolean checkbox, boolean checked,
                              @Nullable MinimizedEditors.Item minimizedItem) {
     }
-
     private record EntrySnapshot(EntryType type, String section, String id, String label, int icon,
                                  boolean collapsed, boolean organize, boolean hidden,
                                  boolean checkbox, boolean checked, boolean animate) {
     }
-
     public interface Callbacks {
         void onItemClicked(RightEntry entry, View view);
-
         void onCheckboxChanged(RightEntry entry, boolean checked);
-
         void onMinimizedClicked(MinimizedEditors.Item item);
-
         void onMinimizedClosed(MinimizedEditors.Item item);
-
         void onHeaderToggle(RightEntry entry);
-
         void onDragHandleTouched(RightEntry entry, RecyclerView.ViewHolder holder);
-
         void onHideRequested(RightEntry entry);
     }
-
     private final Context context;
     private final Callbacks callbacks;
-
     private final List<RightEntry> entries = new ArrayList<>();
     private List<EntrySnapshot> lastSnapshots = new ArrayList<>();
     private final List<String> sectionOrder = new ArrayList<>();
     private final List<String> itemOrder = new ArrayList<>();
     private final Set<String> hiddenIds = new HashSet<>();
     private final Map<String, Boolean> collapsed = new LinkedHashMap<>();
-
     private boolean organizeMode;
     private boolean marqueeActive;
     private boolean hideSectionHeaders;
     private String animateToggleSection;
-
     private boolean hasMedia;
     private String mediaTitle;
     private boolean hasSearchResults;
@@ -100,13 +84,10 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
     private boolean individualMinimized;
     private final List<MinimizedEditors.Item> minimizedItems = new ArrayList<>();
     private boolean showSystemHidden;
-    private boolean showManualHidden;
-
-    public RightMenuAdapter(Context context, Callbacks callbacks) {
+    private boolean showManualHidden;    public RightMenuAdapter(Context context, Callbacks callbacks) {
         this.context = context;
         this.callbacks = callbacks;
     }
-
     public void setData(List<String> sections,
                         List<String> order,
                         Set<String> hidden,
@@ -150,17 +131,12 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         this.hideSectionHeaders = hideSectionHeaders;
         rebuild();
     }
-
     public void setOrganizeMode(boolean enabled) {
         if (this.organizeMode == enabled) return;
         this.organizeMode = enabled;
         rebuild();
     }
-
-    public boolean isOrganizeMode() {
-        return organizeMode;
-    }
-
+    public boolean isOrganizeMode() { return organizeMode; }
     public void updateCheckboxValue(String id, boolean checked) {
         if (RightMenuOrder.SHOW_SYSTEM_HIDDEN.equals(id)) {
             this.showSystemHidden = checked;
@@ -177,18 +153,13 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         }
         lastSnapshots = captureSnapshots();
     }
-
     public void setCollapsed(String section, boolean value) {
         if (value) collapsed.put(section, true);
         else collapsed.remove(section);
         animateToggleSection = section;
         rebuild();
     }
-
-    public boolean isCollapsed(String section) {
-        return Boolean.TRUE.equals(collapsed.get(section));
-    }
-
+    public boolean isCollapsed(String section) { return Boolean.TRUE.equals(collapsed.get(section)); }
     public Set<String> getCollapsedSections() {
         Set<String> out = new HashSet<>();
         for (Map.Entry<String, Boolean> e : collapsed.entrySet()) {
@@ -196,36 +167,21 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         }
         return out;
     }
-
     public void toggleHidden(String id) {
         if (id == null) return;
         if (hiddenIds.contains(id)) hiddenIds.remove(id);
         else hiddenIds.add(id);
         rebuild();
     }
-
     public boolean isHidden(RightEntry entry) {
         return entry != null
                 && (entry.type == EntryType.ITEM || entry.type == EntryType.HEADER)
                 && hiddenIds.contains(entry.id);
     }
-
-    public Set<String> getHiddenIds() {
-        return new HashSet<>(hiddenIds);
-    }
-
-    public List<String> getSectionOrder() {
-        return new ArrayList<>(sectionOrder);
-    }
-
-    public List<String> getItemOrder() {
-        return new ArrayList<>(itemOrder);
-    }
-
-    public RightEntry getEntry(int position) {
-        return position >= 0 && position < entries.size() ? entries.get(position) : null;
-    }
-
+    public Set<String> getHiddenIds() { return new HashSet<>(hiddenIds); }
+    public List<String> getSectionOrder() { return new ArrayList<>(sectionOrder); }
+    public List<String> getItemOrder() { return new ArrayList<>(itemOrder); }
+    public RightEntry getEntry(int position) { return position >= 0 && position < entries.size() ? entries.get(position) : null; }
     public void setMarqueeActive(boolean active, @Nullable RecyclerView list) {
         if (this.marqueeActive == active && list == null) return;
         this.marqueeActive = active;
@@ -238,13 +194,10 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
             }
         }
     }
-
     private static void applyMarquee(@NonNull ViewHolder holder, boolean active) {
         MarqueeTextHelper.setActive(holder.headerTitle, active);
         MarqueeTextHelper.setActive(holder.optionText, active);
-    }
-
-    private void rebuild() {
+    }    private void rebuild() {
         boolean showHeaders = organizeMode || !hideSectionHeaders;
         entries.clear();
         if (!organizeMode && hasMedia) {

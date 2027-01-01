@@ -1,16 +1,11 @@
 package io.github.abdurazaaqmohammed.ui.files;
 
-import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
-import io.github.abdurazaaqmohammed.util.io.SafFs;
-import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.util.io.StorageUtil;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.content.res.Resources;
-import android.graphics.Color;
-import android.graphics.drawable.Drawable;
-import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,41 +16,20 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.res.ResourcesCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.color.MaterialColors;
-
 import java.io.File;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
-
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
-import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
-import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
-import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
-import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
-import io.github.abdurazaaqmohammed.util.io.StorageUtil;
-import io.github.abdurazaaqmohammed.domain.tools.registry.BuiltinToolCatalog;
-import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
-import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 
 public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHolder> {
 
@@ -92,32 +66,32 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         void onEntryHideRequested(SidebarEntry entry);
     }
 
-    private final Context context;
-    private final Callbacks callbacks;
-    private static final String BOOKMARK_GROUP_PREFIX = "bookmark_group:";
+    final Context context;
+    final Callbacks callbacks;
+    static final String BOOKMARK_GROUP_PREFIX = "bookmark_group:";
     /** id prefix of a pack tool row inside the plugins section. */
     public static final String PACK_TOOL_PREFIX = SidebarToolSelection.PACK_TOOL_PREFIX;
-    private final List<SidebarEntry> entries = new ArrayList<>();
-    private List<EntrySnapshot> lastSnapshots = new ArrayList<>();
-    private final Map<String, Boolean> collapsed = new LinkedHashMap<>();
-    private final List<String> sectionOrder = new ArrayList<>();
-    private final List<StorageUtil.StorageInfo> storage = new ArrayList<>();
-    private final List<File> defaultBookmarks = new ArrayList<>();
-    private final Map<String, List<File>> groups = new LinkedHashMap<>();
-    private boolean showBookmarks;
-    private boolean showGroups;
-    private boolean showPlugins = true;
-    private boolean organizeMode;
-    private boolean hideSectionHeaders;
-    private final List<String> toolOrder = new ArrayList<>();
+    final List<SidebarEntry> entries = new ArrayList<>();
+    List<EntrySnapshot> lastSnapshots = new ArrayList<>();
+    final Map<String, Boolean> collapsed = new LinkedHashMap<>();
+    final List<String> sectionOrder = new ArrayList<>();
+    final List<StorageUtil.StorageInfo> storage = new ArrayList<>();
+    final List<File> defaultBookmarks = new ArrayList<>();
+    final Map<String, List<File>> groups = new LinkedHashMap<>();
+    boolean showBookmarks;
+    boolean showGroups;
+    boolean showPlugins = true;
+    boolean organizeMode;
+    boolean hideSectionHeaders;
+    final List<String> toolOrder = new ArrayList<>();
     /** Canonical ids of hub tools the user explicitly added (see SidebarToolSelection). */
-    private final Set<String> addedTools = new HashSet<>();
-    private final Map<String, String> labels = new LinkedHashMap<>();
-    private final Set<String> hiddenItems = new HashSet<>();
-    private final List<SidebarEntry> pinned = new ArrayList<>();
-    private final List<SidebarEntry> builtinBookmarks = new ArrayList<>();
-    private String animateToggleSection;
-    private boolean marqueeActive;
+    final Set<String> addedTools = new HashSet<>();
+    final Map<String, String> labels = new LinkedHashMap<>();
+    final Set<String> hiddenItems = new HashSet<>();
+    final List<SidebarEntry> pinned = new ArrayList<>();
+    final List<SidebarEntry> builtinBookmarks = new ArrayList<>();
+    String animateToggleSection;
+    boolean marqueeActive;
 
     public SidebarAdapter(Context context, Callbacks callbacks) {
         this.context = context;
@@ -128,7 +102,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         sectionOrder.add("plugins");
     }
 
-    private List<EntrySnapshot> captureSnapshots() {
+    List<EntrySnapshot> captureSnapshots() {
         List<EntrySnapshot> out = new ArrayList<>(entries.size());
         for (SidebarEntry entry : entries) {
             StorageUtil.StorageInfo info = entry.storage;
@@ -146,7 +120,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         return out;
     }
 
-    private void dispatchEntriesDiff() {
+    void dispatchEntriesDiff() {
         final List<EntrySnapshot> oldList = lastSnapshots;
         final List<EntrySnapshot> newList = captureSnapshots();
         lastSnapshots = newList;
@@ -286,7 +260,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         return entry != null && hiddenItems.contains(entryKey(entry));
     }
 
-    private String entryKey(SidebarEntry entry) {
+    String entryKey(SidebarEntry entry) {
         return entry.type.name() + "\u0001" + entry.id;
     }
 
@@ -308,269 +282,11 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     }
 
     public void rebuild() {
-        boolean showHeaders = organizeMode || !hideSectionHeaders;
-        entries.clear();
-        for (String section : sectionOrder) {
-            if ("bookmarks".equals(section) && !showBookmarks) continue;
-            if (section.startsWith(BOOKMARK_GROUP_PREFIX) && !showGroups) continue;
-            SidebarEntry headerEntry = new SidebarEntry(EntryType.HEADER, section, section,
-                    sectionTitle(section), 0, null, null);
-            boolean headerHidden = hiddenItems.contains(entryKey(headerEntry));
-            if (!organizeMode && headerHidden) continue;
-            if (showHeaders) {
-                entries.add(headerEntry);
-                if (!organizeMode && Boolean.TRUE.equals(collapsed.get(section))) continue;
-            }
-            if ("storage".equals(section)) {
-                for (StorageUtil.StorageInfo info : storage) {
-                    entries.add(new SidebarEntry(EntryType.STORAGE, section, info.path,
-                            info.name, 0, null, info));
-                }
-                for (SidebarEntry pin : pinned) {
-                    if (organizeMode || !hiddenItems.contains(entryKey(pin))) entries.add(pin);
-                }
-            } else if ("bookmarks".equals(section)) {
-                addBookmarks("bookmarks", section, defaultBookmarks);
-                for (SidebarEntry builtin : builtinBookmarks) {
-                    if (organizeMode || !hiddenItems.contains(entryKey(builtin))) entries.add(builtin);
-                }
-            } else if (section.startsWith(BOOKMARK_GROUP_PREFIX)) {
-                String group = section.substring(BOOKMARK_GROUP_PREFIX.length());
-                addBookmarks(group, section, groups.getOrDefault(group, new ArrayList<>()));
-            } else if ("plugins".equals(section)) {
-                int before = entries.size();
-                addPluginsAndTools();
-                // Nothing followed the header (no extras, packs hidden and no
-                // external plugin actions): drop the empty section header.
-                if (showHeaders && entries.size() == before && before > 0) entries.remove(before - 1);
-            } else {
-                addTools();
-            }
-        }
-        dispatchEntriesDiff();
-    }
-
-    private String sectionTitle(String section) {
-        if ("storage".equals(section)) return context.getString(R.string.storage);
-        if ("bookmarks".equals(section)) return context.getString(R.string.bookmarks);
-        if ("plugins".equals(section)) return context.getString(R.string.tools_hub_advanced_plugins);
-        if (section.startsWith(BOOKMARK_GROUP_PREFIX)) return section.substring(BOOKMARK_GROUP_PREFIX.length());
-        return context.getString(R.string.tools_section);
-    }
-
-    private void addBookmarks(String group, String section, List<File> files) {
-        for (File rawFile : files) {
-            File file = SafFs.wrap(rawFile);
-            String label = labels.get(file.getPath());
-            if (TextUtils.isEmpty(label)) label = file.getName();
-            SidebarEntry entry = new SidebarEntry(EntryType.BOOKMARK, section,
-                    "bookmark\u0001" + group + "\u0001" + file.getPath(), label,
-                    file.isDirectory() ? R.drawable.folder_24px : R.drawable.baseline_bookmark_24,
-                    file, null);
-            if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
-        }
+        SidebarBuildOps.rebuild(this);
     }
 
     public void setShowPlugins(boolean enabled) {
         showPlugins = enabled;
-    }
-
-    /**
-     * Plugins/Tools section body: built-in extra tools first (dev/auxiliary
-     * utilities kept out of the main Tools section, plus any hub-only tools
-     * the user explicitly added), then pack tools when the "Show plugins in
-     * sidebar" setting is on (explicitly added packs always show), then
-     * custom plugin tools chosen from the hub, then external plugin sidebar
-     * actions. Flat rows, no group headers; each row uses the tool's own
-     * icon. Ordering round-trips through the shared toolOrder like built-in
-     * tools; newly installed entries are appended.
-     */
-    private void addPluginsAndTools() {
-        List<String> order = SidebarToolSelection.mergeOrder(toolOrder,
-                BuiltinToolCatalog.sidebarIds("plugins"), addedTools);
-        for (String id : order) {
-            if (isRenderableRegistryTool(id, "plugins")) addRegisteredTool("plugins", id);
-        }
-        addPluginGroups();
-        addCustomTools();
-        addExternalPluginActions();
-    }
-
-    private static boolean isPluginsSectionTool(String id) {
-        return BuiltinToolCatalog.isInSidebarSection(id, "plugins");
-    }
-
-    /**
-     * Registry tool rendered in a section: shipped default or explicitly
-     * added from the hub. Added tools without a shipped section
-     * (storagemanager, adb, jiagu_dumper) land in the advanced plugins
-     * section.
-     */
-    private boolean isRenderableRegistryTool(String id, String section) {
-        if (BuiltinToolCatalog.isInSidebarSection(id, section)) {
-            return BuiltinToolCatalog.isDefaultSidebarTool(id) || addedTools.contains(id);
-        }
-        return "plugins".equals(section) && addedTools.contains(id)
-                && BuiltinToolCatalog.sidebarSectionOf(id) == null;
-    }
-
-    /**
-     * Pack tools part of the section: one row per installed pack tool. Gated
-     * by the "Show plugins in sidebar" setting, except tools the user added
-     * from the hub, which always show; the rest of the section shows
-     * regardless.
-     */
-    private void addPluginGroups() {
-        List<PluginRegistry.PackTools> packs = PluginRegistry.installedPacks();
-        if (packs.isEmpty()) return;
-        // index of "packtool:<pack>.<tool>" for order lookups.
-        Map<String, ToolPlugin> byId = new LinkedHashMap<>();
-        for (PluginRegistry.PackTools pack : packs) {
-            for (ToolPlugin tool : pack.tools) {
-                if (tool == null || tool.id() == null) continue;
-                // OCR has a discoverable host entry even before its runtime is installed.
-                if (ToolRegistry.findById(context, tool.id()) != null) continue;
-                byId.put(PACK_TOOL_PREFIX + pack.packId + "." + tool.id(), tool);
-            }
-        }
-        List<String> order = new ArrayList<>();
-        for (String id : toolOrder) if (byId.containsKey(id) && !order.contains(id)) order.add(id);
-        for (String id : byId.keySet()) if (!order.contains(id)) order.add(id);
-        for (String id : order) {
-            if (!showPlugins && !addedTools.contains(id)) continue;
-            ToolPlugin tool = byId.get(id);
-            String label = tool.title(context);
-            if (label == null || label.isEmpty()) label = tool.id();
-            int icon;
-            try {
-                icon = tool.iconRes(context);
-            } catch (Exception e) {
-                icon = 0;
-            }
-            if (icon == 0) icon = R.drawable.tools_24px;
-            SidebarEntry entry = new SidebarEntry(EntryType.TOOL, "plugins", id, label,
-                    icon, null, null);
-            if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
-        }
-    }
-
-    /**
-     * Host-registered custom (non-pack, non-registry) plugin tools the user
-     * added from the hub. Rows use a {@code custom:<pluginId>} id, follow the
-     * saved drag order like pack rows, and launch through the shared tool
-     * runner.
-     */
-    private void addCustomTools() {
-        Map<String, ToolPlugin> byId = new LinkedHashMap<>();
-        for (ToolPlugin plugin : PluginRegistry.customPlugins()) {
-            if (plugin == null || plugin.id() == null) continue;
-            if (ToolRegistry.findById(context, plugin.id()) != null) continue;
-            byId.put(SidebarToolSelection.CUSTOM_TOOL_PREFIX + plugin.id(), plugin);
-        }
-        List<String> order = new ArrayList<>();
-        for (String id : toolOrder) if (byId.containsKey(id) && !order.contains(id)) order.add(id);
-        for (String id : byId.keySet()) if (!order.contains(id)) order.add(id);
-        for (String id : order) {
-            if (!addedTools.contains(id)) continue;
-            ToolPlugin plugin = byId.get(id);
-            String label = plugin.title(context);
-            if (label == null || label.isEmpty()) label = plugin.id();
-            int icon;
-            try {
-                icon = plugin.iconRes(context);
-            } catch (Exception e) {
-                icon = 0;
-            }
-            if (icon == 0) icon = R.drawable.tools_24px;
-            SidebarEntry entry = new SidebarEntry(EntryType.TOOL, "plugins", id, label,
-                    icon, null, null);
-            if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
-        }
-    }
-
-    /**
-     * Core file-manager tools; the main Tools section of the sidebar.
-     *
-     * A saved custom order still wins; hub-only tools the user explicitly
-     * added are appended. Metadata comes from the same registry as the hub,
-     * so adding a tool can never leave one entry point behind.
-     */
-    private void addTools() {
-        List<String> order = SidebarToolSelection.mergeOrder(toolOrder,
-                BuiltinToolCatalog.sidebarIds("tools"), addedTools);
-        for (String id : order) {
-            if ("tools".equals(id)) addTool(id, R.string.sidebar_tools, R.drawable.tools_24px);
-            else if (isRenderableRegistryTool(id, "tools")) addRegisteredTool("tools", id);
-        }
-    }
-
-    private void addRegisteredTool(String section, String id) {
-        ToolRegistry.ToolItem tool = ToolRegistry.findById(context, id);
-        if (tool == null || !ToolRegistry.isAvailable(context, id)) return;
-        SidebarEntry entry = new SidebarEntry(EntryType.TOOL, section, id, tool.title(),
-                tool.iconRes(), null, null);
-        if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
-    }
-
-    private void addTool(String id, int text, int icon) {
-        addToolTo("tools", id, text, icon);
-    }
-
-    private void addToolTo(String section, String id, int text, int icon) {
-        SidebarEntry entry = new SidebarEntry(EntryType.TOOL, section, id, context.getString(text), icon, null, null);
-        if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
-    }
-
-    /**
-     * External (out-of-process) plugin sidebar actions and in-process
-     * extension actions, shown after the pack tools. Ids already in the
-     * saved order come first; entries installed after that order was
-     * written are appended once, then round-trip like built-ins.
-     */
-    private void addExternalPluginActions() {
-        List<String> order = new ArrayList<>();
-        for (String id : toolOrder) {
-            if (!order.contains(id) && !isPluginsSectionTool(id) && !id.startsWith(PACK_TOOL_PREFIX)) order.add(id);
-        }
-        for (String id : order) {
-            SidebarAction inProc = ExtensionRegistry.findSidebar(id);
-            if (inProc != null) {
-                addToolEntry("plugins", id, inProc);
-                continue;
-            }
-            ExternalActions.Entry ext =
-                    ExternalActions.findById(ExternalActions.sidebarEntries(context), id);
-            if (ext != null) addExternalTool("plugins", ext);
-        }
-        for (ExternalActions.Entry e : ExternalActions.sidebarEntries(context)) {
-            if (e == null || e.id == null) continue;
-            if (!presentAsTool(e.id)) addExternalTool("plugins", e);
-        }
-        for (SidebarAction ext : ExtensionRegistry.sidebarActions()) {
-            if (ext == null || ext.id() == null) continue;
-            if (!presentAsTool(ext.id())) addToolEntry("plugins", ext.id(), ext);
-        }
-    }
-
-    private boolean presentAsTool(String id) {
-        for (SidebarEntry se : entries) {
-            if (se.type == EntryType.TOOL && id.equals(se.id())) return true;
-        }
-        return false;
-    }
-
-    private void addToolEntry(String section, String id, SidebarAction ext) {
-        String label = ext.title() == null || ext.title().isEmpty() ? id : ext.title();
-        int icon = ExtensionIcons.resId(context, ext.iconName(), R.drawable.tools_24px);
-        SidebarEntry entry = new SidebarEntry(EntryType.TOOL, section, id, label, icon, null, null);
-        if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
-    }
-
-    private void addExternalTool(String section, ExternalActions.Entry e) {
-        String label = e.title == null || e.title.isEmpty() ? e.id : e.title;
-        SidebarEntry entry = new SidebarEntry(EntryType.TOOL, section, e.id,
-                label, R.drawable.tools_24px, null, null);
-        if (organizeMode || !hiddenItems.contains(entryKey(entry))) entries.add(entry);
     }
 
     public void setCollapsed(String section, boolean value) {
@@ -596,25 +312,13 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         return position >= 0 && position < entries.size() ? entries.get(position) : null;
     }
 
-
     public List<String> getSectionOrder() {
         return new ArrayList<>(sectionOrder);
     }
 
-
-    /** True for a built-in bookmark row that is not part of the saved bookmark list. */
-    private static boolean isBuiltinBookmark(@Nullable SidebarEntry entry) {
-        return entry != null && entry.type == EntryType.BOOKMARK
-                && (entry.id == null || !entry.id.startsWith("bookmark\u0001"));
-    }
-
-
     /** Returns true when {@code dragged} can interactively swap across {@code target} in-place. */
     public boolean canDragMove(@Nullable SidebarEntry dragged, @Nullable SidebarEntry target) {
-        if (dragged == null || target == null || dragged.type == EntryType.STORAGE) return false;
-        if (isBuiltinBookmark(dragged) || isBuiltinBookmark(target)) return false;
-        if (dragged.type == EntryType.HEADER) return target.type == EntryType.HEADER;
-        return dragged.type == target.type && Objects.equals(dragged.section, target.section);
+        return SidebarDragOps.canDragMove(dragged, target);
     }
 
     /**
@@ -622,94 +326,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
      * {@link #notifyItemMoved(int, int)} without rebuilding or detaching the active ViewHolder.
      */
     public boolean dragMoveEntry(int fromPos, int toPos) {
-        if (fromPos < 0 || toPos < 0 || fromPos >= entries.size() || toPos >= entries.size() || fromPos == toPos) {
-            return false;
-        }
-        SidebarEntry dragged = entries.get(fromPos);
-        SidebarEntry target = entries.get(toPos);
-        if (!canDragMove(dragged, target)) return false;
-
-        if (dragged.type == EntryType.HEADER) {
-            return dragMoveSectionBlock(dragged.section, target.section);
-        }
-
-        int step = fromPos < toPos ? 1 : -1;
-        for (int i = fromPos + step; step > 0 ? i <= toPos : i >= toPos; i += step) {
-            if (!canDragMove(dragged, entries.get(i))) return false;
-        }
-        for (int i = fromPos; i != toPos; i += step) {
-            Collections.swap(entries, i, i + step);
-            notifyItemMoved(i, i + step);
-        }
-        if (dragged.type == EntryType.BOOKMARK) syncBookmarkSources();
-        else if (dragged.type == EntryType.TOOL) syncToolOrder();
-        else if (dragged.type == EntryType.PIN) syncPinnedOrder();
-        lastSnapshots = captureSnapshots();
-        return true;
-    }
-
-    private boolean dragMoveSectionBlock(String sourceSection, String targetSection) {
-        if (sourceSection == null || targetSection == null || sourceSection.equals(targetSection)) return false;
-        int sIdx = sectionOrder.indexOf(sourceSection);
-        int tIdx = sectionOrder.indexOf(targetSection);
-        if (sIdx < 0 || tIdx < 0 || sIdx == tIdx) return false;
-
-        int srcStart = -1;
-        int srcEnd = -1;
-        int dstStart = -1;
-        int dstEnd = -1;
-        for (int i = 0; i < entries.size(); i++) {
-            SidebarEntry e = entries.get(i);
-            if (sourceSection.equals(e.section)) {
-                if (srcStart < 0) srcStart = i;
-                srcEnd = i;
-            } else if (targetSection.equals(e.section)) {
-                if (dstStart < 0) dstStart = i;
-                dstEnd = i;
-            }
-        }
-        if (srcStart < 0 || dstStart < 0) return false;
-
-        if (srcStart > dstStart) {
-            // Moving source section block up before target header.
-            int count = srcEnd - srcStart + 1;
-            for (int k = 0; k < count; k++) {
-                moveSingleItemWithNotify(srcStart + k, dstStart + k);
-            }
-        } else {
-            // Moving intermediate + target section rows up before source so source shifts cleanly after target.
-            int moveUpStart = srcEnd + 1;
-            int count = dstEnd - srcEnd;
-            for (int k = 0; k < count; k++) {
-                moveSingleItemWithNotify(moveUpStart + k, srcStart + k);
-            }
-        }
-
-        int step = sIdx < tIdx ? 1 : -1;
-        for (int i = sIdx; i != tIdx; i += step) {
-            Collections.swap(sectionOrder, i, i + step);
-        }
-        lastSnapshots = captureSnapshots();
-        return true;
-    }
-
-    private void moveSingleItemWithNotify(int from, int to) {
-        if (from == to) return;
-        SidebarEntry moved = entries.remove(from);
-        entries.add(to, moved);
-        notifyItemMoved(from, to);
-    }
-
-    private void syncPinnedOrder() {
-        List<SidebarEntry> ordered = new ArrayList<>();
-        for (SidebarEntry entry : entries) {
-            if (entry.type == EntryType.PIN) ordered.add(entry);
-        }
-        for (SidebarEntry existing : pinned) {
-            if (!ordered.contains(existing)) ordered.add(existing);
-        }
-        pinned.clear();
-        pinned.addAll(ordered);
+        return SidebarDragOps.dragMoveEntry(this, fromPos, toPos);
     }
 
     public List<String> getPinnedOrderIds() {
@@ -724,30 +341,6 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         if ("bookmarks".equals(groupKey)) return new ArrayList<>(defaultBookmarks);
         List<File> group = groups.get(groupKey);
         return group == null ? new ArrayList<>() : new ArrayList<>(group);
-    }
-
-    private void syncBookmarkSources() {
-        List<File> orderedDefault = new ArrayList<>();
-        Map<String, List<File>> orderedGroups = new LinkedHashMap<>();
-        for (String group : groups.keySet()) orderedGroups.put(group, new ArrayList<>());
-        for (SidebarEntry entry : entries) {
-            if (entry.type != EntryType.BOOKMARK || entry.file == null) continue;
-            String[] parts = entry.id.split("\\u0001", -1);
-            if (parts.length < 3) continue;
-            if (parts[1].equals("bookmarks")) orderedDefault.add(entry.file);
-            else orderedGroups.computeIfAbsent(parts[1], key -> new ArrayList<>()).add(entry.file);
-        }
-        defaultBookmarks.clear();
-        defaultBookmarks.addAll(orderedDefault);
-        groups.clear();
-        groups.putAll(orderedGroups);
-    }
-
-    private void syncToolOrder() {
-        toolOrder.clear();
-        for (SidebarEntry entry : entries) {
-            if (entry.type == EntryType.TOOL) toolOrder.add(entry.id);
-        }
     }
 
     private int indexOf(SidebarEntry entry) {
@@ -829,149 +422,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        SidebarEntry entry = getEntry(position);
-        if (entry == null) return;
-        int type = holder.viewType;
-        if (type == 0) {
-            holder.itemView.setElevation(0f);
-            boolean headerHidden = isHidden(entry);
-            holder.itemView.setAlpha(headerHidden ? 0.6f : 1f);
-            holder.headerTitle.setAlpha(headerHidden ? 0.45f : 1f);
-            MarqueeTextHelper.setTextPreservingMarquee(holder.headerTitle, entry.label, marqueeActive);
-            holder.headerDragHandle.setVisibility(View.GONE);
-            holder.headerDragHandle.setOnTouchListener(null);
-            holder.headerToggle.setVisibility(organizeMode ? View.GONE : View.VISIBLE);
-            boolean groupCollapsed = !organizeMode && Boolean.TRUE.equals(this.collapsed.get(entry.section));
-            Drawable d = ResourcesCompat.getDrawable(context.getResources(),
-                    groupCollapsed ? R.drawable.arrow_drop_up_24px : R.drawable.arrow_drop_down_24px, null);
-            if (d != null) holder.headerToggle.setImageDrawable(d.mutate());
-            holder.headerToggle.setContentDescription(context.getString(
-                    groupCollapsed ? R.string.sidebar_expand : R.string.sidebar_collapse));
-            ((View) holder.headerToggle.getParent()).setOnClickListener(v -> {
-                if (callbacks != null) callbacks.onHeaderToggle(entry);
-            });
-            if ("storage".equals(entry.section) && !organizeMode && callbacks != null) {
-                holder.itemView.setOnLongClickListener(v -> {
-                    callbacks.onStorageHeaderLongPressed(v);
-                    return true;
-                });
-            } else {
-                holder.itemView.setOnLongClickListener(null);
-            }
-            holder.headerToggle.animate().cancel();
-            holder.headerToggle.setRotation(0f);
-            if (entry.section.equals(animateToggleSection)) {
-                animateToggleSection = null;
-                holder.headerToggle.setAlpha(0.45f);
-                holder.headerToggle.setScaleX(0.88f);
-                holder.headerToggle.setScaleY(0.88f);
-                holder.headerToggle.animate().alpha(headerHidden ? 0.45f : 1f).scaleX(1f).scaleY(1f).setDuration(180L).start();
-            } else {
-                holder.headerToggle.setAlpha(headerHidden ? 0.45f : 1f);
-                holder.headerToggle.setScaleX(1f);
-                holder.headerToggle.setScaleY(1f);
-            }
-            return;
-        }
-        View view = holder.itemView;
-        if (type == 1) {
-            StorageUtil.StorageInfo info = entry.storage;
-            MarqueeTextHelper.setTextPreservingMarquee(holder.storageName, info.name, marqueeActive);
-            Drawable glyph = null;
-            if (entry.type == EntryType.PIN) {
-                if (entry.file != null || entry.icon == R.drawable.folder_24px) {
-                    glyph = FileIconSpec.FOLDER.drawable(context);
-                } else {
-                    glyph = ResourcesCompat.getDrawable(context.getResources(), entry.icon, context.getTheme());
-                    if (glyph != null) {
-                        glyph = glyph.mutate();
-                        DrawableCompat.setTint(glyph,
-                                MaterialColors.getColor(holder.storageName, android.R.attr.colorPrimary));
-                    }
-                }
-                if (glyph != null) {
-                    int size = (int) (20 * context.getResources().getDisplayMetrics().density + 0.5f);
-                    glyph.setBounds(0, 0, size, size);
-                }
-            }
-            holder.storageName.setCompoundDrawablesRelative(glyph, null, null, null);
-            holder.storageName.setCompoundDrawablePadding((int) (8 * context.getResources().getDisplayMetrics().density));
-            boolean known = info.totalBytes >= 0 && info.usedBytes >= 0 && info.freeBytes >= 0;
-            ((View) holder.storageProgress.getParent()).setVisibility(known ? View.VISIBLE : View.GONE);
-            holder.storageUsedPercent.setText(context.getString(R.string.usedpt, info.usedPercent()));
-            if (known) {
-                holder.storageFreeSpace.setVisibility(View.VISIBLE);
-                holder.storageFreeSpace.setText(context.getString(R.string.used,
-                        FileSize.getHumanReadableFileSize(info.usedBytes), FileSize.getHumanReadableFileSize(info.freeBytes)));
-            } else {
-                if (info.freeBytes >= 0) {
-                    holder.storageFreeSpace.setVisibility(View.VISIBLE);
-                    holder.storageFreeSpace.setText(context.getString(
-                            R.string.network_storage_free, FileSize.getHumanReadableFileSize(info.freeBytes)));
-                } else if (TextUtils.isEmpty(info.description)) {
-                    holder.storageFreeSpace.setVisibility(View.GONE);
-                } else {
-                    holder.storageFreeSpace.setVisibility(View.VISIBLE);
-                    holder.storageFreeSpace.setText(info.description);
-                }
-            }
-            holder.storageProgress.setProgress(info.usedPercent());
-            view.setOnClickListener(v -> {
-                if (callbacks != null) callbacks.onEntryClicked(entry, v);
-            });
-            view.setOnLongClickListener(v -> {
-                if (callbacks == null) return false;
-                if (entry.type == EntryType.PIN) callbacks.onEntryLongPressed(entry, v);
-                else callbacks.onEntryStorageLongPressed(entry, v);
-                return true;
-            });
-            return;
-        }
-        boolean hidden = isHidden(entry);
-        boolean isPinFolder = entry.type == EntryType.PIN && (entry.file != null || entry.icon == R.drawable.folder_24px);
-        boolean useFileArt = !hidden && ((entry.type == EntryType.BOOKMARK && entry.file != null) || isPinFolder);
-        if (useFileArt) {
-            ImageViewCompat.setImageTintList(holder.optionIcon, null);
-            FileIconSpec spec = isPinFolder
-                    ? FileIconSpec.FOLDER
-                    : FileIconSpec.forPath(entry.file.getPath(), !entry.file.isFile());
-            holder.optionIcon.setImageDrawable(spec.drawable(context));
-        } else {
-            holder.optionIcon.setImageResource(hidden ? R.drawable.visibility_off_24px : entry.icon);
-        }
-        holder.optionIcon.setEnabled(!hidden);
-        holder.optionIcon.setAlpha(hidden ? 0.55f : 1f);
-        MarqueeTextHelper.setTextPreservingMarquee(holder.optionText, entry.label, marqueeActive);
-        holder.optionText.setEnabled(!hidden);
-        holder.optionText.setAlpha(hidden ? 0.55f : 1f);
-        view.setAlpha(hidden ? 0.7f : 1f);
-        view.setTranslationY(0f);
-        view.setElevation(0f);
-        holder.optionDragHandle.setVisibility(View.GONE);
-        holder.optionDragHandle.setOnTouchListener(null);
-        holder.optionHideButton.setVisibility(View.GONE);
-        holder.optionHideButton.setOnClickListener(null);
-        if (!useFileArt) {
-            TypedValue value = new TypedValue();
-            Resources.Theme theme = context.getTheme();
-            theme.resolveAttribute(android.R.attr.colorPrimary, value, true);
-            ImageViewCompat.setImageTintList(holder.optionIcon, ColorStateList.valueOf(value.data));
-            Drawable drawable = holder.optionIcon.getDrawable();
-            if (drawable != null) {
-                drawable = drawable.mutate();
-                ColorUtil.changeImageColor(drawable, value.data);
-                holder.optionIcon.setImageDrawable(drawable);
-            }
-        }
-        view.setOnClickListener(v -> {
-            if (callbacks != null) callbacks.onEntryClicked(entry, v);
-        });
-        view.setOnLongClickListener(v -> {
-            if (callbacks != null) callbacks.onEntryLongPressed(entry, v);
-            return true;
-        });
-        int surfaceColor = MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT);
-        if (view instanceof MaterialCardView card) card.setCardBackgroundColor(surfaceColor);
+        SidebarRenderOps.onBindViewHolder(this, holder, position);
     }
 
     /** Legacy row-binding helper retained for direct instrumentation callers. */
