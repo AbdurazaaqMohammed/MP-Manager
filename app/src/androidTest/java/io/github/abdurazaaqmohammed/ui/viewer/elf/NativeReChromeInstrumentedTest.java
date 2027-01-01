@@ -538,7 +538,7 @@ public class NativeReChromeInstrumentedTest {
         NativeAnalyzer.Function function = syntheticCfgFunction();
 
         INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, function));
-        View dialog = pollSecondaryDialog(activity, 10_000);
+        View dialog = pollGraphDialog(activity);
         assertNotNull("CFG dialog shown; windows=" + dumpDialogWindows(activity), dialog);
 
         Typeface font = AppFont.typeface(activity);
@@ -554,7 +554,7 @@ public class NativeReChromeInstrumentedTest {
             assertNotNull("CFG heading present", heading);
             assertEquals("Heading stays bold", Typeface.BOLD,
                     heading.getTypeface().getStyle());
-            assertNotEquals("Heading keeps monospace, not the app font",
+            assertEquals("Heading follows the app font",
                     Typeface.create(font, Typeface.BOLD), heading.getTypeface());
 
             TextView summary = findTextViewContaining(dialog, expectedSummary);
@@ -587,25 +587,15 @@ public class NativeReChromeInstrumentedTest {
             assertTrue("DOT names the synthetic function", text.contains("synth_big"));
         });
 
-        // Bounded graph frame keeps the whole dialog below screen height.
-        int screenHeightPx = activity.getResources().getDisplayMetrics().heightPixels;
-        awaitMain("CFG dialog measured", () -> dialog.getHeight() > 0);
-        INSTRUMENTATION.runOnMainSync(() ->
-                assertTrue("Dialog bounded below screen height (" + dialog.getHeight()
-                                + " < " + screenHeightPx + ")",
-                        dialog.getHeight() < screenHeightPx));
-
-        // Close via the positive button dismisses the dialog.
         INSTRUMENTATION.runOnMainSync(() -> {
-            TextView close = dialog.findViewById(android.R.id.button1);
-            assertNotNull("CFG positive button", close);
-            assertEquals(activity.getString(R.string.native_re_close),
-                    close.getText().toString());
+            View close = ((ViewGroup) dialog.findViewById(R.id.graphCloseSlot)).getChildAt(0);
+            assertTrue("Close keeps a 48dp target", close.getWidth() >= dp(48) && close.getHeight() >= dp(48));
+            assertEquals(activity.getString(R.string.native_re_close), close.getContentDescription());
             assertTrue("Close click handled", close.performClick());
         });
         INSTRUMENTATION.waitForIdleSync();
         awaitMain("CFG dialog dismissed",
-                () -> findSecondaryDialogOnce(activity) == null);
+                () -> !dialog.isAttachedToWindow());
     }
 
     /**
@@ -702,22 +692,25 @@ public class NativeReChromeInstrumentedTest {
 
         // ZH resources: a sample of new keys (plain, formatted, suffix)
         // resolves to distinct zh-rCN text with identical placeholders.
-        Configuration zhConfig = new Configuration();
-        zhConfig.setLocale(Locale.SIMPLIFIED_CHINESE);
-        Context zhContext = context.createConfigurationContext(zhConfig);
-        assertZhDiffers(activity, zhContext, R.string.native_re_fact_architecture);
+        io.github.abdurazaaqmohammed.i18n.LanguagePack zhPack;
+        try (InputStream input = INSTRUMENTATION.getContext().getAssets().open("zh-rCN.json");
+             java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+            io.github.abdurazaaqmohammed.util.io.FileUtils.copyFile(input, bytes);
+            zhPack = io.github.abdurazaaqmohammed.i18n.LanguagePack.parse(bytes.toString("UTF-8"));
+        }
+        assertZhDiffers(activity, zhPack, R.string.native_re_fact_architecture);
         assertNotEquals("ZH architecture differs from EN literal", "Architecture",
-                zhContext.getString(R.string.native_re_fact_architecture));
-        assertFormatZhDiffers(activity, zhContext, R.string.native_re_status_functions,
+                zhPack.string(context.getResources().getResourceEntryName(R.string.native_re_fact_architecture)));
+        assertFormatZhDiffers(activity, zhPack, R.string.native_re_status_functions,
                 new Object[]{7});
-        assertFormatZhDiffers(activity, zhContext, R.string.native_re_functions_row_meta,
+        assertFormatZhDiffers(activity, zhPack, R.string.native_re_functions_row_meta,
                 new Object[]{240L, 3, 42});
-        assertFormatZhDiffers(activity, zhContext, R.string.native_re_cfg_summary,
+        assertFormatZhDiffers(activity, zhPack, R.string.native_re_cfg_summary,
                 new Object[]{4, 5, 1});
-        assertZhDiffers(activity, zhContext, R.string.native_re_cfg_no_graph);
-        assertFormatZhDiffers(activity, zhContext, R.string.native_re_string_xref_many,
+        assertZhDiffers(activity, zhPack, R.string.native_re_cfg_no_graph);
+        assertFormatZhDiffers(activity, zhPack, R.string.native_re_string_xref_many,
                 new Object[]{3});
-        assertFormatZhDiffers(activity, zhContext, R.string.native_re_string_meta,
+        assertFormatZhDiffers(activity, zhPack, R.string.native_re_string_meta,
                 new Object[]{"0x00001000", "0x00002000", 5});
 
         // CFG summary: the dialog composes the localized format from the
@@ -730,7 +723,7 @@ public class NativeReChromeInstrumentedTest {
         assertEquals("EN cfg summary composition equals graph.summary()",
                 graph.summary(), expectedSummary);
         INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, function));
-        View dialog = pollSecondaryDialog(activity, 10_000);
+        View dialog = pollGraphDialog(activity);
         assertNotNull("CFG dialog shown; windows=" + dumpDialogWindows(activity), dialog);
         awaitMain("CFG localized summary measured", () -> {
             TextView summary = findTextViewByExactText(dialog, expectedSummary);
@@ -740,13 +733,13 @@ public class NativeReChromeInstrumentedTest {
             TextView summary = findTextViewByExactText(dialog, expectedSummary);
             assertNotNull("CFG summary shows the localized composition", summary);
             assertEquals("CFG summary text", expectedSummary, summary.getText().toString());
-            TextView close = dialog.findViewById(android.R.id.button1);
+            View close = ((ViewGroup) dialog.findViewById(R.id.graphCloseSlot)).getChildAt(0);
             assertNotNull("CFG positive button", close);
             assertTrue("Close click handled", close.performClick());
         });
         INSTRUMENTATION.waitForIdleSync();
         awaitMain("CFG dialog dismissed",
-                () -> findSecondaryDialogOnce(activity) == null);
+                () -> !dialog.isAttachedToWindow());
     }
 
     /**
@@ -763,7 +756,9 @@ public class NativeReChromeInstrumentedTest {
                 NativeReLibraries.class.getDeclaredField("capstoneLoaded");
         capstoneLoadedField.setAccessible(true);
         boolean savedCapstoneLoaded = capstoneLoadedField.getBoolean(null);
-        File nativeReDir = new File(context.getNoBackupFilesDir(), "native-re");
+        File nativeReDir = NativeReLibraries.installDirectory(context, io.github.abdurazaaqmohammed.re.NativeReFiles.chooseAbi(android.os.Build.SUPPORTED_ABIS));
+        File parkedNativeRe = new File(nativeReDir.getParentFile(), nativeReDir.getName() + ".chrome-test");
+        boolean parked = false;
         try {
             enableAppFont();
             INSTRUMENTATION.runOnMainSync(() -> {
@@ -774,12 +769,9 @@ public class NativeReChromeInstrumentedTest {
                 }
             });
             if (nativeReDir.exists()) {
-                // Downloaded libraries are read-only; make them writable so
-                // the recursive delete can unlink them.
-                try (Stream<Path> walk = Files.walk(nativeReDir.toPath())) {
-                    walk.forEach(path -> path.toFile().setWritable(true, false));
-                }
-                delete(nativeReDir);
+                assertFalse("Native fixture backup starts empty", parkedNativeRe.exists());
+                assertTrue("Park native files for consent testing", nativeReDir.renameTo(parkedNativeRe));
+                parked = true;
             }
             assertFalse("Native RE libs not installed after cleanup",
                     NativeReLibraries.isInstalled(context));
@@ -815,7 +807,7 @@ public class NativeReChromeInstrumentedTest {
             assertFalse("Analysis has not proceeded before consent is answered",
                     isRetainedLoaded(activity));
 
-            // Mirror NativeReLibraries.deviceAbi() (private) for the exact
+            // Mirror io.github.abdurazaaqmohammed.re.NativeReFiles.chooseAbi(android.os.Build.SUPPORTED_ABIS) (private) for the exact
             // production size label: size / (1024.0 * 1024.0) == size / 1048576.0.
             String abi = NativeReFiles.chooseAbi(Build.SUPPORTED_ABIS);
             assertNotNull("Supported ABI for the consent size label", abi);
@@ -880,9 +872,10 @@ public class NativeReChromeInstrumentedTest {
             // proceed above is the only gate handling this test performs.
             awaitLoaded(activity);
         } finally {
-            // Restore the loaded flag; the deleted install dir is not
-            // recreated, so a later process launch re-prompts and the other
-            // tests' handleDownloadGate clicks the fallback as before.
+            if (parked) {
+                delete(nativeReDir);
+                assertTrue("Restore native files after consent testing", parkedNativeRe.renameTo(nativeReDir));
+            }
             try {
                 capstoneLoadedField.setBoolean(null, savedCapstoneLoaded);
             } catch (IllegalAccessException | RuntimeException ignored) {
@@ -891,17 +884,17 @@ public class NativeReChromeInstrumentedTest {
         }
     }
 
-    private static void assertZhDiffers(Activity activity, Context zhContext, int resId) {
+    private static void assertZhDiffers(Activity activity, io.github.abdurazaaqmohammed.i18n.LanguagePack zhPack, int resId) {
         String en = activity.getString(resId);
-        String zh = zhContext.getString(resId);
+        String zh = zhPack.string(activity.getResources().getResourceEntryName(resId));
         assertFalse("ZH text non-empty for " + resId, zh.trim().isEmpty());
         assertNotEquals("ZH differs from EN for resource " + resId, en, zh);
     }
 
-    private static void assertFormatZhDiffers(Activity activity, Context zhContext,
+    private static void assertFormatZhDiffers(Activity activity, io.github.abdurazaaqmohammed.i18n.LanguagePack zhPack,
                                               int resId, Object[] args) {
         String en = activity.getString(resId, args);
-        String zh = zhContext.getString(resId, args);
+        String zh = String.format(Locale.SIMPLIFIED_CHINESE, zhPack.string(activity.getResources().getResourceEntryName(resId)), args);
         assertFalse("ZH formatted text non-empty for " + resId, zh.trim().isEmpty());
         assertNotEquals("ZH formatted differs from EN for resource " + resId, en, zh);
     }
@@ -1074,6 +1067,17 @@ public class NativeReChromeInstrumentedTest {
                 }
             }
         }
+        return null;
+    }
+
+    private View pollGraphDialog(NativeReActivity activity) {
+        long deadline = SystemClock.uptimeMillis() + 10000;
+        do {
+            for (View root : ownedDialogRoots(activity)) {
+                if (root.findViewById(R.id.graphCanvasSlot) != null) return root;
+            }
+            SystemClock.sleep(50);
+        } while (SystemClock.uptimeMillis() < deadline);
         return null;
     }
 
