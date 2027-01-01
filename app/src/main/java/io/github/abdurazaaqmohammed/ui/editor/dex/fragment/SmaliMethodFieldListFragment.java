@@ -36,6 +36,9 @@
 
 package io.github.abdurazaaqmohammed.ui.editor.dex.fragment;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
@@ -66,11 +69,15 @@ import android.os.Handler;
 import android.os.Parcelable;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.GestureDetector;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
@@ -119,7 +126,6 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliMethodInvokeParser;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.Notify_MT;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexUsageHelper;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ViewAnimationHelper;
 import io.github.abdurazaaqmohammed.domain.editor.ApplyResult;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
@@ -213,7 +219,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 //            getDialog().getWindow().requestFeature(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
 //        }
 
-        ViewAnimationHelper.enableSwipeViewToggle(methodRecyclerView, stringsRecyclerView);
+        enableSwipeViewToggle(methodRecyclerView, stringsRecyclerView);
 
         toolbar.setTitle(R.string.navigation);
         toolbar.inflateMenu(R.menu.smali_navigation_menu);
@@ -284,10 +290,10 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             if (item.getItemId() == R.id.strings_list) {
                 if (!stringListInfo.isEmpty()) {
                     if (stringsRecyclerView.getVisibility() == View.VISIBLE) {
-                        ViewAnimationHelper.hideViewAndShowViewWithAnimation(stringsRecyclerView, methodRecyclerView);
+                        hideViewAndShowViewWithAnimation(stringsRecyclerView, methodRecyclerView);
                         item.setTitle(R.string.show_strings);
                     } else {
-                        ViewAnimationHelper.hideViewAndShowViewWithAnimation(methodRecyclerView, stringsRecyclerView);
+                        hideViewAndShowViewWithAnimation(methodRecyclerView, stringsRecyclerView);
                         item.setTitle(R.string.show_methods);
                     }
                 } else {
@@ -626,6 +632,119 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
     private int dpToPx(int dp) {
         return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /*
+     * Author - @developer-krushna
+     * got idea from stack overflow and some fixes are made by AI
+     */
+    public static void slideOutLeft(final View view) {
+        ObjectAnimator slideOut = ObjectAnimator.ofFloat(view, "translationX", 0, -view.getWidth());
+        slideOut.setDuration(200); // Adjust duration as needed
+        slideOut.setInterpolator(new AccelerateDecelerateInterpolator());
+
+        slideOut.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                view.setVisibility(View.GONE);
+            }
+        });
+
+        slideOut.start();
+    }
+
+    public static void slideInRight(final View view) {
+        view.setVisibility(View.VISIBLE); // Make view visible before animation
+        view.setTranslationX(-view.getWidth()); // Initially position off-screen
+
+        ObjectAnimator slideIn = ObjectAnimator.ofFloat(view, "translationX", -view.getWidth(), 0);
+        slideIn.setDuration(200); // Adjust duration as needed
+        slideIn.setInterpolator(new AccelerateDecelerateInterpolator());
+
+        slideIn.start();
+    }
+
+    public static void slideOutRight(final View view) {
+        ObjectAnimator slideOut = ObjectAnimator.ofFloat(view, "translationX", 0, view.getWidth());
+        slideOut.setDuration(200); // Adjust duration as needed
+        slideOut.setInterpolator(new AccelerateDecelerateInterpolator());
+
+        slideOut.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                view.setVisibility(View.GONE);
+            }
+        });
+
+        slideOut.start();
+    }
+
+    public static void slideInLeft(final View view) {
+        view.setVisibility(View.VISIBLE); // Make view visible before animation
+        view.setTranslationX(view.getWidth()); // Initially position off-screen
+
+        ObjectAnimator slideIn = ObjectAnimator.ofFloat(view, "translationX", view.getWidth(), 0);
+        slideIn.setDuration(200); // Adjust duration as needed
+        slideIn.setInterpolator(new AccelerateDecelerateInterpolator());
+
+        slideIn.start();
+    }
+
+    public static void hideViewAndShowViewWithAnimation(final View viewToHide, final View viewToShow) {
+		slideOutLeft(viewToHide);
+		slideInRight(viewToShow);
+	}
+
+    public static void enableSwipeViewToggle(final View visibleView, final View hiddenView) {
+        final boolean[] switched = {false};
+        final int touchSlop = ViewConfiguration.get(visibleView.getContext()).getScaledTouchSlop();
+
+        final GestureDetector gestureDetector = new GestureDetector(visibleView.getContext(), new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDown(MotionEvent e) {
+                // Don't consume onDown so the RecyclerView can still handle vertical scrolling
+                return false;
+            }
+
+            @Override
+            public boolean onFling(MotionEvent e1, @NonNull MotionEvent e2, float velocityX, float velocityY) {
+                if (e1 == null || e2 == null) return false;
+
+                float diffX = e2.getX() - e1.getX();
+                float diffY = e2.getY() - e1.getY();
+
+                // Sensitivity: Must be a clear horizontal swipe and exceed thresholds
+                // MT Manager style: 2x more horizontal than vertical movement required
+                if (Math.abs(diffX) > Math.abs(diffY) * 2 && Math.abs(diffX) > touchSlop * 3 && Math.abs(velocityX) > 500) {
+                    if (diffX > 0) { // Swipe Right
+                        if (switched[0]) {
+                            slideOutRight(visibleView);
+                            slideInLeft(hiddenView);
+                            switched[0] = false;
+                            return true;
+                        }
+                    } else { // Swipe Left
+                        if (!switched[0]) {
+                            slideOutLeft(visibleView);
+                            slideInRight(hiddenView);
+                            switched[0] = true;
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+        });
+
+        visibleView.setOnTouchListener(new View.OnTouchListener() {
+            @SuppressLint("ClickableViewAccessibility")
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                gestureDetector.onTouchEvent(event);
+                // Return false to allow the view (RecyclerView) to process its own scroll/click events
+                return false;
+            }
+        });
     }
 
 

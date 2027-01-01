@@ -17,10 +17,13 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -44,6 +47,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -462,7 +466,130 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void setupShellActions() {
-        CommandShellUiHelper.setupShellActions(this);
+        historyBtn.setOnClickListener(v -> showHistoryDialog());
+        bookmarksBtn.setOnClickListener(v -> showBookmarksDialog());
+        clearBtn.setOnClickListener(v -> DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(R.string.clear_all)
+                .setMessage(R.string.clear_all_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.yes, (d, w) -> clearOutput())));
+        copyAllBtn.setOnClickListener(v -> copyAllOutput());
+        searchBtn.setOnClickListener(v -> {
+            searchCard.setVisibility(View.VISIBLE);
+            searchWordEdit.requestFocus();
+        });
+
+        searchWordEdit.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                filterOutput(s != null ? s.toString().trim() : "");
+            }
+        });
+
+        clearCommandBtn.setOnClickListener(v -> {
+            commandEdit.setText("");
+            commandEdit.requestFocus();
+        });
+
+        commandEdit.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (!suppressingTextWatch && isProcessRunning && (ctrlSticky || altSticky) && count == 1 && before == 0) {
+                    modInsertStart = start;
+                    modInsertChar = s.charAt(start);
+                } else {
+                    modInsertStart = -1;
+                }
+            }
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (suppressingTextWatch) return;
+                String cmd = s != null ? s.toString() : "";
+                if (modInsertStart >= 0 && isProcessRunning && (ctrlSticky || altSticky)) {
+                    int idx = modInsertStart;
+                    char ch = modInsertChar;
+                    modInsertStart = -1;
+                    String seq = shellCommandPort.applyModifiers(ch, ctrlSticky, altSticky);
+                    ctrlSticky = false;
+                    altSticky = false;
+                    refreshModifierButtons();
+                    if (s != null && idx >= 0 && idx < s.length()) {
+                        suppressingTextWatch = true;
+                        s.delete(idx, idx + 1);
+                        suppressingTextWatch = false;
+                    }
+                    if (seq != null) {
+                        if ("\u0003".equals(seq) && isProcessRunning) {
+                            stopActiveProcess();
+                        } else if ("\u0004".equals(seq) && isProcessRunning) {
+                            sendEofToStdin();
+                        } else {
+                            sendRawSequence(seq);
+                        }
+                    }
+                    return;
+                }
+                if (cmd.contains("\n") || cmd.contains("\r")) {
+                    String clean = cmd.replace("\r", "").replace("\n", "").trim();
+                    if (isProcessRunning) {
+                        suppressingTextWatch = true;
+                        commandEdit.setText("");
+                        suppressingTextWatch = false;
+                        sendInteractiveInput(clean);
+                    } else {
+                        suppressingTextWatch = true;
+                        commandEdit.setText(clean);
+                        commandEdit.setSelection(clean.length());
+                        suppressingTextWatch = false;
+                        if (!clean.isEmpty()) executeCommand(clean);
+                    }
+                    return;
+                }
+                updateCommandBoxState(cmd);
+            }
+        });
+
+        bookmarkStarBtn.setOnClickListener(v -> {
+            String cmd = getEnteredCommand();
+            if (!cmd.isEmpty()) {
+                toggleBookmark(cmd);
+            }
+        });
+
+        commandEdit.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
+                String cmd = getEnteredCommand();
+                if (isProcessRunning) {
+                    commandEdit.setText("");
+                    sendInteractiveInput(cmd);
+                    return true;
+                }
+                if (!cmd.isEmpty()) {
+                    executeCommand(cmd);
+                    return true;
+                }
+            }
+            return false;
+        });
+
+        sendBtn.setOnClickListener(v -> {
+            String cmd = getEnteredCommand();
+            if (isProcessRunning) {
+                commandEdit.setText("");
+                sendInteractiveInput(cmd);
+                return;
+            }
+            if (cmd.isEmpty()) {
+                showExamplesDialog();
+            } else {
+                executeCommand(cmd);
+            }
+        });
+
+        stopBtn.setOnClickListener(v -> stopActiveProcess());
     }
 
     String getEnteredCommand() {
@@ -640,7 +767,141 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void launchCommandAfterGuard(String cmd, String nativeCmd, String executionCwd) {
-        CommandShellLaunchHelper.launchCommandAfterGuard(this, cmd, nativeCmd, executionCwd);
+        if (isProcessRunning) {
+            return;
+        }
+        if (!historyList.contains(cmd)) {
+            historyList.add(cmd);
+            saveHistory();
+        }
+        historyBrowseIdx = -1;
+        ctrlSticky = false;
+        altSticky = false;
+        refreshModifierButtons();
+        suppressingTextWatch = true;
+        commandEdit.setText("");
+        suppressingTextWatch = false;
+        updateQuickButtonsState();
+
+        autoFollowOutput = true;
+        appendOutputLine("$ " + cmd);
+        if (!nativeCmd.equals(cmd)) {
+            appendOutputLine("[Auto-translated] > " + nativeCmd);
+        }
+
+        userStopped = false;
+        isProcessRunning = true;
+        final long runId = runState.start();
+        activeRunId = runId;
+        stopBtn.setEnabled(true);
+        exitBadgeView.setText(R.string.shell_exit_running);
+        exitBadgeView.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, 0xFF888888));
+        updateCommandBoxState(getEnteredCommand());
+
+        executor.execute(() -> {
+            Integer processExitCode = null;
+            try {
+                if (!runState.shouldRun(runId)) return;
+                ShellScriptLaunchPlan plan = shellCommandPort.planCommand(nativeCmd);
+                configureAutoPromptState(runId, plan);
+                // Fail closed if the audited directory is unavailable in this backend.
+                final String execCmd = shellCommandPort.inDirectory(plan.commandToRun, executionCwd);
+
+                // Priority resolution (ROOT > DHIZUKU > SHIZUKU > standard),
+                // consistent with AppOpsEngine: each channel serves only
+                // when enabled AND currently available, and an enabled-but-
+                // unavailable channel falls through to the next priority
+                // instead of being negated away by every other channel's
+                // state. Probes run only for channels that can still win
+                // (root su is probed when its channel is on, or when this
+                // shell was explicitly opened run-as-root). An explicit
+                // run-as-root intent keeps its fail-closed behavior below;
+                // an explicit non-root intent skips only root.
+                // An explicit intent wins over the saved shell toggle. When no
+                // intent was given: an unset toggle follows the global mode;
+                // true forces root (failing closed if unavailable); false skips
+                // root and falls through Dhizuku -> Shizuku -> standard sh.
+                boolean rootMode = PrivilegeManager.Root.isRootMode(this);
+                boolean explicitRootToggle = intentRunAsRoot == null && Boolean.TRUE.equals(runAsRootOverride);
+                boolean explicitNonRootToggle = intentRunAsRoot == null && Boolean.FALSE.equals(runAsRootOverride);
+                boolean rootAvailable = (rootMode || Boolean.TRUE.equals(intentRunAsRoot) || explicitRootToggle)
+                        && PrivilegeManager.Root.isRootAvailable(this);
+                boolean shizukuMode = PrivilegeManager.Root.isShizukuMode(this);
+                boolean dhizukuReady = isDhizukuChannelEnabled()
+                        && PrivilegeManager.Dhizuku.isPermissionGranted(this);
+                boolean useRoot;
+                boolean useDhizuku = false;
+                boolean useShizuku = false;
+                boolean rootToggleError = false;
+                if (Boolean.TRUE.equals(intentRunAsRoot)) {
+                    useRoot = true;
+                } else if (explicitRootToggle) {
+                    useRoot = true;
+                    rootToggleError = !rootAvailable;
+                } else if (!explicitNonRootToggle && intentRunAsRoot == null && rootMode && rootAvailable) {
+                    useRoot = true;
+                } else if (dhizukuReady) {
+                    useRoot = false;
+                    useDhizuku = true;
+                } else if (shizukuMode && PrivilegeManager.Shizuku.ready()) {
+                    useRoot = false;
+                    useShizuku = true;
+                } else {
+                    useRoot = false;
+                }
+                if (!runState.shouldRun(runId)) return;
+                if (rootToggleError) {
+                    appendOutputLine(getString(R.string.sh_root_unavailable));
+                    return;
+                }
+                if (useRoot) {
+                    if (!rootAvailable && !rootMode) {
+                        appendOutputLine(getString(R.string.sh_root_unavailable));
+                        return;
+                    }
+                    processExitCode = executeRootProcess(execCmd);
+                } else if (useDhizuku) {
+                    // Dhizuku session: exec-only (no interactive process
+                    // pipes over the device-owner binder), so run through
+                    // the Dhizuku-backed shell session with a non-streaming
+                    // execute; long-running interactive programs are not
+                    // supported in this channel.
+                    processExitCode = executeDhizukuCommand(execCmd);
+                } else if (useShizuku) {
+                    processExitCode = executeShizukuCommand(execCmd);
+                } else {
+                    processExitCode = executeStandardProcess(execCmd);
+                }
+            } catch (Exception e) {
+                if (!userStopped && activeRunId == runId) {
+                    appendOutputLine("Error: " + e.getMessage());
+                }
+            } finally {
+                clearAutoPromptState();
+                closeActiveProcessQuietly();
+                final Integer exitCode = runState.finish(runId, processExitCode);
+                mainHandler.post(() -> {
+                    if (activeRunId != runId) return;
+                    isProcessRunning = false;
+                    ctrlSticky = false;
+                    altSticky = false;
+                    refreshModifierButtons();
+                    stopBtn.setEnabled(true);
+                    if (exitCode != null) updateExitBadge(runId, exitCode);
+                    commandsRv.setVisibility(View.GONE);
+                    suggestionAdapter.setItems(Collections.emptyList());
+                    updateCommandBoxState(getEnteredCommand());
+                    commandsRv.setVisibility(View.GONE);
+                    flushPendingOutputOnUi();
+                    updateQuickButtonsState();
+                    if (autoFollowOutput && outputVerticalScroll != null) {
+                        outputVerticalScroll.removeCallbacks(scrollToBottomRunnable);
+                        outputVerticalScroll.post(scrollToBottomRunnable);
+                    }
+                });
+            }
+        });
     }
 
     int executeRootProcess(String cmd) throws Exception {
@@ -1222,7 +1483,54 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void showModeDialog() {
-        CommandShellLaunchHelper.showModeDialog(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+
+        int padH = dp(24);
+        int padTop = dp(16);
+        int padBottom = dp(4);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(padH, padTop, padH, padBottom);
+
+        TextView statusTv = new TextView(dialogContext);
+        statusTv.setText(buildStatusMessage());
+        statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        container.addView(statusTv);
+
+        MaterialSwitch rootSwitch = new MaterialSwitch(dialogContext);
+        rootSwitch.setText(R.string.shell_run_as_root);
+        rootSwitch.setChecked(Boolean.TRUE.equals(runAsRootOverride)
+                || (runAsRootOverride == null && PrivilegeManager.Root.isRootMode(this)));
+        LinearLayout.LayoutParams rootLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rootLp.topMargin = dp(12);
+        rootSwitch.setLayoutParams(rootLp);
+        rootSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            runAsRootOverride = isChecked;
+            prefs.edit().putBoolean(KEY_RUN_AS_ROOT, isChecked).apply();
+            statusTv.setText(buildStatusMessage());
+        });
+        container.addView(rootSwitch);
+
+        MaterialSwitch wrapSwitch = new MaterialSwitch(dialogContext);
+        wrapSwitch.setText(R.string.word_wrap);
+        wrapSwitch.setChecked(wordWrap);
+        LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        switchLp.topMargin = dp(12);
+        wrapSwitch.setLayoutParams(switchLp);
+        wrapSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            wordWrap = isChecked;
+            prefs.edit().putBoolean(KEY_WORD_WRAP, wordWrap).apply();
+            applyWordWrap();
+        });
+        container.addView(wrapSwitch);
+
+        DialogUtil.showHorizontal(builder
+                .setTitle(R.string.command_shell)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     int dp(int value) {
@@ -1931,7 +2239,101 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void setupExtendedTerminalToolbar() {
-        CommandShellUiHelper.setupExtendedTerminalToolbar(this);
+        exitBadgeView = findViewById(R.id.shell_exit_badge);
+        terminalFontSp = shellCommandPort.clampFontSizeSp(
+                prefs.getFloat("terminal_font_sp", shellCommandPort.defaultTerminalFontSp()));
+        if (terminalOutputTv != null) {
+            terminalOutputTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, terminalFontSp);
+        }
+
+        View fontDown = findViewById(R.id.shell_font_down);
+        if (fontDown != null) {
+            fontDown.setOnClickListener(v -> adjustTerminalFont(-1f));
+        }
+        View fontUp = findViewById(R.id.shell_font_up);
+        if (fontUp != null) {
+            fontUp.setOnClickListener(v -> adjustTerminalFont(1f));
+        }
+        View tmpBtn = findViewById(R.id.shell_btn_tmp);
+        if (tmpBtn != null) {
+            tmpBtn.setOnClickListener(v -> {
+                final String tmpDir = shellCommandPort.localTmpDirectory();
+                if (tmpDir.equals(currentDirectoryPath)) {
+                    currentDirectoryPath = "/sdcard";
+                    if (isProcessRunning) {
+                        sendInteractiveInput("cd /sdcard");
+                    } else {
+                        commandEdit.setText("cd /sdcard && ls -la");
+                        commandEdit.setSelection(commandEdit.getText().length());
+                    }
+                    return;
+                }
+                AppExecutors.io().execute(() -> {
+                    boolean privileged = PrivilegeManager.active(this) != PrivilegeManager.Backend.NONE;
+                    boolean readable = new File(tmpDir).canRead();
+                    AppExecutors.runOnUiIfAlive(this, () -> {
+                        if (!privileged && !readable) {
+                            feedback(R.string.shell_tmp_requires_privilege);
+                            return;
+                        }
+                        currentDirectoryPath = tmpDir;
+                        if (isProcessRunning) {
+                            sendInteractiveInput("cd " + tmpDir);
+                        } else {
+                            commandEdit.setText("cd " + tmpDir + " && ls -la");
+                            commandEdit.setSelection(commandEdit.getText().length());
+                        }
+                    });
+                });
+            });
+        }
+        View termuxBtn = findViewById(R.id.shell_btn_termux);
+        if (termuxBtn != null) {
+            termuxBtn.setOnClickListener(v -> openTermuxWithCommand());
+        }
+
+        android.widget.LinearLayout keyStrip = findViewById(R.id.shell_extended_keys);
+        if (keyStrip == null) return;
+        Object[][] keySpecs = {
+                {"Esc", TerminalKey.ESC},
+                {"Tab", TerminalKey.TAB},
+                {"Ctrl", TerminalKey.CTRL},
+                {"Alt", TerminalKey.ALT},
+                {"↑", TerminalKey.UP},
+                {"↓", TerminalKey.DOWN},
+                {"←", TerminalKey.LEFT},
+                {"→", TerminalKey.RIGHT},
+                {"PgUp", TerminalKey.PGUP},
+                {"PgDn", TerminalKey.PGDN},
+                {"Home", TerminalKey.HOME},
+                {"End", TerminalKey.END}
+        };
+        for (Object[] spec : keySpecs) {
+            String label = (String) spec[0];
+            TerminalKey key = (TerminalKey) spec[1];
+            MaterialButton btn = new MaterialButton(this, null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            btn.setText(label);
+            btn.setTextSize(11f);
+            btn.setAllCaps(false);
+            btn.setMinWidth(0);
+            btn.setMinimumWidth(0);
+            int padH = (int) android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_DIP, 10, getResources().getDisplayMetrics());
+            btn.setPadding(padH, 0, padH, 0);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (int) android.util.TypedValue.applyDimension(
+                            android.util.TypedValue.COMPLEX_UNIT_DIP, 34, getResources().getDisplayMetrics()));
+            lp.setMarginEnd((int) android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_DIP, 4, getResources().getDisplayMetrics()));
+            btn.setLayoutParams(lp);
+            if (key == TerminalKey.CTRL) ctrlKeyBtn = btn;
+            if (key == TerminalKey.ALT) altKeyBtn = btn;
+            btn.setOnClickListener(v -> handleExtendedKey(key));
+            keyStrip.addView(btn);
+        }
+        refreshModifierButtons();
     }
 
     void adjustTerminalFont(float deltaSp) {

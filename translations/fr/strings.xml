@@ -4827,7 +4827,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="translation_import_invalid_file">Aucune entrée de traduction valide trouvée dans le fichier sélectionné</string>
     <string name="accent_follow_system">Système</string>
     <string name="accent_monochrome">Monochromes</string>
-    <string name="accent_disabled_in_black">Désactivé en noir pur</string>
     <string name="monet_style_soft">Doux</string>
     <string name="monet_style_tonal">Tonal</string>
     <string name="monet_style_vibrant">Vibrant</string>

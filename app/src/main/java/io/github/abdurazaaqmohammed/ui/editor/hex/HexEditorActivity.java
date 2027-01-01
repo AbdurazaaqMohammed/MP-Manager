@@ -1152,7 +1152,91 @@ public class HexEditorActivity extends BaseActivity {
      * each field interpreted in hex or decimal.
      */
     private void showSelectRangeDialog() {
-        HexEditorStatusDialogHelper.showSelectRangeDialog(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dc = builder.getContext();
+        LinearLayout container = new LinearLayout(dc);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        container.setPadding(pad, pad, pad, 0);
+
+        final EditText etStart = new EditText(dc);
+        etStart.setHint(getString(R.string.hex_start_offset));
+        AppFont.applyTo(etStart);
+        final EditText etLength = new EditText(dc);
+        etLength.setHint(getString(R.string.hex_length));
+        AppFont.applyTo(etLength);
+
+        final CheckBox cbStartLen = new CheckBox(dc);
+        cbStartLen.setText(R.string.hex_use_start_plus_length);
+        cbStartLen.setChecked(true);
+        final CheckBox cbHex = new CheckBox(dc);
+        cbHex.setText(R.string.hex_hexadecimal);
+        cbHex.setChecked(true);
+
+        container.addView(UiFields.wrap(dc, etStart, null, 0));
+        container.addView(UiFields.wrap(dc, etLength, null, 0));
+        container.addView(cbStartLen);
+        container.addView(cbHex);
+
+        final boolean[] reformatting = {false};
+        etStart.setText(formatOffset(cursorPos, true));
+        etLength.setText("1");
+
+        // Reformat both fields when the number base changes so a half-typed
+        // address survives the toggle.
+        cbHex.setOnCheckedChangeListener((b, hex) -> {
+            if (reformatting[0]) return;
+            try {
+                long start = parseOffset(etStart.getText().toString(), !hex);
+                long len = parseOffset(etLength.getText().toString(), !hex);
+                reformatting[0] = true;
+                etStart.setText(formatOffset(start, hex));
+                etLength.setText(formatOffset(len, hex));
+                reformatting[0] = false;
+            } catch (Exception ignored) {
+            }
+        });
+
+        // Switching between length and end converts the value so the visible
+        // range stays the same (start=100, len=8 becomes end=107).
+        cbStartLen.setOnCheckedChangeListener((b, useLength) -> {
+            if (reformatting[0]) return;
+            try {
+                boolean hex = cbHex.isChecked();
+                long start = parseOffset(etStart.getText().toString(), hex);
+                long value = parseOffset(etLength.getText().toString(), hex);
+                long converted = useLength ? value - start + 1 : start + value - 1;
+                if (converted < 0) converted = 0;
+                reformatting[0] = true;
+                etLength.setText(formatOffset(converted, hex));
+                etLength.setHint(getString(useLength ? R.string.hex_length : R.string.hex_end_offset));
+                reformatting[0] = false;
+            } catch (Exception ignored) {
+            }
+        });
+
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(getString(R.string.hex_select_range))
+                .setView(container)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    try {
+                        boolean hex = cbHex.isChecked();
+                        long start = parseOffset(etStart.getText().toString(), hex);
+                        long end = cbStartLen.isChecked()
+                                ? start + parseOffset(etLength.getText().toString(), hex) - 1
+                                : parseOffset(etLength.getText().toString(), hex);
+                        if (start < 0 || end < start) {
+                            feedback(getString(R.string.hex_invalid_range));
+                            return;
+                        }
+                        setSelectionRange(start, end);
+                        setCursor(start, true);
+                    } catch (Exception e) {
+                        feedback(getString(R.string.hex_invalid_range));
+                    }
+                }));
+        applyDialogChrome(dialog);
     }
 
     static String formatOffset(long value, boolean hex) {

@@ -8,18 +8,6 @@ public class OtherPageRulesTest {
 
 
     @Test
-    public void accentRowEnabledWhenPureBlackOff() {
-        Assert.assertTrue(OtherPageRules.defaultInstance.isAccentRowEnabled(false));
-        Assert.assertTrue(OtherPageRules.defaultInstance.isAccentRowEnabled(false));
-    }
-
-    @Test
-    public void accentRowDisabledWhenPureBlackOn() {
-        Assert.assertFalse(OtherPageRules.defaultInstance.isAccentRowEnabled(true));
-        Assert.assertFalse(OtherPageRules.defaultInstance.isAccentRowEnabled(true));
-    }
-
-    @Test
     public void fontIndexKeepsValidIndex() {
         Assert.assertEquals(0, OtherPageRules.defaultInstance.fontIndexOrFirst(0));
         Assert.assertEquals(3, OtherPageRules.defaultInstance.fontIndexOrFirst(3));

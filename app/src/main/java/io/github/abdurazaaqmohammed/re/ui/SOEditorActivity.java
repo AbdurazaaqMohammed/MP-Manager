@@ -1136,16 +1136,53 @@ public class SOEditorActivity extends BaseActivity {
         applyStringFilterToMode(list, sstrFilterMode);
     }
 
+    /**
+     * Apply string filter mode to the given list.
+     *
+     * @param list  the list to filter in-place
+     * @param mode  the filter mode constant
+     */
     private static void applyStringFilterToMode(List<StringEntry> list, int mode) {
-        SOEditorFormatHelper.applyStringFilterToMode(list, mode);
+        switch (mode) {
+            case SSTR_FILTER_WITH_VA:
+                list.removeIf(s -> !s.hasVa);
+                break;
+            case SSTR_FILTER_OFF_ONLY:
+                list.removeIf(s -> s.hasVa);
+                break;
+            case SSTR_FILTER_ALL:
+            default:
+                break;
+        }
     }
 
     private void applyStringSort(List<StringEntry> list) {
         applyStringSortMode(list, sstrSortMode, sstrSortReverse);
     }
 
+    /**
+     * Apply string sort mode to the given list.
+     *
+     * @param list     the list to sort in-place
+     * @param sortMode the sort mode constant
+     * @param reverse  whether to reverse the sort order
+     */
     private static void applyStringSortMode(List<StringEntry> list, int sortMode, boolean reverse) {
-        SOEditorFormatHelper.applyStringSortMode(list, sortMode, reverse);
+        Comparator<StringEntry> c;
+        switch (sortMode) {
+            case SSTR_SORT_CONTENT:
+                c = (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.text, b.text);
+                break;
+            case SSTR_SORT_SIZE:
+                c = Comparator.comparingInt(s -> s.size);
+                break;
+            case SSTR_SORT_ADDRESS:
+            default:
+                c = Comparator.comparingLong(s -> s.hasVa ? s.va : s.offset);
+                break;
+        }
+        if (reverse) c = c.reversed();
+        Collections.sort(list, c);
     }
 
     private void scheduleStringSearch(String query) {
@@ -1172,8 +1209,23 @@ public class SOEditorActivity extends BaseActivity {
         });
     }
 
+    /**
+     * Filter strings by a lowercase query.
+     *
+     * @param base the base list to filter
+     * @param query the lowercase query string
+     * @return a new list containing matching entries
+     */
     private static List<StringEntry> filterStringsByQuery(List<StringEntry> base, String query) {
-        return SOEditorFormatHelper.filterStringsByQuery(base, query);
+        String q = query.toLowerCase(Locale.ROOT);
+        List<StringEntry> out = new ArrayList<>();
+        for (int i = 0, n = base.size(); i < n; i++) {
+            StringEntry s = base.get(i);
+            if (s.textLower.contains(q) || s.addrHexLower.contains(q)) {
+                out.add(s);
+            }
+        }
+        return out;
     }
 
     private void renderStringList(List<StringEntry> list) {
@@ -1886,8 +1938,19 @@ public class SOEditorActivity extends BaseActivity {
         }
     }
 
+    /**
+     * Check if an ELF structure entry matches a lowercase search query.
+     *
+     * @param e         the structure entry to check
+     * @param lowerQuery the lowercase search query
+     * @return true if the entry matches the query
+     */
     private static boolean matchesStructureEntry(ElfStructureData.Entry e, String lowerQuery) {
-        return SOEditorFormatHelper.matchesStructureEntry(e, lowerQuery);
+        if (e == null) return false;
+        String hay = e.searchText();
+        if (hay.contains(lowerQuery)) return true;
+        return lowerQuery.startsWith("0x") && lowerQuery.length() > 2
+                && hay.contains(lowerQuery.substring(2));
     }
 
     private void addExtraSection(int onSurface, int onSurfaceVariant) {

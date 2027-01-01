@@ -4827,7 +4827,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="translation_import_invalid_file">In der ausgewählten Datei wurden keine gültigen Übersetzungseinträge gefunden</string>
     <string name="accent_follow_system">System</string>
     <string name="accent_monochrome">Einfarbig</string>
-    <string name="accent_disabled_in_black">Deaktiviert in reinem Schwarz</string>
     <string name="monet_style_soft">Weich</string>
     <string name="monet_style_tonal">Tonal</string>
     <string name="monet_style_vibrant">Lebendig</string>

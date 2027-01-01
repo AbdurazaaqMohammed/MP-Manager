@@ -4827,7 +4827,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="translation_import_invalid_file">Nessuna voce di traduzione valida trovata nel file selezionato</string>
     <string name="accent_follow_system">Sistema</string>
     <string name="accent_monochrome">Monocromo</string>
-    <string name="accent_disabled_in_black">Disabilitato in puro nero</string>
     <string name="monet_style_soft">Morbido</string>
     <string name="monet_style_tonal">Tonale</string>
     <string name="monet_style_vibrant">Vibrante</string>

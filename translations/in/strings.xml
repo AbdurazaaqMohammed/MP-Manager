@@ -4823,7 +4823,6 @@
     <string name="translation_import_invalid_file">Tidak ditemukan entri terjemahan yang valid pada file yang dipilih</string>
     <string name="accent_follow_system">Sistem</string>
     <string name="accent_monochrome">Satu warna</string>
-    <string name="accent_disabled_in_black">Dinonaktifkan dalam Warna Hitam Murni</string>
     <string name="monet_style_soft">Lembut</string>
     <string name="monet_style_tonal">nada</string>
     <string name="monet_style_vibrant">Bersemangat</string>

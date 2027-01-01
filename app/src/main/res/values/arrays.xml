@@ -19,7 +19,8 @@
     </integer-array>
 
     <string-array name="theme_entries">
-        <item>Dracula</item>
+        <item>Gray</item>
+        <item>Black</item>
         <item>Eclipse</item>
         <item>VS2019</item>
         <item>GitHub</item>
@@ -28,6 +29,7 @@
 
     <string-array name="theme_values">
         <item>drac</item>
+        <item>blk</item>
         <item>ecl</item>
         <item>vs</item>
         <item>gh</item>

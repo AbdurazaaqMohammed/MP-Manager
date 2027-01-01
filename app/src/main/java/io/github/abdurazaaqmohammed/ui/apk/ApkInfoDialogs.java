@@ -1,6 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.apk;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler;
+import io.github.abdurazaaqmohammed.feature.apk.ApkDecompileStaging;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoLoader;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractor;
+import io.github.abdurazaaqmohammed.feature.apk.FrameworkVersions;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
@@ -21,6 +25,11 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveFacts;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionCounts;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionItem;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionRisk;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInjectionTarget;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResObfuscateResult;
@@ -43,6 +52,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -56,6 +66,7 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -64,20 +75,33 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.text.Editable;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.text.format.Formatter;
 import android.text.style.ForegroundColorSpan;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ImageView;
@@ -89,7 +113,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
+import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
@@ -99,10 +129,13 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
+import com.reandroid.apkeditor.decompile.DecompileOptions;
+import com.reandroid.apkeditor.decompile.Decompiler;
 import com.reandroid.apkeditor.refactor.RefactorOptions;
 
 import org.apache.commons.io.FilenameUtils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -116,11 +149,17 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 import io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules;
 
 /**
@@ -720,7 +759,99 @@ public class ApkInfoDialogs {
     }
 
     private void showApkMoreDialog(File file, String fileName, String filePath, boolean pane1) {
-        ApkInfoSecondaryDialogHelper.showApkMoreDialog(this, file, fileName, filePath, pane1);
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_apk_more_menu);
+        RecyclerView recyclerView = dialogView.findViewById(R.id.apkMoreMenuList);
+        ImageButton editButton = dialogView.findViewById(R.id.apkMoreMenuEditButton);
+
+        final ApkMoreMenuStore moreMenuStore = ServiceLocator.get().apkToolsMoreMenu();
+        List<String> order = moreMenuStore.loadOrder();
+        Set<String> hidden = moreMenuStore.getHiddenIds();
+        List<String> visibleActions = new ArrayList<>();
+        for (String id : order) {
+            if (!hidden.contains(id)) visibleActions.add(id);
+        }
+
+        // Use the loader-warmed state when available; otherwise show the menu
+        // immediately and refresh the native row states after a background scan.
+        boolean[] cachedState = nativeScanCached(file);
+        final boolean[] nativeState = cachedState != null
+                ? cachedState : new boolean[]{false, false, false};
+
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
+
+        if (editButton != null) {
+            editButton.setOnClickListener(v -> {
+                if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+                ApkMoreMenuCustomizer.show(context, () -> showApkMoreDialog(file, fileName, filePath, pane1));
+            });
+        }
+
+        recyclerView.setLayoutManager(new LinearLayoutManager(context));
+        final RecyclerView.Adapter<?> menuAdapter = new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            @NonNull
+            @Override
+            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                View v = LayoutInflater.from(context).inflate(R.layout.item_file_menu_action, parent, false);
+                return new RecyclerView.ViewHolder(v) {};
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                String actionId = visibleActions.get(position);
+                TextView label = holder.itemView.findViewById(R.id.menuItemLabel);
+                label.setText(moreMenuStore.labelFor(actionId));
+
+                int iconRes = moreMenuStore.iconFor(actionId);
+                Drawable drawable = ResourcesCompat.getDrawable(
+                        context.getResources(), iconRes, context.getTheme());
+                if (drawable != null) {
+                    drawable = DrawableCompat.wrap(drawable).mutate();
+                    int size = Extensions.dp2px(context, 24);
+                    drawable.setBounds(0, 0, size, size);
+                    DrawableCompat.setTint(drawable, MaterialColors.getColor(label, android.R.attr.colorPrimary));
+                }
+                label.setCompoundDrawablesRelative(drawable, null, null, null);
+                label.setCompoundDrawablePadding(Extensions.dp2px(context, 8));
+                float baseTextSizePx = label.getTag() instanceof Float f ? f : label.getTextSize();
+                label.setTag(baseTextSizePx);
+                MarqueeTextHelper.applyTightButtonText(label, Integer.MAX_VALUE, baseTextSizePx);
+
+                boolean enabled = true;
+                if (ApkMoreMenuOrder.IL2CPP.equals(actionId)) enabled = nativeState[0];
+                else if (ApkMoreMenuOrder.PATCH_LIBS.equals(actionId)) enabled = nativeState[1];
+                else if (ApkMoreMenuOrder.FLUTTER.equals(actionId)) enabled = nativeState.length > 2 && nativeState[2];
+
+                holder.itemView.setAlpha(enabled ? 1f : 0.38f);
+                holder.itemView.setEnabled(enabled);
+                holder.itemView.setOnClickListener(enabled ? v -> {
+                    if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+                    dispatchApkMoreAction(actionId, file, fileName, filePath, pane1);
+                } : null);
+            }
+
+            @Override
+            public int getItemCount() {
+                return visibleActions.size();
+            }
+        };
+        recyclerView.setAdapter(menuAdapter);
+
+        AlertDialog dialog = builder
+                .setView(dialogView)
+                .create();
+        dialogHolder[0] = dialog;
+        dialog.show();
+        dialogUtil.styleAlertDialog(dialog);
+
+        if (cachedState == null) {
+            nativeScanAsync(file, scanned -> {
+                // Late result: only repaint while this dialog is still live.
+                if (dialogHolder[0] != dialog || !dialog.isShowing()) return;
+                System.arraycopy(scanned, 0, nativeState, 0, scanned.length);
+                menuAdapter.notifyDataSetChanged();
+            });
+        }
     }
 
     void dispatchApkMoreAction(String actionId, File file, String fileName, String filePath, boolean pane1) {
@@ -1274,7 +1405,288 @@ public class ApkInfoDialogs {
     }
 
     public void showDecompileOptionsDialog(File file, String fileName) {
-        ApkInfoDetailDialogHelper.showDecompileOptionsDialog(this, file, fileName);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_decompile_options);
+        MaterialAutoCompleteTextView frameworkVersion = dialogView.findViewById(R.id.frameworkVersion);
+        MaterialAutoCompleteTextView decodeTypes = dialogView.findViewById(R.id.decodeTypes);
+        MaterialAutoCompleteTextView dexLibrary = dialogView.findViewById(R.id.dexLibrary);
+        TextInputEditText loadDex = dialogView.findViewById(R.id.loadDex);
+        CompoundButton flagDex = dialogView.findViewById(R.id.flagDex);
+        CompoundButton noDexDebug = dialogView.findViewById(R.id.noDexDebug);
+        CompoundButton dexMarkers = dialogView.findViewById(R.id.dexMarkers);
+        CompoundButton flagForce = dialogView.findViewById(R.id.flagForce);
+        CompoundButton keepResPath = dialogView.findViewById(R.id.keepResPath);
+        CompoundButton splitJson = dialogView.findViewById(R.id.splitJson);
+        CompoundButton vrd = dialogView.findViewById(R.id.vrd);
+
+        int[] frameworkVersions = context.getResources().getIntArray(R.array.framework_versions);
+        int savedFramework = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
+        int frameworkSelection = FrameworkVersions.resolveFrameworkIndex(frameworkVersions, savedFramework);
+        String[] frameworkStrings = new String[frameworkVersions.length];
+        for (int i = 0; i < frameworkVersions.length; i++) {
+            frameworkStrings[i] = Integer.toString(frameworkVersions[i]);
+        }
+        ArrayAdapter<String> frameworkAdapter = new ArrayAdapter<>(context,
+                android.R.layout.simple_dropdown_item_1line, frameworkStrings);
+        frameworkVersion.setAdapter(frameworkAdapter);
+        frameworkVersion.setText(frameworkStrings[frameworkSelection], false);
+        frameworkVersion.setOnItemClickListener((parent, view, position, id) -> settings.edit().putInt("fwVer", frameworkVersions[position]).apply());
+
+        // Seed once from the retired engine-checkbox preferences: aapt2 was
+        // selected there means decode type aapt2 here.
+        if (settings.getBoolean("decompile_aapt2", false)
+                || "aapt2".equals(settings.getString("decompile_engine", ""))) {
+            settings.edit().putInt("decodeTypes", 4).apply();
+        }
+        settings.edit().remove("decompile_aapt2").remove("decompile_reandroid")
+                .remove("decompile_engine").apply();
+        String[] decodeTypesArray = new String[]{"xml", "json", "raw", "sig", "aapt2"};
+        int savedDecodeType = Math.max(0, Math.min(decodeTypesArray.length - 1,
+                settings.getInt("decodeTypes", 0)));
+        ArrayAdapter<String> decodeAdapter = new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, decodeTypesArray);
+        decodeTypes.setAdapter(decodeAdapter);
+        decodeTypes.setText(decodeTypesArray[savedDecodeType], false);
+        decodeTypes.setOnItemClickListener((parent, view, position, id) -> settings.edit().putInt("decodeTypes", position).apply());
+
+        String[] dexLibraryArray = new String[]{"Internal (REAndroid)", "developer-krushna"};
+        int savedDexLib = settings.getInt("dexLib", 0);
+        ArrayAdapter<String> dexAdapter = new ArrayAdapter<>(context,
+                android.R.layout.simple_dropdown_item_1line, dexLibraryArray);
+        dexLibrary.setAdapter(dexAdapter);
+        dexLibrary.setText(dexLibraryArray[savedDexLib], false);
+        dexLibrary.setOnItemClickListener((parent, view, position, id) -> settings.edit().putInt("dexLib", position).apply());
+
+        int savedLoadDex = settings.getInt("loadDex", 3);
+        loadDex.setText(String.valueOf(savedLoadDex));
+        loadDex.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void afterTextChanged(Editable s) {
+                try {
+                    settings.edit().putInt("loadDex", Integer.parseInt(s.toString())).apply();
+                } catch (NumberFormatException ignored) {}
+            }
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        });
+
+        flagDex.setChecked(settings.getBoolean("flagDex", false));
+        flagDex.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("flagDex", isChecked).apply());
+
+        noDexDebug.setChecked(settings.getBoolean("noDexDebug", true));
+        noDexDebug.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("noDexDebug", isChecked).apply());
+
+        dexMarkers.setChecked(settings.getBoolean("dexMarkers", false));
+        dexMarkers.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("dexMarkers", isChecked).apply());
+
+        flagForce.setChecked(settings.getBoolean("flagForce", false));
+        flagForce.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("flagForce", isChecked).apply());
+
+        keepResPath.setChecked(settings.getBoolean("keepResPath", false));
+        keepResPath.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("keepResPath", isChecked).apply());
+
+        splitJson.setChecked(settings.getBoolean("splitJson", true));
+        splitJson.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("splitJson", isChecked).apply());
+
+        vrd.setChecked(settings.getBoolean("vrd", true));
+        vrd.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("vrd", isChecked).apply());
+
+        builder.setTitle(R.string.decompile_options)
+                .setView(dialogView)
+                .setPositiveButton(R.string.decompile, null)
+                .setNegativeButton(android.R.string.cancel, null);
+        AlertDialog decompileDialog = builder.show();
+        KeyboardUtil.resizeForIme(decompileDialog);
+        DialogUtil.keepButtonsHorizontal(decompileDialog);
+        applyChrome(decompileDialog);
+        applyBodyChrome(dialogView);
+        // Decode type "aapt2" runs REAndroid in raw mode (no resource
+        // decoding) and then fills res/ with the AAPT2 decode in the same
+        // operation. All other decode types are REAndroid-only.
+        decompileDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            boolean doAapt2 = settings.getInt("decodeTypes", 0) == 4;
+            decompileDialog.dismiss();
+            Runnable startDecompile = () -> {
+                ProgressManager pm = new ProgressManager(context, false)
+                        .setOperation(R.string.decompile)
+                        .setFile(file.getName())
+                        .setText(context.getString(R.string.decompile))
+                        .setProgress(0, 100)
+                        .setCancellable(true)
+                        .setHideable(true)
+                        .show();
+                APKLogger logger = doAapt2 ? pm.getLogger(0, 75) : pm.getLogger();
+                Future<?> future = AppExecutors.io().submit(() -> {
+                    File reandroidOutputFile = null;
+                    File aapt2OutputDir = null;
+                    File stageDir = null;
+                    File stagedOutput = null;
+                    File workOutput = null;
+                    boolean stageOutput = false;
+                    int aapt2XmlFiles = 0;
+                    boolean ownsOutputDir = false;
+                    try {
+                        {
+                            int fwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
+                            int loadDexValue = settings.getInt("loadDex", 3);
+                            int decodeTypesValue = settings.getInt("decodeTypes", 0);
+                            int dexLibValue = settings.getInt("dexLib", 0);
+                            boolean keepDex = settings.getBoolean("flagDex", false);
+                            boolean noDexDebugValue = settings.getBoolean("noDexDebug", true);
+                            boolean dexMarkersValue = settings.getBoolean("dexMarkers", false);
+                            boolean forceDeleteOutputPath = settings.getBoolean("flagForce", false);
+                            boolean keepResPathValue = settings.getBoolean("keepResPath", false);
+                            boolean splitJsonValue = settings.getBoolean("splitJson", true);
+                            boolean vrdValue = settings.getBoolean("vrd", true);
+                            DecompileOptions decompileOptions = new DecompileOptions();
+                            decompileOptions.inputFile = file;
+                            String decExt = FilenameUtils.getExtension(fileName);
+                            File outputFile = new File(decExt.isEmpty()
+                                    ? file.getPath() + "_decompiled"
+                                    : file.getPath().replaceFirst("(?i)\\." + java.util.regex.Pattern.quote(decExt) + "$", ""));
+                            boolean existedWithContent = false;
+                            if (outputFile.exists()) {
+                                String[] existing = outputFile.list();
+                                existedWithContent = !outputFile.isDirectory() || (existing != null && existing.length > 0);
+                            }
+                            File apkParent = file.getAbsoluteFile().getParentFile();
+                            if (apkParent != null && apkParent.equals(outputFile.getAbsoluteFile())) {
+                                throw new IOException("Refusing to decompile into the APK folder: " + outputFile);
+                            }
+                            if (!forceDeleteOutputPath && existedWithContent) {
+                                throw new IOException("Output directory already exists: " + outputFile.getName());
+                            }
+                            boolean canOwnOutputDir = !existedWithContent || forceDeleteOutputPath;
+                            // Decompile into the app cache only when a native
+                            // backend can move the result back fast. Without
+                            // one, the extra copy would make the work slower.
+                            stageOutput = PrivilegeManager.Files.fileOpsOn(context);
+                            workOutput = outputFile;
+                            if (stageOutput) {
+                                stageDir = ApkDecompileStaging.create(context);
+                                stagedOutput = new File(stageDir, outputFile.getName());
+                                workOutput = stagedOutput;
+                            }
+                            decompileOptions.outputFile = workOutput;
+                            decompileOptions.frameworkVersion = fwVer;
+                            decompileOptions.loadDex = loadDexValue;
+                            // "aapt2" is not a REAndroid decode type: run raw
+                            // (no resource decoding); the AAPT2 stage below
+                            // fills res/ in the same output folder.
+                            decompileOptions.type = decodeTypesValue == 0 ? "xml"
+                                    : decodeTypesValue == 1 ? "json"
+                                    : decodeTypesValue == 2 ? "raw"
+                                    : decodeTypesValue == 4 ? "raw" : "sig";
+                            if (decodeTypesValue == 3) {
+                                decompileOptions.signaturesDirectory = workOutput;
+                            }
+                            decompileOptions.dexLib = dexLibValue == 0 ? "internal" : "jf";
+                            decompileOptions.dex = keepDex;
+                            decompileOptions.dexMarkers = dexMarkersValue;
+                            decompileOptions.force = forceDeleteOutputPath;
+                            decompileOptions.keepResPath = keepResPathValue;
+                            decompileOptions.noDexDebug = noDexDebugValue;
+                            decompileOptions.splitJson = splitJsonValue;
+                            decompileOptions.validateResDir = vrdValue;
+                            pm.control().checkpoint();
+                            FrameworkExtractor.ensureFrameworkExtracted(context, fwVer);
+                            pm.control().checkpoint();
+                            reandroidOutputFile = outputFile;
+                            ownsOutputDir = canOwnOutputDir;
+                            Decompiler decompiler = decompileOptions.newCommandExecutor(logger);
+                            decompiler.setEnableLog(true);
+                            decompiler.runCommand();
+                        }
+                        if (doAapt2) {
+                            pm.control().checkpoint();
+                            pm.setText(context.getString(R.string.decompile_aapt2_resources));
+                            Aapt2ResourceDecompiler.Result aapt2Result = Aapt2ResourceDecompiler.decompileInto(
+                                    context, file, workOutput, logger, pm.control());
+                            aapt2OutputDir = aapt2Result.dir;
+                            aapt2XmlFiles = aapt2Result.xmlFiles;
+                        }
+                        if (stageOutput) {
+                            pm.control().checkpoint();
+                            FileUtils.Measure moveMeasure = FileUtils.measure(stagedOutput, 200000);
+                            ApkDecompileStaging.publish(context, stagedOutput, reandroidOutputFile,
+                                    pm.control(),
+                                    (files, bytes) -> pm.setItemsAtLeast(files, moveMeasure.files));
+                        }
+                        pm.setProgress(100, 100);
+                        String done = "";
+                        if (reandroidOutputFile != null) {
+                            done = context.getString(R.string.decompiled_to, reandroidOutputFile.getName());
+                        }
+                        if (aapt2OutputDir != null) {
+                            String aapt2Done = context.getString(R.string.aapt2_decompile_done,
+                                    (reandroidOutputFile != null
+                                            ? reandroidOutputFile.getName() + "/res"
+                                            : aapt2OutputDir.getName()), aapt2XmlFiles);
+                            done = done.isEmpty() ? aapt2Done : done + "\n" + aapt2Done;
+                        }
+                        final String finalDone = done;
+                        AppExecutors.runOnUiIfAlive(context, () -> {
+                            feedback(finalDone);
+                            context.reloadCurrentFolder();
+                        });
+                    } catch (OutOfMemoryError oom) {
+                        if (ownsOutputDir && reandroidOutputFile != null) {
+                            discardOutput(reandroidOutputFile);
+                        }
+                        System.gc();
+                        AppExecutors.runOnUiIfAlive(context, () -> {
+                            feedback(context.getString(R.string.out_of_memory_operation));
+                            new ErrorUtil(context).showError(new OutOfMemoryError(
+                                    context.getString(R.string.out_of_memory_operation)
+                                            + "\n\n" + context.getString(R.string.decompile_oom_tip)));
+                        });
+                    } catch (Exception e) {
+                        if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                            if (ownsOutputDir && reandroidOutputFile != null) {
+                                discardOutput(reandroidOutputFile);
+                            }
+                            AppExecutors.runOnUiIfAlive(context,
+                                    () -> feedback(context.getString(R.string.cancelled)));
+                            return;
+                        }
+                        AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                    } finally {
+                        ApkDecompileStaging.cleanup(stageDir);
+                        logger.close();
+                        pm.onFinished();
+                        pm.dismiss();
+                    }
+                });
+                pm.bindFuture(future);
+            };
+            Runnable continueStart = () -> {
+                // Frameworks ship as a one-time download, so prompt here (UI
+                // thread, before any decompile IO) when the selected one is
+                // not cached. The worker still calls ensureFrameworkExtracted
+                // unchanged: "Continue without" therefore lands on the
+                // existing error path when nothing is cached, exactly as a
+                // failed extraction did before.
+                int selectedFwVer = settings.getInt("fwVer", FrameworkVersions.DEFAULT_FRAMEWORK_API);
+                if (FrameworkExtractor.isFrameworkAvailable(context, selectedFwVer)) {
+                    startDecompile.run();
+                } else {
+                    applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                            .setTitle(R.string.framework_download_title)
+                            .setMessage(R.string.framework_download_message)
+                            .setPositiveButton(R.string.download,
+                                    (downloadDialog, w) -> downloadFrameworksThen(startDecompile))
+                            .setNeutralButton(R.string.framework_continue_without,
+                                    (continueDialog, w) -> startDecompile.run())
+                            .setNegativeButton(android.R.string.cancel, null)));
+                }
+            };
+            if (doAapt2) {
+                Aapt2DecompileDialog.ensureBinaryThen(context, continueStart);
+            } else {
+                continueStart.run();
+            }
+        });
     }
 
     /**
@@ -1714,11 +2126,267 @@ public class ApkInfoDialogs {
     }
 
     private void exportApkIconZip(File apkFile, String appName, String versionName) {
-        ApkInfoSecondaryDialogHelper.exportApkIconZip(this, apkFile, appName, versionName);
+        AppExecutors.io().execute(() -> {
+            try {
+                File parentDir = apkFile.getParentFile();
+                if (parentDir == null) parentDir = new File(Environment.getExternalStorageDirectory(), "Download");
+                String safeName = (TextUtils.isEmpty(appName) ? "App" : appName).replaceAll("[\\\\/:*?\"<>|]", "_");
+                String cleanVer = (TextUtils.isEmpty(versionName) ? "1.0" : versionName).replaceAll("[\\\\/:*?\"<>|]", "_");
+                int paren = cleanVer.indexOf('(');
+                if (paren > 0) cleanVer = cleanVer.substring(0, paren).trim();
+                String zipName = safeName + "_" + cleanVer + "_icon.zip";
+                File targetZip = new File(parentDir, zipName);
+
+                PackageManager pm = context.getPackageManager();
+                PackageInfo pi = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), PackageManager.GET_ACTIVITIES);
+                Drawable defaultIcon = null;
+                if (pi != null && pi.applicationInfo != null) {
+                    pi.applicationInfo.sourceDir = apkFile.getAbsolutePath();
+                    pi.applicationInfo.publicSourceDir = apkFile.getAbsolutePath();
+                    defaultIcon = pi.applicationInfo.loadIcon(pm);
+                }
+
+                try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(targetZip))) {
+                    // 1. Write root icon.png
+                    if (defaultIcon != null) {
+                        Bitmap bmp;
+                        if (defaultIcon instanceof BitmapDrawable bd && bd.getBitmap() != null) {
+                            bmp = bd.getBitmap();
+                        } else {
+                            int w = Math.max(1, defaultIcon.getIntrinsicWidth());
+                            int h = Math.max(1, defaultIcon.getIntrinsicHeight());
+                            bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                            Canvas canvas = new Canvas(bmp);
+                            defaultIcon.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+                            defaultIcon.draw(canvas);
+                        }
+                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                        bmp.compress(Bitmap.CompressFormat.PNG, 100, baos);
+                        byte[] rootBytes = baos.toByteArray();
+                        ZipEntry ze = new ZipEntry("icon.png");
+                        zos.putNextEntry(ze);
+                        zos.write(rootBytes);
+                        zos.closeEntry();
+                    }
+
+                    // 2. Extract launcher icons from inside the APK archive
+                    try (ZipFile zf = new ZipFile(apkFile)) {
+                        Enumeration<? extends ZipEntry> entries = zf.entries();
+                        while (entries.hasMoreElements()) {
+                            ZipEntry entry = entries.nextElement();
+                            String name = entry.getName();
+                            if ((name.startsWith("res/mipmap-") || name.startsWith("res/drawable-"))
+                                    && (name.contains("ic_launcher") || name.endsWith("icon.png"))
+                                    && name.endsWith(".png")) {
+                                ZipEntry outEntry = new ZipEntry(name);
+                                zos.putNextEntry(outEntry);
+                                try (InputStream is = zf.getInputStream(entry)) {
+                                    byte[] buf = new byte[8192];
+                                    int len;
+                                    while ((len = is.read(buf)) > 0) zos.write(buf, 0, len);
+                                }
+                                zos.closeEntry();
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+
+                final String finalZipPath = targetZip.getAbsolutePath();
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    feedback(context.getString(R.string.icon_saved, targetZip.getName()));
+                    context.refreshPaneAfterChange(pane1, null);
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+            }
+        });
     }
 
     private void setupPermissionsSection(View display, AlertDialog ad, String filePath) {
-        ApkInfoSecondaryDialogHelper.setupPermissionsSection(this, display, ad, filePath);
+        LinearLayout header = display.findViewById(R.id.permissionsHeader);
+        TextView summaryView = display.findViewById(R.id.apkPermissionsSummary);
+        ImageView chevron = display.findViewById(R.id.apkPermissionsChevron);
+        LinearLayout container = display.findViewById(R.id.apkPermissionsContainer);
+        TextView statusView = display.findViewById(R.id.apkPermissionsStatus);
+        LinearLayout controls = display.findViewById(R.id.apkPermissionsControls);
+        EditText searchEdit = display.findViewById(R.id.apkPermissionsSearch);
+        ChipGroup filterGroup = display.findViewById(R.id.apkPermissionsFilterGroup);
+        Chip chipAll = display.findViewById(R.id.chipPermAll);
+        Chip chipHigh = display.findViewById(R.id.chipPermHigh);
+        Chip chipMedium = display.findViewById(R.id.chipPermMedium);
+        Chip chipNormal = display.findViewById(R.id.chipPermNormal);
+        LinearLayout listContainer = display.findViewById(R.id.apkPermissionsList);
+
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipHigh, ApkPermissionAnalyzer.Risk.HIGH);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipMedium, ApkPermissionAnalyzer.Risk.MEDIUM);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipNormal, ApkPermissionAnalyzer.Risk.NORMAL);
+
+        int onSurface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorOnSurface, 0xFFE6E1E5);
+        int surface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorSurface, 0xFF121212);
+        boolean lightSurface = MaterialColors.isColorLight(surface);
+        GradientDrawable searchBg = new GradientDrawable();
+        searchBg.setShape(GradientDrawable.RECTANGLE);
+        searchBg.setCornerRadius(dp(10));
+        searchBg.setColor((onSurface & 0x00FFFFFF) | ((lightSurface ? 0x08 : 0x10) << 24));
+        searchBg.setStroke(Math.max(1, dp(1)), (onSurface & 0x00FFFFFF) | (0x33 << 24));
+        searchEdit.setBackground(searchBg);
+
+        final ApkPermissionQuery permissionQuery = ServiceLocator.get().apkToolsPermissions();
+        final List<ApkPermissionItem> allEntries = new ArrayList<>();
+        final boolean[] loaded = {false};
+        final boolean[] loading = {false};
+        final ApkPermissionRisk[] activeRisk = {null};
+        final String[] queryHolder = {""};
+        final LayoutInflater inflater = LayoutInflater.from(ad.getContext());
+
+        Runnable renderList = () -> {
+            listContainer.removeAllViews();
+            String q = queryHolder[0].toLowerCase(Locale.ROOT);
+            int shown = 0;
+            for (ApkPermissionItem entry : allEntries) {
+                if (activeRisk[0] != null && entry.risk() != activeRisk[0]) continue;
+                if (!entry.matchesQuery(q)) continue;
+                View card = inflater.inflate(R.layout.item_apk_permission, listContainer, false);
+                ApkPermissionAnalyzer.Risk uiRisk = toUiRisk(entry.risk());
+                ApkPermissionAnalyzer.applyCardBackground(card, uiRisk);
+                TextView titleView = card.findViewById(R.id.permTitle);
+                TextView badgeView = card.findViewById(R.id.permRiskBadge);
+                TextView descView = card.findViewById(R.id.permDescription);
+                TextView fullNameView = card.findViewById(R.id.permFullName);
+                TextView metaView = card.findViewById(R.id.permMeta);
+
+                titleView.setText(entry.title());
+                ApkPermissionAnalyzer.applyTitleColor(titleView, uiRisk);
+                ApkPermissionAnalyzer.applyBadgeStyle(badgeView, uiRisk);
+                descView.setText(entry.description());
+                fullNameView.setText(entry.fullName());
+                metaView.setText(context.getString(R.string.perm_meta_format, entry.protectionSummary()));
+
+                final boolean[] expanded = {false};
+                card.setOnClickListener(cv -> {
+                    expanded[0] = !expanded[0];
+                    descView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 2);
+                    descView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.END);
+                    fullNameView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 1);
+                    fullNameView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.START);
+                    metaView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
+                });
+                card.setOnLongClickListener(cv -> {
+                    CopyUtil.copyToClipboard(ad, entry.fullName());
+                    return true;
+                });
+                listContainer.addView(card);
+                shown++;
+            }
+            if (shown == 0) {
+                statusView.setText(R.string.perm_no_matches);
+                statusView.setVisibility(View.VISIBLE);
+            } else {
+                statusView.setVisibility(View.GONE);
+            }
+        };
+
+        filterGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            int checkedId = checkedIds.isEmpty() ? R.id.chipPermAll : checkedIds.get(0);
+            if (checkedId == R.id.chipPermHigh) {
+                activeRisk[0] = ApkPermissionRisk.HIGH;
+            } else if (checkedId == R.id.chipPermMedium) {
+                activeRisk[0] = ApkPermissionRisk.MEDIUM;
+            } else if (checkedId == R.id.chipPermNormal) {
+                activeRisk[0] = ApkPermissionRisk.NORMAL;
+            } else {
+                activeRisk[0] = null;
+            }
+            if (loaded[0] && !allEntries.isEmpty()) renderList.run();
+        });
+
+        searchEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                queryHolder[0] = s == null ? "" : s.toString().trim();
+                if (loaded[0] && !allEntries.isEmpty()) renderList.run();
+            }
+        });
+
+        header.setOnLongClickListener(v -> {
+            if (!loaded[0] || allEntries.isEmpty()) return false;
+            CopyUtil.copyToClipboard(ad, permissionQuery.formatPlainSummary(allEntries));
+            return true;
+        });
+
+        header.setOnClickListener(v -> {
+            if (container.getVisibility() == View.VISIBLE) {
+                container.setVisibility(View.GONE);
+                chevron.animate().rotation(0f).start();
+                return;
+            }
+            container.setVisibility(View.VISIBLE);
+            chevron.animate().rotation(180f).start();
+            if (loaded[0] || loading[0]) return;
+            loading[0] = true;
+            statusView.setText(R.string.loading);
+            statusView.setVisibility(View.VISIBLE);
+            controls.setVisibility(View.GONE);
+
+            AppExecutors.io().execute(() -> {
+                List<ApkPermissionItem> analyzed = new ArrayList<>();
+                try {
+                    analyzed = permissionQuery.analyzePermissions(new File(filePath));
+                } catch (Exception ignored) { }
+
+                List<ApkPermissionItem> finalEntries = analyzed != null ? analyzed : new ArrayList<>();
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    if (!ad.isShowing()) return;
+                    loaded[0] = true;
+                    loading[0] = false;
+                    allEntries.clear();
+                    allEntries.addAll(finalEntries);
+
+                    if (allEntries.isEmpty()) {
+                        summaryView.setText("0");
+                        summaryView.setVisibility(View.VISIBLE);
+                        controls.setVisibility(View.GONE);
+                        statusView.setText(R.string.permissions_none);
+                        statusView.setVisibility(View.VISIBLE);
+                        return;
+                    }
+
+                    ApkPermissionCounts counts = permissionQuery.countByRisk(allEntries);
+                    summaryView.setText(counts.high() > 0
+                            ? context.getString(R.string.perm_summary_with_high, allEntries.size(), counts.high())
+                            : String.valueOf(allEntries.size()));
+                    summaryView.setVisibility(View.VISIBLE);
+
+                    chipAll.setText(context.getString(R.string.perm_filter_all, allEntries.size()));
+                    chipHigh.setText(context.getString(R.string.perm_filter_high, counts.high()));
+                    chipHigh.setVisibility(counts.high() > 0 ? View.VISIBLE : View.GONE);
+                    chipMedium.setText(context.getString(R.string.perm_filter_medium, counts.medium()));
+                    chipMedium.setVisibility(counts.medium() > 0 ? View.VISIBLE : View.GONE);
+                    chipNormal.setText(context.getString(R.string.perm_filter_normal, counts.normal()));
+                    chipNormal.setVisibility(counts.normal() > 0 ? View.VISIBLE : View.GONE);
+                    boolean showSearch = allEntries.size() >= 6;
+                    searchEdit.setVisibility(showSearch ? View.VISIBLE : View.GONE);
+                    if (showSearch && ad.getWindow() != null) {
+                        ad.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+                    }
+                    controls.setVisibility(View.VISIBLE);
+                    renderList.run();
+                });
+            });
+        });
+    }
+
+    private static ApkPermissionAnalyzer.Risk toUiRisk(ApkPermissionRisk risk) {
+        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalyzer.Risk.HIGH;
+        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalyzer.Risk.MEDIUM;
+        return ApkPermissionAnalyzer.Risk.NORMAL;
     }
 
     private static File mappingFileFor(@NonNull File output) {

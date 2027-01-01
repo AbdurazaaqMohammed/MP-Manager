@@ -1,23 +1,32 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModel;
@@ -25,6 +34,8 @@ import androidx.lifecycle.ViewModel;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.smali2.Smali;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -41,8 +52,12 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import org.json.JSONObject;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -68,7 +83,10 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.dex.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -85,6 +103,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.domain.editor.TranslationMatchRules;
 import io.github.abdurazaaqmohammed.domain.editor.TranslationModeMergeRules;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Standalone MT-Manager-style DEX and JSON translation mode: a two-column
@@ -1028,7 +1047,7 @@ public class TranslationModeActivity extends BaseActivity {
     private void showEditDialog(int index) {
         if (index < 0 || index >= originals.size()) return;
         final String original = originals.get(index);
-        TranslationModeActivityMergeHelper.showEditDialog(this, index, original,
+        showEditDialog(this, index, original,
                 adapter.getPendingValue(original), onSurfaceColor(),
                 value -> {
                     adapter.setTranslation(original, value);
@@ -1127,7 +1146,7 @@ public class TranslationModeActivity extends BaseActivity {
     /** Service options: provider, endpoint, API key, model, saved dictionary, target info,
      *  and privacy warning. Passing a runnable runs it after the config is saved. */
     private void showServiceOptionsDialog(Runnable onConfigured) {
-        TranslationModeActivityMergeHelperService.showServiceOptionsDialog(this,
+        showServiceOptionsDialog(this,
                 ServiceLocator.get().uiStore().open("translation_prefs"),
                 dictionaryDir(), language, onConfigured);
     }
@@ -1850,7 +1869,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void showFilterDialog() {
-        TranslationModeActivityMergeHelper.showFilterDialog(this, adapter,
+        showFilterDialog(this, adapter,
                 ServiceLocator.get().uiStore().open("translation_prefs"),
                 FILTER_HISTORY_KEY, PREF_LAST_FILTER,
                 this::showInvalidRegexError, this::pushFilterHistoryIfText);
@@ -1867,7 +1886,7 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void showReplaceDialog() {
-        TranslationModeActivityMergeHelperService.showReplaceDialog(this,
+        showReplaceDialog(this,
                 this::applyReplaceAll, this::toast, () -> dirty = true, this::showInvalidRegexError);
     }
 
@@ -2001,7 +2020,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void showLanguageDialog() {
-        TranslationModeActivityMergeHelperNav.showLanguageDialog(this, language,
+        showLanguageDialog(this, language,
                 val -> language = TranslationModeMergeRules.defaultInstance.orDefaultLanguage(val));
     }
 
@@ -2011,7 +2030,7 @@ public class TranslationModeActivity extends BaseActivity {
             toast(R.string.translation_nothing_matched);
             return;
         }
-        TranslationModeActivityMergeHelperNav.showJumpDialog(this, adapter, visibleCount,
+        showJumpDialog(this, adapter, visibleCount,
                 pos -> list.scrollToPosition(pos), item -> showEditDialog(indexOf(item)));
     }
 
@@ -2087,5 +2106,645 @@ public class TranslationModeActivity extends BaseActivity {
             if (autoTranslatePm != null) autoTranslatePm.cancel();
         }
         confirmExit();
+    }
+
+    // ------------------------------------------------------------------
+    // dialog builders and shared dialog chrome (merged from
+    // TranslationModeActivityMergeHelper, TranslationModeActivityMergeHelperNav
+    // and TranslationModeActivityMergeHelperService)
+    // ------------------------------------------------------------------
+
+    public interface TranslateSingleAction {
+        void translate(String original, EditText target, Button button);
+    }
+
+    public interface ReplaceExecutor {
+        int apply(String find, String replace, boolean matchCase, boolean regex, boolean exact, Pattern pattern);
+    }
+
+    /** MT-style: original read-only on top, editable translation below, and a
+     *  Translate button that fills the field via the configured API service. */
+    private void showEditDialog(Activity activity, int index, String original,
+                                String pendingValue, int onSurfaceColor,
+                                Consumer<String> onSave,
+                                TranslateSingleAction translateAction,
+                                Consumer<String> launchAppAction) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        final TextView originalView = new TextView(dialogContext);
+        originalView.setText(original);
+        originalView.setTextIsSelectable(true);
+        originalView.setTextColor(onSurfaceColor);
+        AppFont.applyTo(originalView);
+
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        container.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+        container.addView(originalView);
+
+        TextInputLayout translationBox = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.translation_hint), null, true);
+        final EditText translationInput = translationBox.getEditText();
+        translationInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        translationInput.setHorizontallyScrolling(false);
+        translationInput.setMinLines(3);
+        translationInput.setMaxLines(6);
+        translationInput.setVerticalScrollBarEnabled(true);
+        translationInput.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
+        AppFont.applyTo(translationInput);
+        translationInput.setOnTouchListener((v, event) -> {
+            if (v.getParent() != null) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                } else if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+            }
+            return false;
+        });
+        translationInput.setText(pendingValue);
+        translationInput.setSelection(translationInput.getText().length());
+        LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        translationParams.topMargin = Extensions.dp2px(dialogContext, 8);
+        container.addView(translationBox, translationParams);
+
+        LinearLayout translationActions = new LinearLayout(dialogContext);
+        translationActions.setOrientation(LinearLayout.HORIZONTAL);
+        int actionGap = Extensions.dp2px(dialogContext, 8);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        actionParams.setMarginEnd(actionGap);
+        MaterialButton apiTranslateButton = UiButtons.create(dialogContext, "API",
+                R.drawable.ic_translate_mt, UiButtons.Variant.PRIMARY);
+        AppFont.applyTo(apiTranslateButton);
+        translationActions.addView(apiTranslateButton, actionParams);
+
+        MaterialButton appTranslateButton = UiButtons.create(dialogContext, R.string.app,
+                R.drawable.ic_translate_mt, UiButtons.Variant.PRIMARY);
+        AppFont.applyTo(appTranslateButton);
+        LinearLayout.LayoutParams appActionParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        translationActions.addView(appTranslateButton, appActionParams);
+        container.addView(translationActions);
+
+        NestedScrollView scroll = boundedDialogScroll(dialogContext, container);
+        applyDialogInsets(builder, dialogContext);
+
+        final AlertDialog dialog = builder
+                .setTitle(activity.getString(R.string.translation_string_n, index + 1))
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.show();
+        applyChrome(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            onSave.accept(translationInput.getText().toString());
+            dialog.dismiss();
+        });
+        apiTranslateButton.setOnClickListener(v ->
+                translateAction.translate(original, translationInput, apiTranslateButton));
+        appTranslateButton.setOnClickListener(v -> launchAppAction.accept(original));
+        showKeyboard(activity, translationInput);
+    }
+
+    private void showFilterDialog(Activity activity, StringAdapter adapter,
+                                  UiStorePort.Store prefs, String filterHistoryKey,
+                                  String prefLastFilter,
+                                  BiConsumer<TextInputLayout, PatternSyntaxException> onInvalidRegex,
+                                  Consumer<String> onFilterHistory) {
+        String lastSpecJson = prefs.getString(prefLastFilter, null);
+
+        StringAdapter.FilterSpec activeSpec = adapter.getCurrentSpec();
+        StringAdapter.FilterSpec last = (activeSpec != null && activeSpec.active) ? activeSpec : null;
+        if (last == null && lastSpecJson != null) {
+            try {
+                JSONObject json = new JSONObject(lastSpecJson);
+                last = new StringAdapter.FilterSpec();
+                last.query = json.optString("q", "");
+                last.status = json.optInt("status", 0);
+                last.exclude = json.optBoolean("exclude", false);
+                last.matchCase = json.optBoolean("mc", false);
+                last.regex = json.optBoolean("re", false);
+                last.exact = json.optBoolean("ex", false);
+            } catch (Exception ignored) {
+            }
+        }
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+
+        TextInputLayout queryLayout = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.translation_filter_query), null, false);
+        final EditText queryView = queryLayout.getEditText();
+        queryView.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(queryLayout);
+        queryView.setText(last != null ? last.query : "");
+        root.addView(queryLayout, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final String[] scopes = {activity.getString(R.string.translation_scope_all),
+                activity.getString(R.string.translation_scope_translated),
+                activity.getString(R.string.translation_scope_untranslated)};
+        int scopeIndex = last != null ? Math.max(0, Math.min(scopes.length - 1, last.status)) : 0;
+        TextInputLayout scopeLayout = MpFields.exposedSelect(dialogContext,
+                activity.getString(R.string.translation_filter_scope), scopes, scopeIndex,
+                position -> { /* no side effects needed; status derived from text at Apply as before */ });
+        final EditText scopeEdit = scopeLayout.getEditText();
+        LinearLayout.LayoutParams scopeLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scopeLp.topMargin = Extensions.dp2px(dialogContext, 8);
+        root.addView(scopeLayout, scopeLp);
+
+        LinearLayout optionsRow1 = new LinearLayout(dialogContext);
+        optionsRow1.setOrientation(LinearLayout.HORIZONTAL);
+        final MaterialCheckBox excludeBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_exclude),
+                last != null && last.exclude, null);
+        excludeBox.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        optionsRow1.addView(excludeBox);
+        final MaterialCheckBox caseBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case),
+                last != null && last.matchCase, null);
+        caseBox.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        optionsRow1.addView(caseBox);
+        root.addView(optionsRow1);
+
+        LinearLayout optionsRow2 = new LinearLayout(dialogContext);
+        optionsRow2.setOrientation(LinearLayout.HORIZONTAL);
+        final MaterialCheckBox regexBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_regex),
+                last != null && last.regex, null);
+        regexBox.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        optionsRow2.addView(regexBox);
+        final MaterialCheckBox exactBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_exactly),
+                last != null && last.exact, null);
+        exactBox.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        optionsRow2.addView(exactBox);
+        root.addView(optionsRow2);
+
+        NestedScrollView scroll = boundedDialogScroll(dialogContext, root);
+        applyDialogInsets(builder, dialogContext);
+
+        AlertDialog dialog = builder
+                .setTitle(R.string.filter_strings)
+                .setView(scroll)
+                .setPositiveButton(R.string.apply, null)
+                .setNegativeButton(R.string.clear, (d, w) -> {
+                    adapter.applyFilter(new StringAdapter.FilterSpec());
+                    prefs.edit().remove(prefLastFilter).apply();
+                })
+                .create();
+        SearchHistoryDropdown.attach(queryLayout, queryView, filterHistoryKey, activity, dialog);
+        DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.show();
+        applyChrome(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String rawQuery = String.valueOf(queryView.getText());
+            if (regexBox.isChecked() && !rawQuery.isEmpty()) {
+                try {
+                    Pattern.compile(rawQuery,
+                            caseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                } catch (PatternSyntaxException e) {
+                    onInvalidRegex.accept(queryLayout, e);
+                    return;
+                }
+            }
+            StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
+            spec.query = rawQuery;
+            String scope = String.valueOf(scopeEdit.getText());
+            spec.status = scope.equals(scopes[1]) ? 1 : scope.equals(scopes[2]) ? 2 : 0;
+            spec.exclude = excludeBox.isChecked();
+            spec.matchCase = caseBox.isChecked();
+            spec.regex = regexBox.isChecked();
+            spec.exact = exactBox.isChecked();
+            spec.active = !spec.query.isEmpty() || spec.status != 0;
+            try {
+                adapter.applyFilter(spec);
+            } catch (PatternSyntaxException e) {
+                onInvalidRegex.accept(queryLayout, e);
+                return;
+            }
+            onFilterHistory.accept(spec.query);
+            try {
+                JSONObject json = new JSONObject();
+                json.put("q", spec.query);
+                json.put("status", spec.status);
+                json.put("exclude", spec.exclude);
+                json.put("mc", spec.matchCase);
+                json.put("re", spec.regex);
+                json.put("ex", spec.exact);
+                prefs.edit().putString(prefLastFilter, json.toString()).apply();
+            } catch (Exception ignored) {
+            }
+            dialog.dismiss();
+        });
+        showKeyboard(activity, queryView);
+    }
+
+    private void applyChrome(AlertDialog dialog) {
+        DialogUtil.applyAppFont(dialog);
+    }
+
+    private NestedScrollView boundedDialogScroll(Context dialogContext, View content) {
+        NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, content);
+        return scroll;
+    }
+
+
+    private void applyDialogInsets(MaterialAlertDialogBuilder builder, Context dialogContext) {
+        int backgroundInset = Extensions.dp2px(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset);
+    }
+
+    private void showKeyboard(Context context, EditText editText) {
+        editText.requestFocus();
+        InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    private void showLanguageDialog(Activity activity, String currentLanguage,
+                                    Consumer<String> onLanguageSelected) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.translation_language_hint), null, false);
+        EditText input = inputBox.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setText(currentLanguage);
+        root.addView(inputBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        applyDialogInsets(builder, dialogContext);
+
+        AlertDialog dialog = builder
+                .setTitle(R.string.translation_language)
+                .setView(boundedDialogScroll(dialogContext, root))
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String val = input.getText() == null ? "" : input.getText().toString().trim();
+                    onLanguageSelected.accept(val);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.show();
+        applyChrome(dialog);
+    }
+
+    private void showJumpDialog(Activity activity, StringAdapter adapter, int visibleCount,
+                                IntConsumer scrollToPosition, Consumer<String> openItem) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+
+        TextInputLayout inputBox = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.translation_jump_hint, visibleCount), null, false);
+        EditText input = inputBox.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        root.addView(inputBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        applyDialogInsets(builder, dialogContext);
+
+        AlertDialog dialog = builder
+                .setTitle(R.string.translation_jump)
+                .setView(boundedDialogScroll(dialogContext, root))
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.show();
+        applyChrome(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String val = input.getText() == null ? "" : input.getText().toString().trim();
+            int n;
+            try {
+                n = Integer.parseInt(val);
+            } catch (NumberFormatException e) {
+                Extensions.showMessage(dialog, activity.getString(R.string.translation_jump_out_of_range, visibleCount));
+                return;
+            }
+            if (n < 1 || n > visibleCount) {
+                Extensions.showMessage(dialog, activity.getString(R.string.translation_jump_out_of_range, visibleCount));
+                return;
+            }
+            dialog.dismiss();
+            String item = adapter.getDisplayedStringAt(n - 1);
+            int rowPos = adapter.displayedIndexOf(item);
+            if (rowPos >= 0) scrollToPosition.accept(rowPos);
+            if (!adapter.isSelectionMode() && item != null) {
+                openItem.accept(item);
+            }
+        });
+    }
+
+    /** Service options: provider, endpoint, API key, model, saved dictionary, target info,
+     *  and privacy warning. Passing a runnable runs it after the config is saved. */
+    private void showServiceOptionsDialog(Activity activity, UiStorePort.Store prefs,
+                                          File dictDir, String language, Runnable onConfigured) {
+        String[] displayNames = providerDisplayNames(activity);
+        int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
+        if (provider < 0 || provider >= displayNames.length) {
+            provider = AutoTranslateClient.DEFAULT_PROVIDER;
+        }
+
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+
+        TextInputLayout providerLayout = MpFields.exposedSelect(dialogContext,
+                activity.getString(R.string.translation_provider), displayNames, provider, null);
+        final EditText providerEdit = providerLayout.getEditText();
+        LinearLayout.LayoutParams providerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        providerParams.topMargin = Extensions.dp2px(dialogContext, 0);
+        root.addView(providerLayout, providerParams);
+
+        List<File> allDicts = SavedDictionaryHelper.listAllDictionaries(dictDir);
+        List<String> dictLabels = new ArrayList<>(allDicts.size() + 1);
+        List<String> dictValues = new ArrayList<>(allDicts.size() + 1);
+        dictLabels.add(activity.getString(R.string.translation_dict_all));
+        dictValues.add(SavedDictionaryHelper.ALL_DICTIONARIES);
+        for (File f : allDicts) {
+            dictLabels.add(f.getName());
+            dictValues.add(f.getName());
+        }
+        String savedDict = prefs.getString(PREF_AT_DICTIONARY,
+                SavedDictionaryHelper.ALL_DICTIONARIES);
+        int dictSel = dictValues.indexOf(savedDict);
+        if (dictSel < 0) dictSel = 0;
+
+        TextInputLayout dictionaryLayout = MpFields.exposedSelect(dialogContext,
+                activity.getString(R.string.translation_dictionary_source),
+                dictLabels.toArray(new String[0]), dictSel, null);
+        final EditText dictionaryView = dictionaryLayout.getEditText();
+        LinearLayout.LayoutParams dictionaryParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dictionaryParams.topMargin = Extensions.dp2px(dialogContext, 8);
+        root.addView(dictionaryLayout, dictionaryParams);
+
+        TextInputLayout endpointLayout = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.translation_endpoint), null, false);
+        final EditText endpointInput = endpointLayout.getEditText();
+        endpointInput.setText(prefs.getString(PREF_AT_ENDPOINT,
+                AutoTranslateClient.defaultEndpoint(provider)));
+        endpointInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams endpointParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        endpointParams.topMargin = Extensions.dp2px(dialogContext, 8);
+        root.addView(endpointLayout, endpointParams);
+
+        TextInputLayout keyLayout = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.translation_api_key), null, false);
+        final EditText keyInput = keyLayout.getEditText();
+        keyInput.setText(prefs.getString(PREF_AT_KEY, ""));
+        keyInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        AppFont.applyTo(keyInput);
+        LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        keyParams.topMargin = Extensions.dp2px(dialogContext, 8);
+        root.addView(keyLayout, keyParams);
+
+        TextInputLayout modelLayout = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.translation_model), null, false);
+        final EditText modelInput = modelLayout.getEditText();
+        modelInput.setText(prefs.getString(PREF_AT_MODEL, "gpt-4o-mini"));
+        modelInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams modelParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        modelParams.topMargin = Extensions.dp2px(dialogContext, 8);
+        root.addView(modelLayout, modelParams);
+
+        TextView warning = smallLabel(dialogContext);
+        warning.setText(R.string.translation_warning);
+        warning.setTextColor(MaterialColors.getColor(dialogContext,
+                com.google.android.material.R.attr.colorError, 0xFFB3261E));
+        warning.setPadding(0, Extensions.dp2px(dialogContext, 8), 0, 0);
+        root.addView(warning);
+
+        TextView targetInfo = smallLabel(dialogContext);
+        targetInfo.setText(activity.getString(R.string.translation_target_info, language));
+        targetInfo.setPadding(0, Extensions.dp2px(dialogContext, 4), 0, 0);
+        root.addView(targetInfo);
+
+        Runnable syncProviderUi = () -> {
+            int p = resolveProviderIndex(displayNames, providerEdit.getText().toString());
+            if (p < 0) return;
+            boolean isDict = p == AutoTranslateClient.PROVIDER_DICTIONARY;
+            dictionaryLayout.setVisibility(isDict ? View.VISIBLE : View.GONE);
+            endpointLayout.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            boolean needsKey = !isDict && p != AutoTranslateClient.PROVIDER_GOOGLE_WEB;
+            keyLayout.setVisibility(needsKey ? View.VISIBLE : View.GONE);
+            warning.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            targetInfo.setVisibility(isDict ? View.GONE : View.VISIBLE);
+            boolean showModel = !isDict && (p == AutoTranslateClient.PROVIDER_OPENAI
+                    || p == AutoTranslateClient.PROVIDER_YANDEX
+                    || p == AutoTranslateClient.PROVIDER_BAIDU
+                    || p == AutoTranslateClient.PROVIDER_PLUGIN);
+            modelLayout.setVisibility(showModel ? View.VISIBLE : View.GONE);
+            if (!isDict && endpointLayout.getEditText() != null
+                    && endpointLayout.getEditText().getText().length() == 0) {
+                endpointLayout.getEditText().setText(AutoTranslateClient.defaultEndpoint(p));
+            }
+        };
+        providerEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                syncProviderUi.run();
+            }
+        });
+        syncProviderUi.run();
+
+        applyDialogInsets(builder, dialogContext);
+
+        final AlertDialog dialog = builder
+                .setTitle(R.string.translation_service_options)
+                .setView(boundedDialogScroll(dialogContext, root))
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    int p = resolveProviderIndex(displayNames, providerEdit.getText().toString());
+                    if (p < 0) p = AutoTranslateClient.DEFAULT_PROVIDER;
+                    int chosenDictIdx = dictLabels.indexOf(dictionaryView.getText().toString());
+                    String chosenDict = chosenDictIdx >= 0
+                            ? dictValues.get(chosenDictIdx)
+                            : SavedDictionaryHelper.ALL_DICTIONARIES;
+                    prefs.edit()
+                            .putInt(PREF_AT_PROVIDER, p)
+                            .putString(PREF_AT_ENDPOINT,
+                                    String.valueOf(endpointInput.getText()).trim())
+                            .putString(PREF_AT_KEY,
+                                    String.valueOf(keyInput.getText()).trim())
+                            .putString(PREF_AT_MODEL,
+                                    String.valueOf(modelInput.getText()).trim())
+                            .putString(PREF_AT_DICTIONARY, chosenDict)
+                            .apply();
+                    MpFeedback.show(activity, activity.getString(R.string.translation_service_saved), null);
+                    if (onConfigured != null) onConfigured.run();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.show();
+        applyChrome(dialog);
+    }
+
+    private void showReplaceDialog(Activity activity, ReplaceExecutor replaceExecutor,
+                                   Consumer<String> toastText, Runnable markDirty,
+                                   BiConsumer<TextInputLayout, PatternSyntaxException> onInvalidRegex) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = Extensions.dp2px(dialogContext, 16);
+        container.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
+
+        TextInputLayout findLayout = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.find), null, false);
+        final EditText findInput = findLayout.getEditText();
+        findInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(findLayout);
+        container.addView(findLayout, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextInputLayout replaceLayout = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.replace_with), null, false);
+        final EditText replaceInput = replaceLayout.getEditText();
+        replaceInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        MpFields.allowLongText(replaceLayout);
+        LinearLayout.LayoutParams repLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        repLp.topMargin = Extensions.dp2px(dialogContext, 8);
+        container.addView(replaceLayout, repLp);
+
+        LinearLayout optionsRow1 = new LinearLayout(dialogContext);
+        optionsRow1.setOrientation(LinearLayout.HORIZONTAL);
+        final MaterialCheckBox matchCaseBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.match_case), false, null);
+        matchCaseBox.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        optionsRow1.addView(matchCaseBox);
+        final MaterialCheckBox regexBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_regex), false, null);
+        regexBox.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        optionsRow1.addView(regexBox);
+        container.addView(optionsRow1);
+
+        final MaterialCheckBox exactBox = MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.translation_exactly), false, null);
+        container.addView(exactBox);
+
+        applyDialogInsets(builder, dialogContext);
+
+        AlertDialog dialog = builder
+                .setTitle(R.string.replace_in_all_strings)
+                .setView(boundedDialogScroll(dialogContext, container))
+                .setPositiveButton(R.string.replace, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        dialog.show();
+        applyChrome(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String find = String.valueOf(findInput.getText());
+            String replace = String.valueOf(replaceInput.getText());
+            if (find.isEmpty()) {
+                MpFields.setError(findLayout, activity.getString(R.string.dex_search_find_empty));
+                toastText.accept(activity.getString(R.string.dex_search_find_empty));
+                return;
+            }
+            Pattern compiledPattern = null;
+            if (regexBox.isChecked()) {
+                try {
+                    compiledPattern = Pattern.compile(find,
+                            matchCaseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                } catch (PatternSyntaxException e) {
+                    onInvalidRegex.accept(findLayout, e);
+                    return;
+                }
+            }
+            int count = replaceExecutor.apply(find, replace,
+                    matchCaseBox.isChecked(), regexBox.isChecked(), exactBox.isChecked(),
+                    compiledPattern);
+            if (count < 0) return;
+            dialog.dismiss();
+            if (count == 0) {
+                toastText.accept(activity.getString(R.string.translation_nothing_matched));
+            } else {
+                markDirty.run();
+                toastText.accept(activity.getString(R.string.translation_replaced, count));
+            }
+        });
+    }
+
+    private String[] providerDisplayNames(Activity activity) {
+        String[] names = new String[AutoTranslateClient.PROVIDER_COUNT];
+        for (int i = 0; i < AutoTranslateClient.PROVIDER_NAMES.length; i++) {
+            names[i] = i == AutoTranslateClient.PROVIDER_DICTIONARY
+                    ? activity.getString(R.string.translation_provider_dictionary)
+                    : AutoTranslateClient.PROVIDER_NAMES[i];
+        }
+        return names;
+    }
+
+    private int resolveProviderIndex(String[] displayNames, String value) {
+        int idx = indexIn(displayNames, value);
+        return idx >= 0 ? idx : indexIn(AutoTranslateClient.PROVIDER_NAMES, value);
+    }
+
+    private int indexIn(String[] array, String value) {
+        for (int i = 0; i < array.length; i++) {
+            if (array[i].equalsIgnoreCase(value)) return i;
+        }
+        return -1;
+    }
+
+    private TextView smallLabel(Context context) {
+        TextView label = new TextView(context);
+        label.setTextAppearance(
+                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        label.setTextColor(MaterialColors.getColor(label,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        AppFont.applyTo(label);
+        return label;
     }
 }

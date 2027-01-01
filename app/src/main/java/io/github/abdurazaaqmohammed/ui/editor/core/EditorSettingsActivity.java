@@ -150,6 +150,11 @@ public class EditorSettingsActivity extends BaseActivity {
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             getPreferenceManager().setSharedPreferencesName("editor_prefs");
             setPreferencesFromResource(R.xml.editor_preferences, rootKey);
+            androidx.preference.DropDownPreference themePref = findPreference("pref_theme");
+            if (themePref != null && !getPreferenceManager().getSharedPreferences()
+                    .contains("pref_theme")) {
+                themePref.setValue(EditorColorSchemes.effectiveKey(requireContext()));
+            }
             TranslationViews.translatePreferences(getPreferenceScreen(), requireContext().getResources());
 
             Preference floatingMenu = findPreference("edit_floating_menus");

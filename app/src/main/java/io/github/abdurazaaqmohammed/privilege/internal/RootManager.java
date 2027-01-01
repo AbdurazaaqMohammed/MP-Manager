@@ -1516,6 +1516,8 @@ public class RootManager {
 
         ShellResult copyResult = executeWithInput(copyCmd.toString(), null);
         if (!copyResult.isSuccess()) {
+            // Remove the partial /data/local/tmp copies before failing.
+            cleanupInstallTag(tag, apkPaths.size());
             throw new IOException("Failed to copy APKs: " + copyResult.error());
         }
 

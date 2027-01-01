@@ -2275,7 +2275,6 @@ Layout Inspector
     <string name="translation_dict_dir_failed">无法创建词典文件夹</string>
     <string name="accent_follow_system">跟随系统</string>
     <string name="accent_monochrome">单色</string>
-    <string name="accent_disabled_in_black">纯黑模式下已禁用</string>
     <string name="monet_style_soft">柔和</string>
     <string name="monet_style_tonal">标准</string>
     <string name="monet_style_vibrant">鲜艳</string>
