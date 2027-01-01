@@ -398,6 +398,13 @@ A diagnostic selected replay passed 207 methods and skipped four by assumption.
 Its method order matches the first 211 full-run methods exactly.
 Eight separate rendered-chrome repetitions passed, but the full-run failure remains unresolved.
 Keep these selected passes separate from complete acceptance.
+PR #404 merged the settings diagnostics and completed API 37 evidence at `cc710697f` after CI passed.
+The spare full-discovery run passed all four settings methods.
+It later exposed independent MuPDF and stale-root-preference fixture defects.
+The MuPDF fixture now checks its own pack without requiring DjVu.
+The root fixture now confirms unavailability through a completed negative probe.
+The ordered settings, privilege-channel, and MuPDF group passed all ten methods on API 36.
+The main complete run retains its original APK and repeated gray-body failure.
 
 ## 3. Repair order
 
