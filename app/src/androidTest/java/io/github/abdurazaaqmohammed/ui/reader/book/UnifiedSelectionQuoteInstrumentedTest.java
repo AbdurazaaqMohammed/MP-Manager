@@ -9,7 +9,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -131,6 +130,11 @@ public class UnifiedSelectionQuoteInstrumentedTest {
                 !clipboard.contains("Second paragraph"));
 
         // Copy dismissed the selection mode; select the word again.
+        await(() -> !(Boolean) onMain(() -> field(activity, "selectionActive")),
+                "copy finished selection mode", 20_000);
+        assertTrue("Clipboard preview closed", androidx.test.uiautomator.UiDevice
+                .getInstance(instrumentation).wait(androidx.test.uiautomator.Until.gone(
+                        androidx.test.uiautomator.By.res("com.android.systemui", "clipboard_ui")), 20_000));
         selectFirstLine(activity);
         await(() -> (Boolean) onMain(() -> field(activity, "selectionActive")),
                 "selection mode restarted", 20_000);
@@ -200,7 +204,6 @@ public class UnifiedSelectionQuoteInstrumentedTest {
     }
 
     private String touchDebug = "?";
-    private String calibrationDebug = "?";
 
     private void selectFirstLine(UnifiedReaderActivity activity) throws Exception {
         androidx.test.uiautomator.UiDevice device =
@@ -215,61 +218,29 @@ public class UnifiedSelectionQuoteInstrumentedTest {
         assertNotNull("word object found for long-click", target);
         touchDebug = "bounds=" + target.getVisibleBounds();
         target.longClick();
+        assertTrue("Selection toolbar ready", device.wait(
+                androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.res(
+                        "android", "floating_toolbar_menu_item_text")), 10_000));
     }
 
     private boolean clickQuoteItem() throws Exception {
         String label = context.getString(R.string.reader_add_quote);
-        View direct = findByContentDescription(label);
+        androidx.test.uiautomator.UiDevice device =
+                androidx.test.uiautomator.UiDevice.getInstance(instrumentation);
+        androidx.test.uiautomator.UiObject2 direct = device.findObject(
+                androidx.test.uiautomator.By.desc(label));
+        if (direct == null) direct = device.findObject(androidx.test.uiautomator.By.text(label));
         if (direct != null) {
-            instrumentation.runOnMainSync(direct::performClick);
+            direct.click();
             return true;
         }
-        android.widget.ListView popup = findMenuList();
-        if (popup != null && clickLabelInList(popup, label)) return true;
-        View overflow = findByContentDescription("More options");
+        androidx.test.uiautomator.UiObject2 overflow = device.findObject(
+                androidx.test.uiautomator.By.res("android", "overflow"));
         if (overflow != null) {
-            instrumentation.runOnMainSync(overflow::performClick);
+            overflow.click();
             Thread.sleep(300);
-            popup = findMenuList();
-            return popup != null && clickLabelInList(popup, label);
         }
         return false;
-    }
-
-    private android.widget.ListView findMenuList() {
-        for (View root : WindowInspector.getGlobalWindowViews()) {
-            android.widget.ListView found = findListView(root);
-            if (found != null) return found;
-        }
-        return null;
-    }
-
-    private static android.widget.ListView findListView(View view) {
-        if (view instanceof android.widget.ListView) return (android.widget.ListView) view;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                android.widget.ListView found = findListView(group.getChildAt(i));
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private boolean clickLabelInList(android.widget.ListView list, String label) {
-        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() -> {
-            if (list.getAdapter() == null) return;
-            for (int i = 0; i < list.getCount(); i++) {
-                if (label.equals(String.valueOf(list.getAdapter().getItem(i)))) {
-                    list.performItemClick(list.getChildAt(i), i,
-                            list.getAdapter().getItemId(i));
-                    clicked.set(true);
-                    return;
-                }
-            }
-        });
-        return clicked.get();
     }
 
     private String dumpWindows() {
@@ -297,29 +268,6 @@ public class UnifiedSelectionQuoteInstrumentedTest {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) dumpView(group.getChildAt(i), out, depth + 1);
         }
-    }
-
-    private View findByContentDescription(String description) {
-        for (View root : WindowInspector.getGlobalWindowViews()) {
-            View found = findByContentDescription(root, description);
-            if (found != null) return found;
-        }
-        return null;
-    }
-
-    private static View findByContentDescription(View view, String description) {
-        CharSequence contentDescription = view.getContentDescription();
-        if (contentDescription != null && description.contentEquals(contentDescription)) {
-            return view;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findByContentDescription(group.getChildAt(i), description);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private TextView findTextContaining(String needle) {

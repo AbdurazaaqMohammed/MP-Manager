@@ -805,8 +805,9 @@ public class SigningMultiAliasInstrumentedTest {
 
         // Stale-alias profile: application plants the stale alias, then the
         // probe clears it (field + pref) and autofills nothing.
-        applyProfileFromDropdown(profileActv, dialog, staleLabel);
-        pollText(aliasInput, STALE_ALIAS, 15_000);
+        applyProfileFromDropdown(profileActv, dialog, staleLabel, () ->
+                assertEquals("Profile applies its saved alias before probing", STALE_ALIAS,
+                        aliasInput.getText().toString()));
         pollAliasState(aliasInput, "", true, 30_000);
         assertAdapterHasAliases(aliasInput, 30_000);
         Thread.sleep(2_000);
@@ -1122,8 +1123,9 @@ public class SigningMultiAliasInstrumentedTest {
 
         // Stale-alias debug profile: application plants the stale alias, then
         // the exempted probe clears it and autofills the sole debug alias.
-        applyProfileFromDropdown(profileActv, dialog, staleLabel);
-        pollText(aliasInput, STALE_ALIAS, 15_000);
+        applyProfileFromDropdown(profileActv, dialog, staleLabel, () ->
+                assertEquals("Profile applies its saved alias before probing", STALE_ALIAS,
+                        aliasInput.getText().toString()));
         pollText(aliasInput, debugAlias, 30_000);
         assertEquals("Sole debug alias autofilled into pref", debugAlias,
                 prefs.getString("keyAlias", null));
@@ -1174,8 +1176,9 @@ public class SigningMultiAliasInstrumentedTest {
         assertEquals("Valid PKCS12 profile alias kept in pref", "beta",
                 prefs.getString("keyAlias", null));
 
-        applyProfileFromDropdown(profileActv, dialog, staleLabel);
-        pollText(aliasInput, STALE_ALIAS, 15_000);
+        applyProfileFromDropdown(profileActv, dialog, staleLabel, () ->
+                assertEquals("Profile applies its saved alias before probing", STALE_ALIAS,
+                        aliasInput.getText().toString()));
         pollAliasState(aliasInput, "", true, 30_000);
         assertAdapterHasAliases(aliasInput, 30_000);
         Thread.sleep(2_000);
@@ -1221,8 +1224,9 @@ public class SigningMultiAliasInstrumentedTest {
         assertEquals("Valid BKS profile alias kept in pref", "beta",
                 prefs.getString("keyAlias", null));
 
-        applyProfileFromDropdown(profileActv, dialog, staleLabel);
-        pollText(aliasInput, STALE_ALIAS, 15_000);
+        applyProfileFromDropdown(profileActv, dialog, staleLabel, () ->
+                assertEquals("Profile applies its saved alias before probing", STALE_ALIAS,
+                        aliasInput.getText().toString()));
         pollAliasState(aliasInput, "", true, 30_000);
         assertAdapterHasAliases(aliasInput, 30_000);
         Thread.sleep(2_000);
@@ -1285,8 +1289,9 @@ public class SigningMultiAliasInstrumentedTest {
                 textOf(aliasInput));
 
         // Stale alias on the BKS copy: planted, then cleared, no autofill.
-        applyProfileFromDropdown(profileActv, dialog, bksStale);
-        pollText(aliasInput, STALE_ALIAS, 15_000);
+        applyProfileFromDropdown(profileActv, dialog, bksStale, () ->
+                assertEquals("Profile applies its saved alias before probing", STALE_ALIAS,
+                        aliasInput.getText().toString()));
         pollAliasState(aliasInput, "", true, 30_000);
         assertAdapterHasAliases(aliasInput, 30_000);
         Thread.sleep(2_000);
@@ -1335,8 +1340,9 @@ public class SigningMultiAliasInstrumentedTest {
         assertEquals("Valid extension-less PKCS12 profile alias kept in pref", "beta",
                 prefs.getString("keyAlias", null));
 
-        applyProfileFromDropdown(profileActv, dialog, staleLabel);
-        pollText(aliasInput, STALE_ALIAS, 15_000);
+        applyProfileFromDropdown(profileActv, dialog, staleLabel, () ->
+                assertEquals("Profile applies its saved alias before probing", STALE_ALIAS,
+                        aliasInput.getText().toString()));
         pollAliasState(aliasInput, "", true, 30_000);
         assertAdapterHasAliases(aliasInput, 30_000);
         Thread.sleep(2_000);
@@ -1385,8 +1391,9 @@ public class SigningMultiAliasInstrumentedTest {
         assertEquals("Valid .keystore-suffix profile alias kept in pref", "beta",
                 prefs.getString("keyAlias", null));
 
-        applyProfileFromDropdown(profileActv, dialog, staleLabel);
-        pollText(aliasInput, STALE_ALIAS, 15_000);
+        applyProfileFromDropdown(profileActv, dialog, staleLabel, () ->
+                assertEquals("Profile applies its saved alias before probing", STALE_ALIAS,
+                        aliasInput.getText().toString()));
         pollAliasState(aliasInput, "", true, 30_000);
         assertAdapterHasAliases(aliasInput, 30_000);
         Thread.sleep(2_000);
@@ -2015,6 +2022,11 @@ public class SigningMultiAliasInstrumentedTest {
 
     private void applyProfileFromDropdown(AutoCompleteTextView profileActv, View dialog,
                                           String label) throws Exception {
+        applyProfileFromDropdown(profileActv, dialog, label, () -> { });
+    }
+
+    private void applyProfileFromDropdown(AutoCompleteTextView profileActv, View dialog,
+                                          String label, Runnable afterSelection) throws Exception {
         // Profile labels load asynchronously into the adapter; wait for ours.
         long deadline = SystemClock.uptimeMillis() + 30_000;
         int position = -1;
@@ -2046,9 +2058,11 @@ public class SigningMultiAliasInstrumentedTest {
         ListView list = find(popup, ListView.class);
         assertNotNull("Profile list present", list);
         final int pos = position;
-        instrumentation.runOnMainSync(() -> list.performItemClick(
-                list.getAdapter().getView(pos, null, list), pos,
-                list.getAdapter().getItemId(pos)));
+        instrumentation.runOnMainSync(() -> {
+            list.performItemClick(list.getAdapter().getView(pos, null, list), pos,
+                    list.getAdapter().getItemId(pos));
+            afterSelection.run();
+        });
         instrumentation.waitForIdleSync();
     }
 

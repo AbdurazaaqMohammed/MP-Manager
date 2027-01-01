@@ -80,6 +80,8 @@ public class TextComparisonRegressionTest {
             menu = new PopupMenu(activity, activity.findViewById(R.id.compare_text_toolbar)).getMenu();
             activity.onCreateOptionsMenu(menu);
         });
+        awaitOnMain("comparison fixture installed", 30000,
+                () -> textAdapterCountOnMain(activity) == 3);
     }
 
     @After public void cleanup() {

@@ -676,14 +676,17 @@ public class NetworkRegressionTest {
         });
     }
 
-    private View awaitRow() {
+    private View awaitRow(String name) {
         long deadline = SystemClock.uptimeMillis() + 5000;
         AtomicReference<View> result = new AtomicReference<>();
         do {
             instrumentation.runOnMainSync(() -> {
                 RecyclerView pane = main.findViewById(R.id.listViewPane1);
                 RecyclerView.ViewHolder holder = pane.findViewHolderForAdapterPosition(1);
-                if (holder != null) result.set(holder.itemView);
+                if (holder != null && name.contentEquals(
+                        ((TextView) holder.itemView.findViewById(R.id.fileName)).getText())) {
+                    result.set(holder.itemView);
+                }
             });
             if (result.get() != null) return result.get();
             SystemClock.sleep(50);
@@ -693,14 +696,14 @@ public class NetworkRegressionTest {
 
     @Test public void ftpWebdavAndSmbRowsShareLocalMetricsAndIcons() throws Exception {
         launchMain();
-        File folder = new File(context.getCacheDir(), "network-row-" + UUID.randomUUID());
+        File folder = new File(context.getFilesDir(), "network-row-" + UUID.randomUUID());
         assertTrue(folder.mkdir());
         File file = new File(folder, "row.txt");
         try (FileOutputStream out = new FileOutputStream(file)) { out.write(new byte[]{1, 2, 3}); }
         try {
             instrumentation.runOnMainSync(() -> main.loadFolderInPane(folder, true, false));
             instrumentation.waitForIdleSync();
-            View normal = awaitRow();
+            View normal = awaitRow(file.getName());
             TextView localName = normal.findViewById(R.id.fileName), localDate = normal.findViewById(R.id.fileDate);
             ImageView localIcon = normal.findViewById(R.id.fileIcon);
             for (String protocol : new String[]{"webdav", "smb", "ftp"}) {
@@ -718,7 +721,7 @@ public class NetworkRegressionTest {
                     }
                 });
                 instrumentation.waitForIdleSync();
-                View row = awaitRow();
+                View row = awaitRow(file.getName());
                 instrumentation.runOnMainSync(() -> {
                     TextView nameView = row.findViewById(R.id.fileName), dateView = row.findViewById(R.id.fileDate);
                     ImageView icon = row.findViewById(R.id.fileIcon);
@@ -727,7 +730,26 @@ public class NetworkRegressionTest {
                     assertEquals(localDate.getTextSize(), dateView.getTextSize(), 0.01f);
                     assertEquals(localDate.getText().toString(), dateView.getText().toString());
                     assertEquals(localIcon.getLayoutParams().width, icon.getLayoutParams().width);
-                    assertSame(localIcon.getDrawable(), icon.getDrawable());
+                    android.graphics.Bitmap expected = android.graphics.Bitmap.createBitmap(48, 48,
+                            android.graphics.Bitmap.Config.ARGB_8888);
+                    android.graphics.Bitmap actual = android.graphics.Bitmap.createBitmap(48, 48,
+                            android.graphics.Bitmap.Config.ARGB_8888);
+                    android.graphics.drawable.Drawable local = localIcon.getDrawable();
+                    android.graphics.drawable.Drawable remote = icon.getDrawable();
+                    android.graphics.Rect localBounds = new android.graphics.Rect(local.getBounds());
+                    android.graphics.Rect remoteBounds = new android.graphics.Rect(remote.getBounds());
+                    try {
+                        local.setBounds(0, 0, 48, 48);
+                        remote.setBounds(0, 0, 48, 48);
+                        local.draw(new android.graphics.Canvas(expected));
+                        remote.draw(new android.graphics.Canvas(actual));
+                        assertTrue("The remote row keeps the local icon art", expected.sameAs(actual));
+                    } finally {
+                        local.setBounds(localBounds);
+                        remote.setBounds(remoteBounds);
+                        expected.recycle();
+                        actual.recycle();
+                    }
                     assertEquals(normal.getPaddingTop(), row.getPaddingTop());
                     assertEquals(View.GONE, row.findViewById(R.id.appBadge).getVisibility());
                 });

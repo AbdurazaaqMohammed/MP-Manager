@@ -1,6 +1,6 @@
 # PR #362 follow-up fixes
 
-Status: open repair backlog.
+Status: repairs merged; device acceptance continues.
 Date: 2026-12-30.
 Updated: 2027-01-01.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
@@ -287,7 +287,7 @@ The baseline contains incomplete classes and does not establish complete applica
 
 PR #380 merged at `8d07aafbf`.
 Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for the follow-up repair evidence.
-The repair branch contains these production changes:
+PR #382 merged these production changes at `423bd8bc5`:
 
 | Commit | Repair |
 | --- | --- |
@@ -308,9 +308,68 @@ The API 31 full-suite replay completed 819 methods before an input timeout.
 It recorded 799 passes, 13 failures, and seven assumption skips.
 The later API 31 merge-dialog and native-writeback replay passed all eight methods.
 The API 37 device confirms 16 KiB pages.
-AAPT2 and DjVu still fail ELF alignment checks on that device.
+The source-built AAPT2 pack now passes on that device.
+Read [AAPT2_PACK.md](AAPT2_PACK.md) for source pins and verification limits.
+PR #383 merged the DjVu repair at `6f7a99f26`.
+The repair passes normal consent, verified download, and rendering on both page sizes.
+Read [DJVU_PACK.md](DJVU_PACK.md) for the source and build record.
 Do not close F01 through F10 from these focused results.
 The original API 37 and 16 KiB matrix remains separate.
+
+### Current repair status
+
+The original findings below describe the review baseline.
+Use this table and the repair results for the current status.
+Do not repeat a completed repair only because its original finding remains in this document.
+
+| Item | Completed repair or executed result | Remaining acceptance |
+| --- | --- | --- |
+| F01 | Foreground promotion repair merged; all four writeback cases passed on API 31 and API 37 | Complete ordered device replay |
+| F02 | JNI bindings repaired; AAPT2 and DjVu passed normal provisioning and execution on both page sizes | ARM execution and API 24 certificate-compatible provisioning |
+| F03 | Current domain interfaces and fixture controls replace obsolete test contracts | Complete ordered device replay |
+| F04 | Progress observers use the current dialog contract; ARSC feedback observes Toast and Snackbar | Complete ordered signing and feedback replay |
+| F05 | Shared dialog geometry, theme-pack palettes, fonts, graph chrome, and targets repaired | Complete gallery and device matrix |
+| F06 | Cache-sensitive fixtures, icon comparisons, framework prompts, and lifecycle setup repaired | Complete shared-process replay |
+| F07 | Dirty state, business history transfer, document snapshots, and compilation fixtures repaired | Complete ordered editor replay |
+| F08 | Settings destination and symbol fixtures repaired; API 24 symbol class passed eleven methods | Complete ordered symbol replay |
+| F09 | Bookmark interception, selection fixtures, safety confirmations, network rows, and picker navigation repaired | Complete ordered navigation replay |
+| F10 | DjVu rendered after normal provisioning; fixed-document selection and quote replay passed | Complete ordered reader replay |
+
+PR #386 merged AAPT2 support at `ee4fdc332` after CI run `53146419148` passed.
+PR #389 merged font and ARSC feedback fixture repairs at `f1b62b292` after CI run `53150667632` passed.
+PR #390 merged SQLite picker cancellation at `f19c8cdf9` after CI run `53151724299` passed.
+PR #391 merged gallery frame waits at `4ebabb59d` after CI run `53155648851` passed.
+PR #392 merged signing and media fixture repairs at `4fdae7b23` after CI run `53157562550` passed.
+PR #393 merged reader and feedback fixture repairs at `f967375c5` after CI run `53163160402` passed.
+The signing profile fixture now observes the temporary alias before asynchronous probing can replace it.
+Seven profile tests passed on API 37.
+The media fixture now confirms the immersive tutorial before sending Back to the focused dialog.
+The media, reader feedback, and signing replay passed nine tests on API 37.
+Each post-merge compliance command returned zero.
+The latest two commands reused six cached passing tests.
+Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for exact commands, counts, failures, and scope limits.
+
+The later reader fixtures passed both tests on API 36 and API 37.
+The grouped reader, comparison, and archive-feedback replay passed eleven tests on API 36.
+The original API 36 runner reported 1,204 tests and 44 failures before these later repairs.
+ADB transport loss left only 875 complete protocol records.
+Keep the runner summary separate from the incomplete protocol counts.
+The complete updated ordered matrix remains open.
+The Ukrainian fixture now restores framework application locales before closing settings activities.
+The ordered API 36 locale, feedback, ARSC, and Jiagu group passed sixteen tests.
+A broader replay completed fifty-two tests with one translation feedback observer failure.
+The later focused MCP and translation group passed all seven tests.
+The MCP fixture now waits for the named seeded rule before deletion.
+Keep the ordered translation failure separate from its focused pass.
+PR #397 merged the locale and MCP repairs at `1ad40f717` after CI passed.
+Later ordered locale groups passed eleven tools tests and eight picker, password-manager, accessibility, and gallery tests.
+A fresh API 36 full run uses these merged repairs and the provisioned prerequisites.
+That run found an AAPT2 JNI link failure; compiler diagnostics now appear in assertion messages.
+The API 37 full run retains its earlier source and locale leak.
+The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
+That replay includes SMB file operations and mDNS discovery.
+Remaining acceptance includes ARM execution and the complete ordered device matrix.
+The API 37 storage replay passed both tests after a disposable virtual volume became available.
 
 ## 3. Repair order
 
@@ -321,13 +380,13 @@ Use the inventory in section 4 to retain coverage of every original failing clas
 ### F01. Foreground-service lifecycle and native writeback
 
 Priority: first.
-Classification: observed crash on both revisions; writeback acceptance remains incomplete.
+Classification: repaired lifecycle race; all four focused writeback cases now reach their save assertions.
 
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java:27–53`.
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java:1702–1715`.
+Read `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java`.
+Read `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java`.
 The service crash reports `ForegroundServiceDidNotStartInTimeException`.
 The service starts and stops through independent progress paths.
-Source comparison does not establish the precise race.
+The merged repair promotes the service during creation before idle shutdown can run.
 
 - Record service creation, promotion, stop requests, and operation lifetime.
 - Reproduce rapid completion and activity recreation without suppressing the crash.
