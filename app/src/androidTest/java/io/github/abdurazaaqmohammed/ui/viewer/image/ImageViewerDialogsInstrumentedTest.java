@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -76,12 +77,13 @@ public class ImageViewerDialogsInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        fixtureDir = new File(context.getCacheDir(), "image-dialog-fixture");
+        fixtureDir = new File(context.getFilesDir(), "image-dialog-fixture");
         assertTrue(fixtureDir.isDirectory() || fixtureDir.mkdirs());
         recycleBinDir = new File(fixtureDir, "recycle-bin");
         assertTrue(prefs.edit().putString("recycle_bin_dir", recycleBinDir.getAbsolutePath())
                 .putString("recycle_bin_mode", RecycleBin.MODE_ASK)
-                .putBoolean("recycle_bin_last", true).commit());
+                .putBoolean("recycle_bin_last", true)
+                .putBoolean("confirm_delete_dialog", true).commit());
         fixture = new File(fixtureDir, "one.png");
         writeFixture();
         fontFile = new File(fixtureDir, "viewer-font.ttf");
@@ -148,7 +150,7 @@ public class ImageViewerDialogsInstrumentedTest {
             TextView message = dialog.findViewById(android.R.id.message);
             assertNotNull("Delete message", message);
             assertTrue("Message names the file to delete",
-                    message.getText().toString().contains("one.png"));
+                    allText(dialog).contains("one.png"));
             assertAppFont(message, "delete message");
             TextView ok = dialog.findViewById(android.R.id.button1);
             assertEquals("Delete action text", host.getString(R.string.yes),
@@ -170,6 +172,7 @@ public class ImageViewerDialogsInstrumentedTest {
         View dialog2 = pollByTitle(host.getString(R.string.warning), 30_000);
         assertNotNull("Delete confirmation reshown", dialog2);
         clickButton(dialog2, android.R.id.button1);
+        confirmSensitiveDelete();
         instrumentation.waitForIdleSync();
         pollUntil(() -> !fixture.exists(), "Fixture deleted on OK");
         closeHost();
@@ -182,8 +185,11 @@ public class ImageViewerDialogsInstrumentedTest {
         assertNull("Always mode does not show the ask checkbox", findCheckBox(dialog));
         String origin = fixture.getAbsolutePath();
         File binned = new File(recycleBinDir, fixture.getName());
+        byte[] originalBytes = Files.readAllBytes(fixture.toPath());
         clickButton(dialog, android.R.id.button1);
+        confirmSensitiveDelete();
         pollUntil(() -> !fixture.exists() && binned.isFile(), "Image moved into recycle bin");
+        org.junit.Assert.assertArrayEquals(originalBytes, Files.readAllBytes(binned.toPath()));
         boolean recorded = false;
         for (RecycleBin.Entry entry : RecycleBin.entries(context)) {
             if (origin.equals(entry.originPath)) recorded = true;
@@ -203,9 +209,12 @@ public class ImageViewerDialogsInstrumentedTest {
                 recycleChoice.isChecked()));
         String firstOrigin = fixture.getAbsolutePath();
         File firstBinned = new File(recycleBinDir, fixture.getName());
+        byte[] originalBytes = Files.readAllBytes(fixture.toPath());
         clickButton(dialog, android.R.id.button1);
+        confirmSensitiveDelete();
         pollUntil(() -> !fixture.exists() && firstBinned.isFile(),
                 "Saved ask choice moves image into recycle bin");
+        org.junit.Assert.assertArrayEquals(originalBytes, Files.readAllBytes(firstBinned.toPath()));
         assertTrue("Ask choice stays enabled", RecycleBin.lastChoiceEnabled(context));
         boolean firstRecorded = false;
         for (RecycleBin.Entry entry : RecycleBin.entries(context)) {
@@ -225,11 +234,46 @@ public class ImageViewerDialogsInstrumentedTest {
             secondChoice.setChecked(false);
         });
         clickButton(secondDialog, android.R.id.button1);
+        confirmSensitiveDelete();
         pollUntil(() -> !fixture.exists(), "Unchecked ask choice permanently deletes image");
         assertFalse("Ask choice stores the unchecked state", RecycleBin.lastChoiceEnabled(context));
         assertFalse("Unchecked image does not enter recycle bin",
                 new File(recycleBinDir, fixture.getName()).exists());
         closeHost();
+    }
+
+    private void confirmSensitiveDelete() throws Exception {
+        AtomicReference<View> warning = new AtomicReference<>();
+        pollUntil(() -> {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown()) continue;
+                TextView title = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (title == null) continue;
+                String value = title.getText().toString();
+                if (value.equals(host.getString(R.string.warning_dangerous_directory))
+                        || value.equals(host.getString(R.string.dead_man_title))
+                        || value.equals(host.getString(R.string.dead_man_title_critical))) {
+                    warning.set(root);
+                    return true;
+                }
+            }
+            return false;
+        }, "Sensitive private path requires another confirmation");
+        View dialog = warning.get();
+        pollUntil(() -> {
+            View button = dialog.findViewById(android.R.id.button1);
+            return button != null && button.isEnabled();
+        }, "Safety countdown completes");
+        clickButton(dialog, android.R.id.button1);
+    }
+
+    private static String allText(View view) {
+        StringBuilder result = new StringBuilder();
+        if (view instanceof TextView text) result.append(text.getText());
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) result.append(allText(group.getChildAt(i)));
+        }
+        return result.toString();
     }
 
     private void writeFixture() throws Exception {

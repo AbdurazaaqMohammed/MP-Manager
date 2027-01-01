@@ -243,7 +243,7 @@ public class DexToolsDialogsInstrumentedTest {
         assertNotNull("Confirmation delivered", confirmed.get());
         assertTrue("Confirmed selection includes the toggled row",
                 Arrays.equals(new boolean[]{true, true, true}, confirmed.get()));
-        assertEquals("Dismiss listener ran once", 1, dismissals.get());
+        await("Dismiss listener ran once", () -> dismissals.get() == 1);
     }
 
     // ---------- contracts ----------

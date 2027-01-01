@@ -175,10 +175,10 @@ public class ErrorUtilDialogsInstrumentedTest {
             TextView message = dialog.findViewById(android.R.id.message);
             assertEquals("Exact error body", ERROR_BODY, message.getText().toString());
             TextView copyLog = dialog.findViewById(android.R.id.button3);
-            TextView cancel = dialog.findViewById(android.R.id.button2);
+            TextView cancel = dialog.findViewById(android.R.id.button1);
             assertEquals("Copy log action", context.getString(R.string.copy_log),
                     copyLog.getText().toString());
-            assertEquals("Cancel action", host.getString(android.R.string.cancel),
+            assertEquals("OK action", host.getString(android.R.string.ok),
                     cancel.getText().toString());
             assertHorizontalActions(cancel, copyLog);
             Typeface selectedFont = selectedFont(customFont);
@@ -190,7 +190,13 @@ public class ErrorUtilDialogsInstrumentedTest {
             View copyLog = dialog.findViewById(android.R.id.button3);
             assertTrue("Copy log click handled", copyLog.performClick());
         });
-        await("Copy toast did not appear", () -> findTextInAnyWindow(ERROR_BODY));
+        await("Copy writes the exact error body", () -> {
+            android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                    host.getSystemService(Context.CLIPBOARD_SERVICE);
+            android.content.ClipData clip = clipboard.getPrimaryClip();
+            return clip != null && clip.getItemCount() > 0
+                    && ERROR_BODY.contentEquals(clip.getItemAt(0).getText());
+        });
         await("Dialog did not dismiss after copy",
                 () -> !dialog.isAttachedToWindow() || !dialog.isShown());
     }
@@ -199,27 +205,27 @@ public class ErrorUtilDialogsInstrumentedTest {
                                      Map<String, Integer> defaultStyles) throws Exception {
         IllegalStateException failure = new IllegalStateException("synthetic failure");
         instrumentation.runOnMainSync(() -> new ErrorUtil(host).showError(failure));
-        View dialog = requireDialog(failure.toString());
-        awaitButtonHeight(dialog, android.R.id.button2);
+        View dialog = requireDialog(context.getString(R.string.err_title_generic));
+        awaitButtonHeight(dialog, android.R.id.button1);
         String versionName = host.getPackageManager()
                 .getPackageInfo(context.getPackageName(), 0).versionName;
         instrumentation.runOnMainSync(() -> {
             TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
             TextView message = dialog.findViewById(android.R.id.message);
-            assertEquals("Title is the exception string", failure.toString(), title.getText().toString());
+            assertEquals("Title identifies the error category", context.getString(R.string.err_title_generic), title.getText().toString());
             assertTrue("Message carries the stack trace header",
-                    message.getText().toString().startsWith(failure.toString()));
+                    message.getText().toString().contains(failure.toString()));
             assertTrue("Message carries the version line",
                     message.getText().toString().contains("MP Manager v" + versionName));
             TextView copy = dialog.findViewById(android.R.id.button3);
-            assertEquals("Copy action text", host.getString(android.R.string.copy),
+            assertEquals("Copy action text", host.getString(R.string.copy_log),
                     copy.getText().toString());
             Typeface selectedFont = selectedFont(customFont);
             assertFont(title, theme + "/throwable/title", customFont, selectedFont, defaultStyles);
             assertFont(message, theme + "/throwable/message", customFont, selectedFont, defaultStyles);
             assertFont(copy, theme + "/throwable/copy", customFont, selectedFont, defaultStyles);
         });
-        clickButton(dialog, android.R.id.button2);
+        clickButton(dialog, android.R.id.button1);
     }
 
     // ---------- harness ----------

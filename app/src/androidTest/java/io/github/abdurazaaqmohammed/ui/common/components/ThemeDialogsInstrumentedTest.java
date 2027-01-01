@@ -65,22 +65,22 @@ public class ThemeDialogsInstrumentedTest {
                         cancel == null || !cancel.isShown());
                 RecyclerView grid = find(root, RecyclerView.class);
                 assertNotNull(grid);
-                assertEquals("Eight presets plus System and Custom", 10,
+                assertEquals("Presets plus System and Custom", ThemeRegistry.ACCENT_PRESETS.length + 2,
                         grid.getAdapter().getItemCount());
-                RecyclerView.ViewHolder follow = grid.findViewHolderForAdapterPosition(8);
+                RecyclerView.ViewHolder follow = grid.findViewHolderForAdapterPosition(ThemeRegistry.ACCENT_PRESETS.length);
                 assertNotNull("System swatch is laid out", follow);
                 TextView followLabel = (TextView) ((ViewGroup) follow.itemView).getChildAt(1);
                 assertEquals(context.getString(R.string.accent_follow_system),
                         followLabel.getText().toString());
                 assertTrue("Current System option is highlighted", followLabel.getTypeface().isBold());
-                RecyclerView.ViewHolder red = grid.findViewHolderForAdapterPosition(6);
+                RecyclerView.ViewHolder red = grid.findViewHolderForAdapterPosition(ThemeRegistry.ACCENT_PRESETS.length - 1);
                 assertNotNull("Red swatch is laid out", red);
                 TextView redLabel = (TextView) ((ViewGroup) red.itemView).getChildAt(1);
                 assertEquals(context.getString(R.string.accent_preset_red),
                         redLabel.getText().toString());
             });
 
-            clickGridItem(first, 6);
+            clickGridItem(first, ThemeRegistry.ACCENT_PRESETS.length - 1);
             assertEquals("Tapping a swatch applies immediately",
                     "preset:Red", prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null));
             String savedPalette = prefs.getString(PALETTE_PREF_KEY, "");
@@ -90,10 +90,10 @@ public class ThemeDialogsInstrumentedTest {
             screen = null;
 
             ComponentGalleryActivity redScreen = launchGallery(context);
-            assertEquals("Red accent applies to the activity", 0xFFC62828,
+            assertEquals("Red primary role applies to the activity", primaryRole(0xFFB3261E, redScreen),
                     color(redScreen, com.google.android.material.R.attr.colorPrimary));
             TextView apply = (TextView) redScreen.findTagged("gallery_apply");
-            assertEquals("Red accent reaches controls", 0xFFC62828,
+            assertEquals("Red primary role reaches controls", primaryRole(0xFFB3261E, redScreen),
                     color(apply.getContext(), com.google.android.material.R.attr.colorPrimary));
             finish(redScreen);
 
@@ -104,13 +104,13 @@ public class ThemeDialogsInstrumentedTest {
             instrumentation.runOnMainSync(() -> {
                 View root = dialogRoot(second.getWindow().getDecorView(), RecyclerView.class);
                 RecyclerView grid = find(root, RecyclerView.class);
-                RecyclerView.ViewHolder red = grid.findViewHolderForAdapterPosition(6);
+                RecyclerView.ViewHolder red = grid.findViewHolderForAdapterPosition(ThemeRegistry.ACCENT_PRESETS.length - 1);
                 assertNotNull(red);
                 TextView redLabel = (TextView) ((ViewGroup) red.itemView).getChildAt(1);
                 assertTrue("Selected preset is highlighted", redLabel.getTypeface().isBold());
             });
 
-            clickGridItem(second, 8);
+            clickGridItem(second, ThemeRegistry.ACCENT_PRESETS.length);
             assertNull("System restores the theme palette",
                     prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null));
             finish(second);
@@ -125,7 +125,7 @@ public class ThemeDialogsInstrumentedTest {
             final ComponentGalleryActivity third = screen;
             instrumentation.runOnMainSync(() -> ThemeDialogs.showAccentChooser(third));
             instrumentation.waitForIdleSync();
-            clickGridItem(third, 9);
+            clickGridItem(third, ThemeRegistry.ACCENT_PRESETS.length + 1);
             instrumentation.runOnMainSync(() -> {
                 View root = dialogRoot(third.getWindow().getDecorView(), TextInputLayout.class);
                 TextInputLayout field = find(root, TextInputLayout.class);
@@ -143,7 +143,7 @@ public class ThemeDialogsInstrumentedTest {
 
             instrumentation.runOnMainSync(() -> ThemeDialogs.showAccentChooser(third));
             instrumentation.waitForIdleSync();
-            clickGridItem(third, 9);
+            clickGridItem(third, ThemeRegistry.ACCENT_PRESETS.length + 1);
             instrumentation.runOnMainSync(() -> {
                 View root = dialogRoot(third.getWindow().getDecorView(), TextInputLayout.class);
                 TextInputLayout field = find(root, TextInputLayout.class);
@@ -158,7 +158,7 @@ public class ThemeDialogsInstrumentedTest {
             screen = null;
 
             ComponentGalleryActivity customScreen = launchGallery(context);
-            assertEquals("Custom color applies exactly", 0xFFABCDEF,
+            assertEquals("Custom primary role applies", primaryRole(0xFFABCDEF, customScreen),
                     color(customScreen, com.google.android.material.R.attr.colorPrimary));
             finish(customScreen);
         } finally {
@@ -215,6 +215,13 @@ public class ThemeDialogsInstrumentedTest {
             holder.itemView.performClick();
         });
         instrumentation.waitForIdleSync();
+    }
+
+    private static int primaryRole(int seed, Context context) {
+        return new com.google.android.material.color.utilities.MaterialDynamicColors().primary().getArgb(
+                new com.google.android.material.color.utilities.SchemeTonalSpot(
+                        com.google.android.material.color.utilities.Hct.fromInt(seed),
+                        ThemeRegistry.isDarkTheme(context), 0.0));
     }
 
     private static int color(Context context, int attr) {

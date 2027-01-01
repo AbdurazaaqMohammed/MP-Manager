@@ -167,6 +167,31 @@ public class DexBrowserDialogsInstrumentedTest {
     }
 
     @Test public void decompileProgressShowsAndCancels() throws Exception {
+        var originalGateway = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway();
+        var originalPort = io.github.abdurazaaqmohammed.app.ServiceLocator.get().viewerReDexBrowsePort();
+        java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch cancelled = new java.util.concurrent.CountDownLatch(1);
+        var controlled = java.lang.reflect.Proxy.newProxyInstance(originalPort.getClass().getClassLoader(),
+                new Class<?>[]{io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("decompileClass")) {
+                        started.countDown();
+                        try { new java.util.concurrent.CountDownLatch(1).await(); }
+                        catch (InterruptedException stopped) { cancelled.countDown(); throw new java.io.IOException(stopped); }
+                    }
+                    try { return method.invoke(originalPort, args); }
+                    catch (java.lang.reflect.InvocationTargetException cause) { throw cause.getCause(); }
+                });
+        var gateway = (io.github.abdurazaaqmohammed.re.api.ReGateway) java.lang.reflect.Proxy.newProxyInstance(
+                originalGateway.getClass().getClassLoader(),
+                new Class<?>[]{io.github.abdurazaaqmohammed.re.api.ReGateway.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("viewerReDexBrowsePort")) return controlled;
+                    try { return method.invoke(originalGateway, args); }
+                    catch (java.lang.reflect.InvocationTargetException cause) { throw cause.getCause(); }
+                });
+        io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(gateway);
+        try {
         Method decompile = DexBrowserActivity.class.getDeclaredMethod(
                 "decompileClassToJava", String.class, String.class);
         decompile.setAccessible(true);
@@ -185,14 +210,18 @@ public class DexBrowserDialogsInstrumentedTest {
         assertNotNull("Decompile engine list present", engines);
         instrumentation.runOnMainSync(() -> engines.performItemClick(
                 engines.getChildAt(0), 0, engines.getAdapter().getItemId(0)));
+        assertTrue("Controlled decompile started", started.await(15, java.util.concurrent.TimeUnit.SECONDS));
         View dialog = pollByTitle(context.getString(R.string.decompiling), 15_000);
         assertNotNull("Decompile progress shown", dialog);
-        View cancel = dialog.findViewById(android.R.id.button2);
+        View cancel = dialog.findViewById(R.id.cancelButton);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
         awaitDetached(dialog);
-        Thread.sleep(400);
+        assertTrue("Cancel interrupts the worker", cancelled.await(15, java.util.concurrent.TimeUnit.SECONDS));
         assertTrue("Activity still alive after cancel", !host.isDestroyed());
+        } finally {
+            io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(originalGateway);
+        }
     }
 
     @Test public void decompiledViewerShowsAndCloses() throws Exception {
@@ -267,6 +296,7 @@ public class DexBrowserDialogsInstrumentedTest {
                 if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
                         || root == host.getWindow().peekDecorView()) continue;
                 TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate == null || !title.contentEquals(candidate.getText())) candidate = root.findViewById(R.id.operationLabel);
                 if (candidate == null || candidate.getText() == null) continue;
                 if (title.contentEquals(candidate.getText())) return root;
             }

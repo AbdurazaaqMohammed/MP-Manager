@@ -77,7 +77,8 @@ public class ScreenOcrRegressionTest {
         assertEquals("set_edit", ToolRegistry.canonicalId("setedit"));
         instrumentation.runOnMainSync(() -> {
             SidebarAdapter sidebar = new SidebarAdapter(context, null);
-            sidebar.setToolOrder(List.of("ftp_client", "webdav_client", "smb_client", "documents"));
+            sidebar.setToolOrder(List.of("ftp_client", "webdav_client", "smb_client", "documents", "screen_ocr"));
+            sidebar.setAddedTools(java.util.Set.of("screen_ocr"));
             sidebar.rebuild();
             assertEquals(1, Collections.frequency(sidebar.getToolOrder(), "network_client"));
             assertTrue(sidebar.getToolOrder().contains("screen_ocr"));

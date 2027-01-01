@@ -22,9 +22,12 @@ public class DocumentsRootsRegressionTest {
         String originalMode = preferences.getString("working_mode", null);
         boolean hadToggle = preferences.contains("shizuku_file_ops");
         boolean originalToggle = preferences.getBoolean("shizuku_file_ops", false);
+        var saved = new java.util.HashMap<>(preferences.getAll());
         try {
             preferences.edit().putString("working_mode", "shizuku")
-                    .putBoolean("shizuku_file_ops", true).commit();
+                    .putBoolean("shizuku_file_ops", true)
+                    .putBoolean("root_channel_enabled", false)
+                    .putBoolean("shizuku_channel_enabled", true).commit();
             // This must work with no Shizuku service, grant or live binder.
             assertTrue(PrivilegeManager.Files.fileOpsConfigured(context));
             StorageDocumentsProvider provider = new StorageDocumentsProvider();
@@ -36,9 +39,9 @@ public class DocumentsRootsRegressionTest {
             info.writePermission = "android.permission.MANAGE_DOCUMENTS";
             provider.attachInfo(context, info);
             try (Cursor roots = provider.queryRoots(null)) {
-                assertEquals(2, roots.getCount());
+                assertEquals("The provider exposes one internal root for every privilege configuration", 1, roots.getCount());
                 assertTrue(roots.moveToFirst());
-                assertEquals("internal", roots.getString(roots.getColumnIndexOrThrow(
+                assertEquals("primary", roots.getString(roots.getColumnIndexOrThrow(
                         DocumentsContract.Root.COLUMN_ROOT_ID)));
             }
             preferences.edit().putBoolean("shizuku_file_ops", false).commit();
@@ -52,6 +55,10 @@ public class DocumentsRootsRegressionTest {
             else restore.putString("working_mode", originalMode);
             if (hadToggle) restore.putBoolean("shizuku_file_ops", originalToggle);
             else restore.remove("shizuku_file_ops");
+            for (String key : new String[]{"root_channel_enabled", "shizuku_channel_enabled", "privilege_channels_migrated"}) {
+                if (saved.containsKey(key)) restore.putBoolean(key, (Boolean) saved.get(key));
+                else restore.remove(key);
+            }
             restore.commit();
         }
     }

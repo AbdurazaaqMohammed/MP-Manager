@@ -84,7 +84,7 @@ public class PaneListingRegressionTest {
             float y = bounds.top + bounds.height() * 0.75f;
             long start = SystemClock.uptimeMillis();
             dispatchPaneTouch(start, start, MotionEvent.ACTION_DOWN, x, y);
-            assertEquals("touch down must not select a pane", 3 - pane, main.lastPaneSelected);
+            assertEquals("interior touch selects its pane immediately", pane, main.lastPaneSelected);
             dispatchPaneTouch(start, start + 20, MotionEvent.ACTION_MOVE, x, y - 100);
             if (openDrawer) main.drawerLayout.openDrawer(GravityCompat.START, false);
             dispatchPaneTouch(start, start + 40,
@@ -115,10 +115,10 @@ public class PaneListingRegressionTest {
             assertNotNull(exitButton);
             assertTrue("pane row must be measured", panesRow.getWidth() > 0);
             assertEquals(main.getString(R.string.resize_panes), divider.getContentDescription());
-            assertEquals("divider must stay hidden by default", View.GONE, divider.getVisibility());
+            assertEquals("idle divider remains visible", View.VISIBLE, divider.getVisibility());
             assertFalse("divider must not accept touches by default", divider.isClickable());
             assertEquals("exit control must stay hidden by default", View.GONE, exitButton.getVisibility());
-            assertEquals("drag icon must remain available in resize mode", View.VISIBLE,
+            assertEquals("idle divider hides its drag icon", View.GONE,
                     divider.findViewById(R.id.panesDividerDragIcon).getVisibility());
 
             main.getRightMenu().build();
@@ -144,7 +144,7 @@ public class PaneListingRegressionTest {
             assertTrue(divider.isClickable());
             assertTrue("exit control must appear in resize mode", exitButton.getVisibility() == View.VISIBLE);
             assertTrue("exit control must stop resize mode", exitButton.performClick());
-            assertEquals(View.GONE, divider.getVisibility());
+            assertEquals(View.VISIBLE, divider.getVisibility());
             assertEquals(View.GONE, exitButton.getVisibility());
 
             long idleDownTime = SystemClock.uptimeMillis();
@@ -211,7 +211,7 @@ public class PaneListingRegressionTest {
                     : panesRow.getWidth() - divider.getWidth();
             int expectedWidth = Math.round(savedRatio[0] * availableWidth);
             assertEquals("saved split ratio must restore after recreation", expectedWidth, pane1.getWidth());
-            assertEquals("resize mode must reset after recreation", View.GONE, divider.getVisibility());
+            assertEquals("idle divider remains after recreation", View.VISIBLE, divider.getVisibility());
             assertEquals("exit control must reset after recreation", View.GONE, exitButton.getVisibility());
         });
     }
@@ -225,19 +225,19 @@ public class PaneListingRegressionTest {
         }
     }
 
-    @Test public void cancelledBackTouchDoesNotSelectEitherPane() {
+    @Test public void cancelledInteriorTouchKeepsSelectedPane() {
         for (int pane : new int[]{1, 2}) {
             final int otherPane = 3 - pane;
             instrumentation.runOnMainSync(() -> main.setCurrentPane(otherPane));
             paneGesture(pane, true, false);
-            assertEquals(otherPane, main.lastPaneSelected);
+            assertEquals(pane, main.lastPaneSelected);
         }
     }
 
-    @Test public void drawerTakingOverTouchDoesNotSelectPane() {
+    @Test public void drawerTakingOverKeepsInteriorPaneSelection() {
         instrumentation.runOnMainSync(() -> main.setCurrentPane(2));
         paneGesture(1, false, true);
-        assertEquals(2, main.lastPaneSelected);
+        assertEquals(1, main.lastPaneSelected);
     }
 
     private static class ListedFolder extends File {

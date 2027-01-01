@@ -192,9 +192,9 @@ public class SqlitePickersInstrumentedTest {
         instrumentation.waitForIdleSync();
 
         clickIdHeader();
-        pollIdSortIndicator("▲");
+        pollIdSortIndicator("\u25B2");
         clickIdHeader();
-        pollIdSortIndicator("▼");
+        pollIdSortIndicator("\u25BC");
         pollGridFirstId("120", 50);
         assertGridFontsAndTargets(regular);
 
@@ -335,11 +335,19 @@ public class SqlitePickersInstrumentedTest {
     }
 
     private void tapBottomOf(View view) {
+        long focusDeadline = SystemClock.uptimeMillis() + 10000;
+        AtomicReference<Boolean> focused = new AtomicReference<>(false);
+        do {
+            instrumentation.runOnMainSync(() -> focused.set(host.hasWindowFocus()));
+            if (focused.get()) break;
+            SystemClock.sleep(20);
+        } while (SystemClock.uptimeMillis() < focusDeadline);
+        assertTrue("Viewer owns input before pager touch", focused.get());
         float[] point = new float[2];
         instrumentation.runOnMainSync(() -> {
             assertTargetFits(view);
             int[] at = new int[2];
-            view.getLocationOnScreen(at);
+            view.getLocationInWindow(at);
             point[0] = at[0] + view.getWidth() / 2f;
             point[1] = at[1] + view.getHeight() - 2 * host.getResources().getDisplayMetrics().density;
         });
@@ -347,7 +355,8 @@ public class SqlitePickersInstrumentedTest {
         for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
             MotionEvent event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
                     point[0], point[1], 0);
-            try { instrumentation.sendPointerSync(event); }
+            event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            try { instrumentation.runOnMainSync(() -> assertTrue("Pager touch dispatched", host.dispatchTouchEvent(event))); }
             finally { event.recycle(); }
         }
         instrumentation.waitForIdleSync();
@@ -610,12 +619,24 @@ public class SqlitePickersInstrumentedTest {
                         android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
         long focusDeadline = SystemClock.uptimeMillis() + 15_000;
         boolean focused = false;
+        boolean keyboardDismissed = false;
         while (SystemClock.uptimeMillis() < focusDeadline) {
             AtomicReference<Boolean> hasFocus = new AtomicReference<>(false);
             instrumentation.runOnMainSync(() -> hasFocus.set(host.hasWindowFocus()));
             if (Boolean.TRUE.equals(hasFocus.get())) {
                 focused = true;
                 break;
+            }
+            if (!keyboardDismissed && focusDeadline - SystemClock.uptimeMillis() < 13000) {
+                AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
+                if (root != null && root.getPackageName() != null
+                        && root.getPackageName().toString().endsWith(".documentsui")) {
+                    assertTrue("Back cancels the picker after keyboard dismissal",
+                            instrumentation.getUiAutomation().performGlobalAction(
+                                    android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
+                    keyboardDismissed = true;
+                }
+                if (root != null) root.recycle();
             }
             Thread.sleep(250);
         }

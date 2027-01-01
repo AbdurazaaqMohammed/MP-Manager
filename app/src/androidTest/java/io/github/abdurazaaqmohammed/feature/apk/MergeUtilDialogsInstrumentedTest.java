@@ -119,10 +119,9 @@ public class MergeUtilDialogsInstrumentedTest {
         View dialog = showInnerAndCancel("Probe protection summary");
         TextView banner = findTextContaining(dialog, "Probe protection summary");
         assertNotNull("Banner text present in dialog", banner);
-        // Triaged intentional: warning orange has no Material 3 role
-        // (same call as the F6 hidden-chip literal in AppOps layouts).
-        assertEquals("Protection banner keeps intentional warning orange",
-                0xFFFF9800, banner.getCurrentTextColor());
+        assertEquals("Protection banner uses the theme tertiary color",
+                com.google.android.material.color.MaterialColors.getColor(
+                        banner, com.google.android.material.R.attr.colorTertiary), banner.getCurrentTextColor());
     }
 
     private View showInnerAndCancel(String protectionSummary) throws Exception {

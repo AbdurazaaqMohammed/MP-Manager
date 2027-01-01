@@ -194,10 +194,10 @@ public class SettingsControllerDialogInstrumentedTest {
                                            MaterialButtonToggleGroup group) {
         try {
             Method method = SettingsController.class.getDeclaredMethod(
-                    "showInstalledThemes", MaterialButton.class,
+                    "showInstalledThemes", View.class, TextView.class,
                     MaterialButtonToggleGroup.class);
             method.setAccessible(true);
-            method.invoke(controller, button, group);
+            method.invoke(controller, button, button, group);
         } catch (Exception e) {
             throw new AssertionError(e);
         }

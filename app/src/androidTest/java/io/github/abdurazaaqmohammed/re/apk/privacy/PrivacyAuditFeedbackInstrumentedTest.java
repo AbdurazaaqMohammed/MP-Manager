@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -93,7 +94,7 @@ public class PrivacyAuditFeedbackInstrumentedTest {
 
     @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
         Method feedback = PrivacyAuditDialog.class.getDeclaredMethod(
-                "feedback", Activity.class, CharSequence.class);
+                "feedback", ReHost.class, CharSequence.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
@@ -107,7 +108,7 @@ public class PrivacyAuditFeedbackInstrumentedTest {
 
     @Test public void feedbackResOverloadShowsAnchoredSnackbar() throws Exception {
         Method feedback = PrivacyAuditDialog.class.getDeclaredMethod(
-                "feedback", Activity.class, int.class);
+                "feedback", ReHost.class, int.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
