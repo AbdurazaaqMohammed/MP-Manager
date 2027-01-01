@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -91,9 +92,9 @@ public class MergeUtil {
         try {
             String s = ServiceLocator.get().appSettingsPrefs()
                     .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
-            return CompressionLevel.valueOf(s);
+            return CompressionLevel.valueOf(CompressionLevelLabels.normalizeApkLevel(s));
         } catch (Exception e) {
-            return CompressionLevel.NORMAL;
+            return CompressionLevel.NO_COMPRESSION;
         }
     }
 
@@ -141,8 +142,11 @@ public class MergeUtil {
         UiFields.ensureInputPadding(tv);
         tv.setInputType(InputType.TYPE_NULL);
         tv.setSingleLine(false);
-        List<String> levels = new ArrayList<>();
-        for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
+        List<String> levels = CompressionLevelLabels.apkLevels();
+        List<String> labels = new ArrayList<>(levels.size());
+        for (String level : levels) {
+            labels.add(CompressionLevelLabels.apkLabel(context, level));
+        }
         String current;
         try {
             current = ServiceLocator.get().appSettingsPrefs()
@@ -150,9 +154,10 @@ public class MergeUtil {
         } catch (Exception e) {
             current = CompressionLevel.NORMAL.name();
         }
-        tv.setText(current, false);
-        tv.setAdapter(new ArrayAdapter<>(context,
-                android.R.layout.simple_dropdown_item_1line, levels));
+        int currentIndex = Math.max(0, levels.indexOf(CompressionLevelLabels.normalizeApkLevel(current)));
+        tv.setText(labels.get(currentIndex), false);
+        tv.setAdapter(new ArrayAdapter<>(til.getContext(),
+                android.R.layout.simple_dropdown_item_1line, labels));
         tv.setOnItemClickListener((p, v, pos, id) -> {
             try {
                 ServiceLocator.get().appSettingsPrefs()
@@ -385,7 +390,7 @@ public class MergeUtil {
         extractSwitch.setChecked(extractSaved);
         root.addView(extractSwitch);
 
-        root.addView(createCompressionDropdownLayout(context));
+        root.addView(createCompressionDropdownLayout(dialogContext));
 
         LinearLayout signRow = new LinearLayout(dialogContext);
         signRow.setOrientation(LinearLayout.HORIZONTAL);
