@@ -225,11 +225,14 @@ public class McpServerDialogInstrumentedTest {
         pollUntil(() -> McpPrefs.getRulesJson(context).contains("/sdcard/second"),
                 "Second rule persisted");
 
-        // Child 0 is the home row; child 1 is the seeded rule.
         final View[] seededRow = new View[1];
+        pollUntil(() -> {
+            String label = host.getString(R.string.mcp_rule_row, "deny", "/sdcard/seeded");
+            seededRow[0] = all(host.findViewById(R.id.mcpRulesContainer), TextView.class).stream()
+                    .filter(view -> label.contentEquals(view.getText())).findFirst().orElse(null);
+            return seededRow[0] != null && seededRow[0].isShown();
+        }, "Seeded rule row rendered");
         instrumentation.runOnMainSync(() -> {
-            View container = host.findViewById(R.id.mcpRulesContainer);
-            seededRow[0] = ((ViewGroup) container).getChildAt(1);
             assertTrue("Seeded row click handled", seededRow[0].performClick());
         });
         View confirm = pollByTitle(host.getString(R.string.mcp_delete_rule), 30_000);
