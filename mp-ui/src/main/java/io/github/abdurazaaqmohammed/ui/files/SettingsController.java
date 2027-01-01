@@ -176,86 +176,68 @@ public class SettingsController {
         return UiPortsPrefs.appSettingsPrefs();
     }
 
-    /** Theme-editor launcher row: exposes the bundled alias choices without
-     *  letting ui.common depend on ui.main. */
+    // Pass-1 leaf satellites: one-line shell delegates.
     private static LauncherIconChoices themeEditorLauncherIcons() {
-        LauncherIcons.Choice[] choices = LauncherIcons.choices();
-        List<LauncherIconChoices.Entry> entries = new ArrayList<>(choices.length);
-        for (LauncherIcons.Choice choice : choices) {
-            entries.add(new LauncherIconChoices.Entry(choice.id, choice.labelRes));
-        }
-        return () -> entries;
+        return SettingsThemePackDialogOps.themeEditorLauncherIcons();
     }
 
     private void updateInstalledThemeButton(TextView valueView, ThemePacks.Snapshot pack) {
-        // The row title carries the base label. The body shows only an
-        // active theme pack name.
-        CharSequence text = pack == null ? ""
-                : activity.getString(R.string.installed_theme_current, pack.name);
-        valueView.setText(text);
-        if (valueView.getParent() instanceof View host) {
-            host.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
-        }
+        SettingsThemePackDialogOps.updateInstalledThemeButton(activity, valueView, pack);
     }
 
     private void showInstalledThemes(View button, TextView valueView, MaterialButtonToggleGroup builtIns) {
-        button.setEnabled(false);
-        Context app = activity.getApplicationContext();
-        AppExecutors.io().execute(() -> {
-            var entries = ThemePacks.discover(app);
-            AppExecutors.runOnUiIfAlive(activity, () -> {
-                button.setEnabled(true);
-                if (activity.isFinishing() || activity.isDestroyed()) return;
-                var dialog = BaseDialog.builder(activity) .setTitle(R.string.installed_themes)
-                        .setNegativeButton(android.R.string.cancel, null);
-                if (entries.isEmpty()) {
-                    dialog.setMessage(R.string.installed_themes_empty);
-                    DialogUtil.showStyled(dialog);
-                    return;
-                }
-                ThemePacks.Snapshot active = ThemePacks.active(activity);
-                var adapter = new ArrayAdapter<ThemePacks.Entry>(activity,
-                        android.R.layout.simple_list_item_1, entries) {
-                    @Override
-                    public View getView(int position, View convertView, ViewGroup parent) {
-                        TextView row = (TextView) super.getView(position, convertView, parent);
-                        ThemePacks.Entry entry = getItem(position);
-                        boolean selected = active != null && active.packageName.equals(entry.packageName);
-                        row.setText(selected ? activity.getString(R.string.installed_theme_selected, entry.label)
-                                : entry.label);
-                        row.setContentDescription(activity.getString(R.string.installed_theme_description,
-                                row.getText(), entry.packageName));
-                        int size = Math.round(24 * row.getResources().getDisplayMetrics().density);
-                        var icon = entry.icon;
-                        if (icon != null) icon.setBounds(0, 0, size, size);
-                        row.setCompoundDrawablesRelative(icon, null, null, null);
-                        row.setCompoundDrawablePadding(size / 2);
-                        return row;
-                    }
-                };
-                DialogUtil.showStyled(dialog.setAdapter(adapter, (d, index) -> {
-                    button.setEnabled(false);
-                    builtIns.setSelectionRequired(false);
-                    for (int i = 0; i < builtIns.getChildCount(); i++) builtIns.getChildAt(i).setEnabled(false);
-                    AppExecutors.io().execute(() -> {
-                        boolean imported = ThemePacks.importAndSelect(app, entries.get(index));
-                        AppExecutors.runOnUiIfAlive(activity, () -> {
-                            if (activity.isFinishing() || activity.isDestroyed()) return;
-                            button.setEnabled(true);
-                            for (int i = 0; i < builtIns.getChildCount(); i++) builtIns.getChildAt(i).setEnabled(true);
-                            if (!imported) {
-                                builtIns.setSelectionRequired(ThemePacks.active(activity) == null);
-                                MpFeedback.show(activity, activity.getString(R.string.installed_theme_import_failed), null);
-                                return;
-                            }
-                            builtIns.clearChecked();
-                            updateInstalledThemeButton(valueView, ThemePacks.active(activity));
-                            refreshTheme();
-                        });
-                    });
-                }));
-            });
-        });
+        SettingsThemePackDialogOps.showInstalledThemes(activity, button, valueView, builtIns, () -> refreshTheme());
+    }
+
+    private void setupClearCache(ViewFinder root) {
+        SettingsCacheOps.setupClearCache(activity, host, root);
+    }
+
+    private void performClearCache(TextView cacheDesc) {
+        SettingsCacheOps.performClearCache(activity, host, cacheDesc);
+    }
+
+    private void setupPacksSection(ViewFinder root) {
+        SettingsPacksOps.setupPacksSection(activity, root);
+    }
+
+    private void renderPacksList(LinearLayout container, View downloadAllButton, Runnable refresh) {
+        SettingsPacksOps.renderPacksList(activity, container, downloadAllButton, refresh);
+    }
+
+    private View buildPackHeaderView(SettingsPacksOps.PackRow row, int padV) {
+        return SettingsPacksOps.buildPackHeaderView(activity, row, padV);
+    }
+
+    private View buildPackRowView(SettingsPacksOps.PackRow row, int padV) {
+        return SettingsPacksOps.buildPackRowView(activity, row, padV);
+    }
+
+    private void confirmDeletePack(String name, long size, Runnable onConfirm) {
+        SettingsPacksOps.confirmDeletePack(activity, name, size, onConfirm);
+    }
+
+    private void showPackDeleted(String name, boolean ok, Runnable refresh) {
+        SettingsPacksOps.showPackDeleted(activity, name, ok, refresh);
+    }
+
+    private void setupPluginSettings(ViewFinder root, AppSettingsPrefsPort settings) {
+        SettingsPluginSectionOps.setupPluginSettings(activity, externalSettingLauncher, root, settings);
+    }
+
+    private void openExternalSetting(ExternalActions.Entry e, String key, boolean isAction, AppSettingsPrefsPort settings) {
+        SettingsPluginSectionOps.openExternalSetting(activity, externalSettingLauncher, e, key, isAction, settings);
+    }
+
+    private void renderPluginSettingsCard(ViewFinder root, AppSettingsPrefsPort settings,
+            List<SettingToggle> toggles, List<SettingAction> actions, List<ExternalActions.Entry> external) {
+        SettingsPluginSectionOps.renderPluginSettingsCard(activity, externalSettingLauncher, root, settings, toggles, actions, external);
+    }
+
+    private static void wireSingleSelect(Context activity,
+            MpFields.SettingsSelectRow row, CharSequence[] options,
+            int selected, MpFields.ValueListener<Integer> onPick) {
+        SettingsSelectRowOps.wireSingleSelect(activity, row, options, selected, onPick);
     }
 
     public void attach(ViewFinder settingsDialog) {
@@ -1239,482 +1221,6 @@ public class SettingsController {
                 if (checked) Haptics.perform(button,
                         Haptics.Event.ACTION);
             });
-        }
-    }
-
-    private void setupPacksSection(ViewFinder root) {
-        // The section header owns the collapse toggle now. The content ids
-        // stay stable inside the section content group.
-        View content = root.findViewById(R.id.packsContent);
-        LinearLayout list = (LinearLayout) root.findViewById(R.id.packsListContainer);
-        View downloadAll = root.findViewById(R.id.btnDownloadAllMissingPacks);
-        if (content == null || list == null) return;
-
-        Runnable refresh = new Runnable() {
-            @Override
-            public void run() {
-                renderPacksList(list, downloadAll, this);
-            }
-        };
-
-        if (downloadAll != null) {
-            downloadAll.setOnClickListener(v -> {
-                io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.showDownloadSelector(activity, () -> refresh.run());
-            });
-        }
-        refresh.run();
-    }
-
-    private void renderPacksList(LinearLayout container, View downloadAllButton, Runnable refresh) {
-        final Context app = activity.getApplicationContext();
-        AppExecutors.io().execute(() -> {
-            java.util.ArrayList<PackRow> rows = new java.util.ArrayList<>();
-
-            // Tool packs from catalog.
-            java.util.HashSet<String> hiddenToolPacks = new java.util.HashSet<>(
-                    java.util.Arrays.asList("media", "device", "network", "math", "text", "notes", "random"));
-            for (io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor pack
-                    : io.github.abdurazaaqmohammed.plugins.packs.PackCatalog.load(app)) {
-                if (pack == null || !pack.supportsDevice()) continue;
-                if (pack.id != null && hiddenToolPacks.contains(pack.id)) continue;
-                boolean installed = io.github.abdurazaaqmohammed.plugins.packs.PackManager.isInstalled(app, pack.id);
-                long size = installed ? fileSize(io.github.abdurazaaqmohammed.plugins.packs.PackManager.packFile(app, pack.id)) : 0L;
-                String name = (pack.title != null && !pack.title.isEmpty()) ? pack.title : pack.id;
-                rows.add(new PackRow(name, pack.description, installed, size, -1L, () -> {
-                    io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleToolPack(activity, pack, refresh);
-                }, () -> {
-                    confirmDeletePack(name, size, () -> {
-                        io.github.abdurazaaqmohammed.plugins.packs.PackManager.uninstallPack(app, pack.id);
-                        showPackDeleted(name, true, refresh);
-                    });
-                }));
-            }
-
-            // MuPDF reader pack.
-            boolean mupdfInstalled = io.github.abdurazaaqmohammed.feature.reader.MupdfPack.isInstalled(app);
-            long mupdfSize = mupdfInstalled ? fileSize(io.github.abdurazaaqmohammed.feature.reader.MupdfPack.libraryFile(app)) : 0L;
-            rows.add(new PackRow(activity.getString(R.string.packs_item_mupdf),
-                    "",
-                    mupdfInstalled, mupdfSize, io.github.abdurazaaqmohammed.feature.reader.MupdfPack.AAR_SIZE,
-                    () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleMupdf(activity, refresh),
-                    () -> confirmDeletePack(activity.getString(R.string.packs_item_mupdf), mupdfSize, () -> {
-                        deleteFileOrDir(io.github.abdurazaaqmohammed.feature.reader.MupdfPack.libraryFile(app).getParentFile());
-                        showPackDeleted(activity.getString(R.string.packs_item_mupdf), true, refresh);
-                    })));
-
-            // AAPT2 binary.
-            boolean aapt2Installed = io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.isDownloaded(app);
-            java.io.File aapt2File = io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.binary(app);
-            long aapt2Size = aapt2File != null ? fileSize(aapt2File) : 0L;
-            rows.add(new PackRow(activity.getString(R.string.packs_item_aapt2),
-                    activity.getString(R.string.build_res_engine_aapt2),
-                    aapt2Installed, aapt2Size, -1L,
-                    () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleAapt2(activity, refresh),
-                    () -> confirmDeletePack(activity.getString(R.string.packs_item_aapt2), aapt2Size, () -> {
-                        deleteAapt2(app);
-                        showPackDeleted(activity.getString(R.string.packs_item_aapt2), true, refresh);
-                    })));
-
-            // Video codec pack.
-            boolean codecInstalled = io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.isInstalled(app);
-            long codecSize = codecInstalled ? dirSize(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app)) : 0L;
-            rows.add(new PackRow(activity.getString(R.string.packs_item_codec),
-                    "",
-                    codecInstalled, codecSize, io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.archiveBytes(),
-                    () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleCodec(activity, refresh),
-                    () -> confirmDeletePack(activity.getString(R.string.packs_item_codec), codecSize, () -> {
-                        deleteFileOrDir(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app));
-                        showPackDeleted(activity.getString(R.string.packs_item_codec), true, refresh);
-                    })));
-            SettingsExtraPacksHelper.addInstalledExtras(activity, UiPortsPrefs.installedExtraPacks(), refresh, this::confirmDeletePack, this::showPackDeleted, (n, s, d) -> rows.add(new PackRow(n, "", true, s, -1L, () -> {}, d)));
-            // Language packs.
-            rows.add(PackRow.header(activity.getString(R.string.packs_section_languages)));
-            for (String packName : io.github.abdurazaaqmohammed.i18n.LanguagePacks.availablePackNames()) {
-                boolean installed = io.github.abdurazaaqmohammed.i18n.LanguagePacks.isInstalled(app, packName);
-                java.io.File lf = io.github.abdurazaaqmohammed.i18n.LanguagePacks.packFile(app, packName);
-                long size = installed ? fileSize(lf) : 0L;
-                String label = languagePackLabel(packName);
-                rows.add(new PackRow(label, "", installed, size, -1L,
-                        () -> io.github.abdurazaaqmohammed.plugins.packs.PackDownloadHelper.downloadSingleLanguage(activity, packName, refresh),
-                        () -> confirmDeletePack(label, size, () -> {
-                            boolean ok = deleteLanguagePack(app, packName);
-                            showPackDeleted(label, ok, refresh);
-                        })));
-            }
-
-            AppExecutors.runOnUiIfAlive(activity, () -> {
-                container.removeAllViews();
-                int padV = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 6);
-                for (PackRow row : rows) {
-                    if (row.isHeader) {
-                        container.addView(buildPackHeaderView(row, padV));
-                    } else {
-                        container.addView(buildPackRowView(row, padV));
-                    }
-                }
-                if (downloadAllButton != null) {
-                    boolean anyMissing = false;
-                    for (PackRow row : rows) { if (!row.isHeader && !row.installed) { anyMissing = true; break; } }
-                    downloadAllButton.setEnabled(anyMissing);
-                }
-            });
-        });
-    }
-
-    private View buildPackHeaderView(PackRow row, int padV) {
-        return SettingsPrefDialogHelper.buildPackHeaderView(activity, row.name, padV);
-    }
-
-    private View buildPackRowView(PackRow row, int padV) {
-        return SettingsPrefDialogHelper.buildPackRowView(activity, row.name, row.description,
-                row.installed, row.size, row.downloadSize, padV,
-                row.downloadAction, row.deleteAction);
-    }
-
-    private static final class PackRow {
-        final String name;
-        final String description;
-        final boolean installed;
-        final long size;
-        final long downloadSize;
-        final boolean isHeader;
-        final Runnable downloadAction;
-        final Runnable deleteAction;
-
-        PackRow(String name, String description, boolean installed, long size, long downloadSize,
-                Runnable downloadAction, Runnable deleteAction) {
-            this.name = name;
-            this.description = description;
-            this.installed = installed;
-            this.size = size;
-            this.downloadSize = downloadSize;
-            this.isHeader = false;
-            this.downloadAction = downloadAction;
-            this.deleteAction = deleteAction;
-        }
-
-        static PackRow header(String name) {
-            PackRow r = new PackRow(name, "", false, 0L, -1L, null, null);
-            return new PackRow(name, "", false, 0L, -1L, null, null, true);
-        }
-
-        private PackRow(String name, String description, boolean installed, long size, long downloadSize,
-                Runnable downloadAction, Runnable deleteAction, boolean isHeader) {
-            this.name = name;
-            this.description = description;
-            this.installed = installed;
-            this.size = size;
-            this.downloadSize = downloadSize;
-            this.isHeader = isHeader;
-            this.downloadAction = downloadAction;
-            this.deleteAction = deleteAction;
-        }
-    }
-
-    private void confirmDeletePack(String name, long size, Runnable onConfirm) {
-        SettingsPrefDialogHelper.confirmDeletePack(activity, name, size, onConfirm);
-    }
-
-    private void showPackDeleted(String name, boolean ok, Runnable refresh) {
-        AppExecutors.runOnUiIfAlive(activity, () -> {
-            MpFeedback.show(activity, activity.getString(ok ? R.string.packs_deleted_name : R.string.packs_delete_failed_name, name), null);
-            refresh.run();
-        });
-    }
-
-    private static long fileSize(java.io.File file) {
-        if (file == null || !file.exists() || !file.isFile()) return 0L;
-        return Math.max(0L, file.length());
-    }
-
-    private static long dirSize(java.io.File dir) {
-        if (dir == null || !dir.exists()) return 0L;
-        if (dir.isFile()) return Math.max(0L, dir.length());
-        long total = 0L;
-        java.io.File[] children = dir.listFiles();
-        if (children == null) return 0L;
-        for (java.io.File child : children) {
-            total += child.isDirectory() ? dirSize(child) : Math.max(0L, child.length());
-        }
-        return total;
-    }
-
-    private static void deleteFileOrDir(java.io.File file) {
-        if (file == null || !file.exists()) return;
-        if (file.isDirectory()) {
-            java.io.File[] children = file.listFiles();
-            if (children != null) {
-                for (java.io.File child : children) deleteFileOrDir(child);
-            }
-        }
-        try { file.delete(); } catch (Exception ignored) {}
-    }
-
-    private static void deleteAapt2(Context app) {
-        java.io.File bin = io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.binary(app);
-        if (bin != null) {
-            deleteFileOrDir(bin.getParentFile());
-        } else {
-            // Fallback: remove the whole aapt2 cache dir.
-            deleteFileOrDir(io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.baseDir(app));
-        }
-    }
-
-    private static boolean deleteLanguagePack(Context app, String packName) {
-        java.io.File file = io.github.abdurazaaqmohammed.i18n.LanguagePacks.packFile(app, packName);
-        boolean deleted = !file.exists() || file.delete();
-        try {
-            // Clear in-memory cache by reloading active pack; simplest safe nudge.
-            io.github.abdurazaaqmohammed.i18n.LanguagePacks.clearCache(packName);
-        } catch (Throwable ignored) {
-            // If no clearCache method, ignore; file deletion is the source of truth.
-        }
-        return deleted;
-    }
-
-    private static String languagePackLabel(String packName) {
-        String tag = io.github.abdurazaaqmohammed.i18n.LanguagePacks.tagForPackName(packName);
-        if (tag == null) return packName;
-        java.util.Locale locale = java.util.Locale.forLanguageTag(tag);
-        String name = locale.getDisplayName(java.util.Locale.getDefault());
-        if (name == null || name.isEmpty() || name.equalsIgnoreCase(tag)) {
-            name = locale.getDisplayName(java.util.Locale.ENGLISH);
-        }
-        if (name == null || name.isEmpty()) return tag;
-        return name + " (" + tag + ")";
-    }
-
-    /**
-     * Appends the third-party "Plugins" section: one switch per
-     * {@link SettingToggle} (persisted in DefaultSharedPreferences under the
-     * key the plugin declares) and one button per {@link SettingAction}.
-     * No section is added when no plugin contributes settings.
-     */
-    private void setupPluginSettings(ViewFinder root, AppSettingsPrefsPort settings) {
-        List<SettingToggle> toggles = ExtensionRegistry.settingToggles();
-        List<SettingAction> actions = ExtensionRegistry.settingActions();
-        renderPluginSettingsCard(root, settings, toggles, actions, new ArrayList<>());
-        final Context appCtx = activity.getApplicationContext();
-        AppExecutors.io().execute(() -> {
-            List<ExternalActions.Entry> external = new ArrayList<>();
-            try {
-                external = ExternalActions.settingEntries(appCtx);
-                for (ExternalActions.Entry e : external) {
-                    if (e != null) ExternalActions.migrateSetting(appCtx, e,
-                                UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences"));
-                }
-            } catch (Exception ignored) {
-            }
-            if (external.isEmpty()) return;
-            final List<ExternalActions.Entry> loaded = external;
-            AppExecutors.runOnUiIfAlive(activity, () ->
-                    renderPluginSettingsCard(root, settings, toggles, actions, loaded));
-        });
-    }
-
-    private void renderPluginSettingsCard(ViewFinder root, AppSettingsPrefsPort settings,
-                                          List<SettingToggle> toggles,
-                                          List<SettingAction> actions,
-                                          List<ExternalActions.Entry> external) {
-        if ((toggles == null || toggles.isEmpty())
-                && (actions == null || actions.isEmpty())
-                && (external == null || external.isEmpty())) return;
-        View rootView = root.findViewById(R.id.settingsRoot);
-        if (!(rootView instanceof ViewGroup container)) return;
-        View existingCard = root.findViewById(R.id.sectionPluginsCard);
-        if (existingCard != null) container.removeView(existingCard);
-        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
-        int spaceSm = UiButtons.dimen(activity, R.dimen.mp_space_sm);
-        int spaceXs = UiButtons.dimen(activity, R.dimen.mp_space_xs);
-        int minTarget = UiButtons.dimen(activity, R.dimen.mp_touch_target);
-        int onSurfaceColor = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurface, 0);
-        int onSurfaceVariantColor = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
-
-        View card = LayoutInflater.from(activity)
-                .inflate(R.layout.view_settings_section, container, false);
-        MpFields.SettingsSection section = MpFields.attachSection(
-                card, activity.getString(R.string.plugins_section));
-        card.setId(R.id.sectionPluginsCard);
-        section.titleView.setTag("subsection_header");
-        LinearLayout box = section.contentGroup;
-
-        if (toggles != null) {
-            for (SettingToggle toggle : toggles) {
-                if (toggle == null || toggle.key() == null) continue;
-                LinearLayout row = new LinearLayout(activity);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(UiButtons.dimen(activity, R.dimen.mp_list_row_min_height));
-                row.setPaddingRelative(padH, spaceSm, padH, spaceSm);
-
-                LinearLayout texts = new LinearLayout(activity);
-                texts.setOrientation(LinearLayout.VERTICAL);
-                LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                textsParams.setMarginEnd(spaceSm);
-                texts.setLayoutParams(textsParams);
-                String toggleTitle = toggle.title() == null ? toggle.id() : toggle.title();
-                TextView title = new TextView(activity);
-                title.setText(toggleTitle);
-                title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
-                title.setTextColor(onSurfaceColor);
-                AppFont.applyTo(title);
-                texts.addView(title);
-                if (toggle.summary() != null && !toggle.summary().isEmpty()) {
-                    TextView summary = new TextView(activity);
-                    summary.setText(toggle.summary());
-                    summary.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
-                    summary.setTextColor(onSurfaceVariantColor);
-                    AppFont.applyTo(summary);
-                    texts.addView(summary);
-                }
-                row.addView(texts);
-
-                MaterialSwitch sw = new MaterialSwitch(activity);
-                sw.setMinimumWidth(minTarget);
-                sw.setMinimumHeight(minTarget);
-                sw.setContentDescription(toggleTitle);
-                sw.setChecked(settings.getBoolean(toggle.key(), toggle.defaultValue()));
-                final String key = toggle.key();
-                sw.setOnCheckedChangeListener((buttonView, isChecked) ->
-                        settings.putBoolean(key, isChecked));
-                row.addView(sw);
-                android.util.TypedValue ripple = new android.util.TypedValue();
-                if (activity.getTheme().resolveAttribute(
-                        androidx.appcompat.R.attr.selectableItemBackground, ripple, true)
-                        && ripple.resourceId != 0) {
-                    row.setBackgroundResource(ripple.resourceId);
-                }
-                row.setOnClickListener(v -> {
-                    if (sw.isEnabled()) sw.toggle();
-                });
-                box.addView(row);
-            }
-        }
-
-        if (actions != null) {
-            for (SettingAction action : actions) {
-                if (action == null) continue;
-                if (action.summary() != null && !action.summary().isEmpty()) {
-                    TextView summary = new TextView(activity);
-                    summary.setText(action.title() + "\n" + action.summary());
-                    summary.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
-                    summary.setTextColor(onSurfaceVariantColor);
-                    summary.setPaddingRelative(padH, spaceSm, padH, 0);
-                    AppFont.applyTo(summary);
-                    box.addView(summary);
-                }
-                MaterialButton btn = UiButtons.create(
-                        activity,
-                        action.buttonText() == null || action.buttonText().isEmpty()
-                                ? (action.title() == null ? action.id() : action.title())
-                                : action.buttonText(),
-                        UiButtons.Variant.TONAL);
-                AppFont.applyTo(btn);
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                bp.setMarginStart(padH);
-                bp.setMarginEnd(padH);
-                bp.topMargin = spaceXs;
-                bp.bottomMargin = spaceXs;
-                btn.setLayoutParams(bp);
-                btn.setOnClickListener(v -> {
-                    try {
-                        action.run(activity);
-                    } catch (Exception ignored) {
-                    }
-                });
-                box.addView(btn);
-            }
-        }
-
-        // External (out-of-process) setting entries discovered by intent.
-        try {
-            for (ExternalActions.Entry e : external) {
-                if (e == null) continue;
-                final String key = ExternalActions.settingKey(e);
-                final boolean isAction = ExternalActions.settingIsAction(e);
-                String tl = TextUtils.isEmpty(e.title) ? e.id : e.title;
-                if (!isAction) {
-                    LinearLayout row = new LinearLayout(activity);
-                    row.setOrientation(LinearLayout.HORIZONTAL);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setMinimumHeight(UiButtons.dimen(activity, R.dimen.mp_list_row_min_height));
-                    row.setPaddingRelative(padH, spaceSm, padH, spaceSm);
-                    TextView title = new TextView(activity);
-                    title.setText(tl);
-                    title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
-                    title.setTextColor(onSurfaceColor);
-                    AppFont.applyTo(title);
-                    LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    titleParams.setMarginEnd(spaceSm);
-                    title.setLayoutParams(titleParams);
-                    row.addView(title);
-                    MaterialSwitch sw = new MaterialSwitch(activity);
-                    sw.setMinimumWidth(minTarget);
-                    sw.setMinimumHeight(minTarget);
-                    sw.setContentDescription(tl);
-                    sw.setChecked(settings.getBoolean(key, false));
-                    sw.setOnCheckedChangeListener((buttonView, isChecked) ->
-                            settings.putBoolean(key, isChecked));
-                    row.addView(sw);
-                    box.addView(row);
-                }
-                MaterialButton setup = UiButtons.create(
-                        activity,
-                        isAction ? tl : activity.getString(R.string.setup),
-                        UiButtons.Variant.TONAL);
-                AppFont.applyTo(setup);
-                LinearLayout.LayoutParams setupParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                setupParams.setMarginStart(padH);
-                setupParams.setMarginEnd(padH);
-                setupParams.topMargin = spaceXs;
-                setupParams.bottomMargin = spaceXs;
-                setup.setLayoutParams(setupParams);
-                setup.setOnClickListener(v -> openExternalSetting(e, key, isAction, settings));
-                box.addView(setup);
-            }
-        } catch (Exception ignored) {
-        }
-
-        container.addView(card);
-    }
-
-    /** Opens an external setting config screen after consent; persists booleans. */
-    private void openExternalSetting(ExternalActions.Entry e, String key,
-                                     boolean isAction, AppSettingsPrefsPort settings) {
-        try {
-            Intent intent = ExternalActions.intent(activity, e,
-                    PluginContracts.ACTION_SETTING_CONFIG);
-            intent.putExtra(PluginContracts.EXTRA_PLUGIN_ID, e.plugin.pluginId);
-            intent.putExtra(PluginContracts.EXTRA_KEY, key);
-            if (!isAction) {
-                intent.putExtra(PluginContracts.EXTRA_VALUE, settings.getBoolean(key, false));
-            }
-            PluginTrust.ensureTrusted(activity, e.plugin, () ->
-                    externalSettingLauncher.launch(intent, result -> {
-                        try {
-                            if (result.getResultCode() != RESULT_OK
-                                    || result.getData() == null) return;
-                            io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests
-                                    .handle(activity, e, result.getData());
-                            if (isAction) return;
-                            Bundle extras = result.getData().getExtras();
-                            if (extras == null || !extras.containsKey(PluginContracts.EXTRA_VALUE)) return;
-                            Object v = extras.get(PluginContracts.EXTRA_VALUE);
-                            if (v instanceof Boolean) {
-                                settings.putBoolean(key, (Boolean) v);
-                            } else if (v != null) {
-                                settings.putString(key, String.valueOf(v));
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }));
-        } catch (Exception ignored) {
         }
     }
 
@@ -3751,113 +3257,5 @@ public class SettingsController {
             }
         });
         picker.show();
-    }
-
-    private void setupClearCache(ViewFinder root) {
-        View btnClear = root.findViewById(R.id.btnClearCache);
-        TextView cacheDesc = root.findViewById(R.id.cacheSizeText);
-        if (btnClear == null) return;
-
-        updateCacheSizeDisplay(cacheDesc);
-
-        btnClear.setOnClickListener(v -> {
-            AppExecutors.io().execute(() -> {
-                long totalBytes = calculateTotalCacheBytes();
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (totalBytes <= 0) {
-                        MpFeedback.show(activity, activity.getString(R.string.clear_cache_empty), null);
-                        return;
-                    }
-                    String formatted = FileSize.getHumanReadableFileSize(totalBytes);
-                    DialogUtil.showStyled(BaseDialog.builder(activity)
-                            .setTitle(R.string.clear_cache_confirm_title)
-                            .setMessage(activity.getString(R.string.clear_cache_confirm_msg, formatted))
-                            .setPositiveButton(R.string.clear_cache, (dialog, which) -> performClearCache(cacheDesc))
-                            .setNegativeButton(android.R.string.cancel, null));
-                });
-            });
-        });
-    }
-
-    private void updateCacheSizeDisplay(TextView cacheDesc) {
-        if (cacheDesc == null) return;
-        AppExecutors.io().execute(() -> {
-            long totalBytes = calculateTotalCacheBytes();
-            AppExecutors.runOnUiIfAlive(activity, () -> {
-                if (totalBytes > 0) {
-                    cacheDesc.setText(activity.getString(R.string.clear_cache_desc) + " (" + FileSize.getHumanReadableFileSize(totalBytes) + ")");
-                } else {
-                    cacheDesc.setText(R.string.clear_cache_desc);
-                }
-            });
-        });
-    }
-
-    private long calculateTotalCacheBytes() {
-        long total = 0L;
-        try {
-            File internal = activity.getCacheDir();
-            if (internal != null && internal.exists()) total += getCleanableDirectorySize(internal);
-            File external = activity.getExternalCacheDir();
-            if (external != null && external.exists()) total += getCleanableDirectorySize(external);
-        } catch (Exception ignored) {
-        }
-        return total;
-    }
-
-    /**
-     * Delegates to {@link CacheCleanupRules#isProtectedCacheItem(File)}.
-     * The protection list lives in the domain layer.
-     */
-    private static boolean isProtectedCacheItem(File file) {
-        return CacheCleanupRules.defaultInstance.isProtectedCacheItem(file);
-    }
-    private static long getCleanableDirectorySize(File dir) {
-        return CacheCleanupRules.defaultInstance.getCleanableDirectorySize(dir);
-    }
-    private static void deleteCleanableDirContents(File dir) {
-        CacheCleanupRules.defaultInstance.deleteCleanableDirContents(dir);
-    }
-    private void performClearCache(TextView cacheDesc) {
-        AppExecutors.io().execute(() -> {
-            long before = calculateTotalCacheBytes();
-            try {
-                deleteCleanableDirContents(activity.getCacheDir());
-                deleteCleanableDirContents(activity.getExternalCacheDir());
-                ArchiveStagingStore.pruneMissingFromDisk();
-            } catch (Exception ignored) {
-            }
-            long after = calculateTotalCacheBytes();
-            long freed = BackupIntervalRules.defaultInstance.clampFreedBytes(before, after);
-            AppExecutors.runOnUiIfAlive(activity, () -> {
-                String freedStr = FileSize.getHumanReadableFileSize(freed > 0 ? freed : before);
-                MpFeedback.show(activity, activity.getString(R.string.clear_cache_success, freedStr), null);
-                updateCacheSizeDisplay(cacheDesc);
-                if (host == activity) {
-                    host.updateArchiveSaveButtons();
-                }
-            });
-        });
-    }
-    /**
-     * Wires one single-line select row: the value line shows the current
-     * option, and the row click lists the options in a single-choice
-     * dialog. The pick callback writes the preference. The value text
-     * follows the picked option.
-     */
-    private static void wireSingleSelect(Context activity,
-            MpFields.SettingsSelectRow row, CharSequence[] options,
-            int selected, MpFields.ValueListener<Integer> onPick) {
-        int[] current = {selected >= 0 && selected < options.length ? selected : 0};
-        row.valueView.setText(options[current[0]]);
-        row.root.setOnClickListener(v -> {
-            io.github.abdurazaaqmohammed.ui.files.SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
-                    row.title.getText(), options, current[0], (d, which) -> {
-                        current[0] = which;
-                        onPick.onChanged(which);
-                        row.valueView.setText(options[which]);
-                        d.dismiss();
-                    });
-        });
     }
 }
