@@ -169,14 +169,6 @@ public final class CfgGraph {
         return nodes.isEmpty();
     }
 
-    public Node blockContaining(long address) {
-        Node found = null;
-        for (Node node : nodes) {
-            if (node.start > address) break;
-            if (address >= node.start && address < node.end) found = node;
-        }
-        return found;
-    }
 
     public int edgeCount() {
         int count = 0;
@@ -184,16 +176,6 @@ public final class CfgGraph {
         return count;
     }
 
-    public NaturalLoop loopFor(Node node) {
-        if (node == null) return null;
-        NaturalLoop best = null;
-        for (NaturalLoop loop : loops) {
-            if (loop.contains(node) && (best == null || loop.body.size() < best.body.size())) {
-                best = loop;
-            }
-        }
-        return best;
-    }
 
     // --------------------------------------------------------------- builders
 

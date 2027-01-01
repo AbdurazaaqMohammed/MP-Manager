@@ -66,10 +66,6 @@ public final class SubtitleUtil {
      * {@code base.<lang>.<ext>} variants (e.g. movie.en.srt). Extension
      * priority: srt, vtt, ass, ssa, sub. Returns null when none exists.
      */
-    public static File findSidecar(String videoPath) {
-        List<File> all = findSidecars(videoPath);
-        return all.isEmpty() ? null : all.get(0);
-    }
 
     /** All usable sidecars next to the video, best match first. */
     public static List<File> findSidecars(String videoPath) {

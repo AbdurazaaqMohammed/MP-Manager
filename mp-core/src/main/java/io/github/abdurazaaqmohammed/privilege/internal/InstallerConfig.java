@@ -116,13 +116,6 @@ public final class InstallerConfig {
         }
     }
 
-    public static void clearInitiatorPackage(Context context) {
-        try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .remove(KEY_INITIATOR).apply();
-        } catch (Exception ignored) {
-        }
-    }
 
     /**
      * The package the install should be attributed to.
@@ -155,11 +148,6 @@ public final class InstallerConfig {
     }
 
     /** True when the resolved installer package differs from our own. */
-    public static boolean isSpoofRequested(Context context) {
-        if (MODE_SELF.equals(getMode(context))) return false;
-        String installer = resolveInstallerPackageName(context);
-        return installer != null && !installer.equals(context.getPackageName());
-    }
 
     /**
      * True when the resolved installer package is one a plain shell (uid 2000)
@@ -211,19 +199,4 @@ public final class InstallerConfig {
         return PreferenceManager.getDefaultSharedPreferences(context);
     }
 
-    public static String describeInstallerPackage(Context context) {
-        String installer = resolveInstallerPackageName(context);
-        switch (getMode(context)) {
-            case MODE_PLAY:
-                return installer + " (Play Store)";
-            case MODE_SHELL:
-                return installer + " (Shell)";
-            case MODE_INITIATOR:
-                return installer + " (initiator)";
-            case MODE_CUSTOM:
-                return installer + " (custom)";
-            default:
-                return installer + " (this app)";
-        }
-    }
 }

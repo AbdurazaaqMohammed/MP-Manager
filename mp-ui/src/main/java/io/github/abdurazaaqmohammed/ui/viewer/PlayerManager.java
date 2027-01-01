@@ -1257,11 +1257,6 @@ public class PlayerManager implements PlayerSessionPort {
         return item.isVideo && !foundVideoTrack && foundUnknownTrack;
     }
 
-    /** Lists embedded tracks; external sidecars load via maybeAutoLoadExternal. */
-    private void setupSubtitles(PlaybackEngine mp, MediaItem item) {
-        refreshSubtitleTracks(mp, -1, null);
-        maybeAutoLoadExternal(item);
-    }
 
     private static boolean isCodecFailure(int what) {
         return what == MediaPlayer.MEDIA_ERROR_MALFORMED

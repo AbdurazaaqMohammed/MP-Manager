@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.files;
-import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
+import io.github.abdurazaaqmohammed.ui.files.FileSearchDialogChrome;
 
 import static org.junit.Assert.assertEquals;
 
@@ -10,9 +10,9 @@ public class FileSearchToggleLabelTest {
 
     @Test
     public void keepsLocalizedLabelAndTogglesChevron() {
-        assertEquals("高级搜索 ▼", FileSearchController.formatAdvancedToggleLabel("高级搜索", false));
-        assertEquals("高级搜索 ▲", FileSearchController.formatAdvancedToggleLabel("高级搜索", true));
-        assertEquals("بحث متقدم ▼", FileSearchController.formatAdvancedToggleLabel("بحث متقدم", false));
-        assertEquals(" ▼", FileSearchController.formatAdvancedToggleLabel(null, false));
+        assertEquals("高级搜索 ▼", FileSearchDialogChrome.formatAdvancedToggleLabel("高级搜索", false));
+        assertEquals("高级搜索 ▲", FileSearchDialogChrome.formatAdvancedToggleLabel("高级搜索", true));
+        assertEquals("بحث متقدم ▼", FileSearchDialogChrome.formatAdvancedToggleLabel("بحث متقدم", false));
+        assertEquals(" ▼", FileSearchDialogChrome.formatAdvancedToggleLabel(null, false));
     }
 }

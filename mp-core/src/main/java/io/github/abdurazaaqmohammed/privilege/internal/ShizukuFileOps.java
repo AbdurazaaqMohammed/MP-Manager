@@ -27,9 +27,6 @@ public final class ShizukuFileOps {
         appContext = context.getApplicationContext();
     }
 
-    private static Context ctx() {
-        return appContext;
-    }
 
     /** Returns the original file unless it can only be read via Shizuku; then returns a cache copy. */
     public static File materialize(Context context, File file) {

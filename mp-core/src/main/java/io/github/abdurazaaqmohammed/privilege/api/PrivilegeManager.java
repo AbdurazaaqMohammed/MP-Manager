@@ -120,21 +120,6 @@ public final class PrivilegeManager {
      * the Dhizuku binder on the calling thread. Never call on the main
      * thread.
      */
-    public static ShellSession shellBlocking() {
-        ShellSession cached = cachedShell;
-        if (cached != null && cached != LegacyShellSession.INSTANCE) return cached;
-        synchronized (SHELL_LOCK) {
-            cached = cachedShell;
-            if (cached != null && cached != LegacyShellSession.INSTANCE) return cached;
-            Context app = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
-            PrivilegeBackend backend = app == null ? null
-                    : Registry.forCapability(app, ShellCap.class);
-            cachedShell = (backend instanceof ShellCap)
-                    ? ((ShellCap) backend).openShell()
-                    : LegacyShellSession.INSTANCE;
-            return cachedShell;
-        }
-    }
 
     /**
      * Drops the cached shell routing decision (call after channel/grant

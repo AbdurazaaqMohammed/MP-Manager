@@ -44,7 +44,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 
 public class CommandHelperSettingsDialog extends DialogFragment {
     private ProfileManager profileManager;

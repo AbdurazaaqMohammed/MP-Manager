@@ -107,13 +107,6 @@ public final class ErudaDevToolsController {
      * Updates docked panel dimensions when Live Reload switches orientation or divider ratio.
      * Takes effect immediately in-place without reloading the page.
      */
-    public void updateInlinePlacement(boolean horizontalSplit, int panelSizePercent) {
-        int clamped = clampPanelPercent(panelSizePercent);
-        this.panelSizePercent = clamped;
-        float left = horizontalSplit ? Math.max(25f, Math.min(60f, 100f - clamped)) : 0f;
-        float top = horizontalSplit ? 0f : Math.max(25f, Math.min(60f, 100f - clamped));
-        updateInlineBounds(horizontalSplit, left, top);
-    }
 
     /**
      * Updates exact inline bounds in viewport percentages so Eruda stays strictly aligned below

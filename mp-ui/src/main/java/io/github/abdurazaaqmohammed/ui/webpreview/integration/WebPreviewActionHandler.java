@@ -63,11 +63,6 @@ public final class WebPreviewActionHandler {
     /**
      * Ordinary folders always open and navigate normally without showing any smart preview dialog.
      */
-    public static void handleFolderOpen(Activity activity, File folder, Runnable fallbackOpenFolder) {
-        if (fallbackOpenFolder != null) {
-            fallbackOpenFolder.run();
-        }
-    }
 
     /**
      * Handles a file tap (HTML/HTM or ZIP archive): validates actual file readability and ZIP

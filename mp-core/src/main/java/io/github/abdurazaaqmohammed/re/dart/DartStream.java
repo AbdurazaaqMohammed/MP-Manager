@@ -33,12 +33,6 @@ public final class DartStream {
         return pos;
     }
 
-    public void setPosition(int newPos) throws IOException {
-        if (newPos < 0 || newPos > end) {
-            throw new IOException("Position out of bounds: " + newPos);
-        }
-        this.pos = newPos;
-    }
 
     public int remaining() {
         return end - pos;
@@ -68,12 +62,6 @@ public final class DartStream {
         return out;
     }
 
-    public int readUint16LE() throws IOException {
-        if (2 > end - pos) throw new EOFException("EOF reading uint16");
-        int v = (data[pos] & 0xFF) | ((data[pos + 1] & 0xFF) << 8);
-        pos += 2;
-        return v;
-    }
 
     public int readInt32LE() throws IOException {
         if (4 > end - pos) throw new EOFException("EOF reading int32");

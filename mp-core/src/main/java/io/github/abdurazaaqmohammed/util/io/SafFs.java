@@ -406,10 +406,6 @@ public final class SafFs {
      * The ".." row of a pane: a document that displays as ".." but points at
      * {@code dir} itself, so clicking it navigates to that folder.
      */
-    public static SafFile asUp(SafFile dir) {
-        return new SafFile(dir.getAuthority(), treeOf(dir), dir.getDocId(), "..",
-                DocumentsContract.Document.MIME_TYPE_DIR, 0L, 0L, true, true);
-    }
 
     // ------------------------------------------------------------------
     // full-pane operations: materialize, write back, recursive copies

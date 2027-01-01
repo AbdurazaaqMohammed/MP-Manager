@@ -179,12 +179,6 @@ public final class ShizukuManager {
         return s;
     }
 
-    private static IFileService serviceFast() throws IOException {
-        if (!ready()) throw new IOException("Shizuku not connected or permission missing");
-        IFileService s = ShizukuConnection.peek();
-        if (s == null) throw new IOException("Shizuku service starting, try again");
-        return s;
-    }
 
     /** Returns the bound user service without blocking non-Android/data paths if still binding. */
     private static IFileService readServiceFastForPath(Context context, String path) {

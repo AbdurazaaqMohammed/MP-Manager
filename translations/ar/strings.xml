@@ -1175,8 +1175,6 @@
     <string name="storage_clear_mode">وضع المسح</string>
     <string name="storage_auto_selected">المسح التلقائي للمحدد</string>
     <string name="storage_auto_all">المسح التلقائي للكل</string>
-    <string name="storage_testing_rw">اختبار قراءة+كتابة للروت</string>
-    <string name="storage_roundtrip_done">تم اختبار الذهاب والإياب</string>
     <string name="storage_nothing_selected">لم يتم تحديد شيء، اضغط على تحميل أولاً</string>
     <string name="storage_enable_autoclear">تمكين خدمة المسح التلقائي</string>
     <string name="storage_autoclear_need">المسح التلقائي يحتاج إلى خدمة إمكانية الوصول الخاصة بمنظف ذاكرة التخزين المؤقت لـ MP Manager. قم بتمكينها في إعدادات النظام، ثم ابدأ مرة أخرى.</string>
@@ -1878,7 +1876,6 @@
     <string name="restore_all">استعادة المحدد</string>
     <string name="delete_all">حذف المحدد</string>
     <string name="item_deleted">تم حذف العنصر</string>
-    <string name="renamed">تمت إعادة التسمية</string>
     <string name="restored">تمت الاستعادة</string>
     <string name="failed">فشلت العملية</string>
     <string name="apk_compare_different_file">ملف مختلف</string>

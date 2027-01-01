@@ -12,6 +12,7 @@ Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
 Use [THREE_LAYER_ARCHITECTURE.md](THREE_LAYER_ARCHITECTURE.md) for dependency and layer rules.
 Use [UI_STANDARD.md](UI_STANDARD.md) for mandatory UI rules.
 Use [INTERFACE_STYLE.md](INTERFACE_STYLE.md) for port naming and signature rules.
+Use [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) for the folder and file map.
 Use [PUBLIC_APIS.md](PUBLIC_APIS.md) for the public seam catalog.
 Use [DEVELOPER_INTERFACE_GUIDE.md](DEVELOPER_INTERFACE_GUIDE.md) for interface examples and new-feature separation standards.
 Sections A1–A9 preserve historical snapshots and their original counts.

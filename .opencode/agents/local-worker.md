@@ -1,7 +1,7 @@
 ---
 description: Executes one bounded refactoring card with focused verification.
 mode: subagent
-model: local/Qwen4-35B-A3B#low
+model: local/Qwen4-35B-A3B-FP8#low
 steps: 24
 permissions:
   - action: subagent

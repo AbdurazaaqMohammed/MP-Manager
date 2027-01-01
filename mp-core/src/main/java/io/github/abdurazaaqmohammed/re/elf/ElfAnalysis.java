@@ -255,22 +255,8 @@ public final class ElfAnalysis implements AutoCloseable {
     }
 
     /** PLT relocations: imported functions resolved through .plt/.got.plt. */
-    public List<ElfRelocation> pltRelocations() throws IOException {
-        List<ElfRelocation> out = new ArrayList<>();
-        for (ElfRelocation r : relocations()) {
-            if (r.isJumpSlot()) out.add(r);
-        }
-        return out;
-    }
 
     /** GOT data relocations (GLOB_DAT). */
-    public List<ElfRelocation> gotRelocations() throws IOException {
-        List<ElfRelocation> out = new ArrayList<>();
-        for (ElfRelocation r : relocations()) {
-            if (r.isGlobalData()) out.add(r);
-        }
-        return out;
-    }
 
     /** Unique imported function names, in relocation order. */
     public List<String> importedFunctionNames() throws IOException {

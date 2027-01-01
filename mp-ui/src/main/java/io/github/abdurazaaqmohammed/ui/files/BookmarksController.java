@@ -892,9 +892,6 @@ public class BookmarksController {
         return false;
     }
 
-    private void showBookmarkItemMenu(BookmarkListController controller, int position) {
-        showBookmarkItemMenu(controller, position, controller.recyclerView);
-    }
 
     public void showBookmarkMenu(String key, int index, View anchor) {
         BookmarkListController controller = key.equals("bookmarks")

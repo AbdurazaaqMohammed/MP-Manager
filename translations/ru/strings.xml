@@ -790,8 +790,6 @@
     <string name="storage_clear_all">Очистить всё</string>
     <string name="storage_auto_selected">Автоочистка выбранного</string>
     <string name="storage_auto_all">Автоочистка всего</string>
-    <string name="storage_testing_rw">Проверка чтения+записи с root</string>
-    <string name="storage_roundtrip_done">Проверка завершена</string>
     <string name="storage_nothing_selected">Ничего не выбрано, сначала нажмите «Загрузить»</string>
     <string name="storage_enable_autoclear">Включить службу автоочистки</string>
     <string name="storage_autoclear_need">Для автоочистки нужна служба специальных возможностей «MP Manager Cache Cleaner». Включите её в системных настройках, затем начните снова.</string>
@@ -1694,7 +1692,6 @@
     <string name="restore_all">Восстановить всё</string>
     <string name="delete_all">Удалить всё</string>
     <string name="item_deleted">Элемент удалён</string>
-    <string name="renamed">Переименовано</string>
     <string name="restored">Восстановлено</string>
     <string name="failed">Ошибка</string>
     <string name="npatch_integrated">Xposed-патчер</string>

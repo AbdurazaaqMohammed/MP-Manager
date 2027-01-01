@@ -109,7 +109,7 @@ public final class BottomBarViewBinder {
         List<View> bottomViews = new ArrayList<>(bottomCount);
         List<View> topViews = new ArrayList<>(Math.max(0, items.size() - bottomCount));
         Set<String> usedKeys = new HashSet<>();
-        MultiSelectController selection = activity.getMultiSelectController();
+        MultiSelectController selection = activity.multiSelect;
         boolean rotationTargetBound = false;
 
         for (int i = 0; i < items.size(); i++) {
@@ -118,7 +118,7 @@ public final class BottomBarViewBinder {
             if (view == null) continue;
             view.setLayoutParams(new LinearLayout.LayoutParams(cellWidth, height));
             view.setVisibility(View.VISIBLE);
-            view.setOnTouchListener(activity.bottomBarTouchListener());
+            view.setOnTouchListener(activity.bottomBarTouchListener);
             if (selection != null && view instanceof ImageView image) {
                 if (scope == BarScope.NORMAL && item.isNav()
                         && UiPortsPrefs.bottomBarItems().navButton(item.id()) == BottomBarButtonId.ADD) {
@@ -231,13 +231,13 @@ public final class BottomBarViewBinder {
 
         view.setOnClickListener(v -> executeTap(scope, item));
         view.setOnLongClickListener(v -> executeLongPress(scope, item, v));
-        view.setOnTouchListener(activity.bottomBarTouchListener());
+        view.setOnTouchListener(activity.bottomBarTouchListener);
         return view;
     }
 
     private void executeTap(BarScope scope, BottomBarItem item) {
         if (scope == BarScope.SELECTION) {
-            MultiSelectController ms = activity.getMultiSelectController();
+            MultiSelectController ms = activity.multiSelect;
             if (item.kind() == BottomBarKind.SEL) {
                 if (ms != null) ms.executeSelectionAction(item.id());
             } else if (item.kind() == BottomBarKind.FILE) {
@@ -248,12 +248,12 @@ public final class BottomBarViewBinder {
         switch (item.kind()) {
             case FILE -> BottomBarFileActionExecutor.execute(activity, item.id());
             case RIGHT -> {
-                if (!activity.getRightMenu().executeAction(item.id())) {
+                if (!activity.rightMenu.executeAction(item.id())) {
                     feedback(R.string.shortcut_action_unavailable);
                 }
             }
             case LEFT -> {
-                if (!activity.getSidebar().executeShortcut(item.id())) {
+                if (!activity.sidebar.executeShortcut(item.id())) {
                     feedback(R.string.shortcut_action_unavailable);
                 }
             }
@@ -264,7 +264,7 @@ public final class BottomBarViewBinder {
     private boolean executeLongPress(BarScope scope, BottomBarItem item, View v) {
         if (scope == BarScope.SELECTION) {
             if (BottomBarShortcutExecutor.handleSelectionLongPress(
-                    activity, v, item, activity.getMultiSelectController())) {
+                    activity, v, item, activity.multiSelect)) {
                 return true;
             }
             return BottomBarLongPressHelper.showMsgOnLongPress(activity, v);

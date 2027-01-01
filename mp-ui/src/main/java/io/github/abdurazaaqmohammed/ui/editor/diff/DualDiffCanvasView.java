@@ -102,7 +102,6 @@ public class DualDiffCanvasView extends View {
     private int maxLeftLineChars = 0;
     private int maxRightLineChars = 0;
     private boolean activeTouchLeftPane = true;
-    private boolean flingLeftPane = true;
 
     private int highlightedHunkIndex = -1;
     private String searchQuery = "";

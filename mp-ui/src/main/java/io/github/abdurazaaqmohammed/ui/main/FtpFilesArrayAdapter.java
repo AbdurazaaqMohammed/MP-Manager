@@ -45,7 +45,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
@@ -154,7 +153,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
                 file.getName(), file.isDirectory(), file.length(), file.lastModified(), up);
 
         holder.itemView.setOnClickListener(v -> {
-            context.setCurrentPane(pane1 ? 1 : 2);
+            context.paneStateOps.setCurrentPane(pane1 ? 1 : 2);
             // A folder navigates like any other pane; a file is downloaded to
             // the app cache and opened through the regular dispatch (editors,
             // viewers, archive browser all work on the downloaded copy).
@@ -163,7 +162,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         });
 
         holder.itemView.setOnLongClickListener(v -> {
-            context.setCurrentPane(pane1 ? 1 : 2);
+            context.paneStateOps.setCurrentPane(pane1 ? 1 : 2);
             if (!file.getName().equals("..")) {
                 showContextMenu(holder.itemView, file);
             }
@@ -345,7 +344,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
                     public void onStateChanged(int state) { 
                         if (state == COMPLETED) {
                             AppExecutors.runOnUiIfAlive(context, () -> {
-                                context.fetchFtpDirAndLoad(TextUtils.isEmpty(parent) ? File.separator : parent, pane1);
+                                context.ftp.fetchFtpDirAndLoad(TextUtils.isEmpty(parent) ? File.separator : parent, pane1);
                             });
                         }
                     }

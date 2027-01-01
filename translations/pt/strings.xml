@@ -1187,8 +1187,6 @@
 <string name="storage_clear_mode">Modo de limpeza</string>
 <string name="storage_auto_selected">Limpeza automática dos selecionados</string>
 <string name="storage_auto_all">Limpeza automática de tudo</string>
-<string name="storage_testing_rw">A testar leitura+escrita com root</string>
-<string name="storage_roundtrip_done">Ciclo de teste concluído</string>
 <string name="storage_nothing_selected">Nada selecionado; toque primeiro em Carregar</string>
 <string name="storage_enable_autoclear">Ativar o serviço de limpeza automática</string>
 <string name="storage_autoclear_need">A limpeza automática requer o serviço de acessibilidade Limpeza de cache do MP Manager. Ative-o nas configurações do sistema e comece de novo.</string>
@@ -1887,7 +1885,6 @@
 <string name="restore_all">Restaurar tudo</string>
 <string name="delete_all">Eliminar tudo</string>
 <string name="item_deleted">Item eliminado</string>
-<string name="renamed">Renomeado</string>
 <string name="restored">Restaurado</string>
 <string name="failed">Falhou</string>
 <string name="npatch_integrated">LSPatch</string>

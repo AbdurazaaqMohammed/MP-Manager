@@ -643,24 +643,6 @@ public final class SplitArchiveUtil {
         return true;
     }
 
-    public static String getFileBasePrefix(String name) {
-        if (name == null) return "";
-        Matcher mPart = PATTERN_PART_GENERIC.matcher(name);
-        if (mPart.matches()) return mPart.group(1);
-        Matcher mNum = PATTERN_NUMBERED_SPLIT.matcher(name);
-        if (mNum.matches()) return mNum.group(1);
-        Matcher mOldRar = PATTERN_OLD_RAR.matcher(name);
-        if (mOldRar.matches()) return mOldRar.group(1);
-        Matcher mZip = PATTERN_ZIP_SPLIT.matcher(name);
-        if (mZip.matches()) return mZip.group(1);
-        Matcher mAlpha = PATTERN_ALPHANUM_SPLIT.matcher(name);
-        if (mAlpha.matches()) return mAlpha.group(1);
-        Matcher mChunk = PATTERN_CHUNK_SPLIT.matcher(name);
-        if (mChunk.matches()) return mChunk.group(1);
-        Matcher mSuffix = PATTERN_SUFFIX_SPLIT.matcher(name);
-        if (mSuffix.matches()) return mSuffix.group(1);
-        return name.replaceAll("[._-]?\\d+$", "");
-    }
 
     /**
      * Sorts the given split parts into their correct sequential order

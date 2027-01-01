@@ -1256,25 +1256,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
         confirmExit(true);
     }
 
-    private void showEntryDialog(ResourceEntry re) {
-        String xml = data.entryXml(re);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        android.content.Context dialogContext = builder.getContext();
-        TextView preview = new TextView(dialogContext);
-        preview.setText(xml);
-        preview.setTypeface(Typeface.MONOSPACE);
-        preview.setTextSize(13);
-        preview.setTextIsSelectable(true);
-        int pad = dp(12);
-        preview.setPadding(pad, pad, pad, pad);
-        ScrollView scroll = new ScrollView(dialogContext);
-        scroll.addView(preview);
-        DialogUtil.showStyled(builder
-                .setTitle(re.getType() + "/" + re.getName())
-                .setView(scroll)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.edit, (d, w) -> showEditDialog(re, false)));
-    }
 
     void showEditDialog(ResourceEntry re, boolean translate) {
         if (translate) {
@@ -1856,15 +1837,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
         });
     }
 
-    void openSearchWith(String query, String path) {
-        lastSearchQuery = query == null ? "" : query;
-        lastSearchPath = path == null ? "" : path;
-        if (!lastSearchQuery.trim().isEmpty()) {
-            UiPortsFiles.searchHistoryStore().push("arsc_plus_search_history", lastSearchQuery);
-        }
-        selectPage(2);
-        runSearch();
-    }
 
     void querierStringSearch(String query) {
         lastSearchQuery = query == null ? "" : query;

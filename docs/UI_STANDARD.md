@@ -300,6 +300,7 @@ Show automatic extension strips for unknown `1..4` character extensions on the `
 Apply the app font with `AppFont.applyTo`.
 Call `AppFont.applyTo` for every programmatic text view.
 Preserve bold and italic when you apply the font.
+Centralize bold monospace data text in `AppFont.monoBold`.
 Keep monospace text only for data text and pager text.
 Keep system-font glyphs where a glyph needs the system font.
 Use `FileNameTextView` for file name rows so long file names keep their extension visible.

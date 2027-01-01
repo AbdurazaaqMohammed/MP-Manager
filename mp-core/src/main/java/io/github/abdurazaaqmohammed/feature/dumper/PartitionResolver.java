@@ -60,42 +60,6 @@ public final class PartitionResolver {
      * Compares block device headers between Slot A and Slot B partitions to detect differences.
      * Returns a list of base partition names that differ (e.g. ["bluetooth", "dsp", "modem"]).
      */
-    public static List<String> findSlotDifferences() {
-        List<String> diffs = new ArrayList<>();
-        String cmd = "sh -c '"
-                + "dir=\"\"; "
-                + "for d in /dev/block/bootdevice/by-name /dev/block/by-name /dev/block/mapper; do "
-                + "  if [ -d \"$d\" ]; then dir=\"$d\"; break; fi; "
-                + "done; "
-                + "[ -n \"$dir\" ] || exit 0; "
-                + "for a in \"$dir\"/*_a; do "
-                + "  [ -e \"$a\" ] || continue; "
-                + "  b=\"${a%_a}_b\"; "
-                + "  [ -e \"$b\" ] || continue; "
-                + "  pname=$(basename \"$a\" _a); "
-                + "  if ! cmp -n 65536 \"$a\" \"$b\" >/dev/null 2>&1; then "
-                + "    echo \"$pname\"; "
-                + "  fi; "
-                + "done'";
-        try {
-            android.content.Context app = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
-            if (app == null) return diffs;
-            ShellSession.ShellResult res = PrivilegeManager.Root.execute(app, cmd);
-            Set<String> seen = new HashSet<>();
-            if (res != null) {
-                String[] lines = res.output().split("\n");
-                for (String raw : lines) {
-                    String line = raw.trim();
-                    if (!line.isEmpty() && !seen.contains(line)) {
-                        seen.add(line);
-                        diffs.add(line);
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return diffs;
-    }
 
     /**
      * Queries all partitions available on the device using elevated root commands.

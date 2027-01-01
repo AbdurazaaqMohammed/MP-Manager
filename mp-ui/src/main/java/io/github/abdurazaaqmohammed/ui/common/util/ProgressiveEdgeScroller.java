@@ -46,22 +46,4 @@ public final class ProgressiveEdgeScroller {
      * @param msAtEdge How long the pointer has stayed within the edge zone in milliseconds.
      * @return Positive value to scroll forward/right/down, negative for backward/left/up, or 0.
      */
-    public static int computeScrollStep(
-            float pos,
-            float minBound,
-            float maxBound,
-            float edgeThreshold,
-            long msAtEdge
-    ) {
-        if (maxBound <= minBound || edgeThreshold <= 0) return 0;
-
-        if (pos <= minBound + edgeThreshold) {
-            float dist = Math.max(0, (minBound + edgeThreshold) - pos);
-            return interpolateOutOfBoundsScroll((int) edgeThreshold, -(int) Math.max(1, dist), (int) (maxBound - minBound), msAtEdge);
-        } else if (pos >= maxBound - edgeThreshold) {
-            float dist = Math.max(0, pos - (maxBound - edgeThreshold));
-            return interpolateOutOfBoundsScroll((int) edgeThreshold, (int) Math.max(1, dist), (int) (maxBound - minBound), msAtEdge);
-        }
-        return 0;
-    }
 }

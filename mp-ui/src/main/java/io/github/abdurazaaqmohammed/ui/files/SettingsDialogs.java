@@ -174,12 +174,6 @@ public final class SettingsDialogs {
      * Inflates the exposed-select template into a row bottom container
      * and attaches a plain dropdown (no embedded action).
      */
-    public static MpFields.ActionSelect mpBottomSelect(Context activity,
-            MpFields.SettingsRow row) {
-        View tag = LayoutInflater.from(activity).inflate(R.layout.view_field_exposed_select_action, row.bottomContainer, false);
-                row.bottomContainer.addView(tag);
-        return MpFields.attachSelect(tag, null);
-    }
 
     /**
      * Inflates the exposed-select template into a row bottom container

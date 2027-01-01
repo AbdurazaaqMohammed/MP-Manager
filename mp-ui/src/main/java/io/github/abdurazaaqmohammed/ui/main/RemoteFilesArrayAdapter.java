@@ -108,7 +108,7 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
         if (position == 0) {
             bindRemoteFileRow(rowStyle, icons, holder.itemView, holder.name, holder.icon,
                     holder.detail, holder.badge, "..", true, 0, 0, true);
-            holder.itemView.setOnClickListener(v -> { activity.setCurrentPane(pane1 ? 1 : 2); goUp(); });
+            holder.itemView.setOnClickListener(v -> { activity.paneStateOps.setCurrentPane(pane1 ? 1 : 2); goUp(); });
             holder.itemView.setOnLongClickListener(null);
             return;
         }
@@ -117,12 +117,12 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
                 holder.detail, holder.badge, file.getName(), file.isDirectory(),
                 file.length(), file.lastModified(), false);
         holder.itemView.setOnClickListener(v -> {
-            activity.setCurrentPane(pane1 ? 1 : 2);
+            activity.paneStateOps.setCurrentPane(pane1 ? 1 : 2);
             if (file.isDirectory()) activity.loadFolderInPane(file, pane1, true);
             else activity.getNetwork().open(file, opened -> openLocal(opened, file.getName()));
         });
         holder.itemView.setOnLongClickListener(v -> {
-            activity.setCurrentPane(pane1 ? 1 : 2);
+            activity.paneStateOps.setCurrentPane(pane1 ? 1 : 2);
             Set<String> disabled = new HashSet<>();
             if (!activity.getNetwork().canCopyOut(file, pane1)) {
                 disabled.add(FileMenuOrder.COPY);

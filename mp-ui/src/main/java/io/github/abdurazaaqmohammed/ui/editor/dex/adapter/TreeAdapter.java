@@ -116,7 +116,6 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     private final Map<String, Boolean> deletedStateCache = new HashMap<>();
     /** Rows the user already opened, rendered dimmed so the results read as visited. */
     private final Set<String> openedKeys = new LinkedHashSet<>();
-    private int openedTextColor = 0;
     private final int defaultTextColor;
     private final int openedTextColorResolved;
 

@@ -261,18 +261,6 @@ public final class PluginHost {
      * True when the package was seen before under a different certificate
      * that is NOT a rotation of the pinned one — the user must re-prompt.
      */
-    public static boolean needsReprompt(Context context, String pkg) {
-        try {
-            String pinned = pinnedDigest(context, pkg);
-            if (pinned == null || pinned.isEmpty()) return true;
-            List<String> history = certHistory(context, pkg);
-            if (history.isEmpty()) return true;
-            if (history.contains(pinned.toLowerCase())) return false;
-            return true;
-        } catch (Exception ignored) {
-            return true;
-        }
-    }
 
     /** False only after an explicit disable; unseen plugins may still be offered. */
     public static boolean isDisabled(Context context, String pkg) {
@@ -381,12 +369,4 @@ public final class PluginHost {
         }
     }
 
-    public static String trustedLabel(Context context, String pkg) {
-        try {
-            String label = prefs(context).getString(pkg + "_label", null);
-            return label == null || label.isEmpty() ? pkg : label;
-        } catch (Exception ignored) {
-            return pkg;
-        }
-    }
 }

@@ -186,7 +186,7 @@ public class ProfileHelper {
                     feedback(item.getTitle());
                     MainActivity main =
                             MainActivity.current();
-                    if (main != null && !main.isFinishing()) main.refreshSidebar(main.getSidebarSectionOrder());
+                    if (main != null && !main.isFinishing()) main.sidebar.refreshSidebar(main.getSidebarSectionOrder());
                     return true;
                 });
             }

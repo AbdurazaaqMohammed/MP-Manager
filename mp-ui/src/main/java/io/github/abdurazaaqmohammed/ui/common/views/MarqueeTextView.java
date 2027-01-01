@@ -165,13 +165,6 @@ public class MarqueeTextView extends AppCompatTextView {
         }
     }
 
-    public void setMaxCycles(int maxCycles) {
-        this.maxCycles = Math.max(1, maxCycles);
-        this.completedCycles = 0;
-        if (marqueeActive && canScrollNow()) {
-            scheduleStartIfNeeded();
-        }
-    }
 
     public void setMarqueeActive(boolean active) {
         if (this.marqueeActive == active) {

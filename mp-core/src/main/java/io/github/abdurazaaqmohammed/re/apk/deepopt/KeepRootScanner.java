@@ -52,7 +52,6 @@ public final class KeepRootScanner {
             "[a-zA-Z][a-zA-Z0-9_$]*(?:/[a-zA-Z][a-zA-Z0-9_$]*)+");
     private static final int ASCII_RUN_MIN = 4;
     private static final int MAX_RUN = 512;
-    private static final int MAX_NAME_SEGMENTS = 14;
 
     public static final class Result {
         public final Set<String> classRoots = new HashSet<>();

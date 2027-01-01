@@ -937,7 +937,7 @@ public class ApkInfoDialogs {
                                         }
                                     };
                                     if (choiceLabels.isEmpty() && !offerSign) {
-                                        context.launchExternalApk(extIntent, runPlugin);
+                                        context.externalLaunchOps.launchExternalApk(extIntent, runPlugin);
                                     } else {
                                         LinearLayout box = new LinearLayout(context);
                                         box.setOrientation(LinearLayout.VERTICAL);
@@ -972,7 +972,7 @@ public class ApkInfoDialogs {
                                                     int ch = selectedChoice[0];
                                                     if (ch >= 0 && ch < choiceIds.size()) extIntent.putExtra("method", choiceIds.get(ch));
                                                     extIntent.putExtra("sign", selectedSign[0]);
-                                                    context.launchExternalApk(extIntent, runPlugin);
+                                                    context.externalLaunchOps.launchExternalApk(extIntent, runPlugin);
                                                 }));
                                     }
                                 }, () -> { try { staged.delete(); } catch (Exception ignored) {} });

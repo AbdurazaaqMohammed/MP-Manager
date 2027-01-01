@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.files;
 
+import io.github.abdurazaaqmohammed.ui.main.ArchiveExitGuardOps;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -341,26 +342,6 @@ public class FtpController {
         return clients;
     }
 
-    public void saveClientProfile(FtpProfile profile, String previousName, boolean pin) {
-        ProfileManager store = new ProfileManager(activity);
-        List<FtpProfile> profiles = store.getProfiles();
-        int index = -1;
-        for (int i = 0; i < profiles.size(); i++) {
-            FtpProfile p = profiles.get(i);
-            if (!p.isServerProfile() && (p.getName().equals(previousName) || p.getName().equals(profile.getName()))) {
-                index = i;
-                if (p.getName().equals(previousName)) break;
-            }
-        }
-        if (index >= 0) store.updateProfile(index, profile);
-        else store.addProfile(profile);
-        String id = SidebarPinsPort.FTP_PREFIX + profile.getName();
-        spaceReports.remove(profile.getName());
-        if (previousName != null) spaceReports.remove(previousName);
-        if (pin) sidebarPins().add(id);
-        else sidebarPins().remove(id);
-        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
-    }
 
     private static SidebarPinsPort sidebarPins() {
         return UiPortsPrefs.sidebarPins();
@@ -480,33 +461,33 @@ public class FtpController {
     public void fetchFtpDirAndLoad(String path, boolean pane1) {
         File folder = activity.paneFolder(pane1);
         FTPFileWrapper ftp = folder instanceof FTPFileWrapper ? (FTPFileWrapper) folder : null;
-        activity.guardPaneArchiveExit(pane1, null, () ->
+        ArchiveExitGuardOps.guardPaneArchiveExit(activity, pane1, null, () ->
                 fetchFtpDirAndLoad(ftp != null && ftp.client != null ? ftp.client : ftpClient,
                         path, ftp != null ? ftp.connectionAddress() : "ftp://", pane1, false));
     }
 
     private void fetchFtpDirAndLoad(IEZFtpClient client, String path, String address, boolean pane1, boolean history) {
         if (closed || client == null || !client.isConnected()) return;
-        long generation = activity.beginNetworkPaneLoad(pane1);
+        long generation = activity.paneLoadOps.beginNetworkPaneLoad(pane1);
         client.getDirectoryFileList(path, new OnEZFtpCallBack<>() {
             @Override public void onSuccess(List<EZFtpFile> response) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (closed || !activity.isNetworkPaneLoadCurrent(pane1, generation)) return;
+                    if (closed || !activity.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation)) return;
                     List<FTPFileWrapper> children = new ArrayList<>();
                     if (response != null) for (EZFtpFile f : response) {
                         if (f.getName().equals(".") || f.getName().equals("..")) continue;
                         FTPFileWrapper file = new FTPFileWrapper(path, f, client, address);
-                        if (activity.isNotHidden(file)) children.add(file);
+                        if (activity.paneStateOps.isNotHidden(file)) children.add(file);
                     }
                     FTPFileWrapper[] files = children.toArray(new FTPFileWrapper[0]);
                     FTPFileWrapper folder = FTPFileWrapper.folder(path, client, address);
-                    activity.sortFiles(files, folder.displayPath());
-                    activity.bindFtpFolder(folder, files, pane1, history);
+                    activity.sortFilter.sortFiles(files, folder.displayPath());
+                    activity.paneLoadOps.bindFtpFolder(folder, files, pane1, history);
                     refreshSpace(client);
                 });
             }
             @Override public void onFail(int code, String message) {
-                if (!closed && activity.isNetworkPaneLoadCurrent(pane1, generation))
+                if (!closed && activity.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation))
                     feedback(activity.getString(R.string.ftp_connect_failed, message));
             }
         });
@@ -529,7 +510,7 @@ public class FtpController {
         if (folder.getName().equals("..")) {
             ftpParent(pane1);
         } else if (folder.isDirectory()) {
-            activity.guardPaneArchiveExit(pane1, null, () ->
+            ArchiveExitGuardOps.guardPaneArchiveExit(activity, pane1, null, () ->
                     fetchFtpDirAndLoad(folder.client != null ? folder.client : ftpClient,
                             folder.remotePath(), folder.connectionAddress(), pane1, history));
         } else {

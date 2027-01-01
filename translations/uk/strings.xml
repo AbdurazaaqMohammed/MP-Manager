@@ -1707,8 +1707,6 @@
     <string name="storage_clear_mode">Режим очищення</string>
     <string name="storage_auto_selected">Автоочистити вибране</string>
     <string name="storage_auto_all">Автоочистити все</string>
-    <string name="storage_testing_rw">Перевірка root читання+запису</string>
-    <string name="storage_roundtrip_done">Круговий тест завершено</string>
     <string name="storage_nothing_selected">Нічого не вибрано, спершу торкніться «Завантажити»</string>
     <string name="storage_enable_autoclear">Увімкнути службу автоочищення</string>
     <string name="storage_autoclear_need">Автоочищення потребує служби доступності MP Manager Cache Cleaner. Увімкніть її в системних налаштуваннях і почніть знову.</string>
@@ -2637,7 +2635,6 @@
     <string name="restore_all">Відновити все</string>
     <string name="delete_all">Видалити все</string>
     <string name="item_deleted">Елемент видалено</string>
-    <string name="renamed">Перейменовано</string>
     <string name="restored">Відновлено</string>
     <string name="failed">Не вдалося</string>
     <string name="npatch_integrated">LSPatch</string>

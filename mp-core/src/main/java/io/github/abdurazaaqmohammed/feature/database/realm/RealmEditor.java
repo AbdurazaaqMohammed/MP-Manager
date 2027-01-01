@@ -339,11 +339,6 @@ public final class RealmEditor implements Closeable {
                 requireType(r, className).renameField(oldName, newName));
     }
 
-    public void renameClass(String className, String newName) {
-        requireOpen();
-        validateName(newName);
-        realm.executeTransaction(r -> requireType(r, className).setClassName(newName));
-    }
 
     private static RealmObjectSchema requireType(DynamicRealm realm, String className) {
         RealmObjectSchema schema = realm.getSchema().get(className);

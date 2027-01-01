@@ -182,31 +182,6 @@ public final class Elf32DisasmSupport {
         return out;
     }
 
-    public static List<PatchPreset> singlePresets(boolean isArm64, boolean isThumb, int slotBytes) {
-        List<PatchPreset> presets = new ArrayList<>(4);
-        if (isArm64) {
-            presets.add(new PatchPreset("MOV W0, #1", "20008052"));
-            presets.add(new PatchPreset("MOV W0, #0", "00008052"));
-            presets.add(new PatchPreset("NOP", "1F2003D5"));
-            presets.add(new PatchPreset("RET", "C0035FD6"));
-        } else if (!isThumb) {
-            presets.add(new PatchPreset("MOV R0, #1", "0100A0E3"));
-            presets.add(new PatchPreset("MOV R0, #0", "0000A0E3"));
-            presets.add(new PatchPreset("NOP", "00F020E3"));
-            presets.add(new PatchPreset("BX LR", "1EFF2FE1"));
-        } else if (slotBytes == 2) {
-            presets.add(new PatchPreset("MOVS R0, #1", "0120"));
-            presets.add(new PatchPreset("MOVS R0, #0", "0020"));
-            presets.add(new PatchPreset("NOP", "00BF"));
-            presets.add(new PatchPreset("BX LR", "7047"));
-        } else {
-            presets.add(new PatchPreset("MOV.W R0, #1", "4FF00100"));
-            presets.add(new PatchPreset("MOV.W R0, #0", "4FF00000"));
-            presets.add(new PatchPreset("NOP.W", "AFF30080"));
-            presets.add(new PatchPreset("BX LR; NOP", "704700BF"));
-        }
-        return presets;
-    }
 
     public static ReturnPatchPlan buildReturnPlan(boolean isArm64, boolean isThumb,
                                                   int slotBytes, int nextSlotBytes, boolean returnTrue) {

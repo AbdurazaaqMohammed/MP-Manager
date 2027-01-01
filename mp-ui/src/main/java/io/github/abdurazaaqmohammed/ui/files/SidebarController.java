@@ -1656,46 +1656,6 @@ public class SidebarController {
         });
     }
 
-    private void showRecycleBinItemActions(RecycleBin.Entry entry, androidx.appcompat.app.AlertDialog parentRecycleBinDialog, Runnable onUpdated) {
-        String modStr = recycleDateFormat.format(new Date(entry.lastModified));
-        String delStr = recycleDateFormat.format(new Date(entry.deletedAt));
-        String reasonStr = "overwrite".equals(entry.reason)
-                ? host.hostContext().getString(R.string.recycle_bin_reason_overwrite)
-                : host.hostContext().getString(R.string.recycle_bin_reason_delete);
-
-        StringBuilder details = new StringBuilder();
-        if (entry.originPath != null && !entry.originPath.isEmpty()) {
-            details.append(host.hostContext().getString(R.string.deleted_from_x, entry.originPath)).append("\n");
-        }
-        details.append(host.hostContext().getString(R.string.status_label)).append(": ").append(reasonStr).append("\n");
-        details.append(host.hostContext().getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
-        details.append(host.hostContext().getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
-
-        DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
-                .setTitle(entry.displayName())
-                .setMessage(details.toString())
-                .setNeutralButton(R.string.delete, (d, w) -> {
-                    d.dismiss();
-                    deleteBinEntriesAsync(Collections.singletonList(entry), () -> {
-                        MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.item_deleted), null);
-                        if (onUpdated != null) onUpdated.run();
-                    });
-                })
-                .setPositiveButton(R.string.action_jump, (d, w) -> {
-                    d.dismiss();
-                    if (parentRecycleBinDialog != null && parentRecycleBinDialog.isShowing()) {
-                        parentRecycleBinDialog.dismiss();
-                    }
-                    File binFolder = RecycleBin.binDir(host.hostContext());
-                    if (binFolder != null && binFolder.exists()) {
-                        boolean p1 = host.shownPane() == 1;
-                        host.loadFolderInPaneAsync(binFolder, p1, true, () -> {
-                            host.mainHandler().postDelayed(() -> host.highlightAndFocusItem(p1, entry.file.getName()), 150);
-                        });
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-    }
 
     private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {
         if (toDel == null || toDel.isEmpty()) return;
@@ -1764,31 +1724,5 @@ public class SidebarController {
         pm.bindFuture(future);
     }
 
-    private void showRenameBinnedItemDialog(RecycleBin.Entry entry, Runnable onUpdated) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
-        Context dialogContext = builder.getContext();
-        TextInputLayout nameField = MpFields.outlinedText(
-                dialogContext, dialogContext.getString(R.string.name), null, false);
-        EditText input = nameField.getEditText();
-        if (input == null) return;
-        input.setText(entry.displayName());
-        input.setSingleLine(true);
-        input.setSelection(0, entry.displayName().lastIndexOf('.') > 0 ? entry.displayName().lastIndexOf('.') : entry.displayName().length());
-        DialogUtil.showStyled(builder
-                .setTitle(R.string.rename)
-                .setView(nameField)
-                .setPositiveButton(R.string.rename, (d, w) -> {
-                    String newName = input.getText().toString().trim();
-                    if (!newName.isEmpty() && !newName.equals(entry.displayName())) {
-                        if (RecycleBin.renameEntry(host.hostContext(), entry, newName)) {
-                            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.renamed), null);
-                            if (onUpdated != null) onUpdated.run();
-                        } else {
-                            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.failed), null);
-                        }
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-    }
 
 }

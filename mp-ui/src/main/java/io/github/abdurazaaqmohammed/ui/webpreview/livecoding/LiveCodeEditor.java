@@ -725,7 +725,7 @@ public final class LiveCodeEditor {
         tv.setText(label);
         tv.setTextColor(textColor);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        tv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        AppFont.monoBold(tv, true);
         tv.setPadding(padH, 0, padH, 0);
         tv.setGravity(android.view.Gravity.CENTER);
         tv.setMinHeight((int) (48 * context.getResources().getDisplayMetrics().density));

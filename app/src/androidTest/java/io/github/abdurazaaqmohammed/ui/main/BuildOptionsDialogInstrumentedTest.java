@@ -104,7 +104,7 @@ public class BuildOptionsDialogInstrumentedTest {
     }
 
     @Test public void buildOptionsRadiosLocalizedAndValued() throws Exception {
-        instrumentation.runOnMainSync(() -> activity.showBuildApkDialog(
+        instrumentation.runOnMainSync(() -> activity.setupOps.showBuildApkDialog(
                 fixtureDir, com.reandroid.apkeditor.compile.BuildOptions.TYPE_XML, false));
 
         View dialog = pollDialog(30_000);

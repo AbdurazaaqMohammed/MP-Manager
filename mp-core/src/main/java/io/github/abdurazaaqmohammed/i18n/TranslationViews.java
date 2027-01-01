@@ -272,11 +272,6 @@ public final class TranslationViews {
         return reverseMap(unwrap(resources)).get(text);
     }
 
-    public static CharSequence translateTitle(CharSequence title, Resources resources) {
-        if (title == null) return null;
-        String translated = translateText(title.toString(), resources);
-        return translated == null ? title : translated;
-    }
 
     /** Translate a view tree immediately after layout inflation. */
     public static void translateInflated(View root) {

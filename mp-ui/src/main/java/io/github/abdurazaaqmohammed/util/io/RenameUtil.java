@@ -266,9 +266,6 @@ public class RenameUtil {
         DialogUtil.showStyled(builder);
     }
 
-    private static void executeRename(MainActivity context, List<RenamePlan> plans, boolean pane1, String currentZipPath) {
-        executeRename(context, plans, pane1, currentZipPath, false);
-    }
 
     private static void executeRename(MainActivity context, List<RenamePlan> plans, boolean pane1, String currentZipPath, boolean sign) {
         RenameConflicts.resolve(plans);
@@ -383,12 +380,12 @@ public class RenameUtil {
                     pm.setItems(doneSteps, maxSteps);
                 }
                 handler.post(() -> {
-                    context.clearPaneSelection(pane1);
+                    context.multiSelect.clearPaneSelection(pane1);
                     List<String> newNames = new ArrayList<>();
                     for (RenamePlan p : plans) {
                         if (p != null && p.newName != null) newNames.add(p.newName);
                     }
-                    context.highlightAndFocusItems(pane1, newNames);
+                    context.locateDiffOps.highlightAndFocusItems(pane1, newNames);
                 });
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
@@ -430,9 +427,6 @@ public class RenameUtil {
         executeRenameZip(context, Collections.singletonList(plan), currentZipPath, pane1, onDone);
     }
 
-    private static void executeRenameZip(MainActivity context, List<RenamePlan> plans, String currentZipPath, boolean pane1) {
-        executeRenameZip(context, plans, currentZipPath, pane1, null);
-    }
 
     /**
      * Same rename with an optional re-sign step. The rename rewrites every
@@ -447,7 +441,7 @@ public class RenameUtil {
             executeRenameZip(context, plans, currentZipPath, pane1, null);
             return;
         }
-        final Runnable afterRename = () -> context.offerOuterUpdate(zipFile, pane1);
+        final Runnable afterRename = () -> context.lifecycleOps.offerOuterUpdate(zipFile, pane1);
         if (!sign || zipFile == null || !StoragePathChecks.isApkArchiveName(zipFile.getName())) {
             executeRenameZip(context, plans, currentZipPath, pane1, afterRename);
             return;
@@ -522,9 +516,9 @@ public class RenameUtil {
                     }
                     final int pending = session.pendingCount();
                     context.handler.post(() -> {
-                        context.clearPaneSelection(pane1);
+                        context.multiSelect.clearPaneSelection(pane1);
                         context.refreshPanesViewingArchive(zipFile);
-                        context.highlightAndFocusItems(pane1, newNames);
+                        context.locateDiffOps.highlightAndFocusItems(pane1, newNames);
                         if (pending > 0) {
                             feedback(context,
                                     String.format(texts.get().archiveStagedNotice(), pending));
@@ -606,12 +600,12 @@ public class RenameUtil {
                     pm.setProgress(100, 100);
                 }
                 handler.post(() -> {
-                    context.clearPaneSelection(pane1);
+                    context.multiSelect.clearPaneSelection(pane1);
                     List<String> newNames = new ArrayList<>();
                     for (RenamePlan p : plans) {
                         if (p != null && p.newName != null) newNames.add(p.newName);
                     }
-                    context.highlightAndFocusItems(pane1, newNames);
+                    context.locateDiffOps.highlightAndFocusItems(pane1, newNames);
                     if (onDone != null) onDone.run();
                 });
             } catch (Exception e) {

@@ -34,7 +34,6 @@ public final class BookMetadataParser {
 
     // Moved from ReaderMetadata.java:39-40.
     private static final long PDF_SCAN_BYTES = 2L * 1024 * 1024;
-    private static final long PDF_INFLATED_CAP = 4L * 1024 * 1024;
 
     /** Moved from ReaderMetadata.java:73-148 (fromEpub); title pre-set per row 3. */
     public static Info parseEpub(File file) throws Exception {

@@ -418,14 +418,6 @@ public class Aapt2OptimizeDialog {
         applyProfile(profiles.get(safe), view, specs);
     }
 
-    private static void ensureBinaryThenStart(MainActivity activity, File input,
-                                              Aapt2Optimizer.Options options, boolean shouldSign) {
-        ApkOptAapt2Filter filter = new ApkOptAapt2Filter(
-                options.densities, options.configurations, TextUtils.join(",", options.abis),
-                options.minSdk != null ? String.valueOf(options.minSdk) : "",
-                options.targetSdk != null ? String.valueOf(options.targetSdk) : "");
-        ensureBinaryThenStart(activity, input, filter, shouldSign);
-    }
 
     private static void ensureBinaryThenStart(MainActivity activity, File input,
                                               ApkOptAapt2Filter options, boolean shouldSign) {

@@ -151,7 +151,7 @@ final class SqliteViewerDialogHelper {
         form.setPadding(host.dp(24), host.dp(8), host.dp(24), 0);
         scroll.addView(form, host.matchWrap());
 
-        List<SqliteViewerActivity.FormField> fields = new ArrayList<>();
+        List<SqliteViewerUiBuilder.FormField> fields = new ArrayList<>();
         for (SqliteEditor.Column column : host.table.columns) {
             if (column.generated) continue;
             Cell cell = current.get(column.name);
@@ -168,7 +168,7 @@ final class SqliteViewerDialogHelper {
             labelLp.topMargin = host.dp(10);
             form.addView(label, labelLp);
 
-            SqliteViewerActivity.Field field = host.field(dialogContext, "", blob ? cell.text :
+            SqliteViewerUiBuilder.Field field = SqliteViewerUiBuilder.field(dialogContext, "", blob ? cell.text :
                     (cell == null || cell.isNull() ? "" : cell.text), false);
             if (blob) field.input.setEnabled(false);
 
@@ -182,7 +182,7 @@ final class SqliteViewerDialogHelper {
             row.addView(field.layout, new LinearLayout.LayoutParams(0, host.wrap(), 1f));
             row.addView(nullBox, new LinearLayout.LayoutParams(host.wrap(), host.wrap()));
             form.addView(row, host.matchWrap());
-            fields.add(new SqliteViewerActivity.FormField(column, field, nullBox, blob));
+            fields.add(new SqliteViewerUiBuilder.FormField(column, field, nullBox, blob));
         }
 
         AlertDialog dialog = builder
@@ -194,7 +194,7 @@ final class SqliteViewerDialogHelper {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     LinkedHashMap<String, Object> values = new LinkedHashMap<>();
-                    for (SqliteViewerActivity.FormField formField : fields) {
+                    for (SqliteViewerUiBuilder.FormField formField : fields) {
                         String name = formField.column.name;
                         Cell old = current.get(name);
                         if (formField.blob && !formField.nullBox.isChecked()) continue;
@@ -216,9 +216,9 @@ final class SqliteViewerDialogHelper {
                     }
                     dialog.dismiss();
                     if (key == null) {
-                        host.insertRow(values);
+                        SqliteViewerRowOps.insertRow(host, values);
                     } else if (!values.isEmpty()) {
-                        host.updateRow(key, values);
+                        SqliteViewerRowOps.updateRow(host, key, values);
                     }
                 }));
         dialog.show();

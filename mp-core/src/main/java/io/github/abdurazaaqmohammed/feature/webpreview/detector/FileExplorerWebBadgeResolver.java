@@ -51,17 +51,7 @@ public final class FileExplorerWebBadgeResolver {
         return Boolean.FALSE;
     }
 
-    public static void resolveBadgeAsync(File target, BadgeCallback callback) {
-        if (callback != null) {
-            callback.onResolved(BadgeType.NONE);
-        }
-    }
 
-    public static void resolveAsync(File target, Callback callback) {
-        if (callback != null) {
-            callback.onResolved(false);
-        }
-    }
 
     public static boolean isEligibleSync(File target) {
         return false;
@@ -75,11 +65,6 @@ public final class FileExplorerWebBadgeResolver {
         return BadgeType.NONE;
     }
 
-    public static void resolveZipEntryBadgeAsync(ZipEntryInfo entry, BadgeCallback callback) {
-        if (callback != null) {
-            callback.onResolved(BadgeType.NONE);
-        }
-    }
 
     public static BadgeType resolveZipEntryBadgeSync(ZipEntryInfo entry) {
         return BadgeType.NONE;

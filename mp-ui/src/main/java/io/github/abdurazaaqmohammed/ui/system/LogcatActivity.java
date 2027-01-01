@@ -1161,7 +1161,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         // Intentional monospace log data, not app-font chrome.
         private TextView monoText(int sp, boolean bold) {
             TextView tv = new TextView(LogcatActivity.this);
-            tv.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
+            AppFont.monoBold(tv, bold);
             tv.setTextSize(sp);
             return tv;
         }
@@ -1233,7 +1233,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
         private TextView monoText(int sp, boolean bold) {
             TextView tv = new TextView(LogcatActivity.this);
-            tv.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
+            AppFont.monoBold(tv, bold);
             tv.setTextSize(sp);
             return tv;
         }

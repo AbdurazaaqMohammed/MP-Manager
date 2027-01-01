@@ -1193,8 +1193,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="storage_clear_mode">Mode de nettoyage</string>
 <string name="storage_auto_selected">Nettoyage auto de la sélection</string>
 <string name="storage_auto_all">Nettoyage auto de tout</string>
-<string name="storage_testing_rw">Test de lecture+écriture root</string>
-<string name="storage_roundtrip_done">Test aller-retour terminé</string>
 <string name="storage_nothing_selected">Aucune sélection, touchez d’abord Charger</string>
 <string name="storage_enable_autoclear">Activer le service de nettoyage auto</string>
 <string name="storage_autoclear_need">Le nettoyage auto nécessite le service d’accessibilité Nettoyeur de cache de MP Manager. Activez-le dans les réglages système, puis recommencez.</string>
@@ -1899,7 +1897,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="restore_all">Tout restaurer</string>
 <string name="delete_all">Tout supprimer</string>
 <string name="item_deleted">Élément supprimé</string>
-<string name="renamed">Renommé</string>
 <string name="restored">Restauré</string>
 <string name="failed">Échoué</string>
 <string name="npatch_integrated">LSPatch</string>

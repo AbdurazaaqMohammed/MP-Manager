@@ -1061,8 +1061,6 @@
     <string name="storage_clear_mode">Mode pembersihan</string>
     <string name="storage_auto_selected">Bersihkan otomatis terpilih</string>
     <string name="storage_auto_all">Bersihkan otomatis semua</string>
-    <string name="storage_testing_rw">Menguji baca+tulis root</string>
-    <string name="storage_roundtrip_done">Siklus bolak-balik selesai</string>
     <string name="storage_nothing_selected">Tidak ada yang dipilih, muat terlebih dahulu</string>
     <string name="storage_enable_autoclear">Aktifkan layanan bersihkan otomatis</string>
     <string name="storage_autoclear_need">Bersihkan otomatis memerlukan layanan aksesibilitas MP Manager Cache Cleaner. Aktifkan di pengaturan sistem, lalu mulai lagi.</string>
@@ -1695,7 +1693,6 @@
     <string name="restore_all">Pulihkan semua</string>
     <string name="delete_all">Hapus semua</string>
     <string name="item_deleted">Item dihapus</string>
-    <string name="renamed">Diganti nama</string>
     <string name="restored">Dipulihkan</string>
     <string name="failed">Gagal</string>
     <string name="npatch_integrated">Patcher Xposed</string>

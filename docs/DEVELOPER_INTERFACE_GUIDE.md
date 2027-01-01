@@ -10,6 +10,7 @@ Read these documents together:
 - [Interface style standard](INTERFACE_STYLE.md): port naming, signatures, and wiring rules.
 - [UI standard](UI_STANDARD.md): screen and dialog component rules.
 - [Public API catalog](PUBLIC_APIS.md): searchable entry points and extension locations.
+- [Project structure map](PROJECT_STRUCTURE.md): every source folder and file with its job.
 - [Third-party plugin guide](THIRD_PARTY_PLUGINS.md): external plugin and tool-pack development.
 
 ## 1. Choose the correct audience and entry point

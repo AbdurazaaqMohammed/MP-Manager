@@ -1193,8 +1193,6 @@
 <string name="storage_clear_mode">지우기 모드</string>
 <string name="storage_auto_selected">선택한 항목 자동 지우기</string>
 <string name="storage_auto_all">모두 자동 지우기</string>
-<string name="storage_testing_rw">루트 읽기+쓰기 테스트 중</string>
-<string name="storage_roundtrip_done">왕복 테스트 완료</string>
 <string name="storage_nothing_selected">선택한 항목이 없습니다. 먼저 불러오기를 탭하세요</string>
 <string name="storage_enable_autoclear">자동 지우기 서비스 사용 설정</string>
 <string name="storage_autoclear_need">자동 지우기에는 MP Manager Cache Cleaner 접근성 서비스가 필요합니다. 시스템 설정에서 사용 설정한 후 다시 시작하세요.</string>
@@ -1899,7 +1897,6 @@
 <string name="restore_all">모두 복원</string>
 <string name="delete_all">모두 삭제</string>
 <string name="item_deleted">항목 삭제됨</string>
-<string name="renamed">이름 변경됨</string>
 <string name="restored">복원됨</string>
 <string name="failed">실패</string>
 <string name="npatch_integrated">LSPatch</string>

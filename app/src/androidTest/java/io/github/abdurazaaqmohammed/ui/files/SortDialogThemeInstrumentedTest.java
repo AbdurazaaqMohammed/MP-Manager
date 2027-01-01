@@ -136,7 +136,7 @@ public class SortDialogThemeInstrumentedTest {
         for (int index = 0; index < SORT_LABELS.length; index++) {
             // Both panes already browse the cache host; exercise each as the active pane.
             int pane = index % 2 + 1;
-            instrumentation.runOnMainSync(() -> activity.setCurrentPane(pane));
+            instrumentation.runOnMainSync(() -> activity.paneStateOps.setCurrentPane(pane));
             show(previousIndex, previousReverse, index > 0);
             Map<String, Object> before = sortPreferences();
             choose(index);

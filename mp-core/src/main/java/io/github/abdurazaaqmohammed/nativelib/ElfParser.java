@@ -340,44 +340,6 @@ public class ElfParser implements AutoCloseable {
         return "N/A";
     }
 
-    public synchronized String exportHash() {
-        try {
-            List<Symbol> dynsyms = symbols(".dynsym");
-            List<String> exportNames = new ArrayList<>();
-            if (dynsyms != null) {
-                for (Symbol s : dynsyms) {
-                    if (s.shndx != 0 && s.name != null && !s.name.isEmpty() && (s.bind == 1 || s.bind == 2)) {
-                        exportNames.add(s.name);
-                    }
-                }
-            }
-            if (exportNames.isEmpty()) {
-                List<Symbol> syms = symbols(".symtab");
-                if (syms != null) {
-                    for (Symbol s : syms) {
-                        if (s.shndx != 0 && s.name != null && !s.name.isEmpty() && (s.bind == 1 || s.bind == 2)) {
-                            exportNames.add(s.name);
-                        }
-                    }
-                }
-            }
-            if (exportNames.isEmpty()) return "N/A";
-            Collections.sort(exportNames);
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            for (int i = 0; i < exportNames.size(); i++) {
-                if (i > 0) md.update((byte) ',');
-                md.update(exportNames.get(i).getBytes(StandardCharsets.UTF_8));
-            }
-            byte[] digest = md.digest();
-            StringBuilder sb = new StringBuilder(digest.length * 2);
-            for (byte b : digest) {
-                sb.append(String.format("%02x", b));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return "N/A";
-        }
-    }
 
     public synchronized List<ElfString> allStrings(int minLen, int maxResults) throws IOException {
         List<ElfString> out = new ArrayList<>();
@@ -527,12 +489,6 @@ public class ElfParser implements AutoCloseable {
         return null;
     }
 
-    public synchronized Section sectionByIndex(int index) throws IOException {
-        for (Section s : sections()) {
-            if (s.index == index) return s;
-        }
-        return null;
-    }
 
     public synchronized Map<String, String> dynamicInfo() throws IOException {
         Section dynamic = section(".dynamic");
@@ -645,10 +601,6 @@ public class ElfParser implements AutoCloseable {
     }
 
     /** Reads a NUL-terminated C string at the given file offset (max 4 KiB). */
-    public synchronized String readCString(long offset) throws IOException {
-        byte[] buf = readBytes(offset, 4096);
-        return cstring(buf, 0);
-    }
 
     /** Extracts printable NUL-terminated strings (>= minLen) from the named section. */
     public synchronized List<String[]> strings(String sectionName, int minLen, int maxResults) throws IOException {

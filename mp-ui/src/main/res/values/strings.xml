@@ -1784,8 +1784,6 @@ Strings are sent to the external service you configured.</string>
     <string name="storage_clear_mode">Clear mode</string>
     <string name="storage_auto_selected">Auto-clear selected</string>
     <string name="storage_auto_all">Auto-clear all</string>
-    <string name="storage_testing_rw">Testing root read+write</string>
-    <string name="storage_roundtrip_done">Round-trip done</string>
     <string name="storage_nothing_selected">Nothing selected, tap Load first</string>
     <string name="storage_enable_autoclear">Enable auto-clear service</string>
     <string name="storage_autoclear_need">Auto-clear needs the MP Manager Cache Cleaner accessibility service. Enable it in system settings, then start again.</string>
@@ -2729,7 +2727,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="restore_all">Restore all</string>
     <string name="delete_all">Delete all</string>
     <string name="item_deleted">Item deleted</string>
-    <string name="renamed">Renamed</string>
     <string name="restored">Restored</string>
     <string name="failed">Failed</string>
 

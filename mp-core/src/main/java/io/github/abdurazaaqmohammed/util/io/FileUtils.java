@@ -217,21 +217,6 @@ public class FileUtils {
         return hasElfMagic(file) || isElf(file.getName());
     }
 
-    private static boolean containsSubarray(byte[] data, int dataLen, byte[] sub) {
-        if (sub.length == 0 || dataLen < sub.length) return false;
-        int limit = dataLen - sub.length;
-        for (int i = 0; i <= limit; i++) {
-            boolean match = true;
-            for (int j = 0; j < sub.length; j++) {
-                if (data[i + j] != sub[j]) {
-                    match = false;
-                    break;
-                }
-            }
-            if (match) return true;
-        }
-        return false;
-    }
     public static boolean doesNotHaveStoragePerm(Context context) {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? !Environment.isExternalStorageManager() : Build.VERSION.SDK_INT > 22 && context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_DENIED;
     }

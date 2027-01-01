@@ -77,7 +77,7 @@ public final class ToolLauncher {
                 return true;
             }
         }
-        if (activity instanceof MainActivity main && main.openBuiltInSidebarTool(id)) return true;
+        if (activity instanceof MainActivity main && main.sidebar.openBuiltInTool(id)) return true;
         Intent intent = intentFor(activity, id);
         if (intent != null) {
             if ("extract".equals(id)) {

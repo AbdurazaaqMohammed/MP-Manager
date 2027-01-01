@@ -46,12 +46,12 @@ public final class BottomBarShortcutExecutor {
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
         switch (target.category()) {
             case RIGHT_MENU:
-                if (!activity.getRightMenu().executeAction(target.payload())) {
+                if (!activity.rightMenu.executeAction(target.payload())) {
                     feedback(activity, R.string.shortcut_action_unavailable);
                 }
                 return true;
             case LEFT_MENU:
-                if (!activity.getSidebar().executeShortcut(target.payload())) {
+                if (!activity.sidebar.executeShortcut(target.payload())) {
                     feedback(activity, R.string.shortcut_action_unavailable);
                 }
                 return true;

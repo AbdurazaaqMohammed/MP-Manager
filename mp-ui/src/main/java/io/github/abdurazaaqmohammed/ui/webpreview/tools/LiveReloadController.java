@@ -66,12 +66,6 @@ public final class LiveReloadController implements ProjectFileMonitor.Listener {
         return autoMonitorEnabled;
     }
 
-    public void triggerManualReload() {
-        reloadCount++;
-        lastMode = ReloadMode.FULL_STATE_PRESERVED;
-        engine.reloadPreservingState();
-        emitState();
-    }
 
     @Override
     public void onProjectFileChanged(String relativePath, ProjectFileMonitor.ChangeKind kind) {

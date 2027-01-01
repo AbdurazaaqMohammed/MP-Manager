@@ -652,11 +652,6 @@ public final class InstallInfoDialog {
         });
     }
 
-    private static String shortHash(String full) {
-        if (full == null) return "—";
-        String flat = full.replace(":", "");
-        return flat.length() <= 24 ? flat : flat.substring(0, 24) + "…";
-    }
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);

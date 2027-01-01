@@ -1193,8 +1193,6 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="storage_clear_mode">Löschmodus</string>
 <string name="storage_auto_selected">Ausgewählte automatisch leeren</string>
 <string name="storage_auto_all">Alle automatisch leeren</string>
-<string name="storage_testing_rw">Root-Lesen+Schreiben wird getestet</string>
-<string name="storage_roundtrip_done">Test abgeschlossen</string>
 <string name="storage_nothing_selected">Nichts ausgewählt, tippe zuerst auf Laden</string>
 <string name="storage_enable_autoclear">Dienst für automatisches Leeren aktivieren</string>
 <string name="storage_autoclear_need">Automatisches Leeren benötigt den Bedienungshilfen-Dienst „MP Manager Cache Cleaner“. Aktiviere ihn in den Systemeinstellungen und starte erneut.</string>
@@ -1899,7 +1897,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
 <string name="restore_all">Alle wiederherstellen</string>
 <string name="delete_all">Alle löschen</string>
 <string name="item_deleted">Element gelöscht</string>
-<string name="renamed">Umbenannt</string>
 <string name="restored">Wiederhergestellt</string>
 <string name="failed">Fehlgeschlagen</string>
 <string name="npatch_integrated">LSPatch</string>

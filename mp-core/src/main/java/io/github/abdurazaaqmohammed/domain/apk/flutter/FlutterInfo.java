@@ -20,11 +20,7 @@ import net.lingala.zip4j.model.FileHeader;
  */
 public final class FlutterInfo {
 
-    private static final Pattern ENGINE_COMMIT_PATTERN =
-            Pattern.compile("\\b([0-9a-f]{40})\\b");
 
-    private static final Pattern DART_HASH_PATTERN =
-            Pattern.compile("\\b([0-9a-f]{32})\\b");
 
     private static final Pattern DART_FEATURES_PATTERN =
             Pattern.compile("(null_safety|no-type_checks|dedup_instructions|lazy_async_stacks|precompiler)");
