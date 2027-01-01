@@ -346,3 +346,52 @@ The 16 KiB emulator required recovery from a System UI ANR before these checks.
 ARM execution and the complete device matrix remain open.
 Design review: reuse the existing downloader and runner, preserve module boundaries, and retain the Java line caps.
 No dependency changed.
+
+
+## Feedback and font fixture isolation
+
+PR #386 merged at `ee4fdc332` after CI run `53146419148` passed.
+The post-merge design scan passed six tests with exit status zero.
+Log: `build/pr386-post-merge-compliance.log`.
+
+The font preview fixture now uses private files outside application cache cleanup.
+The ARSC feedback fixture uses a unique private file and waits for the loaded model.
+The fixture saves and restores the startup hint preference.
+The observer accepts the actual Toast or Snackbar marker and retains the no-dialog assertion.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.FontPreviewDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+All three tests passed on API 31.
+Logs: `build/pr362-feedback-observer-build.log` and `build/pr362-feedback-font-final.log`.
+The earlier observer incorrectly required a marker inside the activity during Toast feedback.
+The earlier five-method replay also failed SQLite cancellation and crashed before the final method completed.
+Keep that incomplete replay separate from the three passing tests.
+
+Additional unchanged checks:
+
+```powershell
+.\gradlew.bat :samples:plugin-sample:assembleDebug :samples:theme-sample:assembleDebug --console=plain
+adb -s emulator-5560 install -r samples/plugin-sample/build/outputs/apk/debug/plugin-sample-debug.apk
+adb -s emulator-5560 install -r samples/theme-sample/build/outputs/apk/debug/theme-sample-debug.apk
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeEditorInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.hardening.HardeningDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+The API 37 plugin group passed ten tests after both sample installations.
+The hardening group passed three tests with the larger per-method timeout.
+The SQLite cancellation method passed on API 37 but still failed on API 31.
+The temporary SQLite input experiments have no net source change.
+The framework download method passed on API 37; the following four Logcat methods failed during launch readiness.
+Logs: `build/pr362-plugin-api37.log`, `build/pr362-hardening-api37-final.log`, `build/pr362-sqlite-api37.log`, and `build/pr362-framework-logcat-api37.log`.
+These focused outcomes do not complete the ordered device matrix.
+Design review: retain production behavior, use existing controls, preserve preferences, and keep test fixtures private.
+No dependency changed.
