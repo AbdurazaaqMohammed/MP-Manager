@@ -25,9 +25,22 @@ public final class ToolCatalogPortImpl implements ToolCatalogPort {
 
     private ToolInfo toDomainItem(ToolDefinition d) {
         if (d == null) return null;
-        return new ToolInfo(d.id(), appContext.getString(d.titleRes()),
-                appContext.getString(d.subtitleRes()), d.iconRes(),
-                appContext.getString(d.categoryRes()), d.sidebarSection(), d.defaultSidebar());
+        return new ToolInfo(d.id(), stringFor(d.titleKey()),
+                stringFor(d.subtitleKey()), drawableFor(d.iconKey()),
+                stringFor(d.categoryKey()), d.sidebarSection(), d.defaultSidebar());
+    }
+
+    /** Resolves a resource entry name at runtime; returns the key when absent. */
+    private String stringFor(String key) {
+        int id = appContext.getResources().getIdentifier(key, "string",
+                appContext.getPackageName());
+        return id == 0 ? key : appContext.getString(id);
+    }
+
+    /** Resolves a drawable entry name at runtime; returns 0 when absent. */
+    private int drawableFor(String key) {
+        return appContext.getResources().getIdentifier(key, "drawable",
+                appContext.getPackageName());
     }
 
     private List<ToolInfo> localizeAll(List<ToolDefinition> defs) {
@@ -106,13 +119,13 @@ public final class ToolCatalogPortImpl implements ToolCatalogPort {
     @Override
     public List<String> categoriesInOrder() {
         List<String> out = new ArrayList<>();
-        for (int res : BuiltinToolCatalog.categoriesInOrderRes()) out.add(appContext.getString(res));
+        for (String key : BuiltinToolCatalog.categoriesInOrderKeys()) out.add(stringFor(key));
         return Collections.unmodifiableList(out);
     }
 
     @Override
     public String localizeCategory(String category) {
-        int resource = BuiltinToolCatalog.categoryResourceForLabel(category);
-        return resource == 0 ? category : appContext.getString(resource);
+        String key = BuiltinToolCatalog.categoryKeyForLabel(category);
+        return key == null ? category : stringFor(key);
     }
 }
