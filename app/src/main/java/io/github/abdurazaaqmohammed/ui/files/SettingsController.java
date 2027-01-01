@@ -119,6 +119,9 @@ import io.github.abdurazaaqmohammed.domain.settings.LocaleTagRules;
 import io.github.abdurazaaqmohammed.domain.settings.BarCardRules;
 import io.github.abdurazaaqmohammed.domain.settings.AppearancePrefRules;
 import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules;
+import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules.DisplayMode;
+import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules.InstallInfoMode;
+import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules.MenuSide;
 import io.github.abdurazaaqmohammed.domain.settings.AccessVisibilityRules;
 import io.github.abdurazaaqmohammed.domain.settings.BackupIntervalRules;
 import io.github.abdurazaaqmohammed.domain.settings.FontFolderSettingsRules;
@@ -685,7 +688,6 @@ public class SettingsController {
         // The old behavior-group container id moves to the content group.
         behavior.contentGroup.setId(R.id.sectionBehaviorCard);
         ViewGroup content = behavior.contentGroup;
-
         // Pure-choice selects: single-line rows with an options dialog.
         String[] menuSides = {
                 activity.getString(R.string.shortcut_cat_right),
@@ -693,24 +695,22 @@ public class SettingsController {
         };
         wireSelectRow(root, content, R.id.minimizedProcessesMenuSelect,
                 R.string.minimized_processes_menu_side, R.drawable.horizontal_align_right_24px,
-                menuSides, BehaviorPageRules.defaultInstance.menuSideToIndex(appPrefs().minimizedProcessesMenuSide()),
+                menuSides, BehaviorPageRules.defaultInstance.menuSideToIndex(MenuSide.fromStored(appPrefs().minimizedProcessesMenuSide())),
                 pos -> {
-                    appPrefs().setMinimizedProcessesMenuSide(BehaviorPageRules.defaultInstance.menuSideFromIndex(pos));
+                    appPrefs().setMinimizedProcessesMenuSide(BehaviorPageRules.defaultInstance.menuSideFromIndex(pos).storedValue());
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
-
         String[] displayModes = {
                 activity.getString(R.string.minimized_display_grouped),
                 activity.getString(R.string.minimized_display_individual)
         };
         wireSelectRow(root, content, R.id.minimizedProcessesDisplaySelect,
                 R.string.minimized_processes_display_mode, R.drawable.tab_inactive_24px,
-                displayModes, BehaviorPageRules.defaultInstance.displayModeToIndex(appPrefs().minimizedProcessesIndividual()),
+                displayModes, BehaviorPageRules.defaultInstance.displayModeToIndex(DisplayMode.fromFlag(appPrefs().minimizedProcessesIndividual())),
                 pos -> {
-                    appPrefs().setMinimizedProcessesIndividual(BehaviorPageRules.defaultInstance.displayModeFromIndex(pos));
+                    appPrefs().setMinimizedProcessesIndividual(BehaviorPageRules.defaultInstance.displayModeFromIndex(pos).asFlag());
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
-
         String[] installInfoOptions = {
                 activity.getString(R.string.install_info_when_differs),
                 activity.getString(R.string.install_info_always),
@@ -719,10 +719,10 @@ public class SettingsController {
         String infoMode = InstallerConfig.getInstallInfoMode(activity);
         wireSelectRow(root, content, R.id.installInfoSelect, R.string.install_info_mode,
                 R.drawable.apk_document_24px, installInfoOptions,
-                BehaviorPageRules.defaultInstance.installInfoModeToIndex(infoMode),
+                BehaviorPageRules.defaultInstance.installInfoModeToIndex(InstallInfoMode.fromStored(infoMode)),
                 pos -> {
                     InstallerConfig.setInstallInfoMode(activity,
-                            BehaviorPageRules.defaultInstance.installInfoModeFromIndex(pos));
+                            BehaviorPageRules.defaultInstance.installInfoModeFromIndex(pos).storedValue());
                 });
 
         // Search history limit: stacked row hosts the declared text field.

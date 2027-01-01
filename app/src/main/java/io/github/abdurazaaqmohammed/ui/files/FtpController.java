@@ -62,6 +62,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.FtpProfileRules;
+import io.github.abdurazaaqmohammed.domain.files.FtpProfileRules.FtpSecurity;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /**
@@ -211,15 +212,15 @@ public class FtpController {
             } else {
                 String user = userInput.getText().toString();
                 String pass = passInput.getText().toString();
-                int securityType = getSecurityTypeIndex(securityInput.getText().toString());
+                FtpSecurity security = FtpProfileRules.defaultInstance.securityTypeFromLabel(securityInput.getText().toString(), activity.rss.getStringArray(R.array.ftp_security_options));
 
                 try {
                     int port = Integer.parseInt(portInput.getText().toString().trim());
                     Builder builder = new EZFtpServer.Builder()
                             .setListenPort(port)
                             .addUser(new EZFtpUser(user, pass, Environment.getExternalStorageDirectory().getPath(), EZFtpUserPermission.WRITE));
-                    if (securityType > 0) {
-                        boolean implicit = securityType == 2;
+                    if (security.ssl()) {
+                        boolean implicit = security.implicit();
                         File keystoreFile = FtpsCertificateUtil.ensureKeystore(new File(activity.getCacheDir(), "ftps-keystore.jks"));
                         builder.setFtps(keystoreFile, FtpsCertificateUtil.getPasswordString(), implicit);
                     }
@@ -474,11 +475,6 @@ public class FtpController {
             }
             @Override public void onFail(int code, String message) { /* Optional server extension. */ }
         });
-    }
-
-    private int getSecurityTypeIndex(String text) {
-        String[] options = activity.rss.getStringArray(R.array.ftp_security_options);
-        return FtpProfileRules.defaultInstance.getSecurityTypeIndex(text, options);
     }
 
     public void fetchFtpDirAndLoad(String path, boolean pane1) {

@@ -61,4 +61,26 @@ public final class SettingsOptionsRules {
         return DEFAULT_PATTERNS.clone();
     }
 
+    /**
+     * Returns the first index at which {@code displayLabel} matches the
+     * {@code displayLabel()} of an enum constant, or {@code fallbackIndex}
+     * when not found or the array is null/empty.
+     *
+     * @param values        the source enum array
+     * @param displayLabel  the display label to search for
+     * @param fallbackIndex index to return on failure
+     * @return the found index, or {@code fallbackIndex}
+     */
+    public <E extends Enum<E> & LabeledOption> int indexOfValue(E[] values, String displayLabel, int fallbackIndex) {
+        if (values == null || values.length == 0) {
+            return fallbackIndex;
+        }
+        for (int i = 0; i < values.length; i++) {
+            if (displayLabel != null && displayLabel.equals(values[i].displayLabel())) {
+                return i;
+            }
+        }
+        return fallbackIndex;
+    }
+
 }

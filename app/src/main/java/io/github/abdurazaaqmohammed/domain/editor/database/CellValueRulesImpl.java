@@ -11,22 +11,27 @@ public final class CellValueRulesImpl implements CellValueRules {
     public CellValueRulesImpl() {}
 
     @Override
-        public Object parseSqliteCell(String typeLabel, String text, int mode) {
+        public Object parseSqliteCell(String typeLabel, String text, ColumnParseMode mode) {
             switch (mode) {
-                case MODE_TEXT:
+                case TEXT:
                     return text;
-                case MODE_INTEGER:
+                case INTEGER:
                     if (text == null) throw new IllegalArgumentException("text == null");
                     return Long.parseLong(text.trim());
-                case MODE_REAL:
+                case REAL:
                     if (text == null) throw new IllegalArgumentException("text == null");
                     return Double.parseDouble(text.trim());
-                case MODE_NULL:
+                case NULL:
                     return null;
-                case MODE_AUTO:
+                case AUTO:
                 default:
                     return autoValue(typeLabel, text);
             }
+        }
+
+    @Override
+        public Object parseSqliteCell(String typeLabel, String text, int mode) {
+            return parseSqliteCell(typeLabel, text, ColumnParseMode.fromId(mode));
         }
 
     @Override

@@ -187,10 +187,13 @@ public final class CryptoPipeline {
         }
         List<Result> candidates = new ArrayList<>();
         if (!f.encoding.isEmpty() && !"XOR".equalsIgnoreCase(f.encoding)) {
-            Result r = decodeByName(data, f.encoding);
-            if (r != null) candidates.add(r);
+            DecodeEncoding encoding = DecodeEncoding.fromLabelOrNull(f.encoding);
+            if (encoding != null) {
+                Result r = decodeByName(data, encoding);
+                if (r != null) candidates.add(r);
+            }
         }
-        for (String enc : new String[]{"Base64", "Hex", "Base32", "URL", "HTML", "Unicode"}) {
+        for (DecodeEncoding enc : DecodeEncoding.bruteForceOrder()) {
             Result r = decodeByName(data, enc);
             if (r != null) candidates.add(r);
         }
@@ -311,24 +314,53 @@ public final class CryptoPipeline {
         return r;
     }
 
+    /** Typed decode-encoding contract. Replaces the display-name equals chain. */
+    private enum DecodeEncoding {
+        BASE64("Base64"), HEX("Hex"), BASE32("Base32"), URL("URL"),
+        HTML("HTML"), UNICODE("Unicode"), ROT13("ROT13");
+
+        private final String label;
+
+        DecodeEncoding(String label) {
+            this.label = label;
+        }
+
+        String label() {
+            return label;
+        }
+
+        static DecodeEncoding fromLabelOrNull(String label) {
+            for (DecodeEncoding enc : values()) {
+                if (enc.label.equals(label)) return enc;
+            }
+            return null;
+        }
+
+        static List<DecodeEncoding> bruteForceOrder() {
+            return Arrays.asList(BASE64, HEX, BASE32, URL, HTML, UNICODE);
+        }
+    }
+
     /** Moved from FileCryptoEngine.java:454-478 (SB.md row 7). */
-    private static Result decodeByName(byte[] data, String name) {
+    private static Result decodeByName(byte[] data, DecodeEncoding enc) {
         try {
             byte[] out = null;
-            if ("Base64".equals(name)) out = CryptoDecoders.decodeBase64(data);
-            else if ("Hex".equals(name)) out = CryptoDecoders.decodeHex(data);
-            else if ("Base32".equals(name)) out = CryptoDecoders.decodeBase32(data);
-            else if ("URL".equals(name)) out = CryptoDecoders.decodeUrl(data);
-            else if ("HTML".equals(name)) out = CryptoDecoders.decodeHtml(data);
-            else if ("Unicode".equals(name)) out = CryptoDecoders.decodeUnicode(data);
-            else if ("ROT13".equals(name)) out = CryptoDecoders.rot13(data).getBytes(StandardCharsets.UTF_8);
+            switch (enc) {
+                case BASE64: out = CryptoDecoders.decodeBase64(data); break;
+                case HEX: out = CryptoDecoders.decodeHex(data); break;
+                case BASE32: out = CryptoDecoders.decodeBase32(data); break;
+                case URL: out = CryptoDecoders.decodeUrl(data); break;
+                case HTML: out = CryptoDecoders.decodeHtml(data); break;
+                case UNICODE: out = CryptoDecoders.decodeUnicode(data); break;
+                case ROT13: out = CryptoDecoders.rot13(data).getBytes(StandardCharsets.UTF_8); break;
+            }
             if (out == null || out.length == 0 || Arrays.equals(out, data)) return null;
-            Result r = resultFrom(name, out, false);
+            Result r = resultFrom(enc.label(), out, false);
             if (r != null && CryptoDetectors.isCompressionType(r.outputType)) {
                 String type = r.outputType;
                 Result expanded = decompress(out, type);
                 if (expanded != null) {
-                    expanded.method = name + " → " + expanded.method;
+                    expanded.method = enc.label() + " → " + expanded.method;
                     return expanded;
                 }
             }

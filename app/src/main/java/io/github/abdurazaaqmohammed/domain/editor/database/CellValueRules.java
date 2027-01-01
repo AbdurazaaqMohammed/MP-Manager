@@ -7,6 +7,7 @@ public interface CellValueRules {
     int MODE_INTEGER = 2;
     int MODE_REAL = 3;
     int MODE_NULL = 4;
+    Object parseSqliteCell(String typeLabel, String text, ColumnParseMode mode);
     Object parseSqliteCell(String typeLabel, String text, int mode);
     Object autoValue(String typeLabel, String text);
     Object parseH2Value(String columnType, String value);
