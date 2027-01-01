@@ -1,0 +1,210 @@
+package io.github.abdurazaaqmohammed.ui.main;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
+import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
+import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
+import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
+import io.github.abdurazaaqmohammed.util.io.SafFile;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import android.os.Looper;
+import android.widget.TextView;
+import androidx.recyclerview.widget.RecyclerView;
+import java.io.File;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+final class MainPaneStateOps {
+    private final MainActivity main;
+
+    MainPaneStateOps(MainActivity activity) {
+        this.main = activity;
+    }
+
+    MainFilesArrayAdapter paneFilesAdapter(boolean pane1) {
+        RecyclerView pane = main.paneView(pane1);
+        if (pane != null && pane.getAdapter() instanceof MainFilesArrayAdapter adapter) return adapter;
+        return null;
+    }
+
+    /** Enters the same-pane copy/move mode (long-press Copy/Move in the file menu). */
+    void startSamePanePaste(boolean move, List<Object> items, boolean pane1) {
+        main.samePanePaste.start(move, items, pane1);
+        main.updateBuildButtons();
+    }
+
+    /** True when both panes list the same folder and the same location inside an archive. */
+    boolean panesShowSameFolder() {
+        File first = main.pane1Folder;
+        File second = main.pane2Folder;
+        if (first == null || !first.equals(second)) return false;
+        MainFilesArrayAdapter a = paneFilesAdapter(true);
+        MainFilesArrayAdapter b = paneFilesAdapter(false);
+        if (a == null || b == null) return false;
+        if (a.isInZip != b.isInZip) return false;
+        return Objects.equals(a.currentZipPath, b.currentZipPath);
+    }
+
+    void refreshAllPanes() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            main.handler.post(main::refreshAllPanes);
+            return;
+        }
+        // Programmatic refresh (onResume / returning from editors): keep scroll
+        // position, but never block the main thread on storage I/O.
+        try { main.reloadPaneAsync(true, true); } catch (Exception ignored) { }
+        try { main.reloadPaneAsync(false, true); } catch (Exception ignored) { }
+    }
+    void setCurrentFolder(File curr, File[] files) {
+        final long headerGeneration = main.folderHeaderGeneration.incrementAndGet();
+        if (files == null) {
+            updateFolderCount(0, 0, curr, headerGeneration);
+            return;
+        }
+        // Count from the already-listed array (root listings carry
+        // isDirectory via RootFile). Re-listing with curr.listFiles()
+        // returns null on root-only dirs and would show 0 folders.
+        // Skip the ".." up-entry: getShownFiles() includes the parent
+        // folder at index 0, which is not inside curr. A raw listing
+        // from loadFolderInPane never contains curr's parent, so also
+        // guard by parent equality instead of blindly skipping index 0.
+        File upDir = null;
+        try {
+            upDir = curr == null ? null : curr.getParentFile();
+        } catch (Exception ignored) {
+        }
+        // At filesystem root there is no parent; the adapter reuses the
+        // folder itself as the ".." entry, so skip that too.
+        final boolean skipFirst = files.length > 0 && (files[0] != null
+                && (files[0].equals(upDir) || (upDir == null && files[0].equals(curr))));
+        // One isDirectory() per entry is one stat syscall per entry. Doing that
+        // on the main thread blocked the first frame of big listings such as
+        // /vendor, so count in the background and post just the two numbers.
+        final File folder = curr;
+        main.statsExecutor.execute(() -> {
+            int foldersCount = 0;
+            for (int i = 0; i < files.length; i++) {
+                File f = files[i];
+                try {
+                    if (f == null) continue;
+                    if (i == 0 && skipFirst) continue;
+                    if (f.isDirectory()) foldersCount++;
+                } catch (Exception ignored) {
+                }
+            }
+            int listed = files.length - (skipFirst ? 1 : 0);
+            updateFolderCount(foldersCount, listed - foldersCount, folder, headerGeneration);
+        });
+    }
+
+    void updateFolderCount(int foldersCount, int totalCount, File curr, long headerGeneration) {
+        TextView currentFolderPath = main.findViewById(R.id.currentFolderPath);
+        final int finalFoldersCount = foldersCount;
+        final int finalTotalCount = totalCount;
+        final String path = curr == null ? ""
+                : (curr instanceof RemoteFile remote ? remote.displayPath()
+                : (curr instanceof FTPFileWrapper ftpFolder ? ftpFolder.displayPath()
+                : (curr instanceof SafFile ? ((SafFile) curr).getDisplayPath() : curr.getPath())));
+        main.handler.post(() -> {
+            if (headerGeneration != main.folderHeaderGeneration.get()) return;
+            main.uiHelper.applyFolderPath(currentFolderPath, path);
+            main.<TextView>findViewById(R.id.folderCount)
+                    .setText(main.rss.getString(R.string.folders_files_x, finalFoldersCount, finalTotalCount));
+        });
+    }
+
+
+    void setCurrentPane(int pane) {
+        main.lastPaneSelected = pane;
+        main.paneHighlight.onPaneSelected(pane, true);
+        RecyclerView.Adapter a = main.getCurrentPane().getAdapter();
+        boolean b = a instanceof MainFilesArrayAdapter;
+        BottomBarLongPressHelper.applyBottomButtonEnabled(main, R.id.syncPaneButton,
+                b || a instanceof RemoteFilesArrayAdapter,
+                BottomBarButtonId.SYNC);
+        if (b) {
+            MainFilesArrayAdapter adapter = (MainFilesArrayAdapter) a;
+            if (adapter.isInZip) {
+                // Show the full archive location (zip!/inner), not just the
+                // inner path: currentZipPath is "" at the archive root, which
+                // would otherwise blank the header when the pane is selected.
+                File zipFile = pane == 1 ? main.pane1Folder : main.pane2Folder;
+                String inner = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
+                String display = ArchiveLocationDisplay.format(zipFile, inner);
+                setCurrentFolder(display, Arrays.asList(adapter.values));
+            } else {
+                File curr = pane == 1 ? main.pane1Folder : main.pane2Folder;
+                // ShizukuFile.listFiles() can't list; reuse the entries the adapter already shows.
+                File[] shown = adapter.getShownFiles();
+                if (shown == null) shown = main.paneFiles(pane == 1);
+                // Never list here: this runs on the UI thread on every tap and
+                // ShizukuFile.listFiles() spawns a shell process. The cached
+                // pane array is the same data the adapter is already showing.
+                setCurrentFolder(curr, shown);
+            }
+        } else if (a instanceof RemoteFilesArrayAdapter remote) {
+            setCurrentFolder(remote.folder, remote.files);
+        } else if (a instanceof FtpFilesArrayAdapter) {
+            setCurrentFolder(pane == 1 ? main.pane1Folder : main.pane2Folder, main.paneFiles(pane == 1));
+        }
+        main.updateNavigationButtons();
+    }
+
+    void setSelectedPane(int pane) {
+        if (main.lastPaneSelected == pane) return;
+        main.lastPaneSelected = pane;
+        main.paneHighlight.onPaneSelected(pane, true);
+        main.updateNavigationButtons();
+    }
+
+    /** Shows an archive location in the pane header in the one canonical form. */
+    void setCurrentArchiveFolder(boolean pane1, String inner, List<?> files) {
+        File archive = main.paneFolder(pane1);
+        setCurrentFolder(ArchiveLocationDisplay.format(archive, inner), files);
+    }
+
+    void setCurrentFolder(String path, List<?> files) {
+        final long headerGeneration = main.folderHeaderGeneration.incrementAndGet();
+        AppExecutors.io().execute(() -> {
+            int foldersCount = 0;
+            for(Object item : files) {
+                // Skip the ".." up-entry (fullPath == null): it is not inside
+                // this folder and must not inflate the folder count.
+                if(item instanceof ZipEntryInfo z) {
+                    if (z.getFullPath() == null) continue;
+                    if (z.isDirectory()) foldersCount++;
+                }
+                else if (item instanceof File && ((File) item).isDirectory()) foldersCount++;
+            }
+            int finalFoldersCount = foldersCount;
+            main.handler.post(() -> {
+                if (headerGeneration != main.folderHeaderGeneration.get()) return;
+                TextView currentFolderPath = main.findViewById(R.id.currentFolderPath);
+                main.uiHelper.applyFolderPath(currentFolderPath, path);
+                main.<TextView>findViewById(R.id.folderCount).setText(
+                        new StringBuilder("Folders: ").append(finalFoldersCount).append(" Files: ")
+                                .append(files.size() - finalFoldersCount));
+            });
+        });
+    }
+
+    void setCurrentFolderFromSelected(File curr, Set<File> files) {
+        main.folderHeaderGeneration.incrementAndGet();
+        TextView currentFolderPath = main.findViewById(R.id.currentFolderPath);
+        main.uiHelper.applyFolderPath(currentFolderPath, SafFile.displayPathOf(curr));
+        int foldersCount = 0;
+        for (File file : files)
+            if (file.isDirectory())
+                foldersCount++;
+        main.<TextView>findViewById(R.id.folderCount).setText(
+                new StringBuilder("Folders: ").append(foldersCount).append(" Files: ")
+                        .append(files.size() - foldersCount));
+    }
+}
