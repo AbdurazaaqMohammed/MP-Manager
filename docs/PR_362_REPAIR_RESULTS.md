@@ -611,3 +611,57 @@ The final UI audit reported two existing raw-menu constructions in `TextComparis
 Those constructions create test menus and have no change in this repair.
 The other three changed test files reported no UI violations.
 The STE100 check and `git diff --check` returned zero.
+
+## Final merged build and network prerequisites
+
+PR #393 merged at `f967375c5` after CI run `53163160402` passed.
+The post-merge compliance command returned zero with six passing tests.
+Log: `build/pr393-post-merge-compliance.log`.
+
+The final build command returned zero:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest :app:assembleLiteRelease -PeditorRegressionBuild --console=plain
+```
+
+The JVM suite completed 4,326 tests, with zero failures and twelve skips.
+The debug APK, test APK, unsigned release APK, and release archive completed.
+Log: `build/pr362-final-build-and-host.log`.
+The APK metadata identifies the isolated `.editorregression` packages.
+The archive retains the `nogit` limitation described above.
+
+The first disposable SMB server used Impacket 0.13.1 on loopback port 1445.
+Its interoperability test failed after upload and directory listing.
+Cleanup then reported a closed share.
+Log: `build/pr362-smb-provisioned.log`.
+This result does not establish an application defect.
+The initial Samba setup also failed before the local server started.
+Log: `build/pr362-samba-provisioned.log`.
+
+A separate Ubuntu Samba server then listened on loopback port 1446.
+The disposable share used the test credentials from `NetworkRegressionTest`.
+The API 36 SMB round trip passed without application changes.
+The test checked Unicode names, upload, download, empty files, rename, and deletion.
+Log: `build/pr362-samba-final.log`.
+
+The spare API 36 emulator regained Wi-Fi after a cold start.
+The complete framework and network replay then passed fourteen tests in 102 seconds.
+That replay includes the framework download, SMB round trip, and mDNS discovery.
+The API 36 permission-grant attempt failed because that platform does not define `ACCESS_LOCAL_NETWORK`.
+The instrumentation and log-copy commands returned zero.
+
+Executed commands:
+
+```powershell
+adb -s emulator-5558 reverse tcp:1446 tcp:1446
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 -e class io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractorDeviceTest,io.github.abdurazaaqmohammed.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-coldboot-final.log 2>&1'
+adb -s emulator-5558 pull /sdcard/pr362-network-coldboot-final.log build/pr362-network-coldboot-final.log
+```
+
+Log: `build/pr362-network-coldboot-final.log`.
+Keep this focused API 36 result separate from the updated API 37 full run.
+The updated full run retains its earlier GitHub DNS failure.
+Its device-side log is `/sdcard/pr362-api37-updated-full.log`.
+The run uses the APK built at `9691280c8` and includes 1,207 methods.
+The merge at `f967375c5` contains the same source changes.
+Do not install another APK or launch another instrumentation process on that device until completion.
