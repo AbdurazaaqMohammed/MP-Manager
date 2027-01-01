@@ -318,7 +318,7 @@ public final class ShizukuManager {
                     LsListingSupport.buildSingleCallLsOrProbeCommand(dirPath), 30);
             if (r == null || r.exitCode == 4 || r.stdout == null) return null;
             LsListingSupport.ParsedListing parsed = LsListingSupport.parseSinglePassOutput(dirPath, r.stdout, false);
-            if (parsed.files == null && !r.success && !parsed.traversableFallback) return null;
+            if (!r.success && !parsed.traversableFallback && (parsed.files == null || parsed.files.length == 0)) return null;
             return parsed;
         } catch (Throwable e) {
             return null;

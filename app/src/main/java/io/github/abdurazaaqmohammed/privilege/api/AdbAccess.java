@@ -34,6 +34,7 @@ public final class AdbAccess {
     private static volatile AdbLink link;
     private static Application application;
     private static SharedPreferences state;
+    private static volatile String readError;
 
     private AdbAccess() {
     }
@@ -126,7 +127,8 @@ public final class AdbAccess {
     /** Blocking. */
     public static boolean retry() {
         if (link != null && keepsWirelessOn()) WirelessDebugging.turnOn(application);
-        return link != null && link.retry();
+        readError = null;
+        return link != null && (link.connected() ? link.reset() : link.retry());
     }
 
     public static void disconnect() {
@@ -148,6 +150,20 @@ public final class AdbAccess {
             }
             current.reconnectIfWanted();
         });
+    }
+
+    /** Why the last folder read failed while connected, or null. */
+    public static String readError() {
+        return connected() ? readError : null;
+    }
+
+    public static void setReadError(String error) {
+        readError = error;
+    }
+
+    /** Blocking. Replaces a connection that stopped answering. */
+    public static boolean reset() {
+        return link != null && link.reset();
     }
 
     /** True while MP Manager turns Wireless debugging back on by itself. */

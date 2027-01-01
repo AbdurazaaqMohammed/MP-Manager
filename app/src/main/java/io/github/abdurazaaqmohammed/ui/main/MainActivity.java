@@ -3138,7 +3138,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
 
         if (files == null || (files.length == 0 && !canWriteNormally(folder))) {
-            if (fileEngine != PrivilegeManager.Backend.ROOT && restrictedAppData && !PrivilegeManager.shizukuExplicit().isGranted()) {
+            if (fileEngine != PrivilegeManager.Backend.ROOT && restrictedAppData && (!PrivilegeManager.shizukuExplicit().isGranted() || AdbAccess.readError() != null)) {
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                     try {
                         if (isNetworkPaneLoadCurrent(pane1, generation)) showShizukuGuideOnce(folder, pane1);

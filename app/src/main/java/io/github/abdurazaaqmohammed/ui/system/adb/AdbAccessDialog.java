@@ -41,9 +41,7 @@ public final class AdbAccessDialog {
      */
     public static void show(Activity activity, @Nullable Runnable onConnected) {
         View root = BaseDialog.inflate(activity, R.layout.dialog_adb_access);
-        LinearLayout content = root.findViewById(R.id.adbContent);
         TextView status = root.findViewById(R.id.adbStatus);
-        View steps = root.findViewById(R.id.adbSteps);
         boolean supported = AdbAccess.supported();
 
         AlertDialog dialog = BaseDialog.builder(activity)
@@ -53,16 +51,17 @@ public final class AdbAccessDialog {
                 .setNegativeButton(R.string.close, null)
                 .create();
 
-        LinearLayout pairing = new LinearLayout(content.getContext());
-        pairing.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout paired = new LinearLayout(content.getContext());
-        paired.setOrientation(LinearLayout.VERTICAL);
-        content.addView(pairing);
-        content.addView(paired);
+        View pairing = root.findViewById(R.id.adbPairing);
+        LinearLayout paired = root.findViewById(R.id.adbPaired);
+        LinearLayout developer = root.findViewById(R.id.adbStep1);
+        LinearLayout wireless = root.findViewById(R.id.adbStep2);
+        LinearLayout pair = root.findViewById(R.id.adbStep3);
+        // A paired device needs no developer setup again, only the switch.
+        new AdbSetupSteps(root, AdbAccess.state() == AdbLink.State.DISCONNECTED ? 1 : 0);
 
-        addButton(pairing, R.string.adb_open_about_phone, () -> openAboutPhone(activity));
-        addButton(pairing, R.string.adb_open_developer_options, () -> openDeveloperOptions(activity));
-        addButton(pairing, R.string.adb_pair_notification, () -> {
+        addButton(developer, R.string.adb_open_about_phone, () -> openAboutPhone(activity));
+        addButton(wireless, R.string.adb_open_developer_options, () -> openDeveloperOptions(activity));
+        addButton(pair, R.string.adb_pair_notification, () -> {
             if (!requestPermissions(activity)) {
                 status.setText(R.string.adb_notification_denied);
                 return;
@@ -70,9 +69,14 @@ public final class AdbAccessDialog {
             AdbPairingReceiver.notifyWaiting(activity);
             openDeveloperOptions(activity);
         });
-        TextInputLayout code = field(pairing, R.string.adb_pair_code);
-        TextInputLayout port = field(pairing, R.string.adb_pair_port);
-        addButton(pairing, R.string.adb_pair_action, () -> {
+        LinearLayout manual = new LinearLayout(pair.getContext());
+        manual.setOrientation(LinearLayout.VERTICAL);
+        manual.setVisibility(View.GONE);
+        addButton(pair, R.string.adb_pair_manual, () -> manual.setVisibility(View.VISIBLE));
+        pair.addView(manual);
+        TextInputLayout code = field(manual, R.string.adb_pair_code);
+        TextInputLayout port = field(manual, R.string.adb_pair_port);
+        addButton(manual, R.string.adb_pair_action, () -> {
             requestPermissions(activity);
             String digits = text(code);
             if (digits.length() != 6) {
@@ -88,15 +92,19 @@ public final class AdbAccessDialog {
         addButton(paired, R.string.adb_forget,
                 () -> AppExecutors.io().execute(AdbAccess::forget));
 
-        MaterialButton keep = addButton(content, R.string.adb_keep_on, () -> { });
+        MaterialButton keep = addButton((LinearLayout) paired.getParent(), R.string.adb_keep_on, () -> { });
 
         boolean[] notified = {AdbAccess.connected()};
         Runnable render = () -> {
             AdbLink.State state = AdbAccess.state();
-            status.setText(statusText(state, AdbAccess.failure()));
+            String readError = AdbAccess.readError();
+            if (state == AdbLink.State.CONNECTED && readError != null) {
+                status.setText(activity.getString(R.string.adb_read_failed, readError));
+            } else {
+                status.setText(statusText(state, AdbAccess.failure()));
+            }
             boolean connected = state == AdbLink.State.CONNECTED;
             pairing.setVisibility(supported && !connected ? View.VISIBLE : View.GONE);
-            steps.setVisibility(pairing.getVisibility());
             paired.setVisibility(connected ? View.VISIBLE : View.GONE);
             boolean keeping = AdbAccess.keepsWirelessOn();
             keep.setText(keeping ? R.string.adb_keep_off : R.string.adb_keep_on);
@@ -127,9 +135,16 @@ public final class AdbAccessDialog {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 requestPermissions(activity);
                 AppExecutors.io().execute(() -> {
-                    AdbAccess.retry();
+                    boolean reread = AdbAccess.readError() != null;
+                    boolean connected = AdbAccess.retry();
                     // The state may be unchanged; redraw so the failure reason is current.
-                    AppExecutors.runOnUiIfAlive(activity, render);
+                    AppExecutors.runOnUiIfAlive(activity, () -> {
+                        render.run();
+                        if (connected && reread && onConnected != null) {
+                            dialog.dismiss();
+                            onConnected.run();
+                        }
+                    });
                 });
             });
         }
