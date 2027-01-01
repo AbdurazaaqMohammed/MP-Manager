@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.ui.apk.Aapt2OptimizeDialog;
+import io.github.abdurazaaqmohammed.ui.apk.Aapt2DecompileDialog;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2Profile;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2Optimizer;
@@ -57,8 +58,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
  * manager/editor, delete-confirm and binary-install dialogs on
  * `BaseDialog`/`showHorizontal` with shared chrome; profile-saved and
  * install feedback via `MpFeedback`. Driven reflectively with fabricated
- * specs over a MainActivity host; optimize/download actions are never
- * confirmed.
+ * specs over a MainActivity host. The consent test confirms the normal download.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class Aapt2OptimizeDialogsInstrumentedTest {
@@ -239,6 +239,39 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
 
         clickButton(dialog, android.R.id.button2);
         awaitDetached(dialog);
+    }
+
+    @Test public void binaryConsentCancelThenDownloadRunsReadyCallback() throws Exception {
+        File binaryDir = new File(Aapt2BinaryManager.baseDir(context),
+                io.github.abdurazaaqmohammed.privilege.internal.NativeToolManager.deviceAbi());
+        File installed = new File(binaryDir, "aapt2");
+        File saved = new File(binaryDir, "aapt2-consent-backup");
+        assertFalse("No earlier backup remains", saved.exists());
+        boolean hadBinary = installed.exists();
+        if (hadBinary) assertTrue("Existing binary saved", installed.renameTo(saved));
+        java.util.concurrent.atomic.AtomicInteger ready = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            instrumentation.runOnMainSync(() -> Aapt2DecompileDialog.ensureBinaryThen(host, ready::incrementAndGet));
+            View cancel = pollByTitle(context.getString(R.string.aapt2_install_title), 30_000);
+            assertNotNull("Consent appears before download", cancel);
+            clickButton(cancel, android.R.id.button2);
+            awaitDetached(cancel);
+            assertEquals("Cancel does not run the callback", 0, ready.get());
+            assertFalse("Cancel does not install the binary", installed.exists());
+            instrumentation.runOnMainSync(() -> Aapt2DecompileDialog.ensureBinaryThen(host, ready::incrementAndGet));
+            View consent = pollByTitle(context.getString(R.string.aapt2_install_title), 30_000);
+            assertNotNull("Consent appears again", consent);
+            clickButton(consent, android.R.id.button1);
+            long deadline = SystemClock.uptimeMillis() + 180_000;
+            while (ready.get() == 0 && SystemClock.uptimeMillis() < deadline) Thread.sleep(200);
+            assertEquals("Verified download runs the callback once", 1, ready.get());
+            assertTrue("Normal download installs a verified binary", Aapt2BinaryManager.isReady(context));
+        } finally {
+            if (hadBinary) {
+                if (installed.exists()) assertTrue("Test binary removed", installed.delete());
+                assertTrue("Earlier binary restored", saved.renameTo(installed));
+            }
+        }
     }
 
     private View showMainDialog() throws Exception {

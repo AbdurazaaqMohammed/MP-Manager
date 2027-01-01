@@ -1,0 +1,220 @@
+{
+  "builder": {
+    "url": "https://github.com/lzhiyong/android-sdk-tools.git",
+    "revision": "6f4be162f0927e1c454eb5b67979c361d9cc8edd"
+  },
+  "repositories": [
+    {
+      "path": "src/abseil-cpp",
+      "url": "https://android.googlesource.com/platform/external/abseil-cpp",
+      "revision": "474258796bcf112de75a1f89d022ba80b6d0b746"
+    },
+    {
+      "path": "src/adb",
+      "url": "https://android.googlesource.com/platform/packages/modules/adb",
+      "revision": "9084198a2d4b0f6a0f174260fb42da33485b684d"
+    },
+    {
+      "path": "src/aidl",
+      "url": "https://android.googlesource.com/platform/system/tools/aidl",
+      "revision": "9a94664f74536bf28010207fd1804b04c6435e2c"
+    },
+    {
+      "path": "src/art",
+      "url": "https://android.googlesource.com/platform/art",
+      "revision": "b753cf97923c3695338d21466fa14c57b480a59a"
+    },
+    {
+      "path": "src/avb",
+      "url": "https://android.googlesource.com/platform/external/avb",
+      "revision": "ba2dec4b035b0a3b61c5f8f8a74d86bcd450b1ee"
+    },
+    {
+      "path": "src/base",
+      "url": "https://android.googlesource.com/platform/frameworks/base",
+      "revision": "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d"
+    },
+    {
+      "path": "src/boringssl",
+      "url": "https://android.googlesource.com/platform/external/boringssl",
+      "revision": "0cd1f6a94b670e6b61af95a06e71e690ae8e3262"
+    },
+    {
+      "path": "src/brotli",
+      "url": "https://android.googlesource.com/platform/external/brotli",
+      "revision": "a927860e79169483cd0ae4f8ad52937bd2c6d377"
+    },
+    {
+      "path": "src/build",
+      "url": "https://android.googlesource.com/platform/build",
+      "revision": "5ce6f787337d0223710bf7d4a16dbe6d2a35f777"
+    },
+    {
+      "path": "src/core",
+      "url": "https://android.googlesource.com/platform/system/core",
+      "revision": "545d2487e38192a2ce25040897ced877cf6b4f53"
+    },
+    {
+      "path": "src/dalvik",
+      "url": "https://android.googlesource.com/platform/dalvik",
+      "revision": "5013071e756f89aa2cea97b437af12aacb8d4485"
+    },
+    {
+      "path": "src/development",
+      "url": "https://android.googlesource.com/platform/development",
+      "revision": "4dafd114fab3c3d9543a5aff0ad097f479915176"
+    },
+    {
+      "path": "src/e2fsprogs",
+      "url": "https://android.googlesource.com/platform/external/e2fsprogs",
+      "revision": "3eb17241db7cd4408cc1bce9d25b602465ace8ff"
+    },
+    {
+      "path": "src/expat",
+      "url": "https://android.googlesource.com/platform/external/expat",
+      "revision": "9cc7a1ca765061a58e196f101fc601d23845c89a"
+    },
+    {
+      "path": "src/extras",
+      "url": "https://android.googlesource.com/platform/system/extras",
+      "revision": "1289e9b3f282909eec6e80414e14dcc207bda439"
+    },
+    {
+      "path": "src/f2fs-tools",
+      "url": "https://android.googlesource.com/platform/external/f2fs-tools",
+      "revision": "c64468cb6397fb63bded0f549438b472f7e7cf88"
+    },
+    {
+      "path": "src/fmtlib",
+      "url": "https://android.googlesource.com/platform/external/fmtlib",
+      "revision": "e3bef0ad2e9d4ea38ba3b4b2b59e0514f7025fed"
+    },
+    {
+      "path": "src/fs_mgr",
+      "url": "https://android.googlesource.com/platform/system/fs/fs_mgr",
+      "revision": "157112fcbaa00b6e84c63146cfde249c56cd652c"
+    },
+    {
+      "path": "src/googletest",
+      "url": "https://android.googlesource.com/platform/external/googletest",
+      "revision": "9bcfc87429e9a9e02ccf2b8424b748f05c4842a5"
+    },
+    {
+      "path": "src/incremental_delivery",
+      "url": "https://android.googlesource.com/platform/system/incremental_delivery",
+      "revision": "6b853f9e5703a8c90648f82850a3a01d9763e619"
+    },
+    {
+      "path": "src/jsoncpp",
+      "url": "https://android.googlesource.com/platform/external/jsoncpp",
+      "revision": "97cca484243e0dadc1da054e63823a5ce7478e54"
+    },
+    {
+      "path": "src/libbase",
+      "url": "https://android.googlesource.com/platform/system/libbase",
+      "revision": "fef4173e19d97cd4b4fc09a06bccbf800d0d3937"
+    },
+    {
+      "path": "src/libpng",
+      "url": "https://android.googlesource.com/platform/external/libpng",
+      "revision": "f3997b4b299d808f122ab1d999556d57abf5540d"
+    },
+    {
+      "path": "src/libusb",
+      "url": "https://android.googlesource.com/platform/external/libusb",
+      "revision": "70460fc2b43c3948f9caae1fd4eacd2d666a872b"
+    },
+    {
+      "path": "src/libziparchive",
+      "url": "https://android.googlesource.com/platform/system/libziparchive",
+      "revision": "bdd41f9c99400f241363b035eb64ad3d5f063c82"
+    },
+    {
+      "path": "src/logging",
+      "url": "https://android.googlesource.com/platform/system/logging",
+      "revision": "d35ba620451b28512f46ebb5421f783fd77968d5"
+    },
+    {
+      "path": "src/lz4",
+      "url": "https://android.googlesource.com/platform/external/lz4",
+      "revision": "734e07032602e9a72fcc9701028b0aee45147fcd"
+    },
+    {
+      "path": "src/mdnsresponder",
+      "url": "https://android.googlesource.com/platform/external/mdnsresponder",
+      "revision": "3e0189c4d3be5272398b1ea6ad2f223a973d0ea2"
+    },
+    {
+      "path": "src/mkbootimg",
+      "url": "https://android.googlesource.com/platform/system/tools/mkbootimg",
+      "revision": "4a27dd13adf9846e12d585d6fe99a375ebb58396"
+    },
+    {
+      "path": "src/musl-fts",
+      "url": "https://github.com/void-linux/musl-fts",
+      "branch": "v1.2.7",
+      "revision": "0bde52df588e8969879a2cae51c3a4774ec62472"
+    },
+    {
+      "path": "src/native",
+      "url": "https://android.googlesource.com/platform/frameworks/native",
+      "revision": "ae266dcb706d083868578cfedce381ef44488a07"
+    },
+    {
+      "path": "src/openscreen",
+      "url": "https://android.googlesource.com/platform/external/openscreen",
+      "revision": "3f982cf4871df8771c9d4abe6e9a6f8d829b2736"
+    },
+    {
+      "path": "src/pcre",
+      "url": "https://android.googlesource.com/platform/external/pcre",
+      "revision": "0198d28487954eb6dff5e2d086b3a635a4aa6e26"
+    },
+    {
+      "path": "src/protobuf",
+      "url": "https://android.googlesource.com/platform/external/protobuf",
+      "revision": "db06feae31e2a10ffc7ddaccd9e285ff7c13c0ab"
+    },
+    {
+      "path": "src/selinux",
+      "url": "https://android.googlesource.com/platform/external/selinux",
+      "revision": "a8c5e74f85f869bf236a01ba24181b78f5e39a52"
+    },
+    {
+      "path": "src/soong",
+      "url": "https://android.googlesource.com/platform/build/soong",
+      "revision": "6722dd8833db7482df1a2543ca3fcf67ddf0f7b1"
+    },
+    {
+      "path": "src/sqlite",
+      "url": "https://android.googlesource.com/platform/external/sqlite",
+      "revision": "7961228217942c86f2b0bd2ae4115d00e157fc0b"
+    },
+    {
+      "path": "src/tinyxml2",
+      "url": "https://android.googlesource.com/platform/external/tinyxml2",
+      "revision": "33ba115074c80a720826efffab1937d5b355c3b8"
+    },
+    {
+      "path": "src/unwinding",
+      "url": "https://android.googlesource.com/platform/system/unwinding",
+      "revision": "31327c70da147fdc069598c4a5fd075aea8d3312"
+    },
+    {
+      "path": "src/zlib",
+      "url": "https://github.com/madler/zlib",
+      "branch": "v1.3.1",
+      "revision": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf"
+    },
+    {
+      "path": "src/zopfli",
+      "url": "https://android.googlesource.com/platform/external/zopfli",
+      "revision": "eef2dd4266802ab1b7f26cb72cb1fc9b8ed3f55b"
+    },
+    {
+      "path": "src/zstd",
+      "url": "https://android.googlesource.com/platform/external/zstd",
+      "revision": "3c0442c12d0f0b612a8869754a3fdf22bf16ef33"
+    }
+  ]
+}

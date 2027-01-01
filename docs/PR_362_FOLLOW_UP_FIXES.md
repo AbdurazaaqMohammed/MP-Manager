@@ -308,7 +308,8 @@ The API 31 full-suite replay completed 819 methods before an input timeout.
 It recorded 799 passes, 13 failures, and seven assumption skips.
 The later API 31 merge-dialog and native-writeback replay passed all eight methods.
 The API 37 device confirms 16 KiB pages.
-AAPT2 still fails ELF alignment checks on that device.
+The source-built AAPT2 pack now passes on that device.
+Read [AAPT2_PACK.md](AAPT2_PACK.md) for source pins and verification limits.
 PR #383 merged the DjVu repair at `6f7a99f26`.
 The repair passes normal consent, verified download, and rendering on both page sizes.
 Read [DJVU_PACK.md](DJVU_PACK.md) for the source and build record.
