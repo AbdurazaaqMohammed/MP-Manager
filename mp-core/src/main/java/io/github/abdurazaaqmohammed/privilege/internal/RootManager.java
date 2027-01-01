@@ -62,6 +62,8 @@ public class RootManager {
     final PersistentRootShell queryShell;
     private final RootModeGates modeGates = new RootModeGates(this);
     private final RootShellRunner shellRunner = new RootShellRunner(this);
+    private final RootPmOps pmOps = new RootPmOps(this);
+    private final RootListCache listCacheOps = new RootListCache(this);
     private final RootFileQueries fileQueries = new RootFileQueries(this);
     private final RootFileMutations fileMutations = new RootFileMutations(this);
     private final RootStreamOps streamOps = new RootStreamOps(this);
@@ -137,6 +139,25 @@ public class RootManager {
     public static boolean isRebootModeValid(String mode) {
         return RootShellRules.defaultInstance.isRebootModeValid(mode);
     }
+
+    public void uninstallSilent(String packageName) throws IOException { pmOps.uninstallSilent(packageName); }
+    public void clearAppData(String packageName) throws IOException { pmOps.clearAppData(packageName); }
+    public void forceStopApp(String packageName) throws IOException { pmOps.forceStopApp(packageName); }
+    public void enableApp(String packageName) throws IOException { pmOps.enableApp(packageName); }
+    public void disableApp(String packageName) throws IOException { pmOps.disableApp(packageName); }
+    public List<String> getAppApkPaths(String packageName) { return pmOps.getAppApkPaths(packageName); }
+    public String getAppUid(String packageName) { return pmOps.getAppUid(packageName); }
+    public List<String> getAppDataDirs(String packageName) { return pmOps.getAppDataDirs(packageName); }
+    public List<String> getInstalledPackages() throws IOException { return pmOps.getInstalledPackages(); }
+    public void reboot(String mode) throws IOException { pmOps.reboot(mode); }
+    public String getBuildProp() throws IOException { return pmOps.getBuildProp(); }
+    public void backupAppData(String packageName, String outputPath) throws IOException { pmOps.backupAppData(packageName, outputPath); }
+    public void restoreAppData(String packageName, String archivePath) throws IOException { pmOps.restoreAppData(packageName, archivePath); }
+
+    public File[] listRootFilesWithStat(String dirPath) { return listCacheOps.listRootFilesWithStat(dirPath); }
+    public void invalidatePath(String dirPath) { listCacheOps.invalidatePath(dirPath); }
+    public void invalidateTree(String path) { listCacheOps.invalidateTree(path); }
+    public void invalidateListCache() { listCacheOps.invalidateListCache(); }
 
     public List<String> listFiles(String path) throws IOException { return fileQueries.listFiles(path); }
     public boolean exists(String path) { return fileQueries.exists(path); }
@@ -592,194 +613,28 @@ public class RootManager {
 
 
 
-    public void uninstallSilent(String packageName) throws IOException {
-        if (!PackageGuards.isPackageNameValid(packageName)) {
-            throw new IOException("Invalid package name: " + packageName);
-        }
-        if (PackageGuards.isCriticalPackage(packageName)) {
-            throw new IOException("Blocked: refusing to uninstall critical system app: " + packageName);
-        }
-        ShellResult result = executeWithInput("pm uninstall " + ShellQuote.escapeShellArg(packageName), null);
-        if (!result.isSuccess() || !result.output().contains("Success")) {
-            throw new IOException("Uninstall failed: " + result.error() + " " + result.output());
-        }
-    }
-
-    public void clearAppData(String packageName) throws IOException {
-        pmSimple("clear data of", "pm clear", "clear data", packageName);
-    }
-
-    public void forceStopApp(String packageName) throws IOException {
-        pmSimple("force stop", "am force-stop", "force stop", packageName);
-    }
-
-    public void enableApp(String packageName) throws IOException {
-        pmSimple(null, "pm enable", "enable", packageName);
-    }
-
-    public void disableApp(String packageName) throws IOException {
-        pmSimple("disable", "pm disable-user --user 0", "disable", packageName);
-    }
-
-    /**
-     * Guards a package operation, runs one {@code pm}/{@code am} command and
-     * wraps failures. {@code guardVerb} null skips the critical-package check
-     * (enable is safe on any package).
-     */
-    private void pmSimple(String guardVerb, String command, String label, String packageName) throws IOException {
-        if (!PackageGuards.isPackageNameValid(packageName)) {
-            throw new IOException("Invalid package name: " + packageName);
-        }
-        if (guardVerb != null && PackageGuards.isCriticalPackage(packageName)) {
-            throw new IOException("Blocked: refusing to " + guardVerb + " critical system app: " + packageName);
-        }
-        ShellResult result = execute(command + " " + ShellQuote.escapeShellArg(packageName));
-        if (!result.isSuccess()) throw new IOException(label + " failed: " + result.error());
-    }
 
 
-    public List<String> getAppApkPaths(String packageName) {
-        List<String> out = new ArrayList<>();
-        if (!PackageGuards.isPackageNameValid(packageName)) return out;
-        ShellResult result = executeFs("pm path " + ShellQuote.escapeShellArg(packageName), 30);
-        if (result != null && result.isSuccess() && result.output() != null) {
-            String output = result.output();
-            int start = 0;
-            while (start <= output.length()) {
-                int nl = output.indexOf((char) 10, start);
-                String line = nl < 0 ? output.substring(start) : output.substring(start, nl);
-                if (nl < 0) start = output.length() + 1;
-                else start = nl + 1;
-                String t = line.trim();
-                if (t.endsWith(String.valueOf((char) 13))) t = t.substring(0, t.length() - 1).trim();
-                if (t.startsWith("package:")) t = t.substring(8).trim();
-                if (!t.isEmpty()) out.add(t);
-            }
-        }
-        return out;
-    }
 
-    public String getAppUid(String packageName) {
-        if (!PackageGuards.isPackageNameValid(packageName)) return null;
-        ShellResult dump = executeFs("pm dump " + ShellQuote.escapeShellArg(packageName), 30);
-        if (dump != null && dump.isSuccess() && dump.output() != null) {
-            String uid = findUidInDump(dump.output());
-            if (uid != null) return uid;
-        }
-        ShellResult statResult = executeFs("stat -c %u " + ShellQuote.escapeShellArg("/data/data/" + packageName), 30);
-        if (statResult != null && statResult.isSuccess() && statResult.output() != null) {
-            String t = statResult.output().trim();
-            if (!t.isEmpty()) return t;
-        }
-        return null;
-    }
+
+
+
+
+
 
     private static String findUidInDump(String dump) {
         return RootShellRules.defaultInstance.findUidInDump(dump);
     }
 
-    public List<String> getAppDataDirs(String packageName) {
-        List<String> dirs = new ArrayList<>();
-        if (!PackageGuards.isPackageNameValid(packageName)) return dirs;
-        // /data/data, /data/user/0 and /data/user_de/0 are the same dir seen
-        // through different mount views (likewise /sdcard vs
-        // /storage/emulated/0), so return at most one per group to avoid
-        // showing duplicates. First candidate in each group wins.
-        String[][] groups = {
-                {
-                        "/data/data/" + packageName,
-                        "/data/user/0/" + packageName,
-                        "/data/user_de/0/" + packageName,
-                },
-                {
-                        "/sdcard/Android/data/" + packageName,
-                        "/storage/emulated/0/Android/data/" + packageName,
-                },
-        };
-        for (String[] candidates : groups) {
-            for (String path : candidates) {
-                ShellResult result = executeFs("test -d " + ShellQuote.escapeShellArg(path) + " && echo exists", 30);
-                if (result != null && result.isSuccess() && result.output() != null
-                        && "exists".equals(result.output().trim())) {
-                    dirs.add(path);
-                    break;
-                }
-            }
-        }
-        return dirs;
-    }
 
-    public List<String> getInstalledPackages() throws IOException {
-        ShellResult result = execute("pm list packages -f");
-        if (!result.isSuccess()) throw new IOException("list packages failed: " + result.error());
-        List<String> packages = new ArrayList<>();
-        for (String line : result.output().split("\n")) {
-            if (line.startsWith("package:")) {
-                packages.add(line.substring(8).trim());
-            }
-        }
-        return packages;
-    }
 
     
 
-    public void reboot(String mode) throws IOException {
-        if (!isRebootModeValid(mode)) {
-            throw new IOException("Invalid reboot mode: " + mode);
-        }
-        String cmd;
-        if (TextUtils.isEmpty(mode)) {
-            cmd = "reboot";
-        } else {
-            cmd = "reboot " + mode;
-        }
-        ShellResult result = execute(cmd);
-        if (!result.isSuccess()) throw new IOException("reboot failed: " + result.error());
-    }
 
 
-    public String getBuildProp() throws IOException {
-        return readFile("/system/build.prop");
-    }
 
 
-    public void backupAppData(String packageName, String outputPath) throws IOException {
-        if (!PackageGuards.isPackageNameValid(packageName)) {
-            throw new IOException("Invalid package name: " + packageName);
-        }
-        ShellResult result = execute("tar -cf " + ShellQuote.escapeShellArg(outputPath) + " -C /data/data " + ShellQuote.escapeShellArg(packageName), 120);
-        if (!result.isSuccess()) throw new IOException("backup failed: " + result.error());
-    }
 
-    public void restoreAppData(String packageName, String archivePath) throws IOException {
-        if (!PackageGuards.isPackageNameValid(packageName)) {
-            throw new IOException("Invalid package name: " + packageName);
-        }
-        ShellResult listResult = execute("tar -tf " + ShellQuote.escapeShellArg(archivePath) + " 2>/dev/null", 60);
-        if (!listResult.isSuccess()) {
-            throw new IOException("Cannot list archive: " + listResult.error());
-        }
-        for (String member : listResult.output().split("\n")) {
-            String m = member.trim();
-            if (m.isEmpty() || m.equals(".") || m.equals("./")) continue;
-            if (m.startsWith("/")) {
-                throw new IOException("Blocked: archive contains absolute entry: " + m);
-            }
-            for (String seg : m.split("/")) {
-                if (seg.equals("..")) {
-                    throw new IOException("Blocked: archive contains parent entry: " + m);
-                }
-            }
-        }
-        ShellResult result = execute("tar -xf " + ShellQuote.escapeShellArg(archivePath) + " -C /data/data", 120);
-        if (!result.isSuccess()) throw new IOException("restore failed: " + result.error());
-        String dataPath = "/data/data/" + packageName;
-        ShellResult existsCheck = execute("test -d " + ShellQuote.escapeShellArg(dataPath) + " && echo yes || echo no");
-        if (existsCheck.isSuccess() && "yes".equals(existsCheck.output().trim())) {
-            execute("chmod -R 771 " + ShellQuote.escapeShellArg(dataPath));
-            execute("chown -R $(stat -c %U:%G " + ShellQuote.escapeShellArg(dataPath) + " 2>/dev/null || echo system:system) " + ShellQuote.escapeShellArg(dataPath));
-        }
-    }
 
     public static final long MAX_STAGE_BYTES = 1024L * 1024L * 1024L; // 1 GB for large APKs/archives
 
@@ -789,107 +644,20 @@ public class RootManager {
 
 
 
-    public File[] listRootFilesWithStat(String dirPath) {
-        File[] cached = cachedList(dirPath);
-        if (cached != null) return cached;
-        File[] fresh = listRootFilesFresh(dirPath);
-        putCachedList(dirPath, fresh);
-        return fresh == null ? null : fresh.clone();
-    }
 
-    private record ListCacheEntry(File[] files, long at) {
-    }
 
-    private final LruCache<String, ListCacheEntry> listCache = new LruCache<>(160);
-    private static final long LIST_CACHE_TTL = 30000L;
-    private static final long PACKAGE_ROOT_CACHE_TTL = 2L * 60 * 1000L; // 2 minutes for Android/data and Android/obb
-    private static final long STATIC_DIR_CACHE_TTL = 15L * 60 * 1000L; // 15 minutes for static system dirs
 
-    private static boolean isStaticSystemDir(String dir) {
-        return RootShellRules.defaultInstance.isStaticSystemDir(dir);
-    }
 
-    private static boolean isPackageRootDir(String dir) { return RootPathRules.defaultInstance.isPackageRootDir(dir); }
 
-    private synchronized File[] cachedList(String dirPath) {
-        if (dirPath == null) return null;
-        try {
-            ListCacheEntry e = listCache.get(dirPath);
-            long ttl = isStaticSystemDir(dirPath)
-                    ? STATIC_DIR_CACHE_TTL
-                    : (isPackageRootDir(dirPath) ? PACKAGE_ROOT_CACHE_TTL : LIST_CACHE_TTL);
-            if (e != null && e.files != null && System.currentTimeMillis() - e.at < ttl) {
-                return e.files.clone();
-            }
-            if (e != null) listCache.remove(dirPath);
-        } catch (Exception ignored) {
-        }
-        return null;
-    }
 
-    private synchronized void putCachedList(String dirPath, File[] files) {
-        if (dirPath == null) return;
-        try {
-            if (files == null) {
-                listCache.remove(dirPath);
-                return;
-            }
-            listCache.put(dirPath, new ListCacheEntry(files.clone(), System.currentTimeMillis()));
-        } catch (Exception ignored) {
-        }
-    }
 
-    public synchronized void invalidatePath(String dirPath) {
-        if (dirPath == null) return;
-        try {
-            listCache.remove(dirPath);
-            String target = canonicalCacheKey(dirPath);
-            for (String key : listCache.snapshot().keySet()) {
-                if (key != null && target.equals(canonicalCacheKey(key))) {
-                    listCache.remove(key);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-    }
 
-    public synchronized void invalidateTree(String path) {
-        if (path == null || path.isEmpty()) return;
-        try {
-            String norm = canonicalCacheKey(path);
-            String prefix = "/".equals(norm) ? "/" : norm + "/";
-            String parent = parentOfPath(norm);
-            for (String key : listCache.snapshot().keySet()) {
-                if (key == null) continue;
-                String k = canonicalCacheKey(key);
-                if (k.equals(norm) || k.startsWith(prefix) || (parent != null && k.equals(parent))) {
-                    listCache.remove(key);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-    }
 
-    private static String canonicalCacheKey(String path) {
-        String p = trimTrailingSlash(path);
-        if (p.equals("/sdcard") || p.startsWith("/sdcard/")) {
-            p = "/storage/emulated/0" + p.substring("/sdcard".length());
-        }
-        return trimTrailingSlash(emulatedAlias(p));
-    }
 
-    private static String trimTrailingSlash(String path) { return RootShellRules.defaultInstance.trimTrailingSlash(path); }
 
-    private static String parentOfPath(String norm) { return RootShellRules.defaultInstance.parentOfPath(norm); }
 
-    public synchronized void invalidateListCache() {
-        try {
-            listCache.evictAll();
-        } catch (Exception ignored) {
-        }
-    }
 
-    private File[] listRootFilesFresh(String dirPath) {
+    File[] listRootFilesFresh(String dirPath) {
         if (dirPath == null || dirPath.isEmpty() || !isRootUsable()) return null;
         String actual = emulatedAlias(dirPath);
         boolean remappedAlias = !actual.equals(dirPath);
