@@ -42,7 +42,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("com/apk/axml/aXMLUtils/AXmlResourceParser.java", 865);
         FROZEN_CAPS.put("com/luoye/dpt/builder/AndroidPackage.java", 956);
         FROZEN_CAPS.put("com/luoye/dpt/util/ZipUtils.java", 617);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/app/ServiceLocator.java", 756);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/app/ServiceLocator.java", 755);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/apk/extract/ApkExtractImpl.java", 816);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/apk/extract/PackageInstallQueryImpl.java", 858);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/settings/main/AppSettingsPrefsAdapter.java", 709);
@@ -139,7 +139,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/icon/FileIconArt.java", 1169);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialog.java", 1909);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemePackEditorColors.java", 634);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java", 1727);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java", 1724);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationEntriesUiHelper.java", 791);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/util/MinimizedEditors.java", 768);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/H2ViewerActivity.java", 1111);
@@ -152,8 +152,8 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 653);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/HangingIndentWordwrapLayout.java", 1139);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java", 1245);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 4026);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java", 5441);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 4023);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java", 5440);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java", 2750);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/adapter/StringAdapter.java", 712);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/adapter/TreeAdapter.java", 1230);
@@ -190,7 +190,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/SetEditActivity.java", 961);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/StorageManagerActivity.java", 1121);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/WifiManagerActivity.java", 782);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/appops/AppOpsDetailActivity.java", 844);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/appops/AppOpsDetailActivity.java", 843);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/ocr/ScreenOcrActivity.java", 677);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/system/shell/CommandShellActivity.java", 2539);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/ApkDrawableRenderer.java", 636);
@@ -220,7 +220,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/image/JpegLosslessTransformer.java", 958);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/BatchTextReplaceEngine.java", 1015);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/FileUtils.java", 876);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/ProgressManager.java", 1719);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/ProgressManager.java", 1716);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/RecycleBin.java", 757);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/RenameUtil.java", 1039);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/svg/SvgVectorConverter.java", 1024);
