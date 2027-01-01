@@ -165,7 +165,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/diff/DualDiffCanvasView.java", 1129);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/hex/HexEditorActivity.java", 2078);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/PagedTextEditorActivity.java", 1132);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java", 2937);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java", 2916);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/ChecksumDialogs.java", 712);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java", 1662);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/FileSearchController.java", 3024);
