@@ -354,7 +354,7 @@ public final class ArchiveStagingCommitter {
                     zp.setFileNameInZip(target);
                     zp.setCompressionMethod(store ? CompressionMethod.STORE : CompressionMethod.DEFLATE);
                     if (!store) {
-                        zp.setCompressionLevel(CompressionLevel.ULTRA);
+                        zp.setCompressionLevel(CompressionLevel.MAXIMUM);
                     }
                     if (password != null && password.length > 0
                             && ((orig != null && orig.isEncrypted()) || zf.isEncrypted())) {

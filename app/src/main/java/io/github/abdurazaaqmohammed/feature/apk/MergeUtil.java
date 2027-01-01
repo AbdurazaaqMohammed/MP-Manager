@@ -16,7 +16,6 @@ import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 
-
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -27,6 +26,7 @@ import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkBundle;
 import com.reandroid.apk.ApkModule;
 import io.github.abdurazaaqmohammed.data.apk.optimize.MergeCompressionSupport;
+import io.github.abdurazaaqmohammed.data.apk.optimize.MergeSignatureSupport;
 import com.reandroid.apkeditor.Util;
 import com.reandroid.apkeditor.common.AndroidManifestHelper;
 import com.reandroid.app.AndroidManifest;
@@ -83,7 +83,6 @@ public class MergeUtil {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-
     private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         feedback(activity, activity.getString(resId));
@@ -100,25 +99,24 @@ public class MergeUtil {
     }
 
     public static int toDeflaterLevel(CompressionLevel level) {
-        if (level == null) return Deflater.DEFAULT_COMPRESSION;
+        if (level == null) return 5;
         return switch (level) {
             case NO_COMPRESSION -> Deflater.NO_COMPRESSION;
-            case FASTEST -> Deflater.BEST_SPEED;
-            case FASTER -> 2;
+            case FASTEST, FASTER -> 2;
             case FAST -> 3;
             case MEDIUM_FAST -> 4;
-            case NORMAL -> Deflater.DEFAULT_COMPRESSION;
-            case HIGHER -> 7;
-            case MAXIMUM -> 8;
-            case PRE_ULTRA, ULTRA -> Deflater.BEST_COMPRESSION;
-            default -> Deflater.DEFAULT_COMPRESSION;
+            case NORMAL -> 5;
+            case HIGHER -> 6;
+            case MAXIMUM, ULTRA -> 7;
+            case PRE_ULTRA -> 8;
+            default -> 5;
         };
     }
 
     public static ZipParameters newPreferredZipParameters(Context context) {
         CompressionLevel level = getPreferredCompressionLevel(context);
         ZipParameters zp = new ZipParameters();
-        zp.setCompressionLevel(level);
+        zp.setCompressionLevel(CompressionLevelLabels.toZip4jLevel(level));
         zp.setCompressionMethod(level == CompressionLevel.NO_COMPRESSION
                 ? CompressionMethod.STORE : CompressionMethod.DEFLATE);
         return zp;
@@ -528,6 +526,7 @@ public class MergeUtil {
                         } catch (Exception e) {
                             logger.logMessage(context.getString(R.string.logger_extract_native_libs, String.valueOf(e.getMessage())));
                         }
+                        if (!options.autosign) MergeSignatureSupport.preserveOriginalSignatures(bundle, mergedModule);
                         applyUltraMergeCompression(mergedModule, context, logger);
                         mergedModule.refreshTable();
                         mergedModule.refreshManifest();

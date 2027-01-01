@@ -9,7 +9,6 @@ import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
 import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
 import com.reandroid.arsc.value.ValueType;
-import java.util.zip.Deflater;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
@@ -59,7 +58,7 @@ public final class MergeCompressionSupport {
             source.setUncompressed(entry.getValue());
             if (entry.getValue()) rules.addPath(source.getAlias());
         }
-        module.setCompressionLevel(Deflater.BEST_COMPRESSION);
+        module.setCompressionLevel(7);
     }
 
     private static boolean isNative(String name) {

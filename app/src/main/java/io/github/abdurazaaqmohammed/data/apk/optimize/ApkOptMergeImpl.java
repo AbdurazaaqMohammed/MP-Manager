@@ -292,6 +292,9 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                                 String.valueOf(e.getMessage()));
                         if (log != null) log.onLog(msg);
                     }
+                    if (signer == null) {
+                        MergeSignatureSupport.preserveOriginalSignatures(bundle, mergedModule);
+                    }
                     MergeUtil.applyUltraMergeCompression(mergedModule, context, logger);
                     mergedModule.refreshTable();
                     mergedModule.refreshManifest();
