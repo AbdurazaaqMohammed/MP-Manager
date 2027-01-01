@@ -395,3 +395,43 @@ Logs: `build/pr362-plugin-api37.log`, `build/pr362-hardening-api37-final.log`, `
 These focused outcomes do not complete the ordered device matrix.
 Design review: retain production behavior, use existing controls, preserve preferences, and keep test fixtures private.
 No dependency changed.
+
+
+## SQLite picker cancellation
+
+PR #389 merged at `f1b62b292` after CI run `53150667632` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr389-post-merge-compliance.log`.
+
+DocumentsUI can consume Back while navigating folders or dismissing its keyboard.
+The fixture now permits four Back actions and checks DocumentsUI ownership before each action.
+The fixture waits for viewer focus after each action.
+The fixture retains delimiter, pagination, cancellation, and appearance assertions.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+Both tests passed on API 31.
+Logs: `build/pr362-sqlite-bounded-build.log` and `build/pr362-sqlite-bounded.log`.
+Earlier single-Back and two-Back replays failed and remain in the local logs.
+
+The API 37 Logcat class passed four tests after the notification permission grant.
+The earlier launch failures showed the system notification permission dialog.
+Executed commands:
+
+```powershell
+adb -s emulator-5560 shell pm grant io.github.abdurazaaqmohammed.MPManager.editorregression android.permission.POST_NOTIFICATIONS
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Both commands returned zero.
+Log: `build/pr362-logcat-permission-api37.log`.
+The unchanged class retains its actual Settings, Cancel, Back, persistence, recreation, and crash-deletion assertions.
+Design review: preserve production behavior and use the existing UI Automator dependency.
+No dependency changed.

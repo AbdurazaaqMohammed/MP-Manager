@@ -610,35 +610,26 @@ public class SqlitePickersInstrumentedTest {
         }
         assertTrue("Export launch reached the focused system document picker", pickerFocused);
 
-        // Back out of the system document picker the export launch opened
-        // (key injection into another app is denied; the accessibility
-        // global-back action is the cross-app route, cf. §8.116), then the
-        // viewer must hold window focus again.
-        assertTrue("System Back accepted for the focused picker",
-                instrumentation.getUiAutomation().performGlobalAction(
-                        android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
-        long focusDeadline = SystemClock.uptimeMillis() + 15_000;
+        androidx.test.uiautomator.UiDevice device =
+                androidx.test.uiautomator.UiDevice.getInstance(instrumentation);
         boolean focused = false;
-        boolean keyboardDismissed = false;
-        while (SystemClock.uptimeMillis() < focusDeadline) {
-            AtomicReference<Boolean> hasFocus = new AtomicReference<>(false);
-            instrumentation.runOnMainSync(() -> hasFocus.set(host.hasWindowFocus()));
-            if (Boolean.TRUE.equals(hasFocus.get())) {
-                focused = true;
-                break;
-            }
-            if (!keyboardDismissed && focusDeadline - SystemClock.uptimeMillis() < 13000) {
-                AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
-                if (root != null && root.getPackageName() != null
-                        && root.getPackageName().toString().endsWith(".documentsui")) {
-                    assertTrue("Back cancels the picker after keyboard dismissal",
-                            instrumentation.getUiAutomation().performGlobalAction(
-                                    android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
-                    keyboardDismissed = true;
+        for (int attempt = 0; attempt < 4 && !focused; attempt++) {
+            AccessibilityNodeInfo active = instrumentation.getUiAutomation().getRootInActiveWindow();
+            boolean pickerOwnsWindow = active != null && active.getPackageName() != null
+                    && active.getPackageName().toString().endsWith(".documentsui");
+            if (active != null) active.recycle();
+            assertTrue("Send Back only while the system picker owns the window", pickerOwnsWindow);
+            assertTrue("System picker accepts Back", device.pressBack());
+            long deadline = SystemClock.uptimeMillis() + 5_000;
+            while (SystemClock.uptimeMillis() < deadline) {
+                AtomicReference<Boolean> hasFocus = new AtomicReference<>(false);
+                instrumentation.runOnMainSync(() -> hasFocus.set(host.hasWindowFocus()));
+                if (hasFocus.get()) {
+                    focused = true;
+                    break;
                 }
-                if (root != null) root.recycle();
+                Thread.sleep(100);
             }
-            Thread.sleep(250);
         }
         assertTrue("Viewer regained window focus after picker back", focused);
         pollPageInfo("1 / 3", 15_000);
