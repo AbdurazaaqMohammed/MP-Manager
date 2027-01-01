@@ -5,7 +5,9 @@ import static org.junit.Assert.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -223,15 +225,16 @@ public class FileLineCapsRatchetTest {
 
     @Test
     public void nonLegacyFilesMustStayAtOrBelow600Lines() throws IOException {
-        Path src = sourceRoot();
         StringBuilder bad = new StringBuilder();
-        try (Stream<Path> walk = Files.walk(src)) {
-            for (Path p : (Iterable<Path>) walk.filter(p -> p.toString().endsWith(".java"))::iterator) {
-                String rel = src.relativize(p).toString().replace('\\', '/');
-                if (FROZEN_CAPS.containsKey(rel)) continue;
-                long n = Files.lines(p).count();
-                if (n > MAX_LINES) {
-                    bad.append("\n  ").append(rel).append(": ").append(n).append(" > 600");
+        for (Path src : sourceRoots()) {
+            try (Stream<Path> walk = Files.walk(src)) {
+                for (Path p : (Iterable<Path>) walk.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                    String rel = src.relativize(p).toString().replace('\\', '/');
+                    if (FROZEN_CAPS.containsKey(rel)) continue;
+                    long n = Files.lines(p).count();
+                    if (n > MAX_LINES) {
+                        bad.append("\n  ").append(rel).append(": ").append(n).append(" > 600");
+                    }
                 }
             }
         }
@@ -241,11 +244,10 @@ public class FileLineCapsRatchetTest {
 
     @Test
     public void legacyFrozenCapsNeverGrowAndGraduateAt600() throws IOException {
-        Path src = sourceRoot();
         StringBuilder bad = new StringBuilder();
         for (Map.Entry<String, Integer> e : FROZEN_CAPS.entrySet()) {
-            Path p = src.resolve(e.getKey());
-            if (!Files.exists(p)) {
+            Path p = locate(e.getKey());
+            if (p == null) {
                 bad.append("\n  missing (remove stale entry): ").append(e.getKey());
                 continue;
             }
@@ -261,12 +263,28 @@ public class FileLineCapsRatchetTest {
         assertTrue("Legacy line caps violated: " + bad, bad.length() == 0);
     }
 
-    private static Path sourceRoot() {
+    /** Main source roots of every module that carries sources. */
+    private static List<Path> sourceRoots() {
         Path cwd = Path.of("").toAbsolutePath();
-        Path a = cwd.resolve("app/src/main/java");
-        if (Files.isDirectory(a)) return a;
-        Path b = cwd.resolve("src/main/java");
-        if (Files.isDirectory(b)) return b;
-        throw new IllegalStateException("app/src/main/java not found from " + cwd);
+        List<Path> roots = new ArrayList<>();
+        for (String module : new String[] {"app", "mp-core", "mp-data", "mp-ui"}) {
+            Path p = cwd.resolve(module + "/src/main/java");
+            if (Files.isDirectory(p)) roots.add(p);
+        }
+        if (roots.isEmpty()) {
+            Path b = cwd.resolve("src/main/java");
+            if (Files.isDirectory(b)) return List.of(b);
+            throw new IllegalStateException("no module source roots found from " + cwd);
+        }
+        return roots;
+    }
+
+    /** Locates a package-relative file in any module source root. */
+    private static Path locate(String rel) {
+        for (Path root : sourceRoots()) {
+            Path p = root.resolve(rel);
+            if (Files.exists(p)) return p;
+        }
+        return null;
     }
 }

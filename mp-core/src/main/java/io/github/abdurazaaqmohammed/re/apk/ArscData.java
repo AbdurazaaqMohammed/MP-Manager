@@ -40,11 +40,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.ParserConfigurationException;
-
 import io.github.abdurazaaqmohammed.domain.apk.ArscHeapGuard;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;

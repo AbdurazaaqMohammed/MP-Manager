@@ -35,12 +35,10 @@ import java.util.Map;
  * Entries older than the retention period are purged automatically.
  */
 public final class RecycleBin {
-
     public static final String META_FILE = ".recycle_bin_meta.json";
     public static final String MODE_ASK = "ask";
     public static final String MODE_NEVER = "never";
     public static final String MODE_ALWAYS = "always";
-
     private RecycleBin() {
     }
 
