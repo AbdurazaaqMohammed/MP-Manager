@@ -837,3 +837,79 @@ Design review: retain all behavioral assertions, expose existing compiler diagno
 The diagnostic host command returned zero and reused forty-four passing architecture, design, and line-count tests.
 Log: `build/pr362-aapt2-diagnostics-host.log`.
 The UI audit, STE100 check, and diff check returned zero.
+
+
+## AAPT2 child output flush
+
+PR #398 merged at `fdeaab120` after CI run `53179008844` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr398-post-merge-compliance.log`.
+The API 31 locale group passed seven tests in 77.701 seconds.
+Log: `build/pr362-locale-api31-group.log`.
+The separate API 36 AAPT2 class passed eleven tests with the verified binary.
+The API 36 consent and integration group completed fifteen methods without failures.
+Logs: `build/pr362-aapt2-staged-api36.log` and `build/pr362-aapt2-consent-ordered-api36.log`.
+
+The spare API 36 settings screenshots initially included a System UI ANR dialog.
+The system dialog dimmed the screenshot and captured input.
+After dismissal, all four unchanged settings methods passed.
+The Open With fixture also needed its isolated storage permission.
+Its provisioned replay passed one test.
+The later ordered file-tools, font, FTP, history, settings, and Open With group passed eleven tests.
+Logs: `build/pr362-settings-openwith-no-anr.log`, `build/pr362-openwith-provisioned.log`, and `build/pr362-settings-predecessors-api36.log`.
+The signing and translation feedback group passed nine tests in 84.530 seconds.
+Log: `build/pr362-translation-predecessors.log`.
+These focused passes do not erase earlier ordered failures.
+The full-run Black surface failure remains unresolved.
+
+A broader AAPT2 replay stalled after twelve complete methods.
+The protocol records eleven passes and one assumption skip before the stall.
+The child stack shows `fflush_all` waiting for an inherited file-stream mutex.
+The JNI runner called `fflush(NULL)` after AAPT2 returned.
+A lock from another parent thread can remain locked in the child.
+The repair flushes stdout and stderr only.
+The repair preserves command output and diagnostic output.
+The repair retains the existing JNI interface, binary pins, and consent flow.
+Logs: `build/pr362-aapt2-full-predecessors-stalled.log` and `build/pr362-aapt2-stall-native.txt`.
+
+The native regression test locks an unrelated stream before the child forks.
+The old global-flush implementation failed with exit 134 after the child alarm.
+The repaired implementation passed with exit zero on API 24, API 36, API 37, and Linux.
+The API 37 device uses 16 KiB pages.
+The regression test checks stdout and stderr contents.
+CI now runs the native regression test with the JDK JNI headers.
+Log: `build/pr362-aapt2-old-flush-result.log`.
+The rebuilt four-ABI libraries retain 16 KiB load-segment alignment.
+The debug APK contains those exact libraries.
+This slice executes x86_64 only.
+
+The repaired ordered API 36 replay completed twenty-three methods in 94.129 seconds.
+The protocol records twenty-two passes, one assumption skip, and zero failures.
+The skip applies to installation chrome because the binary already exists.
+Log: `build/pr362-aapt2-flush-ordered.log`.
+The earlier build packaged both APKs, then failed while writing the Gradle problems report.
+The repeated build disabled that report and returned zero.
+It built debug, test, unsigned release, and release archive outputs.
+Its JVM result contains 4,326 tests, zero failures, and twelve skips.
+Logs: `build/pr362-aapt2-flush-build.log` and `build/pr362-aapt2-flush-final-build.log`.
+The architecture, design, and line-count command returned zero with forty-four passing tests.
+Log: `build/pr362-aapt2-flush-gates.log`.
+Both full runs retain their original APKs.
+
+Executed commands:
+
+```powershell
+$clang = "$env:LOCALAPPDATA/Android/Sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
+& $clang --target=x86_64-linux-android23 -O2 app/src/test/c-aapt2/flush_output_test.c -ldl -o build/pr362-aapt2-flush-test
+adb -s emulator-5556 push build/pr362-aapt2-flush-test /data/local/tmp/pr362-aapt2-flush-test
+adb -s emulator-5556 shell chmod 755 /data/local/tmp/pr362-aapt2-flush-test
+adb -s emulator-5556 shell /data/local/tmp/pr362-aapt2-flush-test
+wsl -d Ubuntu -- bash -lc 'cd "/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager" && gcc -pthread -Ibuild app/src/test/c-aapt2/flush_output_test.c -ldl -o /tmp/pr362-aapt2-flush-test && /tmp/pr362-aapt2-flush-test'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.app.UpdateControllerFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-flush-ordered.log 2>&1'
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:assembleLiteRelease :app:testFullDebugUnitTest -PeditorRegressionBuild --console=plain --no-problems-report
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+```
+
+The Linux command used a copied NDK JNI header under `build/`.
+The first Linux attempt failed because this WSL distribution has no JDK headers.
+Design review: repair the existing runner, retain interfaces, and add no dependencies.
