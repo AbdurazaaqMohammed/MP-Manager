@@ -36,6 +36,12 @@ public final class MpioServeClient {
         Process launch(boolean globalNs) throws IOException;
     }
 
+    /** Reads one structured response out of the daemon stream. */
+    @FunctionalInterface
+    private interface ServeParser<T> {
+        T parse(InputStream in, ByteArrayOutputStream scratch) throws IOException;
+    }
+
     record ServeDirStats(boolean timedOut, long bytes, long files, long dirs, long hidden, long errors) {
         boolean isCompleteMeasure() {
             return !timedOut && !(files == 0L && dirs == 0L && errors > 0L);
@@ -267,7 +273,12 @@ public final class MpioServeClient {
         }
     }
 
-    ExtendedStat statExtended(String path, boolean globalNs) {
+    /**
+     * Runs one serve v3 query: starts the daemon if needed, sends {@code op}
+     * with the path, and parses the response under the watchdog timeout.
+     */
+    private <T> T serveQuery(String path, boolean globalNs, long timeoutMs, String op,
+                             ServeParser<T> parser) {
         if (unsupported || path == null || path.isEmpty() || path.indexOf('\0') >= 0) return null;
         synchronized (lock) {
             try {
@@ -277,10 +288,10 @@ public final class MpioServeClient {
                 AtomicBoolean done = new AtomicBoolean(false);
                 ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
                     if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
-                }, QUERY_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                }, timeoutMs, TimeUnit.MILLISECONDS);
                 try {
-                    sendTokensLocked("X", path);
-                    ExtendedStat res = parseServeStatExtResponse(stdout, tokenScratch);
+                    sendTokensLocked(op, path);
+                    T res = parser.parse(stdout, tokenScratch);
                     if (done.get()) { closeLocked(); return null; }
                     return res;
                 } finally {
@@ -292,6 +303,10 @@ public final class MpioServeClient {
                 return null;
             }
         }
+    }
+
+    ExtendedStat statExtended(String path, boolean globalNs) {
+        return serveQuery(path, globalNs, QUERY_TIMEOUT_MS, "X", MpioServeClient::parseServeStatExtResponse);
     }
 
     int rename(String oldPath, String newPath, boolean globalNs) {
@@ -331,57 +346,11 @@ public final class MpioServeClient {
     }
 
     DiskSpace statvfs(String path, boolean globalNs) {
-        if (unsupported || path == null || path.isEmpty() || path.indexOf('\0') >= 0) return null;
-        synchronized (lock) {
-            try {
-                ensureStartedLocked(globalNs);
-                if (protocolVersion < 3) return null;
-                final Process running = this.process;
-                AtomicBoolean done = new AtomicBoolean(false);
-                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
-                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
-                }, QUERY_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-                try {
-                    sendTokensLocked("V", path);
-                    DiskSpace ds = parseServeStatvfsResponse(stdout, tokenScratch);
-                    if (done.get()) { closeLocked(); return null; }
-                    return ds;
-                } finally {
-                    done.set(true);
-                    timeout.cancel(false);
-                }
-            } catch (Exception e) {
-                closeLocked();
-                return null;
-            }
-        }
+        return serveQuery(path, globalNs, QUERY_TIMEOUT_MS, "V", MpioServeClient::parseServeStatvfsResponse);
     }
 
     HashResult hashFile(String path, boolean globalNs) {
-        if (unsupported || path == null || path.isEmpty() || path.indexOf('\0') >= 0) return null;
-        synchronized (lock) {
-            try {
-                ensureStartedLocked(globalNs);
-                if (protocolVersion < 3) return null;
-                final Process running = this.process;
-                AtomicBoolean done = new AtomicBoolean(false);
-                ScheduledFuture<?> timeout = WATCHDOG.schedule(() -> {
-                    if (done.compareAndSet(false, true)) NativeProcess.destroy(running);
-                }, HASH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-                try {
-                    sendTokensLocked("H", path);
-                    HashResult hr = parseServeHashResponse(stdout, tokenScratch);
-                    if (done.get()) { closeLocked(); return null; }
-                    return hr;
-                } finally {
-                    done.set(true);
-                    timeout.cancel(false);
-                }
-            } catch (Exception e) {
-                closeLocked();
-                return null;
-            }
-        }
+        return serveQuery(path, globalNs, HASH_TIMEOUT_MS, "H", MpioServeClient::parseServeHashResponse);
     }
 
     /**
