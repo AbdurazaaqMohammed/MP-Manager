@@ -344,29 +344,8 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         final List<EntrySnapshot> oldList = lastSnapshots;
         final List<EntrySnapshot> newList = captureSnapshots();
         lastSnapshots = newList;
-        DiffUtil.calculateDiff(new DiffUtil.Callback() {
-            @Override
-            public int getOldListSize() {
-                return oldList.size();
-            }
-
-            @Override
-            public int getNewListSize() {
-                return newList.size();
-            }
-
-            @Override
-            public boolean areItemsTheSame(int oldPos, int newPos) {
-                EntrySnapshot a = oldList.get(oldPos);
-                EntrySnapshot b = newList.get(newPos);
-                return a.type == b.type && Objects.equals(a.section, b.section) && Objects.equals(a.id, b.id);
-            }
-
-            @Override
-            public boolean areContentsTheSame(int oldPos, int newPos) {
-                return oldList.get(oldPos).equals(newList.get(newPos));
-            }
-        }).dispatchUpdatesTo(this);
+        SidebarAdapter.dispatchDiff(oldList, newList, this,
+                (a, b) -> a.type == b.type && Objects.equals(a.section, b.section) && Objects.equals(a.id, b.id));
     }
 
     public boolean canDragMove(@Nullable RightEntry dragged, @Nullable RightEntry target) {
@@ -483,15 +462,7 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
     @Override
     public void onViewAttachedToWindow(@NonNull ViewHolder holder) {
         super.onViewAttachedToWindow(holder);
-        if (marqueeActive) {
-            holder.itemView.post(() -> {
-                if (marqueeActive && holder.itemView.isAttachedToWindow()) {
-                    applyMarquee(holder, true);
-                }
-            });
-        } else {
-            applyMarquee(holder, false);
-        }
+        SidebarAdapter.postAttachMarquee(holder, () -> marqueeActive, RightMenuAdapter::applyMarquee);
     }
 
     @Override

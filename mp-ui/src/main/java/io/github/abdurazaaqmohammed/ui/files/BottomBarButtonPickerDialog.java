@@ -5,11 +5,9 @@ import io.github.abdurazaaqmohammed.ui.files.BottomBarShortcutCatalog;
 import android.app.Activity;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -39,6 +37,8 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcut
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
 import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonCatalog.ButtonAction;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarShortcutPickerDialog.HeaderHolder;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarShortcutPickerDialog.ItemHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -400,23 +400,7 @@ public final class BottomBarButtonPickerDialog {
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            if (viewType == TYPE_HEADER) {
-                float d = activity.getResources().getDisplayMetrics().density;
-                TextView tv = new TextView(activity);
-                tv.setLayoutParams(new RecyclerView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                tv.setPadding((int) (8 * d), (int) (12 * d), (int) (8 * d), (int) (4 * d));
-                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                AppFont.bold(tv);
-                TypedValue color = new TypedValue();
-                activity.getTheme().resolveAttribute(
-                        com.google.android.material.R.attr.colorPrimary, color, true);
-                tv.setTextColor(color.data);
-                return new HeaderHolder(tv);
-            }
-            View v = LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.item_shortcut_picker_row, parent, false);
-            return new ItemHolder(v);
+            return BottomBarShortcutPickerDialog.createPickerHolder(activity, parent, viewType == TYPE_HEADER);
         }
 
         @Override
@@ -440,25 +424,6 @@ public final class BottomBarButtonPickerDialog {
         @Override
         public int getItemCount() {
             return rows.size();
-        }
-
-        static final class HeaderHolder extends RecyclerView.ViewHolder {
-            HeaderHolder(@NonNull View itemView) { super(itemView); }
-        }
-
-        static final class ItemHolder extends RecyclerView.ViewHolder {
-            final ImageView icon;
-            final TextView title;
-            final TextView subtitle;
-            final ImageView selectedIcon;
-
-            ItemHolder(@NonNull View itemView) {
-                super(itemView);
-                icon = itemView.findViewById(R.id.shortcutActionIcon);
-                title = itemView.findViewById(R.id.shortcutActionTitle);
-                subtitle = itemView.findViewById(R.id.shortcutActionSubtitle);
-                selectedIcon = itemView.findViewById(R.id.shortcutActionSelectedIcon);
-            }
         }
     }
 }
