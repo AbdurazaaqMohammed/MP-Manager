@@ -44,6 +44,7 @@ import android.graphics.LightingColorFilter;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Parcelable;
 import android.graphics.Typeface;
@@ -135,9 +136,11 @@ import com.google.android.material.tabs.TabLayoutMediator;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1013,8 +1016,21 @@ public class DexEditorActivity extends BaseActivity {
         tintMenuIcons(menu);
         if (toolbar != null) {
             PopupMenus.installOverflowButtonLongClick(toolbar, this::minimizeThis);
+            if (menu.findItem(R.id.export_class) != null) {
+                toolbar.post(() -> PopupMenus.installOverflowItemLongClick(
+                        toolbar, R.id.export_class, this::exportCurrentTabAsJava));
+            }
         }
         return true;
+    }
+
+    @Override
+    public boolean onMenuOpened(int featureId, Menu menu) {
+        if (toolbar != null && viewPager != null && viewPager.getVisibility() == View.VISIBLE) {
+            toolbar.post(() -> PopupMenus.attachOpenOverflowItemLongClick(
+                    toolbar, R.id.export_class, this::exportCurrentTabAsJava));
+        }
+        return super.onMenuOpened(featureId, menu);
     }
 
     /**
@@ -1109,6 +1125,10 @@ public class DexEditorActivity extends BaseActivity {
                 wrapItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
                 UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
+            }
+            MenuItem exportItem = menu.findItem(R.id.export_class);
+            if (exportItem != null) {
+                exportItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
             }
             handleUndoRedo();
         } else {
@@ -1279,6 +1299,9 @@ public class DexEditorActivity extends BaseActivity {
                 return true;
             } else if (id == R.id.smali2java) {
                 smali2java(editorFragment);
+                return true;
+            } else if (id == R.id.export_class) {
+                exportCurrentTab(editorFragment, false);
                 return true;
             } else if (id == R.id.view_smali) {
                 if (DexMenuActionRules.defaultInstance.canOpenClassInSmali(currentTabIndex, tabs.size())) {
@@ -1516,6 +1539,152 @@ public class DexEditorActivity extends BaseActivity {
             }
         });
         pd.bindFuture(task);
+    }
+
+    private void exportCurrentTabAsJava() {
+        exportCurrentTab(getCurrentFragment(), true);
+    }
+
+    private void exportCurrentTab(UnifiedEditorFragment fragment, boolean asJava) {
+        if (isFinishing() || isDestroyed()) return;
+        if (!DexMenuActionRules.defaultInstance.shouldUseTabScopedActions(
+                viewPager != null && viewPager.getVisibility() == View.VISIBLE,
+                currentTabIndex, tabs.size())) {
+            return;
+        }
+        EditorTab tab = tabs.get(currentTabIndex);
+        if (tab.type == 2) return;
+
+        UnifiedEditorFragment activeFragment = fragment != null ? fragment : getCurrentFragment();
+        String code = (activeFragment != null && activeFragment.getEditor() != null)
+                ? activeFragment.getCode()
+                : (tab.content != null ? tab.content : "");
+
+        if (asJava && tab.type == 0) {
+            if (Build.VERSION.SDK_INT <= 23) {
+                MpFeedback.show(this, getString(R.string.export_java_requires_android_7), null);
+                return;
+            }
+            final String defaultName = buildExportFileName(tab, ".java", false);
+            final ProgressManager pd = new ProgressManager(this, true)
+                    .setOperation(R.string.decompiling)
+                    .setText(getString(R.string.decompiling))
+                    .setCancellable(true)
+                    .setHideable(false)
+                    .show();
+            Future<?> task = AppExecutors.io().submit(() -> {
+                try {
+                    final String java = Smali2Java.translate(code, dexVersion);
+                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
+                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
+                        if (pd.isCancelling()) return;
+                        promptExportCurrentTabFile(defaultName, ".java", java != null ? java : "");
+                    });
+                } catch (final Exception e) {
+                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()
+                            || TransferCancelledException.isCancellation(e)) return;
+                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
+                            Notify_MT.Notify(DexEditorActivity.this, getString(R.string.error),
+                                    e.toString(), getString(R.string.close)));
+                } finally {
+                    pd.onFinished();
+                    pd.dismiss();
+                }
+            });
+            pd.bindFuture(task);
+            return;
+        }
+
+        boolean isJavaTab = tab.type == 1;
+        String ext = isJavaTab ? ".java" : ".smali";
+        String defaultName = buildExportFileName(tab, ext, isJavaTab);
+        promptExportCurrentTabFile(defaultName, ext, code);
+    }
+
+    private static String buildExportFileName(EditorTab tab, String ext, boolean includeMethodSuffix) {
+        String base = SmaliHelper.extractSimpleName(tab.className);
+        if (TextUtils.isEmpty(base)) {
+            base = tab.title;
+        }
+        if (base != null) {
+            String lower = base.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".java")) {
+                base = base.substring(0, base.length() - 5);
+            } else if (lower.endsWith(".smali")) {
+                base = base.substring(0, base.length() - 6);
+            }
+        }
+        if (TextUtils.isEmpty(base)) {
+            base = "class";
+        }
+        if (includeMethodSuffix && !TextUtils.isEmpty(tab.javaMethodName)) {
+            base = base + "." + tab.javaMethodName;
+        }
+        base = base.replaceAll("[/\\\\:*?\"<>|\0]", "_");
+        return base + ext;
+    }
+
+    private void promptExportCurrentTabFile(String defaultName, String ext, String content) {
+        final String safeContent = content != null ? content : "";
+        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
+        props.selection_mode = FilePickerDialog.SINGLE_MODE;
+        props.selection_type = FilePickerDialog.DIR_SELECT;
+        props.root = Environment.getExternalStorageDirectory();
+        props.offset = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        props.preferenceKey = "dex_export";
+        props.allowFileNameInput = true;
+        props.defaultFileName = defaultName;
+        props.requiredExtension = ext;
+        FilePickerDialog picker = new FilePickerDialog(this, props);
+        picker.setTitle(getString(R.string.export));
+        picker.setDialogSelectionListener(files -> {
+            if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
+            File target = new File(files[0]);
+            if (target.isDirectory()) {
+                Notify_MT.Notify(this, getString(R.string.error),
+                        getString(R.string.export_target_is_directory, target.getName()),
+                        getString(R.string.close));
+                return;
+            }
+            if (target.exists()) {
+                MaterialAlertDialogBuilder confirm = BaseDialog.builder(this)
+                        .setTitle(R.string.translation_export_overwrite_title)
+                        .setMessage(getString(R.string.translation_export_overwrite_msg, target.getName()))
+                        .setPositiveButton(R.string.editor_overwrite,
+                                (d, w) -> writeExportedClassFile(target, safeContent))
+                        .setNegativeButton(android.R.string.cancel, null);
+                AlertDialog alert = DialogUtil.showHorizontal(confirm);
+                AppFont.applyTo(alert.findViewById(androidx.appcompat.R.id.alertTitle));
+                AppFont.applyTo(alert.findViewById(android.R.id.message));
+                AppFont.applyTo(alert.getButton(AlertDialog.BUTTON_POSITIVE));
+                AppFont.applyTo(alert.getButton(AlertDialog.BUTTON_NEGATIVE));
+            } else {
+                writeExportedClassFile(target, safeContent);
+            }
+        });
+        picker.show();
+    }
+
+    private void writeExportedClassFile(File target, String content) {
+        AppExecutors.io().execute(() -> {
+            try {
+                File parent = target.getParentFile();
+                if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory()) {
+                    throw new IOException("Could not create directory: " + parent.getAbsolutePath());
+                }
+                try (FileOutputStream fos = new FileOutputStream(target)) {
+                    fos.write(content.getBytes(StandardCharsets.UTF_8));
+                }
+                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
+                        MpFeedback.show(DexEditorActivity.this,
+                                getString(R.string.exported_to_X, target.getAbsolutePath()), null));
+            } catch (final Exception e) {
+                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
+                        Notify_MT.Notify(DexEditorActivity.this, getString(R.string.error),
+                                e.getMessage() != null ? e.getMessage() : e.toString(),
+                                getString(R.string.close)));
+            }
+        });
     }
 
     // smali toggle comment

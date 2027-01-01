@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.view.menu.ActionMenuItemView;
 import androidx.appcompat.view.menu.MenuPopupHelper;
+import androidx.appcompat.view.menu.MenuPresenter;
 import androidx.appcompat.widget.ActionMenuView;
 import androidx.appcompat.widget.Toolbar;
 
@@ -95,8 +96,11 @@ public final class PopupMenus {
             });
             return;
         }
-        menuView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                hookOverflowButtonTouch(toolbar, menuView, targetMenuItemId, onLongPress));
+        if (!Boolean.TRUE.equals(menuView.getTag(targetMenuItemId))) {
+            menuView.setTag(targetMenuItemId, Boolean.TRUE);
+            menuView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                    hookOverflowButtonTouch(toolbar, menuView, targetMenuItemId, onLongPress));
+        }
         hookOverflowButtonTouch(toolbar, menuView, targetMenuItemId, onLongPress);
     }
 
@@ -129,6 +133,11 @@ public final class PopupMenus {
                         attachOverflowButtonLongClick(toolbar));
             }
         });
+    }
+
+    private static boolean isExplicitMoreButton(View child) {
+        int id = child.getId();
+        return id == R.id.action_more || id == R.id.arsc_menu_more;
     }
 
     private static boolean isOverflowButton(View child) {
@@ -185,7 +194,7 @@ public final class PopupMenus {
                                                 Runnable onLongPress) {
         for (int i = 0; i < menuView.getChildCount(); i++) {
             View child = menuView.getChildAt(i);
-            if (!isOverflowButton(child)) continue;
+            if (!isOverflowButton(child) && !isExplicitMoreButton(child)) continue;
             if (Boolean.TRUE.equals(child.getTag(targetMenuItemId))) continue;
             child.setTag(targetMenuItemId, Boolean.TRUE);
             child.setTag(R.id.tag_overflow_touch_hooked, Boolean.TRUE);
@@ -212,6 +221,7 @@ public final class PopupMenus {
                                                int targetMenuItemId,
                                                Runnable onLongPress,
                                                int attempt) {
+        if (!toolbar.isAttachedToWindow()) return;
         ListView listView = findOverflowListView(toolbar);
         if (listView == null) {
             if (attempt < 5) {
@@ -242,15 +252,13 @@ public final class PopupMenus {
         ActionMenuView menuView = findActionMenuView(toolbar);
         if (menuView == null) return null;
         try {
-            Object presenter = findFieldValue(menuView, "mPresenter", null);
+            Object presenter = findFieldValue(menuView, "mPresenter", MenuPresenter.class);
             if (presenter == null) {
                 presenter = findFieldByTypeName(menuView, "ActionMenuPresenter");
             }
             if (presenter == null) return null;
-            MenuPopupHelper helper = null;
-            Object rawHelper = findFieldValue(presenter, "mOverflowPopup", MenuPopupHelper.class);
-            if (rawHelper instanceof MenuPopupHelper mph) helper = mph;
-            if (helper == null || !helper.isShowing()) return null;
+            MenuPopupHelper helper = findShowingMenuPopupHelper(presenter);
+            if (helper == null) return null;
             Object popup = helper.getPopup();
             Method getListView = popup.getClass().getMethod("getListView");
             Object lv = getListView.invoke(popup);
@@ -258,6 +266,27 @@ public final class PopupMenus {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    @Nullable
+    private static MenuPopupHelper findShowingMenuPopupHelper(Object presenter) {
+        String[] fieldNames = {"mOverflowPopup", "mActionButtonPopup"};
+        for (String name : fieldNames) {
+            Object raw = findFieldValue(presenter, name, null);
+            if (raw instanceof MenuPopupHelper mph && mph.isShowing()) return mph;
+        }
+        for (Class<?> c = presenter.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (!MenuPopupHelper.class.isAssignableFrom(f.getType())) continue;
+                try {
+                    f.setAccessible(true);
+                    Object raw = f.get(presenter);
+                    if (raw instanceof MenuPopupHelper mph && mph.isShowing()) return mph;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
     }
 
     @Nullable

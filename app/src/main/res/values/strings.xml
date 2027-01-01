@@ -2412,6 +2412,7 @@ Strings are sent to the external service you configured.</string>
     <string name="cut_line">Cut line</string>
     <string name="delete_line">Delete line</string>
     <string name="empty_line">Empty line</string>
+    <string name="replace_line">Replace line</string>
     <string name="replace_line_with_clipboard">Replace line (with clipboard)</string>
     <string name="duplicate_line">Duplicate line</string>
     <string name="convert_to_uppercase">Convert to uppercase</string>
@@ -4619,4 +4620,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="apk_endpoints_summary">%1$d URLs · %2$d endpoints · %3$d DEX files · %4$d ARSC strings</string>
     <string name="apk_endpoints_visible_count">Showing %1$d of %2$d</string>
     <string name="apk_endpoints_more_evidence">+%1$d more</string>
+    <string name="export_java_requires_android_7">Java export requires Android 7.0 or newer</string>
+    <string name="export_target_is_directory">Cannot export: \"%1$s\" is a folder</string>
 </resources>
