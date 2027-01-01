@@ -665,3 +665,30 @@ Its device-side log is `/sdcard/pr362-api37-updated-full.log`.
 The run uses the APK built at `9691280c8` and includes 1,207 methods.
 The merge at `f967375c5` contains the same source changes.
 Do not install another APK or launch another instrumentation process on that device until completion.
+
+## Open With gesture focus
+
+The updated API 37 run failed the Open With modal gesture test before the focus repair.
+The unchanged API 36 replay also failed its blocked-swipe assertion.
+The fixture now waits for dialog input focus before injecting the swipe.
+The fixture retains actual input, modal blocking, dismissal, drawer opening, and drawer closing assertions.
+The focused API 36 replay passed one test.
+The related Open With and bookmark group passed all five tests in 33 seconds.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.OpenWithDrawerGestureInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.BookmarksDrawerGestureInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-openwith-focus-group.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/OpenWithDrawerGestureInstrumentedTest.java
+```
+
+The build, device commands, and UI audit returned zero.
+The UI audit reported no violations.
+Logs: `build/pr362-openwith-focus-build.log`, `build/pr362-openwith-focus.log`, and `build/pr362-openwith-focus-group.log`.
+Design review: preserve production behavior and wait for the existing modal input contract.
+No dependency changed.
+The compliance command returned zero with six cached passing tests.
+Log: `build/pr362-openwith-focus-compliance.log`.

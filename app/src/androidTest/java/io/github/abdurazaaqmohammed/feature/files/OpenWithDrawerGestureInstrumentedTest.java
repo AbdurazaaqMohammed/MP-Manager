@@ -112,6 +112,7 @@ public class OpenWithDrawerGestureInstrumentedTest {
 
         View dialog = showOpenWithDialog();
         assertNotNull("Open-with dialog shown", dialog);
+        pollUntil(dialog::hasWindowFocus, "Open-with dialog owns input focus");
 
         // Edge swipe while the modal dialog shows: drawer must stay shut.
         edgeSwipeFromStart();
