@@ -1,6 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.system.appops;
-
-
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -68,10 +66,10 @@ public class AppOpsDetailActivity extends BaseActivity {
     private MaterialToolbar toolbar;
     private ProgressBar progressBar;
     private NestedScrollView scrollView;
+    private AppOpsDetailScrollState scrollState;
     private FloatingActionButton fabScrollTop;
     private TextInputEditText searchEdit;
 
-    // Battery & Network
     private TextView tvStandbyBucketValue;
     private View rowStandbyBucket;
     private MaterialSwitch switchBatteryOpt;
@@ -81,7 +79,6 @@ public class AppOpsDetailActivity extends BaseActivity {
     private View bannerError;
     private TextView bannerErrorText;
 
-    // Containers
     private LinearLayout containerSystemPerms;
     private LinearLayout containerRuntimePerms;
     private LinearLayout containerAppOps;
@@ -106,6 +103,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
 
         initViews();
+        scrollState = new AppOpsDetailScrollState(scrollView, savedInstanceState);
         loadData();
     }
 
@@ -838,7 +836,8 @@ public class AppOpsDetailActivity extends BaseActivity {
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (scrollState != null) scrollState.save(state);
     }
 }
