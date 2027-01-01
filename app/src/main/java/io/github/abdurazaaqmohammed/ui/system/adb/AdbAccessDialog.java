@@ -1,0 +1,197 @@
+package io.github.abdurazaaqmohammed.ui.system.adb;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.textfield.TextInputLayout;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.privilege.adb.AdbLink;
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
+/** Status, pairing and retry for the built-in ADB connection. */
+public final class AdbAccessDialog {
+
+    private static final int PERMISSION_CODE = 7311;
+
+    private AdbAccessDialog() {
+    }
+
+    /**
+     * @param onConnected runs once on the main thread after a connection, or null
+     */
+    public static void show(Activity activity, @Nullable Runnable onConnected) {
+        View root = BaseDialog.inflate(activity, R.layout.dialog_adb_access);
+        LinearLayout content = root.findViewById(R.id.adbContent);
+        TextView status = root.findViewById(R.id.adbStatus);
+        View steps = root.findViewById(R.id.adbSteps);
+        boolean supported = AdbAccess.supported();
+
+        AlertDialog dialog = BaseDialog.builder(activity)
+                .setTitle(R.string.adb_title)
+                .setView(root)
+                .setPositiveButton(supported ? R.string.tool_retry : android.R.string.ok, null)
+                .setNegativeButton(R.string.close, null)
+                .create();
+
+        LinearLayout pairing = new LinearLayout(content.getContext());
+        pairing.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout paired = new LinearLayout(content.getContext());
+        paired.setOrientation(LinearLayout.VERTICAL);
+        content.addView(pairing);
+        content.addView(paired);
+
+        addButton(pairing, R.string.adb_open_developer_options, () -> openDeveloperOptions(activity));
+        addButton(pairing, R.string.adb_pair_notification, () -> {
+            if (!requestPermissions(activity)) {
+                status.setText(R.string.adb_notification_denied);
+                return;
+            }
+            AdbPairingReceiver.notifyWaiting(activity);
+            openDeveloperOptions(activity);
+        });
+        TextInputLayout code = field(pairing, R.string.adb_pair_code);
+        TextInputLayout port = field(pairing, R.string.adb_pair_port);
+        addButton(pairing, R.string.adb_pair_action, () -> {
+            requestPermissions(activity);
+            String digits = text(code);
+            if (digits.length() != 6) {
+                code.setError(activity.getString(R.string.adb_pair_code));
+                return;
+            }
+            code.setError(null);
+            int number = parsePort(text(port));
+            AppExecutors.io().execute(() -> AdbAccess.pair(number, digits));
+        });
+        addButton(paired, R.string.adb_disconnect,
+                () -> AppExecutors.io().execute(AdbAccess::disconnect));
+        addButton(paired, R.string.adb_forget,
+                () -> AppExecutors.io().execute(AdbAccess::forget));
+
+        boolean[] notified = {AdbAccess.connected()};
+        Runnable render = () -> {
+            AdbLink.State state = AdbAccess.state();
+            status.setText(statusText(state, AdbAccess.failure()));
+            boolean connected = state == AdbLink.State.CONNECTED;
+            pairing.setVisibility(supported && !connected ? View.VISIBLE : View.GONE);
+            steps.setVisibility(pairing.getVisibility());
+            paired.setVisibility(connected ? View.VISIBLE : View.GONE);
+            View retry = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (retry != null && supported) retry.setEnabled(state != AdbLink.State.CONNECTING);
+            if (connected && !notified[0]) {
+                notified[0] = true;
+                if (onConnected != null) {
+                    dialog.dismiss();
+                    onConnected.run();
+                }
+            }
+        };
+        AdbLink.Listener listener = state -> AppExecutors.runOnUiIfAlive(activity, render);
+        AdbAccess.addListener(listener);
+        dialog.setOnDismissListener(d -> AdbAccess.removeListener(listener));
+        dialog.show();
+        DialogUtil.applyAppFont(dialog);
+        if (supported) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                requestPermissions(activity);
+                AppExecutors.io().execute(() -> {
+                    AdbAccess.retry();
+                    // The state may be unchanged; redraw so the failure reason is current.
+                    AppExecutors.runOnUiIfAlive(activity, render);
+                });
+            });
+        }
+        render.run();
+    }
+
+    @StringRes
+    private static int statusText(AdbLink.State state, AdbLink.Failure failure) {
+        if (failure == AdbLink.Failure.SERVICE_NOT_FOUND) return R.string.adb_failure_not_found;
+        if (failure == AdbLink.Failure.PAIRING_FAILED) return R.string.adb_failure_pairing;
+        if (failure == AdbLink.Failure.CONNECTION_FAILED) return R.string.adb_failure_connection;
+        switch (state) {
+            case CONNECTED:
+                return R.string.adb_state_connected;
+            case CONNECTING:
+                return R.string.adb_state_connecting;
+            case DISCONNECTED:
+                return R.string.adb_state_disconnected;
+            case UNSUPPORTED:
+                return R.string.adb_unsupported;
+            default:
+                return R.string.adb_state_pairing_required;
+        }
+    }
+
+    private static void addButton(LinearLayout parent, @StringRes int label, Runnable action) {
+        View button = UiButtons.create(parent.getContext(), label, UiButtons.Variant.TONAL);
+        button.setOnClickListener(v -> action.run());
+        parent.addView(button, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    private static TextInputLayout field(LinearLayout parent, @StringRes int label) {
+        TextInputLayout layout = MpFields.outlinedText(parent.getContext(),
+                parent.getContext().getText(label), null, false);
+        EditText input = layout.getEditText();
+        if (input != null) input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        parent.addView(layout);
+        return layout;
+    }
+
+    private static String text(TextInputLayout layout) {
+        EditText input = layout.getEditText();
+        return input == null ? "" : input.getText().toString().trim();
+    }
+
+    private static int parsePort(String value) {
+        try {
+            int port = Integer.parseInt(value);
+            return port > 0 && port <= 65535 ? port : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** Returns false while notifications are not allowed yet. */
+    private static boolean requestPermissions(Activity activity) {
+        boolean localNetwork = Build.VERSION.SDK_INT < 37 || activity.checkSelfPermission(
+                "android.permission.ACCESS_LOCAL_NETWORK") == PackageManager.PERMISSION_GRANTED;
+        boolean notifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (!localNetwork || !notifications)) {
+            activity.requestPermissions(Build.VERSION.SDK_INT >= 37
+                    ? new String[]{"android.permission.ACCESS_LOCAL_NETWORK",
+                    Manifest.permission.POST_NOTIFICATIONS}
+                    : new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_CODE);
+        }
+        return notifications;
+    }
+
+    private static void openDeveloperOptions(Activity activity) {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+        } catch (Exception unavailable) {
+            activity.startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
+    }
+}

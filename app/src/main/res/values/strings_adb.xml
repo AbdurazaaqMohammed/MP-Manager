@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adb_title">Wireless debugging access</string>
+    <string name="adb_explain">Android blocks apps from folders such as Android/data. Wireless debugging lets MP Manager open them on this device, without root or another app. It cannot open the private data of other apps.</string>
+    <string name="adb_steps">1. Open Developer options and turn on Wireless debugging. Wi-Fi must be on.\n2. Tap “Pair with notification” here.\n3. In Wireless debugging, tap “Pair device with pairing code”.\n4. Type that code in the MP Manager notification.</string>
+    <string name="adb_unsupported">Unsupported. This needs Android 11 or later.</string>
+    <string name="adb_state_pairing_required">Pairing required</string>
+    <string name="adb_state_disconnected">Disconnected</string>
+    <string name="adb_state_connecting">Connecting…</string>
+    <string name="adb_state_connected">Connected. Android/data and Android/obb are accessible.</string>
+    <string name="adb_failure_not_found">Wireless debugging was not found. Check that Wi-Fi and Wireless debugging are on, then retry.</string>
+    <string name="adb_failure_pairing">Pairing failed. The code changes each time. Use the code that is on the screen now.</string>
+    <string name="adb_failure_connection">The connection failed. Retry, or turn Wireless debugging off and on.</string>
+    <string name="adb_open_developer_options">Open Developer options</string>
+    <string name="adb_pair_notification">Pair with notification</string>
+    <string name="adb_pair_code">Pairing code</string>
+    <string name="adb_pair_port">Pairing port (only if not found)</string>
+    <string name="adb_pair_action">Pair with code</string>
+    <string name="adb_disconnect">Stop using</string>
+    <string name="adb_forget">Forget pairing</string>
+    <string name="adb_notification_channel">ADB pairing</string>
+    <string name="adb_notification_text">Open “Pair device with pairing code”, then enter the 6 digits here.</string>
+    <string name="adb_notification_reply">Enter code</string>
+    <string name="adb_notification_denied">Allow notifications, or type the code and port in this window in split screen.</string>
+    <string name="adb_settings_entry">Built-in ADB (Android/data, obb)</string>
+</resources>

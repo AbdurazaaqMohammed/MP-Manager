@@ -659,7 +659,7 @@ public class FileIconLoader {
                         PrivilegeManager.Root.getPermissions(context, path));
             }
             if (PrivilegeManager.active(context) == PrivilegeManager.Backend.SHIZUKU
-                    || PrivilegeManager.Shizuku.ready()) {
+                    || PrivilegeManager.shizukuExplicit().isGranted()) {
                 ShellSession.Result r = PrivilegeManager.shell().exec(
                         "stat -c %a " + ShellQuote.escapeShellArg(path), 30);
                 if (r.success && r.stdout != null) {
@@ -2181,7 +2181,7 @@ boolean splitCandidate = IconCacheKeyRules.defaultInstance.isSplitArchiveName(na
      */
     private static Bitmap decodeBitmapViaShizukuStream(String path) {
         try {
-            if (!PrivilegeManager.Shizuku.ready()) return null;
+            if (!PrivilegeManager.shizukuExplicit().isGranted()) return null;
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             PrivilegeManager.Shizuku.streamFrom(App.getInstance(), path, baos, 2 * 1024 * 1024); // Up to 2MB for thumbnail
             byte[] data = baos.toByteArray();

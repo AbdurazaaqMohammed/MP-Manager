@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
@@ -74,7 +75,6 @@ public final class NativeRootManager {
 
     public record BatchSizeResult(Map<String, Long> sizes, List<String> timedOut, List<String> failed) {
     }
-
     public interface ProgressCallback {
         void onProgress(long filesDone, long bytesDone, String currentItem);
     }
@@ -126,7 +126,7 @@ public final class NativeRootManager {
                 RootManager rm = RootManager.getInstance(context);
                 if (rm.isRootAvailable()) return Channel.ROOT;
             }
-            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+            if ((AdbAccess.connected() || PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU))
                     && ShizukuShell.isGranted()) {
                 return Channel.SHIZUKU;
             }

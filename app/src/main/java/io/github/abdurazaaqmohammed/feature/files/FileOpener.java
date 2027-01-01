@@ -2599,7 +2599,7 @@ public class FileOpener {
             if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT) {
                 ShellSession.ShellResult r = PrivilegeManager.Root.execute(context, cmd, 5);
                 if (r != null && r.isSuccess()) out = r.output();
-            } else if (PrivilegeManager.Shizuku.ready()) {
+            } else if (PrivilegeManager.shizukuExplicit().isGranted()) {
                 ShellSession.Result r = PrivilegeManager.shizuku().exec(cmd, 5);
                 if (r != null && r.success) out = r.stdout;
             }

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
 
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -27,9 +28,7 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import rikka.shizuku.Shizuku;
-import rikka.shizuku.ShizukuProcessFactory;
 import rikka.shizuku.ShizukuProvider;
-import rikka.shizuku.ShizukuRemoteProcess;
 import io.github.abdurazaaqmohammed.domain.shell.ShellErrorTextRules;
 
 /**
@@ -106,6 +105,7 @@ public final class ShizukuShell {
 
     /** Shizuku app installed and its binder is alive. */
     public static boolean isAvailable() {
+        if (AdbAccess.connected()) return true;
         try {
             boolean ping = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Shizuku.pingBinder();
             Log.d(TAG, "isAvailable: " + ping);
@@ -127,6 +127,7 @@ public final class ShizukuShell {
     }
 
     public static boolean isGranted() {
+        if (AdbAccess.connected()) return true;
         if (!isAvailable()) {
             Log.d(TAG, "isGranted: false (binder not available)");
             return false;
@@ -178,14 +179,13 @@ public final class ShizukuShell {
             Log.d(TAG, "exec: not granted, refusing: " + command);
             return new Result(false, "", "Shizuku not granted", -1);
         }
-        if (progress == null && canUsePooledShell(command)) {
+        // ADB skips the pool: its fallback could run a command a second time.
+        if (progress == null && !AdbAccess.connected() && canUsePooledShell(command)) {
             Result pooled = PersistentPool.tryExec(command, timeoutSeconds);
             if (pooled != null) return pooled;
         }
         try {
-            ShizukuRemoteProcess p =
-                    (ShizukuRemoteProcess) new ShizukuProcessFactory()
-                            .newProcess(new String[]{"sh", "-c", command}, null, "/");
+            Process p = ShellTransports.start(command);
             StringBuilder out = new StringBuilder();
             StringBuilder err = new StringBuilder();
             Thread outT = drain(p.getInputStream(), out, progress);
@@ -193,7 +193,7 @@ public final class ShizukuShell {
             // Process.waitFor(timeout) is broken here: ShizukuRemoteProcess.exitValue() is a binder
             // IPC throwing IllegalArgumentException("process hasn't exited") while still running.
             // waitForTimeout() blocks server-side and returns cleanly.
-            boolean finished = p.waitForTimeout(timeoutSeconds, TimeUnit.SECONDS);
+            boolean finished = ShellTransports.waitFor(p, timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
                 try {
                     p.destroy();
@@ -301,15 +301,14 @@ public final class ShizukuShell {
         }
 
         private static final class Worker {
-            private final ShizukuRemoteProcess process;
+            private final Process process;
             private final BufferedWriter stdin;
             private final BufferedReader stdout;
             private final BufferedReader stderr;
             private volatile boolean broken;
 
             Worker() throws Throwable {
-                this.process = (ShizukuRemoteProcess) new ShizukuProcessFactory()
-                        .newProcess(new String[]{"sh"}, null, "/");
+                this.process = ShellTransports.start(null);
                 this.stdin = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
                 this.stdout = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
                 this.stderr = new BufferedReader(new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8));
@@ -376,10 +375,9 @@ public final class ShizukuShell {
 
     public static byte[] execBytes(String command, long maxBytes, long timeoutSeconds) throws IOException {
         if (!isGranted()) throw new IOException("Shizuku not granted");
-        ShizukuRemoteProcess p;
+        Process p;
         try {
-            p = (ShizukuRemoteProcess) new ShizukuProcessFactory()
-                    .newProcess(new String[]{"sh", "-c", command}, null, "/");
+            p = ShellTransports.start(command);
         } catch (Throwable t) {
             throw new IOException(Exceptions.briefMessage(t), t);
         }
@@ -416,7 +414,7 @@ public final class ShizukuShell {
         Thread errT = drain(p.getErrorStream(), errBuf);
         boolean finished;
         try {
-            finished = p.waitForTimeout(timeoutSeconds, TimeUnit.SECONDS);
+            finished = ShellTransports.waitFor(p, timeoutSeconds, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted", e);
@@ -490,13 +488,13 @@ public final class ShizukuShell {
      * pipe once, in chunks, and never sits in the app's heap.
      */
     public static final class Stream implements Closeable {
-        private final ShizukuRemoteProcess process;
+        private final Process process;
         private final InputStream in;
         private final StringBuilder err = new StringBuilder();
         private final Thread errDrain;
         private boolean timedOut;
 
-        Stream(ShizukuRemoteProcess process) {
+        Stream(Process process) {
             this.process = process;
             this.in = process.getInputStream();
             this.errDrain = drain(process.getErrorStream(), err);
@@ -514,7 +512,7 @@ public final class ShizukuShell {
         public boolean finish(long timeoutSeconds) {
             boolean finished;
             try {
-                finished = process.waitForTimeout(timeoutSeconds, TimeUnit.SECONDS);
+                finished = ShellTransports.waitFor(process, timeoutSeconds, TimeUnit.SECONDS);
             } catch (Throwable t) {
                 return false;
             }
@@ -566,11 +564,10 @@ public final class ShizukuShell {
         return spawnRemoteProcess(command);
     }
 
-    private static ShizukuRemoteProcess spawnRemoteProcess(String command) throws IOException {
+    private static Process spawnRemoteProcess(String command) throws IOException {
         if (!isGranted()) throw new IOException("Shizuku not granted");
         try {
-            return (ShizukuRemoteProcess) new ShizukuProcessFactory()
-                    .newProcess(new String[]{"sh", "-c", command}, null, "/");
+            return ShellTransports.start(command);
         } catch (Throwable t) {
             throw new IOException(Exceptions.briefMessage(t), t);
         }

@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.system.adb.AdbSettingsRow;
 import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonPickerDialog;
 import io.github.abdurazaaqmohammed.ui.files.SettingsPrefDialogHelper;
 import io.github.abdurazaaqmohammed.ui.files.SettingsExtraPacksHelper;
@@ -197,7 +198,6 @@ public class SettingsController {
             host.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
         }
     }
-
 
     private void showInstalledThemes(View button, TextView valueView, MaterialButtonToggleGroup builtIns) {
         button.setEnabled(false);
@@ -3092,7 +3092,7 @@ public class SettingsController {
         LinearLayout groupRootChannel = rootGroup(rootSection.contentGroup, R.id.groupRootChannel);
         LinearLayout groupDhizukuChannel = rootGroup(rootSection.contentGroup, R.id.groupDhizukuChannel);
         LinearLayout groupShizukuChannel = rootGroup(rootSection.contentGroup, R.id.groupShizukuChannel);
-        LinearLayout groupInstall = rootGroup(rootSection.contentGroup, R.id.groupInstall);
+        AdbSettingsRow.attach(rootSection.contentGroup, activity); LinearLayout groupInstall = rootGroup(rootSection.contentGroup, R.id.groupInstall);
         TextView rootStatusTv = rootStatusLine(groupRootChannel, R.id.rootStatusTv);
         TextView dhizukuStatusTv = rootStatusLine(groupDhizukuChannel, R.id.dhizukuStatusTv);
         TextView shizukuStatusTv = rootStatusLine(groupShizukuChannel, R.id.shizukuStatusTv);
