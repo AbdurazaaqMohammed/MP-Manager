@@ -70,9 +70,9 @@ final class SOEditorStringsTab {
     private final Handler stringUiHandler = AppExecutors.mainHandler();
     private final AtomicInteger stringQueryGen = new AtomicInteger(0);
     private Runnable pendingStringSearch;
-    private int sstrSortMode = SSTR_SORT_ADDRESS;
+    int sstrSortMode = SSTR_SORT_ADDRESS;
     private boolean sstrSortReverse = false;
-    private int sstrFilterMode = SSTR_FILTER_ALL;
+    int sstrFilterMode = SSTR_FILTER_ALL;
 
     // String tab UI (built lazily when the Strings tab is first opened). Shell touches these from onTabChanged.
     LinearLayout stringPane;
@@ -81,6 +81,10 @@ final class SOEditorStringsTab {
     TextView stringEmptyView;
     private AppCompatEditText stringSearchInput;
     LinearLayout stringFilterToolbar;
+    // W-13 shrink: string sort/filter menus moved to SOEditorStringsMenus.
+    void showStringSortMenu(SOEditorActivity activity) { SOEditorStringsMenus.showStringSortMenu(activity, this); }
+    void showStringFilterMenu(SOEditorActivity activity) { SOEditorStringsMenus.showStringFilterMenu(activity, this); }
+
     private TextView stringSortLabel;
     private TextView stringFilterLabel;
     private boolean stringUiBuilt = false;
@@ -573,45 +577,4 @@ final class SOEditorStringsTab {
         stringSortLabel.setText(sortLabel);
     }
 
-    // ---- String sort / filter popup menus ----
-
-    void showStringSortMenu(SOEditorActivity activity) {
-        int onSurfaceVariant = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-
-        List<String> items = new ArrayList<>();
-        items.add(activity.getString(R.string.so_editor_sort_address));
-        items.add(activity.getString(R.string.so_editor_strings_sort_content));
-        items.add(activity.getString(R.string.so_editor_strings_sort_size));
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        builder.setTitle(activity.getString(R.string.so_editor_strings_sort_title));
-        int checked = sstrSortMode;
-        String[] arr = items.toArray(new String[0]);
-        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
-            sstrSortMode = which;
-            d.dismiss();
-            rebuildStringList(activity);
-        });
-        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        activity.showDialog(builder);
-    }
-
-    void showStringFilterMenu(SOEditorActivity activity) {
-        List<String> items = new ArrayList<>();
-        items.add(activity.getString(R.string.so_editor_strings_filter_all));
-        items.add(activity.getString(R.string.so_editor_strings_filter_with_va));
-        items.add(activity.getString(R.string.so_editor_strings_filter_off_only));
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        builder.setTitle(R.string.filter_strings);
-        int checked = sstrFilterMode;
-        String[] arr = items.toArray(new String[0]);
-        builder.setSingleChoiceItems(arr, checked, (d, which) -> {
-            sstrFilterMode = which;
-            d.dismiss();
-            rebuildStringList(activity);
-        });
-        builder.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        activity.showDialog(builder);
-    }
 }
