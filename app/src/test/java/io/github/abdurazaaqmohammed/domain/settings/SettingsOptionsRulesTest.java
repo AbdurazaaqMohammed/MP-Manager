@@ -32,7 +32,7 @@ public class SettingsOptionsRulesTest {
 
     @Test
     public void indexOfValue_nullArray_returnsFallbackIndex() {
-        Assert.assertEquals(-1, SettingsOptionsRules.defaultInstance.indexOfValue(null, "a", -1));
+        Assert.assertEquals(-1, SettingsOptionsRules.defaultInstance.indexOfValue((String[]) null, "a", -1));
     }
 
     @Test

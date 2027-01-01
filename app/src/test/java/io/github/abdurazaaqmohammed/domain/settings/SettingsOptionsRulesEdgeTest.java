@@ -18,7 +18,7 @@ public class SettingsOptionsRulesEdgeTest {
 
     @Test
     public void indexOfValueNullArrayReturnsFallback() {
-        assertEquals(-1, SettingsOptionsRules.defaultInstance.indexOfValue(null, "a", -1));
+        assertEquals(-1, SettingsOptionsRules.defaultInstance.indexOfValue((String[]) null, "a", -1));
     }
 
     @Test
