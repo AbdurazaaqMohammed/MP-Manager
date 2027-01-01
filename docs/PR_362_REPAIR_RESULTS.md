@@ -273,3 +273,28 @@ Do not infer an API 31 pass from the API 36 result.
 The timed-out signing theme method passed individually on API 36.
 Log: `build/pr362-signing-theme-replay.log`.
 The earlier signing class timeout remains unresolved in the ordered matrix.
+
+
+## Framework prompt fixture
+
+PR #384 merged at `0c091d4b3` after CI run `53137141128` passed.
+The post-merge design command returned zero with six passing tests.
+Log: `build/pr384-merged-compliance.log`.
+
+The API 36 full run found a framework prompt fixture that depended on an empty framework cache.
+The fixture now selects XML decoding and parks the selected cached framework until the test ends.
+The fixture restores the cached framework and the original preferences after the test.
+The dialog and cancellation assertions remain intact.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.feature.apk.ApkInfoDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+The class passed all three tests on API 31.
+Log: `build/pr362-framework-prompt-repaired.log`.
+The separate API 36 full run retains the earlier fixture failure.
