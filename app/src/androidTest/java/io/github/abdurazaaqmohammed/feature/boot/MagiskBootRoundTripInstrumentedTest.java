@@ -31,7 +31,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 @SdkSuppress(minSdkVersion = 26)
 public class MagiskBootRoundTripInstrumentedTest {
     private final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-    @Rule public final TemporaryFolder folder = new TemporaryFolder(context.getCacheDir());
+    @Rule public final TemporaryFolder folder = new TemporaryFolder(context.getFilesDir());
 
     @Test public void sameTimestampEditAndHiddenLinkSurviveRepeatedRepack() throws Exception {
         File workspace = folder.newFolder("work");

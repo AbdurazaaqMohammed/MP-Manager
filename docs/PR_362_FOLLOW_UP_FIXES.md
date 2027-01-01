@@ -381,6 +381,15 @@ The API 36 framework and network replay passed fourteen tests with Samba and wor
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.
 The API 37 storage replay passed both tests after a disposable virtual volume became available.
+PR #401 merged the media control fixture repair at `570c383a3` after CI passed.
+The earlier API 36 full run completed 1,207 methods with thirteen failures and ten assumption skips.
+The latest selected replay passed thirty-three methods and skipped one by assumption.
+It covers the owning classes for all thirteen failures.
+A new complete API 36 run includes the merged repairs and sample packages.
+Keep the full-run failures, selected passes, and active run separate.
+The new full run exposed a boot fixture loss during CPIO creation.
+The fixture now uses private file storage; the ordered API 36 boot group passed six tests.
+The active full run retains its original APK and boot failure.
 
 ## 3. Repair order
 
