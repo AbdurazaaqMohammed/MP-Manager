@@ -385,6 +385,8 @@ public class DexEditorActivity extends BaseActivity {
 
     public void addTab(String className, String title, String code, int type) { new DexTabNavigationController(this).addTab(className, title, code, type); }
 
+    public void addTab(String className, String title, String subtitle, String code, int type) { new DexTabNavigationController(this).addTab(className, title, subtitle, code, type); }
+
     public void showEditor(int index) { new DexTabNavigationController(this).showEditor(index); }
 
     void hideEditor() { new DexTabNavigationController(this).hideEditor(); }

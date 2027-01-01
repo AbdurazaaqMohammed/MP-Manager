@@ -30,6 +30,7 @@ import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
  */
 public final class ReaderLibraryRepositoryImpl implements ReaderLibraryRepository {
 
+    private final File libraryDir;
     private final ReaderStore states;
     private final ReaderLibraryStore library;
 

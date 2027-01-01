@@ -92,8 +92,11 @@ Code fixed comments by ChatGPT
 
 public class AIOverViewActivity extends BaseActivity {
     private static final long DOUBLE_PRESS_INTERVAL = 2000;
+    private AppBarLayout appBarLayout;
+    private CoordinatorLayout coordinatorLayout;
     private Toolbar toolbar;
     private TextView markdownText;
+    private ScrollView scrollView;
     private String smaliCode = "";
     private String GEMINI_API_KEY = "";
     private String GEMINI_MODEL = "gemini-3.5-flash-lite";

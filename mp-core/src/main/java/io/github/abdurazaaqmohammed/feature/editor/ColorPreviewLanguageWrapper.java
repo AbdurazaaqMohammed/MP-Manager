@@ -22,6 +22,7 @@ import io.github.rosemoe.sora.widget.SymbolPairMatch;
 public class ColorPreviewLanguageWrapper extends EmptyLanguage {
 
     private final Language delegate;
+    private final CodeEditor editor;
     private final ColorPreviewAnalyzeManager analyzeManager;
     private final Formatter customFormatter;
 

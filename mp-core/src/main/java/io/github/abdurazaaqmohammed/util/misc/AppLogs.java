@@ -20,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 
 public class AppLogs {
 
+    private static Context appContext;
 
     /** Captured once at process start so log paths can resolve the app dir pref. */
     public static void init(Context context) {

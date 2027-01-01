@@ -36,6 +36,7 @@ public final class AesGcmSecretCodec implements SecretCodec {
     private static final int TAG_BITS = 128;
 
     private final SecretKey key;
+    private final SecureRandom random;
 
     public AesGcmSecretCodec(SecretKey key) {
         this(key, new SecureRandom());

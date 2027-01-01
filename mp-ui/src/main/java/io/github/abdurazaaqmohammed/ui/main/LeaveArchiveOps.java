@@ -7,7 +7,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 import java.io.File;
 
 /** Leave-archive flow moved byte-identical from MainActivity. */
-final class LeaveArchiveOps {
+public final class LeaveArchiveOps {
 
     private LeaveArchiveOps() {
     }

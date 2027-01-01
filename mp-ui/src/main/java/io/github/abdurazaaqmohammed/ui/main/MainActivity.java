@@ -190,7 +190,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void addPendingDeletes(java.util.Collection<String> paths) { if (paths != null) pendingDeletes.addAll(paths); }
     public final MainLifecycleOps lifecycleOps = new MainLifecycleOps(this);
     final MainExitFlowOps exitFlowOps = new MainExitFlowOps(this);
-    final MainZipBindOps zipBindOps = new MainZipBindOps(this);
+    public final MainZipBindOps zipBindOps = new MainZipBindOps(this);
     public final MainPaneStateOps paneStateOps = new MainPaneStateOps(this);
     final MainPaneRefreshOps paneRefreshOps = new MainPaneRefreshOps(this);
     final MainCompareOps compareOps = new MainCompareOps(this);

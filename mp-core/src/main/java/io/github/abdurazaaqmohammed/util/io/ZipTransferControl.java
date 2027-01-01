@@ -42,6 +42,7 @@ public final class ZipTransferControl {
 
     private final TransferControl control;
     /** True when the monitor was replaced and therefore enforces the control itself. */
+    private final boolean authoritative;
     private final ProgressMonitor monitor;
     private final TransferControl.Listener listener;
 

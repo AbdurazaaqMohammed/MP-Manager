@@ -114,6 +114,7 @@
         private OnStringLongClickListener longClickListener;
         private String currentFilter = null;
         private FilterSpec currentSpec = null;
+        private PatternSyntaxException lastRegexError = null;
         private boolean untranslatedOnly;
         private OnModifiedCountChangedListener modifiedCountListener;
 

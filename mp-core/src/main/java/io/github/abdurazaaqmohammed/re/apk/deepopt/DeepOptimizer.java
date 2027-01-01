@@ -83,6 +83,7 @@ public class DeepOptimizer {
             ".ttc", ".woff", ".woff2", ".so", ".dex", ".arsc"
     };
 
+    private final APKLogger logger;
     private final OptimizerReport report;
     private final DeepOptOptions options;
 

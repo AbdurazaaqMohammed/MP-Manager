@@ -33,7 +33,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 /** W-13 pass 3 (R24-R26+R28+R35): pane load cluster extracted from MainActivity. Collaborator holds back-ref {@code main}. Bodies byte-identical. */
-final class PaneLoadOps {
+public final class PaneLoadOps {
     private final MainActivity main;
 
     PaneLoadOps(MainActivity activity) {

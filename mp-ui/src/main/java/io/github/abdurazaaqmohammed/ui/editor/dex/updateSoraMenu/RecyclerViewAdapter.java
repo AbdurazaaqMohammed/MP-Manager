@@ -68,6 +68,7 @@ public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerViewAdapte
 	
 	private final ArrayList<HashMap<String, Object>> data;
 	private final StartDragListener mStartDragListener;
+	private final Context context;
 	private final UiStorePort.Store prefs;
 	
 	private final Map<String, Integer> buttonIcons = new HashMap<>() {{

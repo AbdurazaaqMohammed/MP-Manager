@@ -138,16 +138,20 @@ public class TranslationModeActivity extends BaseActivity {
     private final List<String> originals = new ArrayList<>();
     private boolean filterNonTranslatable = true;
     private StringAdapter adapter;
+    private String lastTapped;
     private String language = "en";
     private boolean dirty;
     private boolean loaded;
 
     // auto-translation state
+    private Iterator<String> autoTranslateQueue;
+    private String autoTranslateCurrent;
     private int autoTranslateDone;
     private boolean autoTranslateActive;
     private volatile boolean autoTranslateCancelled;
     private ProgressManager autoTranslatePm;
     private int autoTranslateTotal;
+    private String autoTranslatePackageName;
 
     private FastScrollerRecyclerView list;
     private MaterialToolbar toolbar;

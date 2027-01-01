@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /** AAPT2 full-folder APK build adapter. */
 public final class ApkOptAapt2BuildImpl implements ApkOptAapt2BuildPort {
+    private final Context context;
     private final ApkOptBuildHelperPort buildHelper;
     private final ApkOptBuildEnginePort buildEngine;
 

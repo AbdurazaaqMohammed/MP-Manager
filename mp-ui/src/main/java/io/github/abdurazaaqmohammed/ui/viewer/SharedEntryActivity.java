@@ -961,6 +961,16 @@ public class SharedEntryActivity extends BaseActivity {
         }
     }
 
+    private boolean isRootFilePath(String path) {
+        if (path == null) return false;
+        try {
+            if (PrivilegeManager.Root.isRootFileOpsEnabled(this) && PrivilegeManager.Root.isRootAvailable(this)) {
+                ShellSession.ShellResult r = PrivilegeManager.Root.execute(this, "test -f " + ShellQuote.escapeShellArg(path), 5);
+                return r.isSuccess();
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
 
     /**
      * When elevated file ops are on, editors that browse through the elevated

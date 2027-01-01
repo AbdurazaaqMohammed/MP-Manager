@@ -52,7 +52,7 @@ import java.util.stream.Collectors;
 
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
-final class MainLifecycleOps {
+public final class MainLifecycleOps {
     private final MainActivity main;
 
     MainLifecycleOps(MainActivity activity) {

@@ -25,7 +25,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 
-final class MainZipBindOps {
+public final class MainZipBindOps {
     private final MainActivity main;
 
     MainZipBindOps(MainActivity activity) {
@@ -190,7 +190,7 @@ final class MainZipBindOps {
         });
     }
 
-    boolean locateZipEntryInPane(File zipFile, String entryFullPath,
+    public boolean locateZipEntryInPane(File zipFile, String entryFullPath,
                                         boolean targetPane1, boolean selectTargetPane) {
         return main.locateDiffOps.locateZipEntryInPane(zipFile, entryFullPath, targetPane1, selectTargetPane);
     }

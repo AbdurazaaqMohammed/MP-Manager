@@ -207,6 +207,17 @@ public class OverlayInjectorUtil {
 
     private static File debugFile;
 
+    private static void debugInit(Context context) {
+        try {
+            debugFile = new File(AppLogs.getLogsDir(),
+                    "overlay_debug_" + System.currentTimeMillis() + ".log");
+            FileWriter fw = new FileWriter(debugFile);
+            fw.write("overlay injector debug log\n");
+            fw.close();
+        } catch (Exception ignored) {
+            debugFile = null;
+        }
+    }
 
     private static void debug(String s) {
         if (debugFile == null) return;
@@ -325,6 +336,19 @@ public class OverlayInjectorUtil {
         return OverlayPatchModel.collectFontAssets(dialog, OverlayInjectorUtil::debug);
     }
 
+    private static File inferPatchRoot(File smaliFile, String className) {
+        File dir = smaliFile.getParentFile();
+        if (dir == null || className == null || !className.contains(".")) return dir;
+        String[] parts = className.split("\\.");
+        for (int i = parts.length - 2; i >= 0; i--) {
+            if (dir != null && parts[i].equals(dir.getName())) {
+                dir = dir.getParentFile();
+            } else {
+                break;
+            }
+        }
+        return dir != null ? dir : smaliFile.getParentFile();
+    }
 
     static boolean patchOneSmali(Context context, File smaliFile, File patchDir, String className,
                                  OverlayOptions.ToastOptions toast, OverlayOptions.DialogOptions dialog,

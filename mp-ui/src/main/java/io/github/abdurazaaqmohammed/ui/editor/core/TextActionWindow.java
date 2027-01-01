@@ -110,10 +110,12 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	private ImageButton copyButton;
 	private ImageButton cutButton;
 	private final CodeEditor codeEditor;
+	private final boolean isEnabled;
 	private String extractedTextWithLAndSemiColon;
 	private ImageButton gotoButton;
 	private final EditorTouchEventHandler touchEventHandler;
 	private int lastEventCause;
+	private int lastCursorPosition;
 	private long lastScrollTime;
 	private ImageButton longSelectButton;
 	private ImageButton pasteButton;
@@ -122,10 +124,13 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	private static final int DISABLED_ICON_ALPHA = 0x61;
 
 	private final View rootView;
+	private ImageButton selectAllButton;
+	private String selectedText;
 	private ImageButton translateButton;
 	private ImageButton commentButton;
 	private ImageButton shareButton;
 	private ImageButton openLinkButton;
+	private ImageButton customizeButton;
 	private ImageButton deleteButton;
 	private ImageButton arscIdButton;
 	private ImageButton arscGotoIdButton;
@@ -849,6 +854,23 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		return TextActionGoToHelper.resolveGoToTarget(capability, lineText, column, selectedText);
 	}
 	
+	private void onHandleStateChangedFinal(final CodeEditor codeEditor, HandleStateChangeEvent handleStateChangeEvent, Unsubscribe unsubscribe) {
+		if (handleStateChangeEvent.getEditor().getCursor().isSelected() || handleStateChangeEvent.getHandleType() != 0 || handleStateChangeEvent.isHeld()) {
+			return;
+		}
+		displayWindow();
+		codeEditor.postDelayedInLifecycle(new Runnable() {
+			@Override
+			public void run() {
+				if (!codeEditor.getEventHandler().shouldDrawInsertHandle() && !codeEditor.getCursor().isSelected()) {
+					TextActionWindow.this.dismiss();
+				} else if (codeEditor.getCursor().isSelected()) {
+				} else {
+					codeEditor.postDelayedInLifecycle(this, 100L);
+				}
+			}
+		}, 100L);
+	}
 	
 	
 	private void updateButtonStates() {

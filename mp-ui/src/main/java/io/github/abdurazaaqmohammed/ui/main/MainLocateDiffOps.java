@@ -19,14 +19,14 @@ import java.util.Map;
 import java.util.Set;
 
 /** W-13 pass 3: locate/highlight/green cluster extracted from MainActivity. Collaborator holds back-ref {@code main}. Bodies byte-identical. */
-final class MainLocateDiffOps {
+public final class MainLocateDiffOps {
     private final MainActivity main;
 
     MainLocateDiffOps(MainActivity activity) {
         this.main = activity;
     }
 
-    void focusAndBlinkItem(boolean pane1, String name) {
+    public void focusAndBlinkItem(boolean pane1, String name) {
         if (name == null || name.isEmpty()) return;
         main.handler.postDelayed(() -> {
             try {
@@ -70,7 +70,7 @@ final class MainLocateDiffOps {
         }
     }
 
-    boolean isGreen(boolean pane1, String name) {
+    public boolean isGreen(boolean pane1, String name) {
         if (name == null) return false;
         try {
             return (pane1 ? main.greenNames1 : main.greenNames2).contains(name);
@@ -90,7 +90,7 @@ final class MainLocateDiffOps {
         }
     }
 
-    Integer getDiffColor(boolean pane1, String name) {
+    public Integer getDiffColor(boolean pane1, String name) {
         if (pane1 || name == null) return null;
         return main.diffColors2.get(name);
     }
@@ -103,7 +103,7 @@ final class MainLocateDiffOps {
         }
     }
 
-    void highlightAndFocusItems(boolean pane1, Collection<String> names) {
+    public void highlightAndFocusItems(boolean pane1, Collection<String> names) {
         if (names == null || names.isEmpty()) return;
         for (String name : names) {
             if (name != null) markGreen(pane1, name);
@@ -151,7 +151,7 @@ final class MainLocateDiffOps {
     }
 
     /** Opens {@code target}'s parent folder in {@code targetPane1} and highlights it cleanly. */
-    boolean locateFileInPane(File target, boolean targetPane1, boolean selectTargetPane) {
+    public boolean locateFileInPane(File target, boolean targetPane1, boolean selectTargetPane) {
         if (target == null) {
             MpFeedback.show(main, main.getString(R.string.locate_failed), main.findViewById(R.id.bottomBar));
             return false;

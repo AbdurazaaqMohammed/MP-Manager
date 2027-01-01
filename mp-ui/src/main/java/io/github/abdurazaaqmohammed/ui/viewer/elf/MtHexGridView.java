@@ -21,6 +21,7 @@ final class MtHexGridView extends View {
     private final float rowH;
     private final int onSurface;
     private final int onSurfaceVariant;
+    private final int divColor;
     private final int gutterColor;
     private final int dimColor;
     private final int selBgColor;

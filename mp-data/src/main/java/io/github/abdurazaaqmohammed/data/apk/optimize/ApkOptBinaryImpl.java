@@ -13,6 +13,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferControlLink;
 
 /** Delegates on-demand AAPT2 binary management through the binary engine port. */
 public final class ApkOptBinaryImpl implements ApkOptBinaryPort {
+    private final Context context;
     private final ApkOptBinaryEnginePort binaryEngine;
 
     public ApkOptBinaryImpl(Context context, ApkOptBinaryEnginePort binaryEngine) {

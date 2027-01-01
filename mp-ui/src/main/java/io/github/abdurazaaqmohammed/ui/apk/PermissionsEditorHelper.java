@@ -36,6 +36,143 @@ public class PermissionsEditorHelper {
         this.context = context;
     }
 
+    public View createPermissionsEditor(String currentPerms) {
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(8), dp(16), dp(4));
+
+        int[] permBits = parseNumericPerms(currentPerms);
+        int onSurface = ThemeRegistry.onSurfaceColor(context, ThemeRegistry.elevatedSurfaceColor(context));
+        int onSurfaceVariant = MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, onSurface);
+
+        LinearLayout colHeaderRow = new LinearLayout(context);
+        colHeaderRow.setOrientation(LinearLayout.HORIZONTAL);
+        colHeaderRow.setGravity(Gravity.CENTER_VERTICAL);
+        colHeaderRow.setPadding(0, dp(4), 0, dp(4));
+
+        View spacer = new View(context);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(dp(70), ViewGroup.LayoutParams.WRAP_CONTENT));
+        colHeaderRow.addView(spacer);
+
+        String[] headers = {"Read", "Write", "Exec"};
+        for (String h : headers) {
+            TextView tv = new TextView(context);
+            tv.setText(h);
+            tv.setTextSize(12);
+            tv.setGravity(Gravity.CENTER);
+            AppFont.applyTo(tv);
+            tv.setTextColor(onSurfaceVariant);
+            tv.setLayoutParams(new LinearLayout.LayoutParams(dp(54), ViewGroup.LayoutParams.WRAP_CONTENT));
+            colHeaderRow.addView(tv);
+        }
+        root.addView(colHeaderRow);
+
+        ownerRead = createPermCheckbox(permBits[0] & 4);
+        ownerWrite = createPermCheckbox(permBits[0] & 2);
+        ownerExec = createPermCheckbox(permBits[0] & 1);
+        root.addView(createPermRow(context.getString(R.string.owner), ownerRead, ownerWrite, ownerExec));
+
+        groupRead = createPermCheckbox(permBits[1] & 4);
+        groupWrite = createPermCheckbox(permBits[1] & 2);
+        groupExec = createPermCheckbox(permBits[1] & 1);
+        root.addView(createPermRow(context.getString(R.string.group), groupRead, groupWrite, groupExec));
+
+        otherRead = createPermCheckbox(permBits[2] & 4);
+        otherWrite = createPermCheckbox(permBits[2] & 2);
+        otherExec = createPermCheckbox(permBits[2] & 1);
+        root.addView(createPermRow(context.getString(R.string.other), otherRead, otherWrite, otherExec));
+
+        LinearLayout specialHeader = new LinearLayout(context);
+        specialHeader.setOrientation(LinearLayout.HORIZONTAL);
+        specialHeader.setGravity(Gravity.CENTER);
+        specialHeader.setPadding(0, dp(10), 0, dp(4));
+
+        TextView specialLabel = new TextView(context);
+        specialLabel.setText("---- " + context.getString(R.string.special_permissions) + " ----");
+        specialLabel.setTextSize(12);
+        AppFont.applyTo(specialLabel);
+        specialLabel.setTextColor(onSurfaceVariant);
+        specialHeader.addView(specialLabel);
+        root.addView(specialHeader);
+
+        setUid = MpFields.checkBox(context, context.getString(R.string.set_uid),
+                (permBits[3] & 4) != 0, null);
+        setUid.setTextSize(12);
+        setUid.setPadding(dp(4), 0, dp(12), 0);
+
+        setGid = MpFields.checkBox(context, context.getString(R.string.set_gid),
+                (permBits[3] & 2) != 0, null);
+        setGid.setTextSize(12);
+        setGid.setPadding(dp(4), 0, dp(12), 0);
+
+        sticky = MpFields.checkBox(context, context.getString(R.string.sticky),
+                (permBits[3] & 1) != 0, null);
+        sticky.setTextSize(12);
+        sticky.setPadding(dp(4), 0, dp(4), 0);
+
+        LinearLayout specialRow = new LinearLayout(context);
+        specialRow.setOrientation(LinearLayout.VERTICAL);
+        specialRow.setPadding(0, dp(2), 0, dp(10));
+        specialRow.addView(setUid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        specialRow.addView(setGid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        specialRow.addView(sticky, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(specialRow);
+
+        LinearLayout previewRow = new LinearLayout(context);
+        previewRow.setOrientation(LinearLayout.HORIZONTAL);
+        previewRow.setGravity(Gravity.CENTER);
+        previewRow.setPadding(0, dp(6), 0, dp(8));
+
+        symbolicPreview = new TextView(context);
+        symbolicPreview.setText(getSymbolicString());
+        symbolicPreview.setTypeface(Typeface.MONOSPACE);
+        symbolicPreview.setTextSize(15);
+        symbolicPreview.setTextColor(onSurface);
+        previewRow.addView(symbolicPreview);
+        root.addView(previewRow);
+
+        TextInputLayout numericField = MpFields.outlinedText(context,
+                context.getString(R.string.permissions), null, false);
+        numericInput = numericField.getEditText();
+        numericInput.setTextSize(15);
+        numericInput.setTypeface(Typeface.MONOSPACE);
+        numericInput.setText(String.valueOf(permBits[4]));
+        numericInput.setSelectAllOnFocus(true);
+        numericInput.setGravity(Gravity.CENTER);
+        numericInput.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(4), octalOnly() });
+        numericInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                String val = s.toString().trim();
+                if (val.length() == 3 || val.length() == 4) {
+                    try {
+                        int num = Integer.parseInt(val);
+                        int[] bits = parseNumericPerms(String.valueOf(num));
+                        setCheckboxesFromBits(bits);
+                        symbolicPreview.setText(getSymbolicString());
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        });
+        root.addView(numericField, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        View.OnClickListener permListener = v -> {
+            symbolicPreview.setText(getSymbolicString());
+            numericInput.setText(String.valueOf(getNumericValue()));
+        };
+        for (MaterialCheckBox cb : new MaterialCheckBox[]{ownerRead, ownerWrite, ownerExec, groupRead, groupWrite, groupExec,
+                otherRead, otherWrite, otherExec, setUid, setGid, sticky}) {
+            cb.setOnClickListener(permListener);
+        }
+
+        return root;
+    }
 
     public String getSymbolicString() {
         StringBuilder sb = new StringBuilder();
@@ -190,6 +327,13 @@ public class PermissionsEditorHelper {
     }
 
     /** Rebinds the checkboxes to a mode read from disk after the editor is built. */
+    public void applyNumericPerms(String perms) {
+        if (perms == null || !isReady()) return;
+        int[] bits = parseNumericPerms(perms);
+        setCheckboxesFromBits(bits);
+        if (symbolicPreview != null) symbolicPreview.setText(getSymbolicString());
+        if (numericInput != null) numericInput.setText(String.valueOf(bits[4]));
+    }
 
     public boolean isReady() {
         return ownerRead != null;

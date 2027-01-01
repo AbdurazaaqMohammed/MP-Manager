@@ -18,7 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import java.util.function.Consumer;
 
 
-final class MainExternalLaunchOps {
+public final class MainExternalLaunchOps {
     private final MainActivity main;
 
     MainExternalLaunchOps(MainActivity activity) {
@@ -56,7 +56,7 @@ final class MainExternalLaunchOps {
     }
 
     /** Launches an external file-plugin activity; result goes to cb (may be null). */
-    void launchExternalFile(Intent intent, Consumer<ActivityResult> cb) {
+    public void launchExternalFile(Intent intent, Consumer<ActivityResult> cb) {
         if (pendingExternalFile != null) {
             if (cb != null) cb.accept(null);
             return;
@@ -71,7 +71,7 @@ final class MainExternalLaunchOps {
     }
 
     /** Launches an external APK-plugin activity; result goes to cb (may be null). */
-    void launchExternalApk(Intent intent, Consumer<ActivityResult> cb) {
+    public void launchExternalApk(Intent intent, Consumer<ActivityResult> cb) {
         if (pendingExternalApk != null) {
             if (cb != null) cb.accept(null);
             return;

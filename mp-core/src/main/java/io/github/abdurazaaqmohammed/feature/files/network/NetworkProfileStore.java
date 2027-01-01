@@ -27,6 +27,7 @@ public final class NetworkProfileStore {
     private static final String ALIAS = "mp_network_profiles_v1";
     private static final Object LOCK = new Object();
     private final UiStorePort.Store preferences;
+    private final Context context;
     public NetworkProfileStore(Context context) {
         this.context = context.getApplicationContext();
         preferences = FeaturePortsHolder.get().uiStore().open("network_profiles");

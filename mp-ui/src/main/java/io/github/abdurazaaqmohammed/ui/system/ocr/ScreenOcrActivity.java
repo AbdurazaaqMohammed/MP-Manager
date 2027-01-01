@@ -290,11 +290,119 @@ public final class ScreenOcrActivity extends BaseActivity {
         updateDownloads(ocrModels.downloadState());
     }
 
+    private void updateDownloads(OcrDownloadState state) {
+        if (displayedImage != null || status == null || progress == null || downloadButton == null || isDestroyed()) return;
+        boolean ready = ocrModels.isModelReady(language.id());
+        progress.setVisibility(state.running() ? View.VISIBLE : View.GONE);
+        progress.setIndeterminate(state.total() <= 0);
+        if (state.total() > 0) progress.setProgress((int) Math.min(100, state.bytes() * 100 / state.total()));
+        downloadButton.setVisibility(ready && !state.running() ? View.GONE : View.VISIBLE);
+        downloadButton.setText(state.running() ? android.R.string.cancel : R.string.ocr_download_model);
+        if (state.running()) status.setText(getString(R.string.ocr_download_progress,
+                Formatter.formatShortFileSize(this, state.bytes())));
+        else if (state.error() != null && state.language().equals(language.id())) {
+            status.setText(getString(R.string.ocr_download_error, state.error()));
+        } else status.setText(ready ? R.string.ocr_model_ready : R.string.ocr_model_missing);
+        if (startButton != null) startButton.setEnabled(ready || ScreenOcrService.isRunning());
+        // The model download callback can enable import without rebuilding the dropdown.
+        View imported = content.findViewWithTag("ocr_import_button");
+        if (imported != null) imported.setEnabled(ready);
+    }
 
+    private void startCapture() {
+        if (askingOverlay || projectionRequested || !ocrModels.isModelReady(language.id())) return;
+        if (!Settings.canDrawOverlays(this)) {
+            DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_overlay_title)
+                    .setMessage(R.string.ocr_overlay_explanation).setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.ocr_continue, (dialog, which) -> {
+                        askingOverlay = true;
+                        overlayPermission.launch(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName())));
+                    }));
+            return;
+        }
+        requestNotificationThenProjection();
+    }
 
+    private void requestNotificationThenProjection() {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        else requestProjection();
+    }
 
+    private void requestProjection() {
+        if (projectionRequested || !Settings.canDrawOverlays(this) || isFinishing()) return;
+        DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_projection_title)
+                .setMessage(R.string.ocr_projection_explanation).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ocr_continue, (dialog, which) -> {
+                    MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                    projectionRequested = true;
+                    projectionPermission.launch(manager.createScreenCaptureIntent());
+                }));
+    }
 
+    private void importImage(Uri uri) {
+        if (loadingImage) return;
+        loadingImage = true;
+        AppExecutors.io().execute(() -> {
+            try {
+                Bitmap bitmap = decodeImage(uri);
+                AppExecutors.runOnUiIfAlive(ScreenOcrActivity.this, () -> {
+                    loadingImage = false;
+                    if (isFinishing() || isDestroyed()) { bitmap.recycle(); return; }
+                    OcrSession.setImage(bitmap);
+                });
+            } catch (Exception | OutOfMemoryError error) {
+                io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
+                    loadingImage = false;
+                    feedback(getString(R.string.ocr_image_error, error.getMessage()));
+                });
+            }
+        });
+    }
 
+    private Bitmap decodeImage(Uri uri) throws Exception {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        try (InputStream input = getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(input, null, options); }
+        if (options.outWidth <= 0 || options.outHeight <= 0) throw new IllegalArgumentException("Unsupported image");
+        options.inSampleSize = 1;
+        while ((long) (options.outWidth / options.inSampleSize) * (options.outHeight / options.inSampleSize) > 12_000_000
+                || Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 4096) options.inSampleSize *= 2;
+        options.inJustDecodeBounds = false;
+        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        Bitmap bitmap;
+        try (InputStream input = getContentResolver().openInputStream(uri)) { bitmap = BitmapFactory.decodeStream(input, null, options); }
+        if (bitmap == null) throw new IllegalArgumentException("Unsupported image");
+        Matrix matrix = new Matrix();
+        try (InputStream input = getContentResolver().openInputStream(uri)) {
+            ExifInterface exif = new ExifInterface(input);
+            int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            switch (orientation) {
+                case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: matrix.setScale(-1, 1); break;
+                case ExifInterface.ORIENTATION_ROTATE_180: matrix.setRotate(180); break;
+                case ExifInterface.ORIENTATION_FLIP_VERTICAL: matrix.setScale(1, -1); break;
+                case ExifInterface.ORIENTATION_TRANSPOSE: matrix.setRotate(90); matrix.postScale(-1, 1); break;
+                case ExifInterface.ORIENTATION_ROTATE_90: matrix.setRotate(90); break;
+                case ExifInterface.ORIENTATION_TRANSVERSE: matrix.setRotate(-90); matrix.postScale(-1, 1); break;
+                case ExifInterface.ORIENTATION_ROTATE_270: matrix.setRotate(-90); break;
+            }
+        } catch (Exception ignored) { /* Screenshots and other formats may have no EXIF. */ }
+        if (!matrix.isIdentity()) {
+            Bitmap oriented = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+            if (oriented != bitmap) bitmap.recycle();
+            bitmap = oriented;
+        }
+        if (bitmap.hasAlpha()) {
+            Bitmap flattened = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(flattened);
+            canvas.drawColor(Color.WHITE);
+            canvas.drawBitmap(bitmap, 0, 0, null);
+            bitmap.recycle();
+            bitmap = flattened;
+        }
+        return bitmap;
+    }
 
     private void renderSession() {
         if (content == null || isFinishing() || isDestroyed()) return;

@@ -98,6 +98,7 @@ public class RealmViewerActivity extends BaseActivity {
     private int pageIndex;
     private boolean dirty;
     private boolean busy;
+    private boolean readOnly;
     private long loadToken;
 
     private MaterialToolbar toolbar;
@@ -1115,4 +1116,7 @@ public class RealmViewerActivity extends BaseActivity {
         return lp;
     }
 
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(match(), wrap());
+    }
 }

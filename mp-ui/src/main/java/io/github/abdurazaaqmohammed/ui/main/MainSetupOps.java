@@ -50,7 +50,7 @@ import java.security.Security;
 
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
-final class MainSetupOps {
+public final class MainSetupOps {
     private final MainActivity main;
 
     MainSetupOps(MainActivity activity) {

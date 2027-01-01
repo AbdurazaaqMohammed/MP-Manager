@@ -35,6 +35,7 @@ final class PdfIconDrawable extends Drawable {
     private final Path page = new Path();
     private final Path fold = new Path();
     private final RectF banner = new RectF();
+    private final float density;
 
     PdfIconDrawable(float density) {
         this.density = density;

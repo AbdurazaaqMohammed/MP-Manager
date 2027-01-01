@@ -16,6 +16,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /** Single-folder resource/smali compile adapter. */
 public final class ApkOptFolderCompileImpl implements ApkOptFolderCompilePort {
+    private final Context context;
     private final ApkOptFolderHelperPort folderHelper;
     private final ApkOptFolderCompileEnginePort folderEngine;
 

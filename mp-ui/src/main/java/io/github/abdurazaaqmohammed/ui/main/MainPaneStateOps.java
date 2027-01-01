@@ -31,7 +31,7 @@ import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import java.util.HashMap;
 import java.util.Map;
 
-final class MainPaneStateOps {
+public final class MainPaneStateOps {
     private final MainActivity main;
 
     MainPaneStateOps(MainActivity activity) {
@@ -45,7 +45,7 @@ final class MainPaneStateOps {
     }
 
     /** Enters the same-pane copy/move mode (long-press Copy/Move in the file menu). */
-    void startSamePanePaste(boolean move, List<Object> items, boolean pane1) {
+    public void startSamePanePaste(boolean move, List<Object> items, boolean pane1) {
         main.samePanePaste.start(move, items, pane1);
         main.updateBuildButtons();
     }
@@ -72,7 +72,7 @@ final class MainPaneStateOps {
         try { main.reloadPaneAsync(true, true); } catch (Exception ignored) { }
         try { main.reloadPaneAsync(false, true); } catch (Exception ignored) { }
     }
-    void setCurrentFolder(File curr, File[] files) {
+    public void setCurrentFolder(File curr, File[] files) {
         final long headerGeneration = main.folderHeaderGeneration.incrementAndGet();
         if (files == null) {
             updateFolderCount(0, 0, curr, headerGeneration);
@@ -130,7 +130,7 @@ final class MainPaneStateOps {
         });
     }
 
-    void setCurrentPane(int pane) {
+    public void setCurrentPane(int pane) {
         main.lastPaneSelected = pane;
         main.paneHighlight.onPaneSelected(pane, true);
         RecyclerView.Adapter a = main.getCurrentPane().getAdapter();
@@ -166,7 +166,7 @@ final class MainPaneStateOps {
         main.updateNavigationButtons();
     }
 
-    void setSelectedPane(int pane) {
+    public void setSelectedPane(int pane) {
         if (main.lastPaneSelected == pane) return;
         main.lastPaneSelected = pane;
         main.paneHighlight.onPaneSelected(pane, true);
@@ -174,12 +174,12 @@ final class MainPaneStateOps {
     }
 
     /** Shows an archive location in the pane header in the one canonical form. */
-    void setCurrentArchiveFolder(boolean pane1, String inner, List<?> files) {
+    public void setCurrentArchiveFolder(boolean pane1, String inner, List<?> files) {
         File archive = main.paneFolder(pane1);
         setCurrentFolder(ArchiveLocationDisplay.format(archive, inner), files);
     }
 
-    void setCurrentFolder(String path, List<?> files) {
+    public void setCurrentFolder(String path, List<?> files) {
         final long headerGeneration = main.folderHeaderGeneration.incrementAndGet();
         AppExecutors.io().execute(() -> {
             int foldersCount = 0;
@@ -284,7 +284,7 @@ final class MainPaneStateOps {
         return true;
     }
 
-    boolean arePanesInSameFolder() {
+    public boolean arePanesInSameFolder() {
         if (main.pane1Folder == null || main.pane2Folder == null) return false;
         if (main.pane1Folder.equals(main.pane2Folder)) return true;
         try {
@@ -386,12 +386,12 @@ final class MainPaneStateOps {
         else main.initialPane2Loaded = true;
     }
 
-    boolean isNotHidden(File f) {
+    public boolean isNotHidden(File f) {
         if (main.isPendingDelete(f)) return false;
         return main.sortFilter.isNotHidden(f);
     }
 
-    boolean isNotHidden(ZipEntryInfo e) {
+    public boolean isNotHidden(ZipEntryInfo e) {
         return main.sortFilter.isNotHidden(e);
     }
 

@@ -219,11 +219,11 @@ class FileSearchZipResultsDialogs {
                 () -> {
                     ctrl.shouldRestoreSearchDialogOnResume = false;
                     resultsDialog.dismiss();
-                    ctrl.activity.locateZipEntryInPane(
+                    ctrl.activity.zipBindOps.locateZipEntryInPane(
                             entry.getZipFile(), entry.getFullPath(), isPane1, true);
                 },
                 () -> {
-                    if (ctrl.activity.locateZipEntryInPane(
+                    if (ctrl.activity.zipBindOps.locateZipEntryInPane(
                             entry.getZipFile(), entry.getFullPath(), !isPane1, false)) {
                         String direction = isPane1 ? "->" : "<-";
                         MpFeedback.show(ctrl.activity,

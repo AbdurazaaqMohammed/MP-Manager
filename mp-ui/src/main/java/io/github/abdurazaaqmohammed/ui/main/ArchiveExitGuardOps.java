@@ -22,7 +22,7 @@ import java.util.List;
  * pane persistence extracted from MainActivity. Bodies byte-identical;
  * instance access via {@code main}.
  */
-final class ArchiveExitGuardOps {
+public final class ArchiveExitGuardOps {
     private ArchiveExitGuardOps() {
     }
 

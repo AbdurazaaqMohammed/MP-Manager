@@ -307,6 +307,7 @@ public final class OpenWithOrder {
         private final Activity context;
         private final List<Option> items;
         private final Set<String> hidden;
+        private ItemTouchHelper touchHelper;
         private boolean marqueeActive = true;
         private final Set<Holder> attachedHolders = new HashSet<>();
 
