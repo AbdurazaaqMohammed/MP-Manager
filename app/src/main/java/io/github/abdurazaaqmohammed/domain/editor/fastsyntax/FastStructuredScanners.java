@@ -449,6 +449,20 @@ final class FastStructuredScanners {
                     continue;
                 }
             }
+            if (c == '-' && i + 1 < n && s.charAt(i + 1) == '>') {
+                int j = i + 2;
+                while (j < n) {
+                    char ch = s.charAt(j);
+                    if (ch == '(' || ch == ':' || ch == ' ' || ch == '\t' || ch == '\r'
+                            || ch == ',' || ch == ';' || ch == ')' || ch == '}' || ch == '#' || ch == '"') {
+                        break;
+                    }
+                    j++;
+                }
+                sink.emit(i, FastSyntaxStyle.VARIABLE, 0);
+                i = j;
+                continue;
+            }
             if (isDigit(c) || (c == '-' && i + 1 < n && isDigit(s.charAt(i + 1)))) {
                 int j = scanNumberEnd(s, n, i, "LlFfDdSsTt");
                 sink.emit(i, FastSyntaxStyle.NUMBER, 0);
