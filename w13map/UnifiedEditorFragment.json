@@ -156,7 +156,7 @@
   },
   {
    "name": "symbolInputView",
-   "mods": "private",
+   "mods": "",
    "type": "SymbolDrawerView",
    "start": 258,
    "end": 258,
@@ -164,7 +164,7 @@
   },
   {
    "name": "symbolActionHost",
-   "mods": "private",
+   "mods": "",
    "type": "SoraSymbolActionHost",
    "start": 259,
    "end": 259,
@@ -172,7 +172,7 @@
   },
   {
    "name": "searchInputLayout",
-   "mods": "private",
+   "mods": "",
    "type": "TextInputLayout",
    "start": 260,
    "end": 260,
@@ -188,7 +188,7 @@
   },
   {
    "name": "btnStopSearch",
-   "mods": "private",
+   "mods": "",
    "type": "View btnSearchPrev, btnSearchNext, btnReplaceToggle, btnSearchMenu,",
    "start": 262,
    "end": 262,
@@ -196,7 +196,7 @@
   },
   {
    "name": "btnReplaceAll",
-   "mods": "private",
+   "mods": "",
    "type": "MaterialButton",
    "start": 263,
    "end": 263,
@@ -212,7 +212,7 @@
   },
   {
    "name": "textviewLeft",
-   "mods": "private",
+   "mods": "",
    "type": "TextView textviewLineNo, methodName,",
    "start": 266,
    "end": 266,
@@ -268,7 +268,7 @@
   },
   {
    "name": "initialContentText",
-   "mods": "private",
+   "mods": "",
    "type": "String",
    "start": 282,
    "end": 282,
@@ -276,7 +276,7 @@
   },
   {
    "name": "saved",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 286,
    "end": 286,
@@ -364,7 +364,7 @@
   },
   {
    "name": "isClosing",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 300,
    "end": 300,
@@ -372,7 +372,7 @@
   },
   {
    "name": "positionManager",
-   "mods": "private",
+   "mods": "",
    "type": "EditorPositionManager",
    "start": 301,
    "end": 301,
@@ -404,7 +404,7 @@
   },
   {
    "name": "savedFont",
-   "mods": "private",
+   "mods": "",
    "type": "String",
    "start": 305,
    "end": 305,
@@ -668,7 +668,7 @@
   },
   {
    "name": "setupInteractiveStatusStrip",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 489,
    "end": 491,
@@ -684,7 +684,7 @@
   },
   {
    "name": "updateInteractiveStatusStrip",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 497,
    "end": 499,
@@ -708,7 +708,7 @@
   },
   {
    "name": "loadSmaliInBackground",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 514,
    "end": 543,
@@ -716,7 +716,7 @@
   },
   {
    "name": "updateSmaliCursorInfo",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 545,
    "end": 571,
@@ -724,7 +724,7 @@
   },
   {
    "name": "updateUndoRedoButtons",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 573,
    "end": 581,
@@ -732,7 +732,7 @@
   },
   {
    "name": "postInitialize",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 583,
    "end": 619,
@@ -772,7 +772,7 @@
   },
   {
    "name": "updateEditorUI",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 708,
    "end": 765,
@@ -892,7 +892,7 @@
   },
   {
    "name": "businessSession",
-   "mods": "private",
+   "mods": "",
    "type": "EditorSession",
    "start": 973,
    "end": 973,
@@ -924,7 +924,7 @@
   },
   {
    "name": "bindDexBusinessSession",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 1020,
    "end": 1026,
@@ -1260,7 +1260,7 @@
   },
   {
    "name": "openSymbolDrawerScreen",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 1293,
    "end": 1297,
@@ -1795,5 +1795,5 @@
    "doc": ""
   }
  ],
- "sha": "be519fb504ab"
+ "sha": "541d186d4f79"
 }

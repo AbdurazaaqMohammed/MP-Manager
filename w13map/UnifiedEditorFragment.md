@@ -1,4 +1,4 @@
-# UnifiedEditorFragment — 1975L  (sha be519fb504ab)
+# UnifiedEditorFragment — 1975L  (sha 541d186d4f79)
 
 来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 224 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
@@ -23,22 +23,22 @@
 | 219-219 | package | `Runnable pendingSyntaxImportRefresh(...)` |  |
 | 220-256 | package | `ActivityResultLauncher<Intent> syntaxImportLauncher(...)` |  |
 | 257-257 | package | `LinearLayout searchPanel, replacePanel, linearHeader(...)` |  |
-| 258-258 | private | `SymbolDrawerView symbolInputView(...)` |  |
-| 259-259 | private | `SoraSymbolActionHost symbolActionHost(...)` |  |
-| 260-260 | private | `TextInputLayout searchInputLayout(...)` |  |
+| 258-258 | package | `SymbolDrawerView symbolInputView(...)` |  |
+| 259-259 | package | `SoraSymbolActionHost symbolActionHost(...)` |  |
+| 260-260 | package | `TextInputLayout searchInputLayout(...)` |  |
 | 261-261 | package | `EditText searchInput, replaceInput(...)` |  |
-| 262-262 | private | `View btnSearchPrev, btnSearchNext, btnReplaceToggle, btnSearchMenu, btnStopSearch(...)` |  |
-| 263-263 | private | `MaterialButton btnReplaceAll(...)` |  |
+| 262-262 | package | `View btnSearchPrev, btnSearchNext, btnReplaceToggle, btnSearchMenu, btnStopSearch(...)` |  |
+| 263-263 | package | `MaterialButton btnReplaceAll(...)` |  |
 | 265-265 | package | `ProgressBar loadingProgress(...)` |  |
-| 266-266 | private | `TextView textviewLineNo, methodName, textviewLeft(...)` |  |
+| 266-266 | package | `TextView textviewLineNo, methodName, textviewLeft(...)` |  |
 | 269-269 | package | `String className(...)` |  |
 | 270-270 | package | `String title(...)` |  |
 | 272-272 | package | `String fileName(...)` |  |
 | 279-279 | package | `SyntaxApplyPolicy syntaxPolicy(...)` |  |
 | 280-280 | package | `int type(...)` |  |
 | 281-281 | package | `boolean isSmali(...)` |  |
-| 282-282 | private | `String initialContentText(...)` |  |
-| 286-286 | private | `boolean saved(...)` |  |
+| 282-282 | package | `String initialContentText(...)` |  |
+| 286-286 | package | `boolean saved(...)` |  |
 | 287-287 | package | `boolean axml(...)` |  |
 | 289-289 | private | `boolean arscResourceSyntax(...)` |  |
 | 291-291 | package | `boolean matchCase(...)` |  |
@@ -49,12 +49,12 @@
 | 296-296 | package | `List<int[]> navigationHistory(...)` |  |
 | 297-297 | package | `int historyPointer(...)` |  |
 | 298-298 | package | `boolean isNavigating(...)` |  |
-| 300-300 | private | `boolean isClosing(...)` |  |
-| 301-301 | private | `EditorPositionManager positionManager(...)` |  |
+| 300-300 | package | `boolean isClosing(...)` |  |
+| 301-301 | package | `EditorPositionManager positionManager(...)` |  |
 | 302-302 | package | `UiStorePort.Store editorPrefs, sharedPreferences(...)` |  |
 | 303-303 | package | `UiStorePort.Store.Editor preferencesEditor(...)` |  |
 | 304-304 | package | `PackageManager packageManager(...)` |  |
-| 305-305 | private | `String savedFont(...)` |  |
+| 305-305 | package | `String savedFont(...)` |  |
 | 306-306 | package | `SmaliCursorUtils.MethodInfo currentMethodInfo(...)` |  |
 | 309-309 | private | `String appliedThemeSignature(...)` |  |
 | 311-311 | private | `ThemeRegistry lastTextMateRegistry(...)` |  |
@@ -87,20 +87,20 @@
 | 485-485 | package | `TextView statusCursorBtn(...)` |  |
 | 486-486 | package | `TextView statusEolBtn(...)` |  |
 | 487-487 | package | `TextView statusCharsetBtn(...)` |  |
-| 489-491 | private | `void setupInteractiveStatusStrip(...)` |  |
+| 489-491 | package | `void setupInteractiveStatusStrip(...)` |  |
 | 493-495 | private | `static String eolLabel(...)` |  |
-| 497-499 | private | `void updateInteractiveStatusStrip(...)` |  |
+| 497-499 | package | `void updateInteractiveStatusStrip(...)` |  |
 | 501-503 | package | `void toggleLineEndings(...)` |  |
 | 510-512 | public | `void refreshStatusStrip(...)` | Refresh entry point used by TextEditorActivity after tab switches and |
-| 514-543 | private | `void loadSmaliInBackground(...)` |  |
-| 545-571 | private | `void updateSmaliCursorInfo(...)` |  |
-| 573-581 | private | `void updateUndoRedoButtons(...)` |  |
-| 583-619 | private | `void postInitialize(...)` |  |
+| 514-543 | package | `void loadSmaliInBackground(...)` |  |
+| 545-571 | package | `void updateSmaliCursorInfo(...)` |  |
+| 573-581 | package | `void updateUndoRedoButtons(...)` |  |
+| 583-619 | package | `void postInitialize(...)` |  |
 | 622-626 | private | `void retryPendingNavigation(...)` |  |
 | 638-662 | public | `boolean consumePendingNavigation(...)` | Consumes the tab's pending search-result navigation when the editor is |
 | 670-677 | private | `void reloadActionWindowIfMenuOrderChanged(...)` | Rebuilds the floating text-action menu when the customize screen changed |
 | 679-706 | public | `void loadEditorSettings(...)` |  |
-| 708-765 | private | `void updateEditorUI(...)` |  |
+| 708-765 | package | `void updateEditorUI(...)` |  |
 | 767-769 | private | `boolean tryApplyFastSyntax(...)` |  |
 | 771-773 | private | `void onCustomSyntaxesLoaded(...)` |  |
 | 776-804 | private | `void applySchemePreference(...)` |  |
@@ -115,11 +115,11 @@
 | 960-963 | private | `static boolean resolveWordWrapEnabled(...)` |  |
 | 966-968 | private | `static void applyCommonEditorPreferences(...)` |  |
 | 970-970 | public | `CodeEditor getEditor(...)` |  |
-| 973-973 | private | `EditorSession businessSession(...)` |  |
+| 973-973 | package | `EditorSession businessSession(...)` |  |
 | 974-974 | private | `SoraEditorBinding soraBinding(...)` |  |
 | 980-993 | public | `void bindEditorSession(...)` | Binds one business session to this view. Binding the same session |
 | 1000-1013 | public | `void attachSessionAndProject(...)` | Binds a business session for any text family and projects the given text |
-| 1020-1026 | private | `void bindDexBusinessSession(...)` | Obtains the DEX business session for this tab and binds it. DEX smali |
+| 1020-1026 | package | `void bindDexBusinessSession(...)` | Obtains the DEX business session for this tab and binds it. DEX smali |
 | 1028-1030 | public | `EditorSession editorSession(...)` |  |
 | 1036-1041 | public | `boolean undoFromBusiness(...)` | Undoes through the session, projects the result into the view, and |
 | 1047-1052 | public | `boolean redoFromBusiness(...)` | Redoes through the session, projects the result into the view, and |
@@ -161,7 +161,7 @@
 | 1275-1277 | private | `void performReplace(...)` |  |
 | 1279-1281 | private | `void performReplaceAll(...)` |  |
 | 1283-1291 | public | `void loadBottomBarFunctions(...)` |  |
-| 1293-1297 | private | `void openSymbolDrawerScreen(...)` |  |
+| 1293-1297 | package | `void openSymbolDrawerScreen(...)` |  |
 | 1300-1326 | public | `void onDestroyView(...)` |  |
 | 1328-1330 | package | `boolean executeBottomBarCustomAction(...)` |  |
 | 1332-1334 | public | `void showEditMenu(...)` |  |
