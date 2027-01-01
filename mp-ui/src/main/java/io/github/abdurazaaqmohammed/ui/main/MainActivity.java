@@ -407,8 +407,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public static final String EXTRA_BACK_EXITS_SHARE = "back_exits_share";
     private boolean backExitsShare;
     /** Generation per pane: a stale background listing never overwrites a newer pane. */
-    private volatile long paneLoadGen1;
-    private volatile long paneLoadGen2;
+    volatile long paneLoadGen1;
+    volatile long paneLoadGen2;
     /** Cached decompiled-APK build type per pane, computed during listing (see load paths). */
     volatile String pane1BuildType;
     volatile String pane2BuildType;
@@ -425,7 +425,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     boolean bypassArchiveExitGuard = false;
     boolean initialPane1Loaded = false;
     boolean initialPane2Loaded = false;
-    private void markInitialPaneLoaded(boolean pane1) {
+    void markInitialPaneLoaded(boolean pane1) {
         if (pane1) initialPane1Loaded = true;
         else initialPane2Loaded = true;
     }
@@ -1377,12 +1377,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         loadFolderInPaneAsync(dir, pane1);
     }
 
-    private void updateNavigationButtons() {
+    void updateNavigationButtons() {
         navigation.refreshButtons();
         updateBuildButtons();
     }
 
-    private void pushNavigationHistory(boolean pane1, NavigationHistoryEntry entry) {
+    void pushNavigationHistory(boolean pane1, NavigationHistoryEntry entry) {
         navigation.push(pane1, entry);
     }
 
@@ -1459,264 +1459,24 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         guardPaneArchiveExit(pane1, destArchiveOrNull, proceed);
     }
 
-    public void loadFolderInPane(File folder, boolean pane1, boolean addToHistory) {
-        File destZip = (folder != null
-                && !(folder instanceof RemoteFile)
-                && !(folder instanceof FTPFileWrapper)
-                && !SafFs.isSaf(folder)
-                && ArchiveUtil.isSupportedArchive(folder.getName())
-                && !folder.isDirectory()) ? folder : null;
-        guardPaneArchiveExit(pane1, destZip, () -> loadFolderInPaneUnchecked(folder, pane1, addToHistory));
-    }
+    private final PaneLoadOps paneLoadOps = new PaneLoadOps(this);
 
-    private void loadFolderInPaneUnchecked(File folder, boolean pane1, boolean addToHistory) {
-        invalidatePaneLoad(pane1);
-        if (folder instanceof RemoteFile remote) {
-            loadRemoteFolderUnchecked(remote, pane1, addToHistory);
-            return;
-        }
-        if (folder instanceof FTPFileWrapper) {
-            ftp.loadFtpFolderInPane((FTPFileWrapper) folder, pane1, addToHistory);
-            return;
-        }
-        // A provider-backed location (a granted SAF tree): same pane, same
-        // breadcrumb, different listing source.
-        if (SafFs.isSaf(folder)) {
-            loadSafFolderInPaneUnchecked(SafFs.wrap(folder), pane1, addToHistory);
-            return;
-        }
-        if (ArchiveUtil.isSupportedArchive(folder.getName()) && !folder.isDirectory()) {
-            loadZipFolderInPaneUnchecked(folder, "", pane1, addToHistory, null);
-            return;
-        }
-        String folderPath = folder.getAbsolutePath();
-        if ("/".equals(folderPath) || PathGuards.isRootOnlyPath(folderPath)
-                || !folder.canRead() || PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(folder)
-                || !isDirectLocalPath(folder, folderPath)) {
-            loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, null);
-            return;
-        }
-        saveCurrentPaneScroll(pane1);
-        String targetKey = folder == null ? null : "file:" + folder.getAbsolutePath();
-        int[] saved = samePlainFolderShown(folder, pane1) ? capturePaneScroll(pane1) : getSavedScrollForLocation(pane1, targetKey);
-        if (!samePlainFolderShown(folder, pane1)) {
-            clearGreen(pane1);
-            if (!pane1) clearDiffColors();
-        }
-        File[] files = listPlainFolder(folder, pane1, pane1 ? paneLoadGen1 : paneLoadGen2);
-        if (files == null) return;
-        sortFiles(files, folder.getPath());
-        setPaneBuildType(pane1, BuildSaveFabOps.isPlainLocalBuildFolder(folder)
-                ? ApkBuildTypeDetector.detectDecompiledApkBuildType(files) : null);
-        bindListedFolder(folder, files, pane1, addToHistory);
-        if (saved != null) restorePaneScroll(pane1, saved);
-    }
-
-    boolean isDirectLocalPath(File folder, String path) {
-        if (path == null || path.isEmpty()) return false;
-        if (PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(path)) return false;
-        if (path.equals("/sdcard") || path.startsWith("/storage/emulated/") || path.startsWith("/sdcard/")) {
-            return true;
-        }
-        if (path.startsWith("/storage/")
-                && !path.equals("/storage")
-                && !path.startsWith("/storage/emulated")
-                && !path.startsWith("/storage/self")
-                && folder != null && folder.canRead()) {
-            return true;
-        }
-        try {
-            String filesRoot = getFilesDir().getAbsolutePath();
-            String cacheRoot = getCacheDir().getAbsolutePath();
-            if (path.equals(filesRoot) || path.startsWith(filesRoot + "/")
-                    || path.equals(cacheRoot) || path.startsWith(cacheRoot + "/")) {
-                return true;
-            }
-        } catch (Exception ignored) {
-        }
-        return false;
-    }
-
-    /**
-     * Opens a granted SAF tree in pane 1. Used by the Documents providers
-     * screen, which only collects locations — browsing happens here, in the
-     * pane, like any other folder.
-     */
-    public void openSafTree(String treeUri) {
-        SafFs.init(this);
-        final Uri uri;
-        try {
-            uri = Uri.parse(treeUri);
-        } catch (Exception e) {
-            MpFeedback.show(this, rss.getString(R.string.docs_error), findViewById(R.id.bottomBar));
-            return;
-        }
-        listingExecutor.execute(() -> {
-            final SafFile root = SafFs.treeRoot(uri);
-            handler.post(() -> {
-                try {
-                    if (isFinishing() || isDestroyed()) return;
-                    if (root == null) {
-                        MpFeedback.show(this, rss.getString(R.string.docs_error), findViewById(R.id.bottomBar));
-                        return;
-                    }
-                    loadFolderInPane(root, true, true);
-                } catch (Exception ignored) {
-                }
-            });
-        });
-    }
-
-    /**
-     * Lists a provider-backed folder (a granted SAF tree or an exported
-     * provider) into a pane. The query runs on the listing executor; the bind
-     * is main-thread and generation-guarded, so navigating away mid-query
-     * cannot overwrite a newer screen.
-     */
-    public void loadSafFolderInPane(File folder, boolean pane1, boolean addToHistory) {
-        guardPaneArchiveExit(pane1, null, () -> loadSafFolderInPaneUnchecked(folder, pane1, addToHistory));
-    }
-
-    private void loadSafFolderInPaneUnchecked(File folder, boolean pane1, boolean addToHistory) {
-        SafFs.init(this);
-        if (!(folder instanceof SafFile)) return;
-        final SafFile dir = (SafFile) folder;
-        final long gen = pane1 ? paneLoadGen1 : paneLoadGen2;
-        saveCurrentPaneScroll(pane1);
-        final int[] saved = getSavedScrollForLocation(pane1, "saf:" + dir.getAbsolutePath());
-        listingExecutor.execute(() -> {
-            final List<SafFile> children = SafFs.children(dir);
-            handler.post(() -> {
-                try {
-                    if (isFinishing() || isDestroyed()) return;
-                    if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
-                    if (children == null) {
-                        new ErrorUtil(this).showError(new IOException(getString(R.string.docs_error)));
-                        return;
-                    }
-                    bindSafFolder(dir, children, pane1, addToHistory);
-                } catch (Exception e) {
-                    // A provider that answers with something unexpected must
-                    // not take the whole file manager down with it.
-                    new ErrorUtil(this).showError(e);
-                }
-                if (saved != null) restorePaneScroll(pane1, saved);
-            });
-        });
-    }
-
-    private void bindSafFolder(SafFile folder, List<SafFile> children,
-                               boolean pane1, boolean addToHistory) {
-        setPaneBuildType(pane1, null);
-        // The SAF pane uses the regular pane adapter: identical rows, the same
-        // long-press menu and the same multi-select machinery. The documents
-        // are SafFiles, which answer the File API and stream bytes on demand.
-        SafFile[] files = children.toArray(new SafFile[0]);
-
-        if (pane1) {
-            currentPane1Files = files;
-            pane1Folder = folder;
-            if (addToHistory) pushNavigationHistory(true, new NavigationHistoryEntry(folder, false, null));
-        } else {
-            currentPane2Files = files;
-            pane2Folder = folder;
-            if (addToHistory) pushNavigationHistory(false, new NavigationHistoryEntry(folder, false, null));
-        }
-        if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(folder, files);
-        RecyclerView pane = paneView(pane1);
-        File parent = SafFs.parentOf(folder);
-        // Without a parent the ".." row points at the folder itself, which
-        // goUp recognizes as a no-op.
-        pane.setAdapter(new MainFilesArrayAdapter(this, files, parent != null ? parent : folder, pane1, false, null));
-        updatePaneEmptyState(pane1, files.length == 0);
-        playPaneTransition(pane, pane1);
-        if ((pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2)) setMultiSelectModeUI(false);
-        markInitialPaneLoaded(pane1);
-        updateNavigationButtons();
-    }
-
-    /** Network listing is generation-guarded just like SAF: a late response cannot replace a newer pane. */
-    private void loadRemoteFolder(RemoteFile folder, boolean pane1, boolean addToHistory) {
-        guardPaneArchiveExit(pane1, null, () -> loadRemoteFolderUnchecked(folder, pane1, addToHistory));
-    }
-
-    private void loadRemoteFolderUnchecked(RemoteFile folder, boolean pane1, boolean addToHistory) {
-        final long gen = pane1 ? paneLoadGen1 : paneLoadGen2;
-        saveCurrentPaneScroll(pane1);
-        final int[] saved = getSavedScrollForLocation(pane1, "file:" + folder.getAbsolutePath());
-        listingExecutor.execute(() -> {
-            try {
-                RemoteFile listedFolder = folder;
-                List<RemoteEntry> entries;
-                try {
-                    entries = listedFolder.connection.client.list(listedFolder.entry.path);
-                } catch (Exception firstFailure) {
-                    if (!(listedFolder.connection.client instanceof SmbClient)
-                            || !NetworkController.isClosedSmbShareFailure(firstFailure)) throw firstFailure;
-                    listedFolder = network.reconnectClosedSmbShare(listedFolder);
-                    entries = listedFolder.connection.client.list(listedFolder.entry.path);
-                }
-                final RemoteFile connectedFolder = listedFolder;
-                RemoteFile[] files = entries.stream().map(e -> new RemoteFile(connectedFolder.connection, e))
-                        .filter(this::isNotHidden).toArray(RemoteFile[]::new);
-                sortFiles(files, connectedFolder.displayPath());
-                handler.post(() -> {
-                    if (isFinishing() || isDestroyed() || gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
-                    if (pane1) { pane1Folder = connectedFolder; currentPane1Files = files; }
-                    else { pane2Folder = connectedFolder; currentPane2Files = files; }
-                    setPaneBuildType(pane1, null);
-                    if (addToHistory) pushNavigationHistory(pane1, new NavigationHistoryEntry(connectedFolder, false, null));
-                    RecyclerView pane = paneView(pane1);
-                    pane.setAdapter(new RemoteFilesArrayAdapter(this, connectedFolder, files, pane1));
-                    updatePaneEmptyState(pane1, files.length == 0);
-                    network.refreshSpace(connectedFolder.connection);
-                    playPaneTransition(pane, pane1);
-                    if (pane1 == (lastPaneSelected == 1)) {
-                        setMultiSelectModeUI(false);
-                        setCurrentPane(lastPaneSelected);
-                    }
-                    markInitialPaneLoaded(pane1);
-                    updateNavigationButtons();
-                    if (saved != null) restorePaneScroll(pane1, saved);
-                });
-            } catch (Exception e) {
-                handler.post(() -> {
-                    if (!isDestroyed() && gen == (pane1 ? paneLoadGen1 : paneLoadGen2)) new ErrorUtil(this).showError(e);
-                });
-            }
-        });
-    }
-
-    public long beginNetworkPaneLoad(boolean pane1) {
-        saveCurrentPaneScroll(pane1);
-        invalidatePaneLoad(pane1);
-        return pane1 ? paneLoadGen1 : paneLoadGen2;
-    }
-
-    public boolean isNetworkPaneLoadCurrent(boolean pane1, long generation) {
-        return !isFinishing() && !isDestroyed() && generation == (pane1 ? paneLoadGen1 : paneLoadGen2);
-    }
-
-    public void bindFtpFolder(FTPFileWrapper folder, FTPFileWrapper[] files, boolean pane1, boolean addToHistory) {
-        setPaneBuildType(pane1, null);
-        if (pane1) { pane1Folder = folder; currentPane1Files = files; }
-        else { pane2Folder = folder; currentPane2Files = files; }
-        if (addToHistory) pushNavigationHistory(pane1, new NavigationHistoryEntry(folder, false, null));
-        FTPFileWrapper[] rows = new FTPFileWrapper[files.length + 1];
-        rows[0] = new FTPFileWrapper(folder.remotePath(), new EZFtpFile("..",
-                folder.remotePath(), EZFtpFile.TYPE_DIRECTORY, 0, null), folder.client, folder.connectionAddress());
-        System.arraycopy(files, 0, rows, 1, files.length);
-        RecyclerView pane = paneView(pane1);
-        pane.setAdapter(new FtpFilesArrayAdapter(this, rows, pane1, folder.client));
-        updatePaneEmptyState(pane1, files.length == 0);
-        playPaneTransition(pane, pane1);
-        if (pane1 == (lastPaneSelected == 1)) { setMultiSelectModeUI(false); setCurrentFolder(folder, files); }
-        markInitialPaneLoaded(pane1);
-        updateNavigationButtons();
-    }
+    public void loadFolderInPane(File folder, boolean pane1, boolean addToHistory) { paneLoadOps.loadFolderInPane(folder, pane1, addToHistory); }
+    public void loadFolderInPane(File folder, boolean pane1) { paneLoadOps.loadFolderInPane(folder, pane1); }
+    public void loadFolderInPaneAsync(File folder, boolean pane1, boolean addToHistory) { paneLoadOps.loadFolderInPaneAsync(folder, pane1, addToHistory); }
+    public void loadFolderInPaneAsync(File folder, boolean pane1) { paneLoadOps.loadFolderInPaneAsync(folder, pane1); }
+    public void loadFolderInPaneAsync(File folder, boolean pane1, boolean addToHistory, Runnable afterBind) { paneLoadOps.loadFolderInPaneAsync(folder, pane1, addToHistory, afterBind); }
+    void loadFolderInPaneAsyncUnchecked(File folder, boolean pane1, boolean addToHistory, Runnable afterBind) { paneLoadOps.loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, afterBind); }
+    public long beginNetworkPaneLoad(boolean pane1) { return paneLoadOps.beginNetworkPaneLoad(pane1); }
+    public void openSafTree(String treeUri) { paneLoadOps.openSafTree(treeUri); }
+    public void loadSafFolderInPane(File folder, boolean pane1, boolean addToHistory) { paneLoadOps.loadSafFolderInPane(folder, pane1, addToHistory); }
+    public void bindFtpFolder(FTPFileWrapper folder, FTPFileWrapper[] files, boolean pane1, boolean addToHistory) { paneLoadOps.bindFtpFolder(folder, files, pane1, addToHistory); }
+    public boolean isNetworkPaneLoadCurrent(boolean pane1, long generation) { return paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation); }
+    void invalidatePaneLoad(boolean pane1) { paneLoadOps.invalidatePaneLoad(pane1); }
+    boolean isDirectLocalPath(File folder, String path) { return paneLoadOps.isDirectLocalPath(folder, path); }
 
     /** True when the pane currently lists this exact plain folder. */
-    private boolean samePlainFolderShown(File folder, boolean pane1) { return PaneListingOps.samePlainFolderShown(this, folder, pane1); }
+    boolean samePlainFolderShown(File folder, boolean pane1) { return PaneListingOps.samePlainFolderShown(this, folder, pane1); }
 
     /**
      * Background-safe first half of a plain-folder load: storage listing plus
@@ -1732,71 +1492,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private File findNearestExistingParent(File start) { return PaneListingOps.findNearestExistingParent(this, start); }
 
-    private File[] listPlainFolder(File folder, boolean pane1, long generation) { return PaneListingOps.listPlainFolder(this, folder, pane1, generation); }
+    File[] listPlainFolder(File folder, boolean pane1, long generation) { return PaneListingOps.listPlainFolder(this, folder, pane1, generation); }
 
     /**
      * Main-thread second half of a plain-folder load: everything after the
      * (already sorted) File[] is ready. Split out so cold start can list/sort
      * on {@link #listingExecutor} and only bind here.
      */
-    private void bindListedFolder(File folder, File[] files, boolean pane1, boolean addToHistory) {
-        clearArchivePasswordNotice(pane1);
-        // Callers pass an array already ordered by sortFiles (folders first, user sort mode).
-        try {
-            UiPortsPrefs.appSettingsPrefs()
-                    .putString(pane1 ? "last_path_1" : "last_path_2", folder.getAbsolutePath());
-        } catch (Exception ignored) {
-        }
-
-        // Build and attach the replacement before publishing its path. If
-        // adapter creation fails, the old listing and its path stay together.
-        RecyclerView pane = paneView(pane1);
-        File parent = BootInspectManager.getParentOrImageOrigin(folder);
-        if (parent == null || parent.equals(folder.getParentFile())) {
-            File imgParent = SystemImageMountManager.getParentOrImageOrigin(folder);
-            if (imgParent != null) parent = imgParent;
-        }
-        if (parent == null) parent = folder;
-        MainFilesArrayAdapter adapter = new MainFilesArrayAdapter(this, files, parent, pane1, false, null);
-        pane.setAdapter(adapter);
-        updatePaneEmptyState(pane1, files.length == 0);
-
-        if (pane1) {
-            currentPane1Files = files;
-            pane1Folder = folder;
-            if (addToHistory) {
-                pushNavigationHistory(true, new NavigationHistoryEntry(folder, false, null));
-            }
-        } else {
-            currentPane2Files = files;
-            pane2Folder = folder;
-            if (addToHistory) {
-                pushNavigationHistory(false, new NavigationHistoryEntry(folder, false, null));
-            }
-        }
-        if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(folder, files);
-        try {
-            UiStorePort.Store settings = UiPortsPrefs.uiStore()
-                            .open(this.getPackageName() + "_preferences");
-            String prefKey = pane1 ? "pane1_selected" : "pane2_selected";
-            Set<String> savedSelection = settings.getStringSet(prefKey, null);
-            if (savedSelection != null && !savedSelection.isEmpty()) {
-                Set<Integer> positions = new HashSet<>();
-                for (String s : savedSelection) {
-                    try {
-                        positions.add(Integer.parseInt(s));
-                    } catch (Exception ignored) {}
-                }
-                adapter.restoreSelection(positions);
-                settings.edit().remove(prefKey).apply();
-            }
-        } catch (Exception ignored) {}
-        
-        playPaneTransition(pane, pane1);
-        if ((pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2)) setMultiSelectModeUI(false);
-        markInitialPaneLoaded(pane1);
-        updateNavigationButtons();
-    }
 
     void setPaneBuildType(boolean pane1, String buildType) { BuildSaveFabOps.setPaneBuildType(this, pane1, buildType); }
 
@@ -2042,7 +1744,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         maybeShowArchivePasswordNotice(read, zipFile, pane1);
     }
 
-    private void clearArchivePasswordNotice(boolean pane1) {
+    void clearArchivePasswordNotice(boolean pane1) {
         if (pane1) pane1PasswordNoticeArchive = null;
         else pane2PasswordNoticeArchive = null;
         if (activeArchivePasswordSnackbar != null) {
@@ -2099,125 +1801,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         sb.show();
     }
 
-    private void updatePaneEmptyState(boolean pane1, boolean empty) {
+    void updatePaneEmptyState(boolean pane1, boolean empty) {
         View emptyView = findViewById(pane1 ? R.id.emptyPane1 : R.id.emptyPane2);
         if (emptyView != null) {
             emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
         }
     }
 
-    public void loadFolderInPane(File folder, boolean pane1) {
-        loadFolderInPane(folder, pane1, true);
-    }
-
-    /** Bumps the generation so any in-flight async load for this pane is dropped on arrival. */
-    private void invalidatePaneLoad(boolean pane1) {
-        if (pane1) paneLoadGen1++;
-        else paneLoadGen2++;
-    }
-
-    private void cancelPaneIconLoader(boolean pane1) {
-        RecyclerView rv = paneView(pane1);
-        if (rv != null && rv.getAdapter() instanceof MainFilesArrayAdapter adapter) {
-            adapter.cancelIconLoader();
-        }
-    }
-
-    /**
-     * Cold-start / non-interactive plain-folder load: listing, filtering and
-     * sorting run on {@link #listingExecutor}; only the adapter bind runs on
-     * the main thread. FTP and archive folders fall back to the synchronous
-     * path. A generation guard keeps a slow listing from overwriting a newer
-     * pane (e.g. the user navigated before it finished).
-     */
-    public void loadFolderInPaneAsync(File folder, boolean pane1, boolean addToHistory) {
-        loadFolderInPaneAsync(folder, pane1, addToHistory, null);
-    }
-
-    public void loadFolderInPaneAsync(File folder, boolean pane1) {
-        loadFolderInPaneAsync(folder, pane1, true);
-    }
-
-    /**
-     * @param afterBind optional main-thread hook running right after the new
-     *                  adapter is bound (e.g. scroll restore). Null to skip.
-     */
-    public void loadFolderInPaneAsync(File folder, boolean pane1, boolean addToHistory, Runnable afterBind) {
-        File destZip = (folder != null
-                && !(folder instanceof RemoteFile)
-                && !(folder instanceof FTPFileWrapper)
-                && !SafFs.isSaf(folder)
-                && ArchiveUtil.isSupportedArchive(folder.getName())
-                && !folder.isDirectory()) ? folder : null;
-        guardPaneArchiveExit(pane1, destZip,
-                () -> loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, afterBind));
-    }
-
-    void loadFolderInPaneAsyncUnchecked(File folder, boolean pane1, boolean addToHistory, Runnable afterBind) {
-        if (folder instanceof RemoteFile || folder instanceof FTPFileWrapper || SafFs.isSaf(folder)
-                || (ArchiveUtil.isSupportedArchive(folder.getName()) && !folder.isDirectory())) {
-            loadFolderInPaneUnchecked(folder, pane1, addToHistory);
-            if (afterBind != null) {
-                try {
-                    afterBind.run();
-                } catch (Exception ignored) {
-                }
-            }
-            return;
-        }
-        invalidatePaneLoad(pane1);
-        cancelPaneIconLoader(pane1);
-        final long gen = pane1 ? paneLoadGen1 : paneLoadGen2;
-        final String folderPath = folder.getAbsolutePath();
-        saveCurrentPaneScroll(pane1);
-        String targetKey = folder == null ? null : "file:" + folder.getAbsolutePath();
-        final int[] saved = samePlainFolderShown(folder, pane1) ? capturePaneScroll(pane1) : getSavedScrollForLocation(pane1, targetKey);
-        if (!samePlainFolderShown(folder, pane1)) {
-            clearGreen(pane1);
-            if (!pane1) clearDiffColors();
-        }
-        listingExecutor.execute(() -> {
-            final File[] files;
-            try {
-                files = listPlainFolder(folder, pane1, gen);
-            } catch (Exception e) {
-                handler.post(() -> {
-                    if (!isFinishing() && !isDestroyed() && gen == (pane1 ? paneLoadGen1 : paneLoadGen2))
-                        new ErrorUtil(this).showError(e);
-                });
-                return;
-            }
-            if (files == null || gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
-            try {
-                sortFiles(files, folderPath);
-            } catch (Exception ignored) {
-            }
-            if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
-            final String detectedBuildType = BuildSaveFabOps.isPlainLocalBuildFolder(folder)
-                    ? ApkBuildTypeDetector.detectDecompiledApkBuildType(files) : null;
-            if (gen == (pane1 ? paneLoadGen1 : paneLoadGen2)) {
-                setPaneBuildType(pane1, detectedBuildType);
-            }
-            handler.post(() -> {
-                try {
-                    if (isFinishing() || isDestroyed()) return;
-                    if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
-                    setPaneBuildType(pane1, detectedBuildType);
-                    bindListedFolder(folder, files, pane1, addToHistory);
-                } catch (Exception e) {
-                    new ErrorUtil(this).showError(e);
-                    return;
-                }
-                if (saved != null) restorePaneScroll(pane1, saved);
-                if (afterBind != null) {
-                    try {
-                        afterBind.run();
-                    } catch (Exception ignored) {
-                    }
-                }
-            });
-        });
-    }
 
     /**
      * Runs {@code r} on the main thread once the message queue goes idle
@@ -2358,7 +1948,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         return changed;
     }
 
-    private void playPaneTransition(RecyclerView pane, boolean pane1) {
+    void playPaneTransition(RecyclerView pane, boolean pane1) {
         boolean refresh = pane1 ? refreshGen1 == paneLoadGen1 : refreshGen2 == paneLoadGen2;
         boolean fadeRows = pane1 ? refreshFade1 : refreshFade2;
         if (pane1) refreshGen1 = -1;
