@@ -94,12 +94,14 @@ public class Aapt2OptimizerIntegrationTest {
         File compiled = new File(work, "compiled.zip");
         File linked = new File(work, "linked.apk");
         File log = new File(work, "compile.log");
-        assertEquals(0, Aapt2Jni.run(binary, new String[]{"aapt2", "compile", "--dir",
-                values.getParent(), "-o", compiled.getAbsolutePath()}, log, app.getCacheDir(), mainOffset));
+        int compileExit = Aapt2Jni.run(binary, new String[]{"aapt2", "compile", "--dir",
+                values.getParent(), "-o", compiled.getAbsolutePath()}, log, app.getCacheDir(), mainOffset);
+        assertEquals(Files.readString(log.toPath()), 0, compileExit);
         assertTrue(compiled.length() > 0);
-        assertEquals(0, Aapt2Jni.run(binary, new String[]{"aapt2", "link", "--manifest",
+        int linkExit = Aapt2Jni.run(binary, new String[]{"aapt2", "link", "--manifest",
                 manifest.getAbsolutePath(), "-I", "/system/framework/framework-res.apk",
-                "-o", linked.getAbsolutePath(), compiled.getAbsolutePath()}, log, app.getCacheDir(), mainOffset));
+                "-o", linked.getAbsolutePath(), compiled.getAbsolutePath()}, log, app.getCacheDir(), mainOffset);
+        assertEquals(Files.readString(log.toPath()), 0, linkExit);
         assertTrue(dump(app, linked).contains("Compilation probe"));
     }
 
