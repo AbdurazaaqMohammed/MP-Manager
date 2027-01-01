@@ -258,7 +258,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         Map<Long, EditorSession> sessions = textSessions().sessions;
         EditorSession existing = sessions.get(tab.id);
         if (existing != null) return existing;
-        // Recreated tabs get new ids, so their undo history restarts from restored text.
         DocumentId docId = new DocumentId("text:" + (tab.file != null ? tab.file.getPath() : String.valueOf(tab.id)));
         CharSequence initial = tab.document != null ? tab.document
                 : (tab.content != null ? tab.content
@@ -314,6 +313,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (parked != null) {
             tabs.clear();
             tabs.addAll(parked.tabs);
+            parked.adoptSessions(textSessions().sessions);
             int target = Math.max(0, Math.min(parked.currentIndex, tabs.size() - 1));
             if (!tabs.isEmpty()) {
                 selectTab(target);
@@ -323,11 +323,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             }
         } else {
             restoreSession();
-            // handleIntent() is what selects and loads the tab for whatever was
-            // requested. Selecting the restored tab here as well started a read for
-            // it even when the user was opening something else, which surfaced that
-            // tab's failure (a gone share-menu file, a revoked permission) as an
-            // error next to the file actually being opened.
             handleIntent(getIntent());
         }
         EditorLongPressHints.showIfNeeded(this, "text_editor", R.string.text_editor,
@@ -344,6 +339,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (parked != null && !parked.tabs.isEmpty()) {
             tabs.clear();
             tabs.addAll(parked.tabs);
+            parked.adoptSessions(textSessions().sessions);
             int target = Math.max(0, Math.min(parked.currentIndex, tabs.size() - 1));
             selectTab(target);
             updateTabsList();
@@ -376,6 +372,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             if (!cur.tailLoading && !cur.tailIncomplete) cur.readOnly = !f.getEditor().isEditable();
         }
         List<EditorTab> parkedTabs = new ArrayList<>(tabs.size());
+        Map<Long, EditorSession> parkedSessions = new HashMap<>();
         for (EditorTab t : tabs) {
             EditorTab copy = new EditorTab();
             copy.title = t.title;
@@ -402,9 +399,11 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             copy.exportedCopyPath = t.exportedCopyPath;
             copy.pendingDecoded = (t.tailLoading || t.tailIncomplete) ? null
                     : (t.document != null ? t.document.toString() : (t.content != null ? t.content : t.pendingDecoded));
+            EditorSession session = textSessions().sessions.remove(t.id);
+            if (session != null) parkedSessions.put(copy.id, session);
             parkedTabs.add(copy);
         }
-        return new ParkedTextState(parkedTabs, currentIndex, sessionFile());
+        return new ParkedTextState(parkedTabs, currentIndex, sessionFile(), parkedSessions);
     }
 
     @Override
