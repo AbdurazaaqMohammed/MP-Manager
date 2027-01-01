@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">لصق</string>
     <string name="cortex_term_no_clipboard">لا يوجد نص في الحافظة</string>
     <string name="cortex_term_paste_confirm">تحتوي الحافظة على %1$d أسطر. هل تريد إرسالها كما هي؟</string>
-    <string name="cortex_term_silent">استقبلت الصدفة السطر دون إخراج، وربما انتهت. اضغط Ctrl-C أو افتح الطرفية من جديد.</string>
-    <string name="cortex_term_write_failed">رفضت الطرفية الإدخال؛ ربما انتهت الصدفة</string>
+    <string name="cortex_term_write_failed">لم يقبل الطرفية الإدخال. اضغط Ctrl-C ثم أرسل السطر مرة أخرى.</string>
     <string name="cortex_term_need_install">لم يُثبّت Linux بعد</string>
     <string name="cortex_term_menu_new">جلسة جديدة</string>
     <string name="cortex_term_menu_bottom">الانتقال إلى الأسفل</string>
     <string name="cortex_term_menu_clear_screen">مسح الشاشة</string>
-    <string name="cortex_term_font_smaller">A− · تصغير النص</string>
-    <string name="cortex_term_font_larger">A+ · تكبير النص</string>
+    <string name="cortex_term_font_size">حجم نص الطرفية</string>
     <string name="cortex_term_cursor_back">تحريك المؤشر للخلف</string>
     <string name="cortex_term_cursor_forward">تحريك المؤشر للأمام</string>
     <string name="cortex_term_history_previous">الأمر السابق</string>

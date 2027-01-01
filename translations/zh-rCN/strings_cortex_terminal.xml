@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">粘贴</string>
     <string name="cortex_term_no_clipboard">剪贴板中没有文本</string>
     <string name="cortex_term_paste_confirm">剪贴板中有 %1$d 行文本。是否原样发送？</string>
-    <string name="cortex_term_silent">Shell 已接收命令，但没有输出，可能已经结束。请按 Ctrl-C 或重新打开终端。</string>
-    <string name="cortex_term_write_failed">终端拒绝了输入；Shell 可能已经结束</string>
+    <string name="cortex_term_write_failed">终端未能接收输入。请按 Ctrl-C，然后重新发送这一行。</string>
     <string name="cortex_term_need_install">尚未安装 Linux</string>
     <string name="cortex_term_menu_new">新建会话</string>
     <string name="cortex_term_menu_bottom">滚动到底部</string>
     <string name="cortex_term_menu_clear_screen">清空屏幕</string>
-    <string name="cortex_term_font_smaller">A− · 缩小文字</string>
-    <string name="cortex_term_font_larger">A+ · 放大文字</string>
+    <string name="cortex_term_font_size">终端文字大小</string>
     <string name="cortex_term_cursor_back">向后移动光标</string>
     <string name="cortex_term_cursor_forward">向前移动光标</string>
     <string name="cortex_term_history_previous">上一条命令</string>

@@ -181,7 +181,9 @@ public final class CortexPtySession {
                     } catch (ErrnoException error) {
                         if (error.errno != OsConstants.EAGAIN && error.errno != OsConstants.EINTR)
                             return false;
-                        pauseBriefly();
+                        // The terminal has no room: wait for it without holding the lock, so an
+                        // interrupt typed meanwhile still reaches the shell.
+                        waitForRoom();
                         continue;
                     } catch (InterruptedIOException interrupted) {
                         // A signal arrived mid-write; what is left of the buffer still goes out.
@@ -320,6 +322,19 @@ public final class CortexPtySession {
     private static void pauseBriefly() {
         try {
             Thread.sleep(5L);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Waits for the terminal to accept bytes. Called while the write lock is held, so the wait
+     * releases it: an interrupt that another thread writes reaches the shell during the wait
+     * instead of queueing behind a paste that the terminal is not reading.
+     */
+    private void waitForRoom() {
+        try {
+            writeLock.wait(5L);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }
