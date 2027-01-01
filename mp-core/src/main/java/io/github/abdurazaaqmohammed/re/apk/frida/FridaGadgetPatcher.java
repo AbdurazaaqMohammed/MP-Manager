@@ -31,16 +31,11 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
-import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
-import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
-import com.reandroid.arsc.chunk.xml.ResXmlElement;
 
 import org.apache.commons.io.FilenameUtils;
 import org.tukaani.xz.XZInputStream;
 
 import java.io.BufferedInputStream;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -101,9 +96,6 @@ public final class FridaGadgetPatcher {
     public static final String CONFIG_SO = "lib" + LIB_NAME + ".config.so";
     public static final String SCRIPT_SO = "lib" + LIB_NAME + ".script.so";
     private static final String RENAMED_ON_CREATE = "onCreate$frida";
-
-    /** android.R.attr.extractNativeLibs — a binary manifest stores attributes by resource id. */
-    private static final int ATTR_EXTRACT_NATIVE_LIBS = 0x010104ea;
 
     /** ABIs we can inject a gadget for, with the Frida release arch suffix. */
     public static final String[] SUPPORTED_ABIS = {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"};
@@ -368,7 +360,7 @@ public final class FridaGadgetPatcher {
             // native libs. Flip the manifest attribute so our additions are
             // extracted (idempotent, and the standard approach for gadget
             // repacks).
-            File manifest = patchExtractNativeLibs(inputApk, new File(workDir, "AndroidManifest.xml.patched"));
+            File manifest = FridaGadgetPatcherOps.patchExtractNativeLibs(inputApk, new File(workDir, "AndroidManifest.xml.patched"));
             Map<String, Integer> methods = new LinkedHashMap<>();
             if (manifest != null) {
                 replacements.put("AndroidManifest.xml", manifest);
@@ -406,34 +398,6 @@ public final class FridaGadgetPatcher {
         } finally {
             FileUtils.deleteTree(workDir, null);
         }
-    }
-
-    /**
-     * Returns a manifest replacement with {@code android:extractNativeLibs}
-     * set to true, or null when the manifest already extracts native libs.
-     */
-    static File patchExtractNativeLibs(File apk, File out) throws IOException {
-        AndroidManifestBlock manifest;
-        try (ZipFile zip = new ZipFile(apk)) {
-            ZipEntry entry = zip.getEntry("AndroidManifest.xml");
-            if (entry == null) throw new IOException("APK has no AndroidManifest.xml");
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            try (InputStream is = zip.getInputStream(entry)) {
-                FileUtils.copyFile(is, bos);
-            }
-            manifest = AndroidManifestBlock.load(new ByteArrayInputStream(bos.toByteArray()));
-        }
-        if (manifest.getPackageName() == null) {
-            throw new IOException("APK has no readable AndroidManifest.xml");
-        }
-        ResXmlElement application = manifest.getOrCreateApplicationElement();
-        ResXmlAttribute attribute = application.searchAttributeByResourceId(ATTR_EXTRACT_NATIVE_LIBS);
-        if (attribute != null && attribute.getValueAsBoolean()) return null;
-        application.getOrCreateAndroidAttribute("extractNativeLibs", ATTR_EXTRACT_NATIVE_LIBS)
-                .setValueAsBoolean(true);
-        manifest.refresh();
-        manifest.writeBytes(out);
-        return out;
     }
 
     // ------------------------------------------------------------------

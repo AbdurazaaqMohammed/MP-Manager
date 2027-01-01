@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.data.apk.tools;
 
 import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageInfo;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLoggerFactory;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
@@ -57,7 +58,7 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
                                OverlayToastSpec toast, OverlayDialogSpec dialog,
                                java.util.function.Consumer<String> log) throws Exception {
         return overlayEngine.addOverlayToActivities(inputApk, activityClassNames, toast, dialog,
-                toLogger(log));
+                ApkOptLoggerFactory.toLogger(log));
     }
 
     @Override
@@ -67,20 +68,7 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
 
     @Override
     public File removeAllToasts(File inputApk, java.util.function.Consumer<String> log) throws Exception {
-        return ToastInjectorUtil.removeAllToasts(appContext, inputApk, text, toLogger(log));
-    }
-
-    private static com.reandroid.apk.APKLogger toLogger(java.util.function.Consumer<String> log) {
-        if (log == null) return ApkToolLoggers.NOOP;
-        return new com.reandroid.apk.APKLogger() {
-            @Override public void logMessage(String msg) { log.accept(msg); }
-            @Override public void logError(String msg, Throwable tr) {
-                String suffix = tr != null && tr.getMessage() != null && !tr.getMessage().isEmpty()
-                        ? ": " + tr.getMessage() : "";
-                log.accept(String.valueOf(msg) + suffix);
-            }
-            @Override public void logVerbose(String msg) { log.accept(msg); }
-        };
+        return ToastInjectorUtil.removeAllToasts(appContext, inputApk, text, ApkOptLoggerFactory.toLogger(log));
     }
 
     @Override

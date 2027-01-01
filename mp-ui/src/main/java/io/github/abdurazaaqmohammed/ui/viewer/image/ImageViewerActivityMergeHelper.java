@@ -9,7 +9,6 @@ import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.slider.Slider;
 
@@ -21,6 +20,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.files.DialogLabelHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -50,7 +50,7 @@ public final class ImageViewerActivityMergeHelper {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(pad, pad / 2, pad, 0);
 
-        TextView hint = smallLabel(context);
+        TextView hint = DialogLabelHelper.smallLabel(context);
         hint.setText(R.string.comic_options_hint);
         body.addView(hint);
 
@@ -75,7 +75,7 @@ public final class ImageViewerActivityMergeHelper {
         groupParams.topMargin = pad / 2;
         body.addView(fitGroup, groupParams);
 
-        TextView spacingLabel = smallLabel(context);
+        TextView spacingLabel = DialogLabelHelper.smallLabel(context);
         spacingLabel.setPadding(0, pad, 0, 0);
         final Slider[] spacingHolder = new Slider[1];
         final int[] spacingValue = {initialSpacingDp};
@@ -113,17 +113,5 @@ public final class ImageViewerActivityMergeHelper {
         DialogUtil.showStyled(builder.setTitle(R.string.comic_options)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null));
-    }
-
-
-
-    private static TextView smallLabel(Context context) {
-        TextView label = new TextView(context);
-        label.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(MaterialColors.getColor(label,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(label);
-        return label;
     }
 }

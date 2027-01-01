@@ -350,7 +350,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         if (source == null || !source.isDirectory()) {
             throw new java.io.IOException("Store folder not found: " + dbPath);
         }
-        cleanupStaleCopies();
+        DbViewerShared.cleanupStaleCopies(this, WORK_DIR);
         File dir = new File(getCacheDir(), WORK_DIR + "/" + System.currentTimeMillis()
                 + "-" + safe(source.getName()));
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
@@ -360,16 +360,6 @@ public class KeyValueViewerActivity extends BaseActivity {
         DatabaseFiles.copyTree(source, copy);
         originalFingerprint = DatabaseFingerprint.capture(source).encode();
         return copy;
-    }
-
-    private void cleanupStaleCopies() {
-        File dir = new File(getCacheDir(), WORK_DIR);
-        File[] children = dir.listFiles();
-        if (children == null) return;
-        long cutoff = System.currentTimeMillis() - 2L * 24L * 60L * 60L * 1000L;
-        for (File child : children) {
-            if (child.lastModified() < cutoff) DatabaseFiles.deleteTree(child);
-        }
     }
 
     private void loadPage() {
@@ -413,25 +403,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         renderTable(loaded);
         if (pendingScrollRestore) {
             pendingScrollRestore = false;
-            // Defer until the rebuilt table has been measured, otherwise the
-            // scroll views clamp against the not-yet-measured content width.
-            int restoreX = pendingScrollX;
-            int restoreY = pendingScrollY;
-            Runnable restoreScroll = new Runnable() {
-                int attempts;
-                @Override public void run() {
-                    boolean measured = verticalScroll.getWidth() > 0
-                            && dataScroll.getChildCount() > 0
-                            && dataScroll.getChildAt(0).getWidth() > dataScroll.getWidth();
-                    if (!measured && ++attempts < 60) {
-                        verticalScroll.post(this);
-                        return;
-                    }
-                    dataScroll.scrollTo(restoreX, 0);
-                    verticalScroll.scrollTo(0, restoreY);
-                }
-            };
-            verticalScroll.post(restoreScroll);
+            DbViewerShared.restoreScroll(pendingScrollX, pendingScrollY, verticalScroll, dataScroll);
         }
     }
 
@@ -758,20 +730,11 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void attemptFinish() {
-        if (busy) return;
-        if (!dirty) {
-            closeAndFinish();
-            return;
-        }
-        DialogUtil.showStyled(BaseDialog.builder(this)
-                .setTitle(R.string.sqlite_leave_title)
-                .setMessage(R.string.sqlite_leave_message)
-                .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
-                .setNegativeButton(R.string.sqlite_discard, (d, w) -> {
+        DbViewerShared.attemptFinish(this, busy, dirty, this::closeAndFinish,
+                () -> saveDatabase(true), () -> {
                     discardWorking();
                     finish();
-                })
-                .setNeutralButton(R.string.sqlite_keep_editing, null));
+                });
     }
 
     private void closeAndFinish() {
@@ -817,20 +780,16 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        DialogUtil.showStyled(BaseDialog.builder(this)
-                .setTitle(R.string.database_kv_title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null));
+        DbViewerShared.showError(this, R.string.database_kv_title, message);
     }
 
 
     private static String text(EditText input) {
-        return input.getText() == null ? "" : input.getText().toString();
+        return DbViewerShared.text(input);
     }
 
     private String folder() {
-        File parent = new File(dbPath).getParentFile();
-        return parent == null ? "" : parent.getName();
+        return DbViewerShared.folder(dbPath);
     }
 
     private static String humanSize(long bytes) {
@@ -850,12 +809,11 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void feedback(CharSequence message) {
-        if (isFinishing() || isDestroyed()) return;
-        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+        DbViewerShared.feedback(this, message);
     }
 
     private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(getString(resId));
+        DbViewerShared.feedback(this, resId);
     }
 
     private int color(int attr, int fallback) {
@@ -863,15 +821,15 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return DbViewerShared.dp(this, value);
     }
 
     private int match() {
-        return ViewGroup.LayoutParams.MATCH_PARENT;
+        return DbViewerShared.match();
     }
 
     private int wrap() {
-        return ViewGroup.LayoutParams.WRAP_CONTENT;
+        return DbViewerShared.wrap();
     }
 
     private LinearLayout.LayoutParams layoutParams(int bottomMargin) {

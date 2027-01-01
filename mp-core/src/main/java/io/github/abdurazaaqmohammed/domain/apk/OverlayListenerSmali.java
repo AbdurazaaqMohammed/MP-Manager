@@ -30,34 +30,8 @@ public class OverlayListenerSmali {
 
     /** Moved from OverlayInjectorUtil.java:1097-1130. */
     public static String urlListenerSmali(String listenerType, ProtectSpec ps) {
-        return ".class public " + listenerType + "\n"
-                + ".super Ljava/lang/Object;\n"
-                + (ps == null ? ".source \"mpUrl.java\"\n" : "")
-                + ".implements Landroid/content/DialogInterface$OnClickListener;\n"
-                + "\n"
-                + ".field private ctx:Landroid/content/Context;\n"
-                + ".field private url:Ljava/lang/String;\n"
-                + "\n"
-                + ".method public constructor <init>(Landroid/content/Context;Ljava/lang/String;)V\n"
-                + "    .locals 1\n"
-                + "    invoke-direct {p0}, Ljava/lang/Object;-><init>()V\n"
-                + "    iput-object p1, p0, " + listenerType + "->ctx:Landroid/content/Context;\n"
-                + "    iput-object p2, p0, " + listenerType + "->url:Ljava/lang/String;\n"
-                + "    return-void\n"
-                + ".end method\n"
-                + "\n"
-                + ".method public onClick(Landroid/content/DialogInterface;I)V\n"
-                + "    .locals 4\n"
-                + "    iget-object v0, p0, " + listenerType + "->ctx:Landroid/content/Context;\n"
-                + "    iget-object v1, p0, " + listenerType + "->url:Ljava/lang/String;\n"
-                + "    invoke-static {v1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;\n"
-                + "    move-result-object v1\n"
-                + OverlaySmaliText.loadStringSmali(ps, "android.intent.action.VIEW", 3, 2)
-                + "    new-instance v2, Landroid/content/Intent;\n"
-                + "    invoke-direct {v2, v3, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V\n"
-                + "    invoke-virtual {v0, v2}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V\n"
-                + "    return-void\n"
-                + ".end method\n";
+        return listenerClassSmali(listenerType, ps, "mpUrl",
+                "Landroid/content/DialogInterface$OnClickListener", "(Landroid/content/DialogInterface;I)V");
     }
 
     /** Moved from OverlayInjectorUtil.java:1132-1165. */
@@ -67,10 +41,17 @@ public class OverlayListenerSmali {
 
     /** Moved from OverlayInjectorUtil.java:1132-1165. */
     public static String urlViewListenerSmali(String listenerType, ProtectSpec ps) {
+        return listenerClassSmali(listenerType, ps, "mpUrlView",
+                "Landroid/view/View$OnClickListener", "(Landroid/view/View;)V");
+    }
+
+    /** Shared URL listener class skeleton. Output must stay byte-identical. */
+    private static String listenerClassSmali(String listenerType, ProtectSpec ps, String sourceFile,
+                                             String listenerIface, String onClickSig) {
         return ".class public " + listenerType + "\n"
                 + ".super Ljava/lang/Object;\n"
-                + (ps == null ? ".source \"mpUrlView.java\"\n" : "")
-                + ".implements Landroid/view/View$OnClickListener;\n"
+                + (ps == null ? ".source \"" + sourceFile + ".java\"\n" : "")
+                + ".implements " + listenerIface + ";\n"
                 + "\n"
                 + ".field private ctx:Landroid/content/Context;\n"
                 + ".field private url:Ljava/lang/String;\n"
@@ -83,7 +64,7 @@ public class OverlayListenerSmali {
                 + "    return-void\n"
                 + ".end method\n"
                 + "\n"
-                + ".method public onClick(Landroid/view/View;)V\n"
+                + ".method public onClick" + onClickSig + "\n"
                 + "    .locals 4\n"
                 + "    iget-object v0, p0, " + listenerType + "->ctx:Landroid/content/Context;\n"
                 + "    iget-object v1, p0, " + listenerType + "->url:Ljava/lang/String;\n"

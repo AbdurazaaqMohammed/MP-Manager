@@ -1398,48 +1398,15 @@ public class RootManager {
     }
 
     public void writeFile(String path, String content) throws IOException {
-        if (!isRootUsable()) {
-            throw new IOException("Root mode is disabled");
-        }
-        synchronized (lock) {
-            try {
-                Process process = Runtime.getRuntime().exec(new String[]{suBinary()});
-                DataOutputStream stdin = new DataOutputStream(process.getOutputStream());
-                String delimiter = "ENDOFFILE_" + UUID.randomUUID().toString().replace("-", "");
-                if (content == null) content = "";
-                // UTF-8 bytes, not writeBytes: the path may contain non-ASCII
-                // characters that writeBytes would truncate (see executeWithInput).
-                stdin.write(("cat > " + ShellQuote.escapeShellArg(path) + " << '" + delimiter + "'\n")
-                        .getBytes(StandardCharsets.UTF_8));
-                stdin.write(content.getBytes(StandardCharsets.UTF_8));
-                stdin.writeBytes("\n" + delimiter + "\n");
-                stdin.writeBytes("exit\n");
-                stdin.flush();
-
-                boolean finished = process.waitFor(30, TimeUnit.SECONDS);
-                if (!finished) {
-                    process.destroyForcibly();
-                    throw new IOException("write timed out");
-                }
-                if (process.exitValue() != 0) {
-                    BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-                    StringBuilder err = new StringBuilder();
-                    String line;
-                    while ((line = stderr.readLine()) != null) {
-                        if (err.length() > 0) err.append("\n");
-                        err.append(line);
-                    }
-                    throw new IOException("write failed: " + err);
-                }
-            } catch (IOException e) {
-                throw e;
-            } catch (Exception e) {
-                throw new IOException("write failed: " + e.getMessage());
-            }
-        }
+        writeFileCore(path, content, false);
     }
 
     public void appendFile(String path, String content) throws IOException {
+        writeFileCore(path, content, true);
+    }
+
+    private void writeFileCore(String path, String content, boolean append) throws IOException {
+        String label = append ? "append" : "write";
         if (!isRootUsable()) {
             throw new IOException("Root mode is disabled");
         }
@@ -1451,7 +1418,7 @@ public class RootManager {
                 if (content == null) content = "";
                 // UTF-8 bytes, not writeBytes: the path may contain non-ASCII
                 // characters that writeBytes would truncate (see executeWithInput).
-                stdin.write(("cat >> " + ShellQuote.escapeShellArg(path) + " << '" + delimiter + "'\n")
+                stdin.write(("cat " + (append ? ">>" : ">") + " " + ShellQuote.escapeShellArg(path) + " << '" + delimiter + "'\n")
                         .getBytes(StandardCharsets.UTF_8));
                 stdin.write(content.getBytes(StandardCharsets.UTF_8));
                 stdin.writeBytes("\n" + delimiter + "\n");
@@ -1461,7 +1428,7 @@ public class RootManager {
                 boolean finished = process.waitFor(30, TimeUnit.SECONDS);
                 if (!finished) {
                     process.destroyForcibly();
-                    throw new IOException("append timed out");
+                    throw new IOException(label + " timed out");
                 }
                 if (process.exitValue() != 0) {
                     BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
@@ -1471,12 +1438,12 @@ public class RootManager {
                         if (err.length() > 0) err.append("\n");
                         err.append(line);
                     }
-                    throw new IOException("append failed: " + err);
+                    throw new IOException(label + " failed: " + err);
                 }
             } catch (IOException e) {
                 throw e;
             } catch (Exception e) {
-                throw new IOException("append failed: " + e.getMessage());
+                throw new IOException(label + " failed: " + e.getMessage());
             }
         }
     }
@@ -1512,7 +1479,7 @@ public class RootManager {
         long totalSize = 0;
         for (String p : apkPaths) totalSize += new File(p).length();
 
-        String createCmd = PrivilegedInstaller.buildCreateCommand(totalSize, installerPkg, flags);
+        String createCmd = PrivilegedInstallerOps.buildCreateCommand(totalSize, installerPkg, flags);
 
         ShellResult copyResult = executeWithInput(copyCmd.toString(), null);
         if (!copyResult.isSuccess()) {
@@ -1521,8 +1488,8 @@ public class RootManager {
 
         ShellResult createResult = execute(createCmd);
         for (int attempt = 0; attempt < 2 && !createResult.isSuccess(); attempt++) {
-            String retry = PrivilegedInstaller.downgradeCreateCommand(createCmd,
-                    PrivilegedInstaller.combinedOutput(createResult.output(), createResult.error()));
+            String retry = PrivilegedInstallerOps.downgradeCreateCommand(createCmd,
+                    PrivilegedInstallerOps.combinedOutput(createResult.output(), createResult.error()));
             if (retry == null) break;
             createCmd = retry;
             createResult = execute(createCmd);

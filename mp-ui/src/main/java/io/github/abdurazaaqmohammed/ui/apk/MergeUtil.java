@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
 import io.github.abdurazaaqmohammed.domain.apk.SplitBaseHelper;
+import io.github.abdurazaaqmohammed.domain.apk.SplitDeviceMatcher;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
@@ -39,7 +40,6 @@ import net.lingala.zip4j.model.enums.CompressionMethod;
 
 import android.content.Context;
 import android.os.Build;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
@@ -187,56 +187,13 @@ public class MergeUtil {
     }
 
     private static boolean matchesDevice(String entryName, MergeUtilHost context) {
-        String lower = entryName.toLowerCase(Locale.US);
-        String shortName = new File(lower).getName();
-        if (shortName.equals("base.apk")) return true;
-        boolean looksLikeConfig = shortName.contains("config.")
-                || shortName.contains("split_config")
-                || shortName.contains("density")
-                || shortName.contains("language")
-                || shortName.contains("dpi")
-                || shortName.contains("arm")
-                || shortName.contains("x86")
-                || shortName.contains("mips");
-        if (!looksLikeConfig) return true;
         int dpi = 320;
         try {
             dpi = context.rss().getDisplayMetrics().densityDpi;
         } catch (Exception ignored) {
         }
-        String bucket = dpi <= 120 ? "ldpi" : dpi <= 160 ? "mdpi" : dpi <= 213 ? "tvdpi"
-                : dpi <= 320 ? "xhdpi" : dpi <= 480 ? "xxhdpi" : "xxxhdpi";
-        String normalized = lower.replace('_', '-');
-        String bucketDash = bucket.replace('_', '-');
-        if (normalized.contains(bucketDash) || lower.contains("nodpi")) return true;
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                for (String abi : Build.SUPPORTED_ABIS) {
-                    if (abi == null) continue;
-                    String a = abi.toLowerCase(Locale.US);
-                    String alt = a.replace('-', '_');
-                    String alt2 = a.replace('_', '-');
-                    if (lower.contains(a) || lower.contains(alt) || normalized.contains(alt2)) return true;
-                }
-            } else {
-                String abi = Build.CPU_ABI;
-                if (abi != null) {
-                    String a = abi.toLowerCase(Locale.US);
-                    if (lower.contains(a) || lower.contains(a.replace('-', '_'))) return true;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        try {
-            String lang = Locale.getDefault().getLanguage();
-            if (!TextUtils.isEmpty(lang)) {
-                String l = lang.toLowerCase(Locale.US);
-                if (lower.contains("config." + l) || lower.contains("config_" + l)
-                        || lower.contains("-" + l + ".") || lower.contains("_" + l + ".")) return true;
-            }
-        } catch (Exception ignored) {
-        }
-        return false;
+        return SplitDeviceMatcher.matchesDevice(entryName, dpi, Build.SUPPORTED_ABIS,
+                Locale.getDefault().getLanguage());
     }
 
     private static void showAntisplitDialogInner(File file, MergeUtilHost context, List<FileHeader> splits, String baseName, String protectionSummary) {

@@ -1,11 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.viewer.elf;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Typeface;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -163,7 +160,7 @@ public final class FunctionDetailDialog {
         if (openDisassembler != null) {
             actions.addView(action(dialogContext, activity.getString(R.string.native_re_disassembler), openDisassembler));
         }
-        actions.addView(action(dialogContext, activity.getString(R.string.native_re_copy), () -> copy(activity, code.getText().toString())));
+        actions.addView(action(dialogContext, activity.getString(R.string.native_re_copy), () -> SOEditorShared.copy(activity, code.getText().toString(), res -> feedback(activity, res))));
         HorizontalScrollView actionsScroll = new HorizontalScrollView(dialogContext);
         actionsScroll.setHorizontalScrollBarEnabled(false);
         actionsScroll.addView(actions, new ViewGroup.LayoutParams(
@@ -258,15 +255,6 @@ public final class FunctionDetailDialog {
         b.setAllCaps(false);
         b.setOnClickListener(v -> run.run());
         return b;
-    }
-
-    private static void copy(Context context, String text) {
-        if (TextUtils.isEmpty(text)) return;
-        ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
-            feedback(context, R.string.copied);
-        }
     }
 
     // Copy callers pass the hosting activity; route through MpFeedback

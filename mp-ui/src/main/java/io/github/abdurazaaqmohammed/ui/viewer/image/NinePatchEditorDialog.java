@@ -26,7 +26,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -238,7 +237,7 @@ public final class NinePatchEditorDialog {
                                     .withXDivs(axes[0])
                                     .withYDivs(axes[1])
                                     .withPadding(left, right, top, bottom);
-                            writeAtomic(pngFile, NinePatchPng.rewrite(original, updated));
+                            NinePatchEditorOps.writeAtomic(pngFile, NinePatchPng.rewrite(original, updated));
                         } catch (Exception e) {
                             AppExecutors.runOnUiIfAlive(activity, () -> {
                                 v.setEnabled(true);
@@ -300,30 +299,6 @@ public final class NinePatchEditorDialog {
                                              TextInputLayout bottom) {
         preview.setContentPadding(paddingValue(left), paddingValue(top),
                 paddingValue(right), paddingValue(bottom));
-    }
-
-    private static void writeAtomic(File target, byte[] data) throws IOException {
-        File parent = target.getAbsoluteFile().getParentFile();
-        File temp = Files.createTempFile(parent.toPath(), target.getName() + ".", ".tmp").toFile();
-        boolean moved = false;
-        try {
-            try (FileOutputStream out = new FileOutputStream(temp)) {
-                out.write(data);
-                out.getFD().sync();
-            }
-            if (!temp.renameTo(target)) {
-                throw new IOException("Could not replace " + target.getName());
-            }
-            moved = true;
-        } finally {
-            if (!moved) {
-                try {
-                    Files.deleteIfExists(temp.toPath());
-                } catch (IOException ignored) {
-                    // Best-effort cleanup; the target was never touched.
-                }
-            }
-        }
     }
 
     private static int dp(Context context, int value) {

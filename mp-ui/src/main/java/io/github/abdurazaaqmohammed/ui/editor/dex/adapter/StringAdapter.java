@@ -88,7 +88,7 @@
         private static final int VIEW_TYPE_ITEM = 0;
         private static final int VIEW_TYPE_HEADER = 1;
 
-        private static final class SectionHeader {
+        static final class SectionHeader {
             final String title;
 
             SectionHeader(String title) {
@@ -542,11 +542,7 @@
             if (displayedRows != null) {
                 Object row = displayedRows.get(position);
                 if (row instanceof SectionHeader header) {
-                    holder.original.setText(header.title);
-                    holder.itemView.setOnClickListener(null);
-                    holder.itemView.setOnLongClickListener(null);
-                    holder.itemView.setClickable(false);
-                    holder.itemView.setFocusable(false);
+                    StringAdapterHelper.bindHeader(holder, header);
                     return;
                 }
             }

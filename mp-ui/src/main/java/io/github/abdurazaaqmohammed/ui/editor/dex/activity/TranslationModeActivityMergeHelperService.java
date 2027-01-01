@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.files.DialogLabelHelper;
 import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -132,14 +133,14 @@ public final class TranslationModeActivityMergeHelperService {
         modelParams.topMargin = Extensions.dp2px(dialogContext, 8);
         root.addView(modelLayout, modelParams);
 
-        TextView warning = smallLabel(dialogContext);
+        TextView warning = DialogLabelHelper.smallLabel(dialogContext);
         warning.setText(R.string.translation_warning);
         warning.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorError, 0xFFB3261E));
         warning.setPadding(0, Extensions.dp2px(dialogContext, 8), 0, 0);
         root.addView(warning);
 
-        TextView targetInfo = smallLabel(dialogContext);
+        TextView targetInfo = DialogLabelHelper.smallLabel(dialogContext);
         targetInfo.setText(activity.getString(R.string.translation_target_info, language));
         targetInfo.setPadding(0, Extensions.dp2px(dialogContext, 4), 0, 0);
         root.addView(targetInfo);
@@ -314,15 +315,5 @@ public final class TranslationModeActivityMergeHelperService {
             if (array[i].equalsIgnoreCase(value)) return i;
         }
         return -1;
-    }
-
-    private static TextView smallLabel(Context context) {
-        TextView label = new TextView(context);
-        label.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(MaterialColors.getColor(label,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(label);
-        return label;
     }
 }

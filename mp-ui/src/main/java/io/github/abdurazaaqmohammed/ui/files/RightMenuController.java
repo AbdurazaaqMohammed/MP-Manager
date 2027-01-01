@@ -6,13 +6,11 @@ import io.github.abdurazaaqmohammed.ui.files.OperationTasksDialog;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 import io.github.abdurazaaqmohammed.app.UiPortsFiles;
-import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 
@@ -26,9 +24,7 @@ import android.view.Window;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.GravityCompat;
@@ -112,10 +108,10 @@ public class RightMenuController {
                 if (organizeMode || entry == null) return;
                 if (RightMenuOrder.SHOW_SYSTEM_HIDDEN.equals(entry.id())) {
                     adapter.updateCheckboxValue(entry.id(), checked);
-                    setHiddenPref("show_system_hidden", checked);
+                    RightMenuControllerHelper.setHiddenPref(host, "show_system_hidden", checked);
                 } else if (RightMenuOrder.SHOW_MANUAL_HIDDEN.equals(entry.id())) {
                     adapter.updateCheckboxValue(entry.id(), checked);
-                    setHiddenPref("show_manually_hidden", checked);
+                    RightMenuControllerHelper.setHiddenPref(host, "show_manually_hidden", checked);
                 }
             }
 
@@ -192,7 +188,7 @@ public class RightMenuController {
                     if (adapter == null) return;
                     adapter.toggleHidden(RightMenuOrder.PREFERENCES);
                     RightMenuOrder.setHiddenIds(host.hostContext(), adapter.getHiddenIds());
-                    updatePreferencesFooterVisibility(true);
+                    RightMenuControllerHelper.updatePreferencesFooterVisibility(host, true);
                 } else {
                     host.runFromDrawer(GravityCompat.END, host::showSettingsDialog);
                 }
@@ -206,10 +202,10 @@ public class RightMenuController {
                 if (!organizeMode || adapter == null) return;
                 adapter.toggleHidden(RightMenuOrder.PREFERENCES);
                 RightMenuOrder.setHiddenIds(host.hostContext(), adapter.getHiddenIds());
-                updatePreferencesFooterVisibility(organizeMode);
+                RightMenuControllerHelper.updatePreferencesFooterVisibility(host, organizeMode);
             });
         }
-        updatePreferencesFooterVisibility(organizeMode);
+        RightMenuControllerHelper.updatePreferencesFooterVisibility(host, organizeMode);
         updateHeaderButtons();
         return true;
     }
@@ -304,7 +300,7 @@ public class RightMenuController {
         }
         adapter.setOrganizeMode(enabled);
         updateHeaderButtons();
-        updatePreferencesFooterVisibility(enabled);
+        RightMenuControllerHelper.updatePreferencesFooterVisibility(host, enabled);
         if (drawerVisible) {
             adapter.setMarqueeActive(true, rightMenuList);
             MarqueeTextHelper.setActive(host.findViewById(R.id.rightMenuPreferencesText), true);
@@ -326,50 +322,6 @@ public class RightMenuController {
             adapter.setMarqueeActive(visible, rightMenuList);
         }
         MarqueeTextHelper.setActive(host.findViewById(R.id.rightMenuPreferencesText), visible);
-    }
-
-    private void updatePreferencesFooterVisibility(boolean organize) {
-        View card = host.findViewById(R.id.rightMenuPreferencesCard);
-        View divider = host.findViewById(R.id.rightMenuPreferencesDivider);
-        if (card == null) return;
-        Set<String> hidden = RightMenuOrder.getHiddenIds(host.hostContext());
-        boolean isHidden = hidden.contains(RightMenuOrder.PREFERENCES);
-        ImageButton hideBtn = host.findViewById(R.id.rightMenuPreferencesHideButton);
-        TextView text = host.findViewById(R.id.rightMenuPreferencesText);
-        ImageView icon = host.findViewById(R.id.rightMenuPreferencesIcon);
-
-        if (organize) {
-            card.setVisibility(View.VISIBLE);
-            if (divider != null) divider.setVisibility(View.VISIBLE);
-            card.setAlpha(isHidden ? 0.7f : 1.0f);
-            if (hideBtn != null) {
-                hideBtn.setVisibility(View.GONE);
-            }
-            if (text != null) {
-                text.setEnabled(!isHidden);
-                text.setAlpha(isHidden ? 0.55f : 1.0f);
-            }
-            if (icon != null) {
-                icon.setImageResource(isHidden ? R.drawable.visibility_off_24px : R.drawable.baseline_settings_24);
-                icon.setEnabled(!isHidden);
-                icon.setAlpha(isHidden ? 0.55f : 1.0f);
-            }
-        } else {
-            int visibility = isHidden ? View.GONE : View.VISIBLE;
-            card.setVisibility(visibility);
-            if (divider != null) divider.setVisibility(visibility);
-            card.setAlpha(1.0f);
-            if (hideBtn != null) hideBtn.setVisibility(View.GONE);
-            if (text != null) {
-                text.setEnabled(true);
-                text.setAlpha(1.0f);
-            }
-            if (icon != null) {
-                icon.setImageResource(R.drawable.baseline_settings_24);
-                icon.setEnabled(true);
-                icon.setAlpha(1.0f);
-            }
-        }
     }
 
     private void updateHeaderButtons() {
@@ -442,8 +394,8 @@ public class RightMenuController {
         RecyclerView.Adapter curAdapter = host.getCurrentPane().getAdapter();
         boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter
                 && ((MainFilesArrayAdapter) curAdapter).isSearchResultsMode();
-        boolean showMinimizedInRight = !uiPrefs().isMinimizedProcessesInLeftMenu();
-        boolean individualMinimized = uiPrefs().isMinimizedProcessesIndividual();
+        boolean showMinimizedInRight = !RightMenuControllerHelper.uiPrefs().isMinimizedProcessesInLeftMenu();
+        boolean individualMinimized = RightMenuControllerHelper.uiPrefs().isMinimizedProcessesIndividual();
         List<MinimizedEditors.Item> minimized = showMinimizedInRight
                 ? MinimizedEditors.getItems()
                 : java.util.Collections.emptyList();
@@ -460,10 +412,10 @@ public class RightMenuController {
                 showMinimizedInRight,
                 individualMinimized,
                 minimized,
-                appSettings().getBoolean("show_system_hidden", false),
-                appSettings().getBoolean("show_manually_hidden", false),
-                appSettings().getBoolean("right_menu_hide_section_headers", false));
-        updatePreferencesFooterVisibility(organizeMode);
+                RightMenuControllerHelper.appSettings().getBoolean("show_system_hidden", false),
+                RightMenuControllerHelper.appSettings().getBoolean("show_manually_hidden", false),
+                RightMenuControllerHelper.appSettings().getBoolean("right_menu_hide_section_headers", false));
+        RightMenuControllerHelper.updatePreferencesFooterVisibility(host, organizeMode);
         adapter.setMarqueeActive(drawerVisible, rightMenuList);
         MarqueeTextHelper.setActive(host.findViewById(R.id.rightMenuPreferencesText), drawerVisible);
     }
@@ -566,12 +518,12 @@ public class RightMenuController {
                         hostContext().getString(R.string.folder_size_all),
                         hostContext().getString(R.string.folder_size_none)
                 };
-                int currentMode = uiPrefs().folderSizeMode();
+                int currentMode = RightMenuControllerHelper.uiPrefs().folderSizeMode();
                 if (currentMode < 0 || currentMode > 2) currentMode = UiPrefsPort.FOLDER_SIZE_NONE;
                 var dialog = DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                         .setTitle(R.string.show_folder_size)
                         .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
-                            appSettings().setFolderSizeMode(which);
+                            RightMenuControllerHelper.appSettings().setFolderSizeMode(which);
                             d.dismiss();
                             host.reloadCurrentFolder();
                         }));
@@ -598,7 +550,7 @@ public class RightMenuController {
                 File homeFolder = host.paneFolder(isPane1);
                 if (homeFolder != null) {
                     String homePath = homeFolder.getPath();
-                    appSettings().setHomeDir(isPane1, homePath);
+                    RightMenuControllerHelper.appSettings().setHomeDir(isPane1, homePath);
                     // Keep the runtime fields in sync so the settings-page
                     // startup dropdowns (homeDirPath) see the new home now.
                     if (isPane1) host.setHomeDir1(new File(homePath));
@@ -627,28 +579,12 @@ public class RightMenuController {
         }
     }
 
-    private void setHiddenPref(String key, boolean isChecked) {
-        appSettings().putBoolean(key, isChecked);
-        host.reloadCurrentFolder();
-        if (host.isSameLocationInPanes()) {
-            host.reloadPane(host.shownPane() != 1, true);
-        }
-    }
-
     private void toggleHiddenPref(String key, int labelRes) {
-        boolean next = !appSettings().getBoolean(key, false);
-        setHiddenPref(key, next);
+        boolean next = !RightMenuControllerHelper.appSettings().getBoolean(key, false);
+        RightMenuControllerHelper.setHiddenPref(host, key, next);
         feedback( hostContext().getString(
                 next ? R.string.shortcut_toggle_on : R.string.shortcut_toggle_off,
                 hostContext().getString(labelRes)));
         build();
-    }
-
-    private static UiPrefsPort uiPrefs() {
-        return UiPortsPrefs.uiPrefs();
-    }
-
-    private static AppSettingsPrefsPort appSettings() {
-        return UiPortsPrefs.appSettingsPrefs();
     }
 }

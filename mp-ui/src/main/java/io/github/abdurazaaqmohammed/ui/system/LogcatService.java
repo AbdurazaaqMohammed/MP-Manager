@@ -3,10 +3,8 @@ package io.github.abdurazaaqmohammed.ui.system;
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
 import android.Manifest;
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -17,7 +15,6 @@ import android.os.IBinder;
 import android.os.Looper;
 
 import androidx.annotation.Nullable;
-import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
@@ -38,7 +35,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
@@ -77,20 +73,13 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
     /** Intent extra (long) carrying the crash id from a crash notification. */
     public static final String EXTRA_CRASH_ID = "logcat_crash_id";
 
-    private static final int REQUEST_OPEN_LOGS = 0;
-    private static final int REQUEST_STOP = 1;
-    private static final int REQUEST_OPEN_CRASH = 2;
-
     /** Same default display limit as LogFox's logs buffer. */
     public static final int MAX_LINES = 10_000;
 
     /** Bounded crash history, same spirit as LogFox's crashes section. */
     public static final int MAX_CRASHES = 500;
 
-    private static final String CHANNEL_ID = "LogcatChannel";
-    private static final String CRASH_CHANNEL_ID = "LogcatCrashChannel";
     private static final int NOTIFICATION_ID = 1001;
-    private static final int CRASH_NOTIFICATION_ID = 1002;
 
     /** Lines captured so far (bounded). Main-thread confined. */
     private static final ArrayDeque<LogcatReader.LogLine> BUFFER = new ArrayDeque<>();
@@ -288,7 +277,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (manager != null) {
-                NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
+                NotificationChannel channel = manager.getNotificationChannel(LogcatServiceHelper.CHANNEL_ID);
                 if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
                     return false;
                 }
@@ -422,7 +411,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         BUFFER.clear();
         applyCrashTypePrefs(this);
         notificationSuppressed = !canPostNotifications(this);
-        ForegroundServices.start(this, NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        ForegroundServices.start(this, NOTIFICATION_ID, LogcatServiceHelper.buildNotification(this, recording), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         mode = determineMode(this);
         reader = new LogcatReader(this, mode);
         crashDetector.addListener(this);
@@ -461,7 +450,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
     public void onCrash(AppCrash crash) {
         CRASHES.addLast(crash);
         while (CRASHES.size() > MAX_CRASHES) CRASHES.pollFirst();
-        postCrashNotification(crash);
+        LogcatServiceHelper.postCrashNotification(this, crash);
         for (CrashListener l : new ArrayList<>(crashListeners)) {
             l.onCrash(crash);
         }
@@ -509,26 +498,6 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
                 + " " + line.pid + " " + line.tid + " " + line.tag + ": " + line.content;
     }
 
-    /** Posts a LogFox-style crash notification the user can tap to open the crashes tab. */
-    private void postCrashNotification(AppCrash crash) {
-        createCrashNotificationChannel();
-        Intent open = new Intent(this, LogcatActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        open.putExtra(EXTRA_TAB, 1); // crashes tab
-        open.putExtra(EXTRA_CRASH_ID, crash.id);
-        PendingIntent openPi = PendingIntent.getActivity(this, REQUEST_OPEN_CRASH, open,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification notification = new NotificationCompat.Builder(this, CRASH_CHANNEL_ID)
-                .setContentTitle(getString(R.string.logcat_crash_detected, crash.packageName))
-                .setContentText(crash.crashType.readableName)
-                .setSmallIcon(R.drawable.terminal_24px)
-                .setContentIntent(openPi)
-                .setAutoCancel(true)
-                .build();
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager != null) manager.notify(CRASH_NOTIFICATION_ID, notification);
-    }
-
     /** Re-posts the foreground notification so its recording state and visibility stay current. */
     private void updateNotification() {
         // startForeground must run on the main thread; startRecording/stopRecording/refreshNotification
@@ -536,53 +505,13 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         Runnable task = () -> {
             if (!running || instance != this) return;
             notificationSuppressed = !canPostNotifications(this);
-            ForegroundServices.start(this, NOTIFICATION_ID, buildNotification(),
+            ForegroundServices.start(this, NOTIFICATION_ID, LogcatServiceHelper.buildNotification(this, recording),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         };
         if (Looper.myLooper() == Looper.getMainLooper()) {
             task.run();
         } else {
             AppExecutors.mainHandler().post(task);
-        }
-    }
-
-    private Notification buildNotification() {
-        createNotificationChannel();
-        Intent open = new Intent(this, LogcatActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent openPi = PendingIntent.getActivity(this, REQUEST_OPEN_LOGS, open,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Intent stop = new Intent(this, LogcatService.class).setAction(ACTION_STOP);
-        PendingIntent stopPi = PendingIntent.getService(this, REQUEST_STOP, stop,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle(getString(R.string.sidebar_logcat))
-                .setContentText(recording ? getString(R.string.logcat_recording)
-                        : getString(R.string.logcat_service_running))
-                .setSmallIcon(R.drawable.terminal_24px)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .setContentIntent(openPi)
-                .addAction(R.drawable.stop_circle_24px, getString(R.string.logcat_stop), stopPi)
-                .build();
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, getString(R.string.notif_channel_background), NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.createNotificationChannel(channel);
-        }
-    }
-
-    private void createCrashNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CRASH_CHANNEL_ID, getString(R.string.logcat_crash_channel), NotificationManager.IMPORTANCE_HIGH);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.createNotificationChannel(channel);
         }
     }
 

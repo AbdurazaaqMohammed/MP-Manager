@@ -4,7 +4,6 @@ import com.reandroid.apk.APKLogger;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.concurrent.CancellationException;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
@@ -24,11 +23,7 @@ final class ApkOptDataSupport {
     }
 
     static void checkpoint(TransferControl transfer, ApkOptTaskControl control) {
-        if (control != null && control.isCancelled()) {
-            if (transfer != null) transfer.cancel();
-            throw new CancellationException("Operation cancelled");
-        }
-        if (transfer != null) transfer.checkpoint();
+        ApkOptLoggerFactory.checkpoint(transfer, control);
     }
 
     /** Delegate to the shared domain factory. Keep data callers unchanged. */

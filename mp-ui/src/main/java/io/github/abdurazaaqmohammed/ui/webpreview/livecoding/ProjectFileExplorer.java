@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.webpreview.livecoding;
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LivePreviewSyncEngine;
+import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 
 import android.app.Activity;
@@ -22,7 +23,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -51,7 +51,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -219,15 +218,6 @@ public final class ProjectFileExplorer {
         feedback(activity.getString(messageRes));
     }
 
-    private static void showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showStyled(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
     public void promptNewFileDialog() {
         if (stateManager.isReadOnlyProject()) {
             feedback(R.string.wp_lc_readonly_notice);
@@ -245,7 +235,7 @@ public final class ProjectFileExplorer {
         box.addView(field, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        showDialog(builder
+        WebPreviewUiHelper.showDialog(builder
                 .setTitle(R.string.wp_lc_new_file)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -376,7 +366,7 @@ public final class ProjectFileExplorer {
         }
         String mime = WebViewEngine.guessMimeType(relPath);
         String msg = activity.getString(R.string.wp_lc_binary_asset_info, relPath, mime, sizeStr);
-        showDialog(BaseDialog.builder(activity)
+        WebPreviewUiHelper.showDialog(BaseDialog.builder(activity)
                 .setTitle(R.string.wp_lc_binary_asset_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.wp_lc_copy_rel_path, (d, w) -> {

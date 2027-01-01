@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.viewer.elf;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Typeface;
@@ -269,12 +267,7 @@ public final class CfgDialog {
     }
 
     private static void copy(Context context, String text) {
-        if (TextUtils.isEmpty(text)) return;
-        ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
-            feedback(context, R.string.copied);
-        }
+        SOEditorShared.copy(context, text, res -> feedback(context, res));
     }
 
     private static void feedback(Context context, @androidx.annotation.StringRes int messageRes) {

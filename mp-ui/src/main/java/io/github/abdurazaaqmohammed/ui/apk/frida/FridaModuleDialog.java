@@ -18,6 +18,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import io.github.abdurazaaqmohammed.ui.apk.InstallInfoDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -63,16 +64,6 @@ public final class FridaModuleDialog {
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         return DialogUtil.showStyled(builder, true);
-    }
-
-    private static Activity findActivity(Context context) {
-        Context current = context;
-        while (current != null) {
-            if (current instanceof Activity activity) return activity;
-            current = current instanceof android.content.ContextWrapper wrapper
-                    ? wrapper.getBaseContext() : null;
-        }
-        return null;
     }
 
 
@@ -504,13 +495,13 @@ public final class FridaModuleDialog {
                         } else if (parsed instanceof JSONArray) {
                             config.putArray(module.valuesKey, (JSONArray) parsed);
                         } else {
-                            feedback(findActivity(context), R.string.frida_cfg_invalid_json);
+                            feedback(InstallInfoDialog.findActivity(context), R.string.frida_cfg_invalid_json);
                             return;
                         }
                         config.save(context);
                         if (onChanged != null) onChanged.run();
                     } catch (Exception e) {
-                        feedback(findActivity(context), context.getString(
+                        feedback(InstallInfoDialog.findActivity(context), context.getString(
                                 R.string.frida_cfg_invalid_json) + "\n" + e.getMessage());
                     }
                 });

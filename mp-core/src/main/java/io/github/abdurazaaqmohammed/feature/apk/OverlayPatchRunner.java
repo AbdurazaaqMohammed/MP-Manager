@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.domain.apk.OverlayPatchModel;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayProtect;
 import io.github.abdurazaaqmohammed.domain.apk.OverlaySmaliText;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayToastSmali;
+import io.github.abdurazaaqmohammed.util.io.DirectoryDelete;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayWaveSmali;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayWrapperSmali;
 
@@ -352,16 +353,6 @@ public class OverlayPatchRunner {
 
     /** Moved from OverlayInjectorUtil.java:2932-2944. */
     public static void deleteDirectory(File dir) {
-        if (dir == null || !dir.exists()) return;
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                if (f.isDirectory()) deleteDirectory(f);
-                else //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
-        dir.delete();
+        DirectoryDelete.deleteDirectory(dir);
     }
 }

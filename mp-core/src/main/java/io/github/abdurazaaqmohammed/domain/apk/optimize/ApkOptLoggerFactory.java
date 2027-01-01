@@ -12,7 +12,7 @@ public final class ApkOptLoggerFactory {
     private ApkOptLoggerFactory() {
     }
 
-    static void checkpoint(TransferControl transfer, ApkOptTaskControl control) {
+    public static void checkpoint(TransferControl transfer, ApkOptTaskControl control) {
         if (control != null && control.isCancelled()) {
             if (transfer != null) transfer.cancel();
             throw new CancellationException("Operation cancelled");
@@ -63,6 +63,26 @@ public final class ApkOptLoggerFactory {
                 return (transfer != null && transfer.isCancelled())
                         || (control != null && control.isCancelled());
             }
+        };
+    }
+
+    /** No-op log sink for callers that need a non-null logger. */
+    public static final APKLogger NOOP_LOGGER = new APKLogger() {
+        @Override public void logMessage(String msg) { }
+        @Override public void logError(String msg, Throwable tr) { }
+        @Override public void logVerbose(String msg) { }
+    };
+
+    public static APKLogger toLogger(java.util.function.Consumer<String> log) {
+        if (log == null) return NOOP_LOGGER;
+        return new com.reandroid.apk.APKLogger() {
+            @Override public void logMessage(String msg) { log.accept(msg); }
+            @Override public void logError(String msg, Throwable tr) {
+                String suffix = tr != null && tr.getMessage() != null && !tr.getMessage().isEmpty()
+                        ? ": " + tr.getMessage() : "";
+                log.accept(String.valueOf(msg) + suffix);
+            }
+            @Override public void logVerbose(String msg) { log.accept(msg); }
         };
     }
 }

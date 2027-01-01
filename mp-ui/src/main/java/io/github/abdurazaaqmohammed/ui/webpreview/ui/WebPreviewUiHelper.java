@@ -51,7 +51,7 @@ public final class WebPreviewUiHelper {
         feedback(activity, activity.getString(messageRes));
     }
 
-    private static void showDialog(MaterialAlertDialogBuilder builder) {
+    public static void showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showStyled(builder);
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));

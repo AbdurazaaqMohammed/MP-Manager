@@ -27,9 +27,7 @@ import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -139,8 +137,8 @@ public final class ApkDrawableRenderer {
                                 int targetPx) throws RenderException {
         synchronized (LOCK) {
             byte[] data = archive == null
-                    ? readFileBytes(new File(entryPath), MAX_ENTRY_BYTES)
-                    : readEntryBytes(archive, entryPath, MAX_ENTRY_BYTES);
+                    ? ApkDrawableRenderOps.readFileBytes(new File(entryPath), MAX_ENTRY_BYTES)
+                    : ApkDrawableRenderOps.readEntryBytes(archive, entryPath, MAX_ENTRY_BYTES);
             if (data == null || data.length == 0) {
                 throw new RenderException("The resource is empty or unreadable.", null, null);
             }
@@ -195,8 +193,8 @@ public final class ApkDrawableRenderer {
     public static boolean isDrawableXmlFile(File archive, String entryPath) {
         try {
             byte[] data = archive == null
-                    ? readFileBytes(new File(entryPath), 512 * 1024)
-                    : readEntryBytes(archive, entryPath, 512 * 1024);
+                    ? ApkDrawableRenderOps.readFileBytes(new File(entryPath), 512 * 1024)
+                    : ApkDrawableRenderOps.readEntryBytes(archive, entryPath, 512 * 1024);
             if (data == null || data.length == 0) return false;
             String xml = decodeXml(data);
             XmlNode root = XmlNode.parse(xml);
@@ -230,8 +228,8 @@ public final class ApkDrawableRenderer {
         }
 
         ApkRes apkRes = loadApkResources(context, archive);
-        String type = resourceType(entryPath);
-        String name = resourceName(entryPath);
+        String type = ApkDrawableRenderOps.resourceType(entryPath);
+        String name = ApkDrawableRenderOps.resourceName(entryPath);
         String ref = (type == null || name == null) ? null : "@" + type + "/" + name;
 
         Drawable drawable = null;
@@ -252,7 +250,7 @@ public final class ApkDrawableRenderer {
                     if (ref != null) ref += String.format(Locale.US, " (0x%08X)", id);
                 } catch (Throwable t) {
                     Log.w(TAG, "getDrawable failed for " + ref, t);
-                    note = "Framework inflation failed (" + shortReason(t) + "); "
+                    note = "Framework inflation failed (" + ApkDrawableRenderOps.shortReason(t) + "); "
                             + "using the built-in XML renderer instead.";
                 }
             }
@@ -274,44 +272,6 @@ public final class ApkDrawableRenderer {
         }
         return new Result(drawable, xml, root.tag, source,
                 ref == null ? name : ref, note);
-    }
-
-    private static String shortReason(Throwable t) {
-        String s = t.getClass().getSimpleName();
-        return s == null ? "unknown error" : s;
-    }
-
-    /** Package-private: used by {@link DrawableResolver} for nested references. */
-    static byte[] readEntryBytes(File archive, String entryPath, int limit) {
-        if (archive == null || entryPath == null) return null;
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (InputStream in = ArchiveBrowseUtil.openEntry(archive, entryPath)) {
-            byte[] buf = new byte[16 * 1024];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                if (out.size() + n > limit) return null;
-                out.write(buf, 0, n);
-            }
-        } catch (Throwable t) {
-            return null;
-        }
-        return out.toByteArray();
-    }
-
-    static byte[] readFileBytes(File file, int limit) {
-        if (file == null || !file.isFile() || file.length() > limit) return null;
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (InputStream in = new FileInputStream(file)) {
-            byte[] buf = new byte[16 * 1024];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                if (out.size() + n > limit) return null;
-                out.write(buf, 0, n);
-            }
-        } catch (Throwable t) {
-            return null;
-        }
-        return out.toByteArray();
     }
 
     /** Binary AXML (compiled resource file) -&gt; editable XML text. */
@@ -351,38 +311,6 @@ public final class ApkDrawableRenderer {
             if (end > 0) s = s.substring(end + 2);
         }
         return s;
-    }
-
-    private static String resourceType(String entryPath) {
-        String dir = resourceDir(entryPath);
-        if (dir == null) return null;
-        int dash = dir.indexOf('-');
-        String type = dash >= 0 ? dir.substring(0, dash) : dir;
-        if ("drawable".equals(type) || "mipmap".equals(type) || "color".equals(type)) {
-            return type;
-        }
-        return null;
-    }
-
-    private static String resourceName(String entryPath) {
-        if (entryPath == null) return null;
-        String p = entryPath.replace('\\', '/');
-        int slash = p.lastIndexOf('/');
-        String file = slash >= 0 ? p.substring(slash + 1) : p;
-        if (!file.toLowerCase(Locale.ROOT).endsWith(".xml")) return null;
-        String name = file.substring(0, file.length() - 4);
-        // Resource names cannot contain these; aapt2 mangles them to '_'.
-        return name.replace('.', '_').replace('-', '_').replace(':', '_');
-    }
-
-    private static String resourceDir(String entryPath) {
-        if (entryPath == null) return null;
-        String p = entryPath.replace('\\', '/');
-        int slash = p.lastIndexOf('/');
-        if (slash < 0) return null;
-        String parent = p.substring(0, slash);
-        int prev = parent.lastIndexOf('/');
-        return prev >= 0 ? parent.substring(prev + 1) : parent;
     }
 
     // ------------------------------------------------------------ APK resources
@@ -630,7 +558,7 @@ public final class ApkDrawableRenderer {
 
     /** Decodes an image entry from an archive (used for the non-XML thumbnail path). */
     public static Bitmap decodeImageEntry(File archive, String entryPath, int maxPx) {
-        byte[] data = readEntryBytes(archive, entryPath, 24 * 1024 * 1024);
+        byte[] data = ApkDrawableRenderOps.readEntryBytes(archive, entryPath, 24 * 1024 * 1024);
         if (data == null) return null;
         try {
             BitmapFactory.Options opts = new BitmapFactory.Options();

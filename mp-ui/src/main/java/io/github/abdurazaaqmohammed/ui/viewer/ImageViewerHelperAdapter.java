@@ -24,11 +24,11 @@ public final class ImageViewerHelperAdapter {
     }
 
     public byte[] readArchiveEntry(File archive, String entryPath, int maxBytes) {
-        return ApkDrawableRenderer.readEntryBytes(archive, entryPath, maxBytes);
+        return ApkDrawableRenderOps.readEntryBytes(archive, entryPath, maxBytes);
     }
 
     public byte[] readFileBytes(File file, int maxBytes) {
-        return ApkDrawableRenderer.readFileBytes(file, maxBytes);
+        return ApkDrawableRenderOps.readFileBytes(file, maxBytes);
     }
 
     public Integer parseColorLiteral(String raw) {

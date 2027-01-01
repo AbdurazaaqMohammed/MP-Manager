@@ -12,8 +12,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
@@ -21,7 +19,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -29,7 +26,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -54,7 +50,6 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -242,22 +237,13 @@ public class WebPreviewStudioActivity extends BaseActivity {
         return webPreviewPort.resolveInitialProject(projectId);
     }
 
-    private static void showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showStyled(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
     private void showImportMethodDialog() {
         String[] options = {
                 getString(R.string.wp_import_html_file) + "\n" + getString(R.string.wp_import_html_file_desc),
                 getString(R.string.wp_import_folder) + "\n" + getString(R.string.wp_import_folder_desc),
                 getString(R.string.wp_import_archive) + "\n" + getString(R.string.wp_import_archive_desc)
         };
-        showDialog(BaseDialog.builder(this)
+        WebPreviewUiHelper.showDialog(BaseDialog.builder(this)
                 .setTitle(R.string.wp_choose_import_method)
                 .setItems(options, (d, which) -> {
                     if (which == 0) pickHtmlFile();
@@ -299,7 +285,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
                 getString(R.string.wp_import_folder_saf),
                 getString(R.string.wp_import_folder_local)
         };
-        showDialog(BaseDialog.builder(this)
+        WebPreviewUiHelper.showDialog(BaseDialog.builder(this)
                 .setTitle(R.string.wp_import_folder)
                 .setItems(items, (d, which) -> {
                     if (which == 0) {
@@ -372,7 +358,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
                         ArchiveSubProject sp = result.subProjects.get(i);
                         labels[i] = sp.displayName + " (" + sp.report.selectedEntry + ")";
                     }
-                    showDialog(BaseDialog.builder(this)
+                    WebPreviewUiHelper.showDialog(BaseDialog.builder(this)
                             .setTitle(R.string.wp_archive_multi_project_title)
                             .setItems(labels, (d, which) -> finishArchiveSubProjectImport(zipFile, result.subProjects.get(which)))
                             .setNegativeButton(android.R.string.cancel, null));
@@ -540,7 +526,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
         }
     }
 
-    private final class LibraryAdapter extends RecyclerView.Adapter<LibraryAdapter.VH> {
+    private final class LibraryAdapter extends RecyclerView.Adapter<WebPreviewStudioHelper.VH> {
         private final List<WebProject> items = new ArrayList<>();
 
         void submit(List<WebProject> list) {
@@ -551,13 +537,13 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
         @NonNull
         @Override
-        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        public WebPreviewStudioHelper.VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_web_project, parent, false);
-            return new VH(v);
+            return new WebPreviewStudioHelper.VH(v);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull VH h, int position) {
+        public void onBindViewHolder(@NonNull WebPreviewStudioHelper.VH h, int position) {
             WebProject p = items.get(position);
             if (p.type == WebProjectType.HTML_FILE) {
                 h.icon.setVisibility(View.GONE);
@@ -603,25 +589,6 @@ public class WebPreviewStudioActivity extends BaseActivity {
         @Override
         public int getItemCount() {
             return items.size();
-        }
-
-        static final class VH extends RecyclerView.ViewHolder {
-            final ImageView icon;
-            final ImageView composeIcon;
-            final TextView title, meta, status, path, dates;
-            final ImageButton moreBtn;
-
-            VH(View v) {
-                super(v);
-                icon = v.findViewById(R.id.wp_item_icon);
-                composeIcon = v.findViewById(R.id.wp_item_compose_icon);
-                title = v.findViewById(R.id.wp_item_title);
-                meta = v.findViewById(R.id.wp_item_meta);
-                status = v.findViewById(R.id.wp_item_status);
-                path = v.findViewById(R.id.wp_item_path);
-                dates = v.findViewById(R.id.wp_item_dates);
-                moreBtn = v.findViewById(R.id.wp_item_more);
-            }
         }
     }
 }

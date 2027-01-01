@@ -1154,23 +1154,7 @@ public class SqliteViewerActivity extends BaseActivity {
             pendingScrollRestore = false;
             // renderHeader reset both scroll axes above; reapply the restored
             // position deferred until the rebuilt table has been measured.
-            int restoreX = pendingScrollX;
-            int restoreY = pendingScrollY;
-            Runnable restoreScroll = new Runnable() {
-                int attempts;
-                @Override public void run() {
-                    boolean measured = dataVertical.getWidth() > 0
-                            && dataScroll.getChildCount() > 0
-                            && dataScroll.getChildAt(0).getWidth() > dataScroll.getWidth();
-                    if (!measured && ++attempts < 60) {
-                        dataVertical.post(this);
-                        return;
-                    }
-                    dataScroll.scrollTo(restoreX, 0);
-                    dataVertical.scrollTo(0, restoreY);
-                }
-            };
-            dataVertical.post(restoreScroll);
+            DbViewerShared.restoreScroll(pendingScrollX, pendingScrollY, dataVertical, dataScroll);
         }
     }
 
@@ -2322,17 +2306,8 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private void attemptFinish() {
-        if (busy) return;
-        if (!dirty) {
-            finish();
-            return;
-        }
-        showDialog(BaseDialog.builder(this)
-                .setTitle(R.string.sqlite_leave_title)
-                .setMessage(R.string.sqlite_leave_message)
-                .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
-                .setNegativeButton(R.string.sqlite_discard, (d, w) -> finish())
-                .setNeutralButton(R.string.sqlite_keep_editing, null));
+        DbViewerShared.attemptFinish(this, busy, dirty, this::finish,
+                () -> saveDatabase(true), this::finish);
     }
 
     private void updateSaveState() {
@@ -2460,24 +2435,23 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return DbViewerShared.dp(this, value);
     }
 
     private void feedback(CharSequence message) {
-        if (isFinishing() || isDestroyed()) return;
-        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+        DbViewerShared.feedback(this, message);
     }
 
     void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(getString(resId));
+        DbViewerShared.feedback(this, resId);
     }
 
     int match() {
-        return ViewGroup.LayoutParams.MATCH_PARENT;
+        return DbViewerShared.match();
     }
 
     int wrap() {
-        return ViewGroup.LayoutParams.WRAP_CONTENT;
+        return DbViewerShared.wrap();
     }
 
     LinearLayout.LayoutParams matchWrap() {

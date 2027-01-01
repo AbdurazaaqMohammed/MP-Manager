@@ -449,7 +449,7 @@ public final class RuleEditorActivity extends BaseActivity {
         row.setPadding(0, UiButtons.dp(this, 4), 0, UiButtons.dp(this, 4));
         typeChipViews.clear();
         for (OrganizerRule.Category c : quickTypes) {
-            MaterialButton chip = UiButtons.create(this, categoryLabel(c), UiButtons.Variant.OUTLINED);
+            MaterialButton chip = UiButtons.create(this, OrganizerCategoryNames.label(this, c), UiButtons.Variant.OUTLINED);
             chip.setMinimumHeight(UiButtons.dp(this, 36));
             chip.setMinHeight(UiButtons.dp(this, 36));
             chip.setCheckable(true);
@@ -773,19 +773,6 @@ public final class RuleEditorActivity extends BaseActivity {
         if (c == null) return 0;
         for (int i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i] == c) return i;
         return 0;
-    }
-
-    private String categoryLabel(OrganizerRule.Category c) {
-        if (c == null) return getString(R.string.org_category_all);
-        return switch (c) {
-            case ALL -> getString(R.string.org_category_all);
-            case IMAGE -> getString(R.string.org_category_image);
-            case VIDEO -> getString(R.string.org_category_video);
-            case AUDIO -> getString(R.string.org_category_audio);
-            case DOCUMENT -> getString(R.string.org_category_document);
-            case ARCHIVE -> getString(R.string.org_category_archive);
-            case APK -> getString(R.string.org_category_apk);
-        };
     }
 
     private String actionDisplayName(OrganizerRule.Action a) {

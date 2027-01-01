@@ -147,7 +147,11 @@ public class FileOpenerShareZipTransfer {
         return total;
     }
 
-    public static void doShareFolderAsZip(FileOpener.Host host, File folder) {
+    private interface ShareZipBody {
+        void compress(FileOpener.Host host, ProgressManager pm, File zipFile, File[] stagedDirHolder) throws Exception;
+    }
+
+    private static void shareZipWorkflow(FileOpener.Host host, String zipName, ShareZipBody body) {
         ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.compressing)
                 .setText(host.hostContext().getString(R.string.compressing))
@@ -156,7 +160,7 @@ public class FileOpenerShareZipTransfer {
                 .show();
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             File zipFile = null;
-            File stagedDir = null;
+            File[] stagedDirHolder = new File[1];
             try {
                 pm.control().checkpoint();
                 File cacheDir = new File(host.hostContext().getCacheDir(), "shared_zips");
@@ -168,35 +172,11 @@ public class FileOpenerShareZipTransfer {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.folderZipName(folder.getName()));
+                zipFile = new File(cacheDir, zipName);
                 if (zipFile.exists()) zipFile.delete();
 
-                File sourceToCompress = folder;
-                if (PrivilegeManager.Staging.needsStaging(host.hostContext(), folder)) {
-                    stagedDir = new File(host.hostContext().getCacheDir(), "stage_share_" + System.currentTimeMillis());
-                    stagedDir.mkdirs();
-                    sourceToCompress = new File(stagedDir, folder.getName());
-                    PrivilegeManager.Files.stageTree(host.hostContext(), folder.getAbsolutePath(), sourceToCompress);
-                }
-                pm.control().checkpoint();
-                pm.setBytes(0, Math.max(1L, measureBytes(sourceToCompress, pm)));
+                body.compress(host, pm, zipFile, stagedDirHolder);
 
-                ZipParameters params = new ZipParameters();
-                params.setCompressionMethod(CompressionMethod.DEFLATE);
-                params.setCompressionLevel(CompressionLevel.NORMAL);
-                try (ZipFile zf = new ZipFile(zipFile)) {
-                    ZipTransferControl zControl = ZipTransferControl.attach(zf, pm.control());
-                    ZipProgressPump pump = new ZipProgressPump(
-                            zControl != null ? zControl.monitor() : zf.getProgressMonitor(),
-                            pm.listener(), null);
-                    pump.start();
-                    try {
-                        zf.addFolder(sourceToCompress, params);
-                    } finally {
-                        pump.stop();
-                        if (zControl != null) zControl.detach();
-                    }
-                }
                 pm.control().checkpoint();
 
                 final File finalZip = zipFile;
@@ -221,103 +201,86 @@ public class FileOpenerShareZipTransfer {
             } finally {
                 pm.onFinished();
                 pm.dismiss();
-                if (stagedDir != null) {
-                    FileUtils.deleteTree(stagedDir, null);
+                if (stagedDirHolder[0] != null) {
+                    FileUtils.deleteTree(stagedDirHolder[0], null);
                 }
             }
         });
         pm.bindFuture(future);
     }
 
-    public static void doShareFilesAsZip(FileOpener.Host host, List<File> files, String baseName) {
-        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
-                .setOperation(R.string.compressing)
-                .setText(host.hostContext().getString(R.string.compressing))
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
-            File zipFile = null;
-            File stagedDir = null;
-            try {
-                pm.control().checkpoint();
-                File cacheDir = new File(host.hostContext().getCacheDir(), "shared_zips");
-                if (!cacheDir.exists()) cacheDir.mkdirs();
-                File[] existing = cacheDir.listFiles();
-                if (existing != null) {
-                    long cutoff = System.currentTimeMillis() - (60 * 60 * 1000L);
-                    for (File f : existing) {
-                        if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
+    public static void doShareFolderAsZip(FileOpener.Host host, File folder) {
+        shareZipWorkflow(host, ZipShareRules.defaultInstance.folderZipName(folder.getName()),
+                (h, pm, zipFile, stagedDirHolder) -> {
+                    File sourceToCompress = folder;
+                    if (PrivilegeManager.Staging.needsStaging(host.hostContext(), folder)) {
+                        stagedDirHolder[0] = new File(host.hostContext().getCacheDir(), "stage_share_" + System.currentTimeMillis());
+                        stagedDirHolder[0].mkdirs();
+                        sourceToCompress = new File(stagedDirHolder[0], folder.getName());
+                        PrivilegeManager.Files.stageTree(host.hostContext(), folder.getAbsolutePath(), sourceToCompress);
                     }
-                }
-                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
-                if (zipFile.exists()) zipFile.delete();
-                pm.setBytes(0, Math.max(1L, measureBytes(files, pm)));
+                    pm.control().checkpoint();
+                    pm.setBytes(0, Math.max(1L, measureBytes(sourceToCompress, pm)));
 
-                ZipParameters params = new ZipParameters();
-                params.setCompressionMethod(CompressionMethod.DEFLATE);
-                params.setCompressionLevel(CompressionLevel.NORMAL);
-                try (ZipFile zf = new ZipFile(zipFile)) {
-                    ZipTransferControl zControl = ZipTransferControl.attach(zf, pm.control());
-                    ZipProgressPump pump = new ZipProgressPump(
-                            zControl != null ? zControl.monitor() : zf.getProgressMonitor(),
-                            pm.listener(), null);
-                    pump.start();
-                    try {
-                        for (int i = 0; i < files.size(); i++) {
-                            pm.control().checkpoint();
-                            pm.setItems(i, files.size());
-                            File f = files.get(i);
-                            File source = f;
-                            if (PrivilegeManager.Staging.needsStaging(host.hostContext(), f)) {
-                                if (stagedDir == null) {
-                                    stagedDir = new File(host.hostContext().getCacheDir(), "stage_share_" + System.currentTimeMillis());
-                                    stagedDir.mkdirs();
-                                }
-                                source = new File(stagedDir, f.getName());
-                                if (f.isDirectory()) PrivilegeManager.Files.stageTree(host.hostContext(), f.getAbsolutePath(), source);
-                                else PrivilegeManager.Files.stageFile(host.hostContext(), f.getAbsolutePath(), source);
-                            }
-                            pm.control().checkpoint();
-                            if (source.isDirectory()) zf.addFolder(source, params);
-                            else zf.addFile(source, params);
-                            pm.setItems(i + 1, files.size());
+                    ZipParameters params = new ZipParameters();
+                    params.setCompressionMethod(CompressionMethod.DEFLATE);
+                    params.setCompressionLevel(CompressionLevel.NORMAL);
+                    try (ZipFile zf = new ZipFile(zipFile)) {
+                        ZipTransferControl zControl = ZipTransferControl.attach(zf, pm.control());
+                        ZipProgressPump pump = new ZipProgressPump(
+                                zControl != null ? zControl.monitor() : zf.getProgressMonitor(),
+                                pm.listener(), null);
+                        pump.start();
+                        try {
+                            zf.addFolder(sourceToCompress, params);
+                        } finally {
+                            pump.stop();
+                            if (zControl != null) zControl.detach();
                         }
-                    } finally {
-                        pump.stop();
-                        if (zControl != null) zControl.detach();
-                    }
-                }
-                pm.control().checkpoint();
-
-                final File finalZip = zipFile;
-                host.mainHandler().post(() -> {
-                    if (pm.isCancelling()) return;
-                    try {
-                        Uri uri = FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", finalZip);
-                        Intent intent = new Intent(Intent.ACTION_SEND);
-                        intent.setType("application/zip");
-                        intent.putExtra(Intent.EXTRA_STREAM, uri);
-                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        host.hostContext().startActivity(Intent.createChooser(intent, host.hostContext().getString(R.string.share) + " " + finalZip.getName()));
-                    } catch (Exception e) {
-                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
-            } catch (Exception e) {
-                if (zipFile != null && zipFile.exists()) zipFile.delete();
-                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
-                }
-            } finally {
-                pm.onFinished();
-                pm.dismiss();
-                if (stagedDir != null) {
-                    FileUtils.deleteTree(stagedDir, null);
-                }
-            }
-        });
-        pm.bindFuture(future);
+    }
+
+    public static void doShareFilesAsZip(FileOpener.Host host, List<File> files, String baseName) {
+        shareZipWorkflow(host, ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName),
+                (h, pm, zipFile, stagedDirHolder) -> {
+                    pm.setBytes(0, Math.max(1L, measureBytes(files, pm)));
+
+                    ZipParameters params = new ZipParameters();
+                    params.setCompressionMethod(CompressionMethod.DEFLATE);
+                    params.setCompressionLevel(CompressionLevel.NORMAL);
+                    try (ZipFile zf = new ZipFile(zipFile)) {
+                        ZipTransferControl zControl = ZipTransferControl.attach(zf, pm.control());
+                        ZipProgressPump pump = new ZipProgressPump(
+                                zControl != null ? zControl.monitor() : zf.getProgressMonitor(),
+                                pm.listener(), null);
+                        pump.start();
+                        try {
+                            for (int i = 0; i < files.size(); i++) {
+                                pm.control().checkpoint();
+                                pm.setItems(i, files.size());
+                                File f = files.get(i);
+                                File source = f;
+                                if (PrivilegeManager.Staging.needsStaging(host.hostContext(), f)) {
+                                    if (stagedDirHolder[0] == null) {
+                                        stagedDirHolder[0] = new File(host.hostContext().getCacheDir(), "stage_share_" + System.currentTimeMillis());
+                                        stagedDirHolder[0].mkdirs();
+                                    }
+                                    source = new File(stagedDirHolder[0], f.getName());
+                                    if (f.isDirectory()) PrivilegeManager.Files.stageTree(host.hostContext(), f.getAbsolutePath(), source);
+                                    else PrivilegeManager.Files.stageFile(host.hostContext(), f.getAbsolutePath(), source);
+                                }
+                                pm.control().checkpoint();
+                                if (source.isDirectory()) zf.addFolder(source, params);
+                                else zf.addFile(source, params);
+                                pm.setItems(i + 1, files.size());
+                            }
+                        } finally {
+                            pump.stop();
+                            if (zControl != null) zControl.detach();
+                        }
+                    }
+                });
     }
 
     public static void doShareZipFolderAsZip(FileOpener.Host host, ZipEntryInfo entry) {

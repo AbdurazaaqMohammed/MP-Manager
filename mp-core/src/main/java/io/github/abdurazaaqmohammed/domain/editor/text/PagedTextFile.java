@@ -114,18 +114,18 @@ public final class PagedTextFile implements PagedDocument {
             while ((read = reader.read(chunk)) != -1) {
                 buffer.append(chunk, 0, read);
                 while (buffer.length() >= size) {
-                    int cut = bestCut(buffer, size);
+                    int cut = PagedTextFileOps.bestCut(buffer, size);
                     if (cut <= 0) cut = size;
                     String pageText = buffer.substring(0, cut);
                     if (pageCount == 0) {
-                        pageText = stripBom(pageText, sawBom);
+                        pageText = PagedTextFileOps.stripBom(pageText, sawBom);
                         if (pageText.isEmpty() && cut > 0) {
                             // The first read only carried a BOM; continue splitting.
                             buffer.delete(0, cut);
                             continue;
                         }
                     }
-                    lines.add(countLines(pageText));
+                    lines.add(PagedTextFileOps.countLines(pageText));
                     writePageFile(pagesDir, pageCount, pageText);
                     pageCount++;
                     buffer.delete(0, cut);
@@ -133,10 +133,10 @@ public final class PagedTextFile implements PagedDocument {
             }
             String tail = buffer.toString();
             if (pageCount == 0) {
-                tail = stripBom(tail, sawBom);
+                tail = PagedTextFileOps.stripBom(tail, sawBom);
             }
             if (!tail.isEmpty() || pageCount == 0) {
-                lines.add(countLines(tail));
+                lines.add(PagedTextFileOps.countLines(tail));
                 writePageFile(pagesDir, pageCount, tail);
                 pageCount++;
             }
@@ -199,7 +199,7 @@ public final class PagedTextFile implements PagedDocument {
         }
         if (!linesLoaded) {
             for (int i = 0; i < pages; i++) {
-                lines[i] = countLines(readPageFile(pagesDir, i));
+                lines[i] = PagedTextFileOps.countLines(readPageFile(pagesDir, i));
             }
         }
         return new PagedTextFile(sessionDir, props.getProperty(KEY_SOURCE, ""),
@@ -344,7 +344,7 @@ public final class PagedTextFile implements PagedDocument {
                 temp.deleteOnExit();
             }
         }
-        linesPerPage[pageIndex] = countLines(value);
+        linesPerPage[pageIndex] = PagedTextFileOps.countLines(value);
         try {
             writeInfo();
         } catch (IOException ignored) {
@@ -456,37 +456,6 @@ public final class PagedTextFile implements PagedDocument {
         if (pageIndex < 0 || pageIndex >= pageCount()) {
             throw new IllegalArgumentException("page " + pageIndex + " of " + pageCount());
         }
-    }
-
-    private static int bestCut(StringBuilder buffer, int pageChars) {
-        int upper = Math.min(buffer.length() - 1, pageChars);
-        int lower = pageChars / 2;
-        for (int i = upper; i >= lower; i--) {
-            if (buffer.charAt(i) == '\n') return i + 1;
-        }
-        int cut = Math.min(pageChars, buffer.length());
-        if (cut > 0 && cut < buffer.length()
-                && Character.isHighSurrogate(buffer.charAt(cut - 1))
-                && Character.isLowSurrogate(buffer.charAt(cut))) {
-            cut--;
-        }
-        return cut;
-    }
-
-    private static String stripBom(String text, boolean[] sawBom) {
-        if (text != null && !text.isEmpty() && text.charAt(0) == '\uFEFF') {
-            sawBom[0] = true;
-            return text.substring(1);
-        }
-        return text;
-    }
-
-    private static int countLines(CharSequence text) {
-        int lines = 0;
-        for (int i = 0; i < text.length(); i++) {
-            if (text.charAt(i) == '\n') lines++;
-        }
-        return lines;
     }
 
     private static File pageFile(File pagesDir, int index) {

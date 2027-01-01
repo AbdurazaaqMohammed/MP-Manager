@@ -384,7 +384,7 @@ public class H2ViewerActivity extends BaseActivity {
         if (source == null || !source.isFile()) {
             throw new java.io.IOException("Database file not found: " + dbPath);
         }
-        cleanupStaleCopies();
+        DbViewerShared.cleanupStaleCopies(this, WORK_DIR);
         File dir = new File(getCacheDir(), WORK_DIR);
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
             throw new java.io.IOException("Could not create the editor workspace");
@@ -400,16 +400,6 @@ public class H2ViewerActivity extends BaseActivity {
         SqliteSave.copyFile(source, copy);
         originalFingerprint = DatabaseFingerprint.capture(source).encode();
         return copy;
-    }
-
-    private void cleanupStaleCopies() {
-        File dir = new File(getCacheDir(), WORK_DIR);
-        File[] children = dir.listFiles();
-        if (children == null) return;
-        long cutoff = System.currentTimeMillis() - 2L * 24L * 60L * 60L * 1000L;
-        for (File child : children) {
-            if (child.lastModified() < cutoff) DatabaseFiles.deleteTree(child);
-        }
     }
 
     private void onDatabaseReady(List<Table> loaded, boolean restored) {
@@ -477,106 +467,18 @@ public class H2ViewerActivity extends BaseActivity {
                 loaded.pageIndex + 1, loaded.pageCount));
         previousButton.setEnabled(loaded.pageIndex > 0);
         nextButton.setEnabled(loaded.pageIndex + 1 < loaded.pageCount);
-        renderTable(loaded);
+        DbViewerShared.renderGrid(this, headerTable, dataTable, emptyView,
+                color(android.R.attr.textColorPrimary, Color.WHITE), loaded.columnNames,
+                loaded.rows, getString(R.string.sqlite_no_tables), "NULL",
+                (rowIndex, values) -> showRowForm(rowIndex, values), this::showRowMenu);
         if (pendingScrollRestore) {
             pendingScrollRestore = false;
-            // Defer until the rebuilt table has been measured, otherwise the
-            // scroll views clamp against the not-yet-measured content width.
-            int restoreX = pendingScrollX;
-            int restoreY = pendingScrollY;
-            Runnable restoreScroll = new Runnable() {
-                int attempts;
-                @Override public void run() {
-                    boolean measured = verticalScroll.getWidth() > 0
-                            && dataScroll.getChildCount() > 0
-                            && dataScroll.getChildAt(0).getWidth() > dataScroll.getWidth();
-                    if (!measured && ++attempts < 60) {
-                        verticalScroll.post(this);
-                        return;
-                    }
-                    dataScroll.scrollTo(restoreX, 0);
-                    verticalScroll.scrollTo(0, restoreY);
-                }
-            };
-            verticalScroll.post(restoreScroll);
+            DbViewerShared.restoreScroll(pendingScrollX, pendingScrollY, verticalScroll, dataScroll);
         }
-    }
-
-    private void renderTable(Page loaded) {
-        headerTable.removeAllViews();
-        dataTable.removeAllViews();
-        if (loaded.columnNames.isEmpty()) {
-            showEmpty(getString(R.string.sqlite_no_tables));
-            return;
-        }
-        emptyView.setVisibility(View.GONE);
-        int[] widths = columnWidths(loaded);
-        TableRow header = new TableRow(this);
-        for (int i = 0; i < loaded.columnNames.size(); i++) {
-            TextView cell = new TextView(this);
-            cell.setText(loaded.columnNames.get(i));
-            AppFont.bold(cell);
-            AppFont.applyTo(cell);
-            cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
-            cell.setPadding(dp(12), dp(10), dp(12), dp(10));
-            cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            header.addView(cell, new TableRow.LayoutParams(widths[i], wrap()));
-        }
-        headerTable.addView(header);
-        if (loaded.rows.isEmpty()) {
-            emptyView.setVisibility(View.VISIBLE);
-            emptyView.setText(R.string.database_no_rows);
-        }
-        for (int r = 0; r < loaded.rows.size(); r++) {
-            final int rowIndex = r;
-            TableRow row = new TableRow(this);
-            String[] values = loaded.rows.get(r);
-            for (int c = 0; c < values.length; c++) {
-                final int columnIndex = c;
-                TextView cell = new TextView(this);
-                String value = values[c];
-                cell.setText(value == null ? "NULL" : value);
-                if (value == null) cell.setAlpha(0.5f);
-                cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
-                cell.setTypeface(Typeface.MONOSPACE);
-                cell.setMaxLines(3);
-                cell.setPadding(dp(12), dp(10), dp(12), dp(10));
-                cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                cell.setOnClickListener(v -> showRowForm(rowIndex, values));
-                row.addView(cell, new TableRow.LayoutParams(widths[c], wrap()));
-            }
-            row.setOnLongClickListener(v -> {
-                showRowMenu(rowIndex);
-                return true;
-            });
-            row.setFocusable(true);
-            StringBuilder description = new StringBuilder();
-            for (int c = 0; c < row.getChildCount(); c++) {
-                if (c > 0) description.append(", ");
-                description.append(((TextView) row.getChildAt(c)).getText());
-            }
-            row.setContentDescription(description);
-            dataTable.addView(row);
-        }
-    }
-
-    private int[] columnWidths(Page loaded) {
-        int[] widths = new int[loaded.columnNames.size()];
-        for (int i = 0; i < widths.length; i++) {
-            int longest = loaded.columnNames.get(i).length();
-            for (String[] row : loaded.rows) {
-                if (row[i] != null) longest = Math.max(longest, Math.min(row[i].length(), 46));
-            }
-            widths[i] = dp(Math.max(88, Math.min(236, 20 + longest * 7)));
-        }
-        return widths;
     }
 
     private void showEmpty(String message) {
-        emptyView.setText(message);
-        emptyView.setVisibility(View.VISIBLE);
-        headerTable.removeAllViews();
-        dataTable.removeAllViews();
+        DbViewerShared.showEmpty(emptyView, headerTable, dataTable, message);
     }
 
     // --------------------------------------------------------------- actions
@@ -990,20 +892,11 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private void attemptFinish() {
-        if (busy) return;
-        if (!dirty) {
-            closeAndFinish();
-            return;
-        }
-        DialogUtil.showStyled(BaseDialog.builder(this)
-                .setTitle(R.string.sqlite_leave_title)
-                .setMessage(R.string.sqlite_leave_message)
-                .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
-                .setNegativeButton(R.string.sqlite_discard, (d, w) -> {
+        DbViewerShared.attemptFinish(this, busy, dirty, this::closeAndFinish,
+                () -> saveDatabase(true), () -> {
                     discardWorking();
                     finish();
-                })
-                .setNeutralButton(R.string.sqlite_keep_editing, null));
+                });
     }
 
     private void closeAndFinish() {
@@ -1052,20 +945,16 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        DialogUtil.showStyled(BaseDialog.builder(this)
-                .setTitle(R.string.database_h2_title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null));
+        DbViewerShared.showError(this, R.string.database_h2_title, message);
     }
 
 
     private static String text(EditText input) {
-        return input.getText() == null ? "" : input.getText().toString();
+        return DbViewerShared.text(input);
     }
 
     private String folder() {
-        File parent = new File(dbPath).getParentFile();
-        return parent == null ? "" : parent.getName();
+        return DbViewerShared.folder(dbPath);
     }
 
     private static String safe(String name) {
@@ -1074,12 +963,11 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private void feedback(CharSequence message) {
-        if (isFinishing() || isDestroyed()) return;
-        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+        DbViewerShared.feedback(this, message);
     }
 
     private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(getString(resId));
+        DbViewerShared.feedback(this, resId);
     }
 
     private int color(int attr, int fallback) {
@@ -1087,14 +975,14 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+        return DbViewerShared.dp(this, value);
     }
 
     private int match() {
-        return ViewGroup.LayoutParams.MATCH_PARENT;
+        return DbViewerShared.match();
     }
 
     private int wrap() {
-        return ViewGroup.LayoutParams.WRAP_CONTENT;
+        return DbViewerShared.wrap();
     }
 }

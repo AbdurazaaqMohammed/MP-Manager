@@ -71,6 +71,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -679,13 +680,20 @@ public class FilePropertiesDialog {
         if (files == null || files.isEmpty()) return;
         File firstFile = files.get(0);
         long currentMtime = lastKnownMtime(firstFile);
+        showEditDateTimeDialog(files, R.string.modified, R.string.mtime_edit_title, currentMtime,
+                (fs, time) -> applyMtime(fs, modifiedView, time));
+    }
+
+    /** Shared date-time edit dialog. The caller supplies the initial value and apply action. */
+    private void showEditDateTimeDialog(List<File> files, int hintRes, int titleRes,
+                                        long initialCurrent, BiConsumer<List<File>, Long> applier) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-        String initialText = sdf.format(new Date(currentMtime));
+        String initialText = sdf.format(new Date(initialCurrent));
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         TextInputLayout box = MpFields.outlinedText(dialogContext,
-                context.getString(R.string.modified), null, false);
+                context.getString(hintRes), null, false);
         EditText input = box.getEditText();
         input.setInputType(InputType.TYPE_CLASS_DATETIME);
         input.setText(initialText);
@@ -696,7 +704,7 @@ public class FilePropertiesDialog {
 
         box.setEndIconOnClickListener(v -> {
             long baseTime = parseDateTimeInput(input.getText() != null ? input.getText().toString().trim() : "");
-            if (baseTime <= 0) baseTime = currentMtime;
+            if (baseTime <= 0) baseTime = initialCurrent;
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(baseTime);
             int year = cal.get(Calendar.YEAR);
@@ -719,18 +727,18 @@ public class FilePropertiesDialog {
         container.addView(box);
 
         AlertDialog dialog = builder
-                .setTitle(context.getString(R.string.mtime_edit_title))
+                .setTitle(context.getString(titleRes))
                 .setView(container)
                 .setNeutralButton(R.string.current_time, (d, w) -> {
                     long now = System.currentTimeMillis();
-                    applyMtime(files, modifiedView, now);
+                    applier.accept(files, now);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String text = input.getText() != null ? input.getText().toString().trim() : "";
                     long parsed = parseDateTimeInput(text);
                     if (parsed > 0) {
-                        applyMtime(files, modifiedView, parsed);
+                        applier.accept(files, parsed);
                     } else {
                         feedback(context.getString(R.string.mtime_failed));
                     }
@@ -832,67 +840,8 @@ public class FilePropertiesDialog {
             }
         }
         if (current <= 0) current = System.currentTimeMillis();
-
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-        String initialText = sdf.format(new Date(current));
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-        Context dialogContext = builder.getContext();
-        TextInputLayout box = MpFields.outlinedText(dialogContext,
-                context.getString(R.string.date_taken), null, false);
-        EditText input = box.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_DATETIME);
-        input.setText(initialText);
-        input.setSingleLine(true);
-        box.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
-        box.setEndIconDrawable(R.drawable.ic_calendar_today_24);
-        box.setEndIconContentDescription(R.string.mtime_option_picker);
-
-        long finalCurrent = current;
-        box.setEndIconOnClickListener(v -> {
-            long baseTime = parseDateTimeInput(input.getText() != null ? input.getText().toString().trim() : "");
-            if (baseTime <= 0) baseTime = finalCurrent;
-            Calendar cal = Calendar.getInstance();
-            cal.setTimeInMillis(baseTime);
-            int year = cal.get(Calendar.YEAR);
-            int month = cal.get(Calendar.MONTH);
-            int day = cal.get(Calendar.DAY_OF_MONTH);
-            int hour = cal.get(Calendar.HOUR_OF_DAY);
-            int minute = cal.get(Calendar.MINUTE);
-
-            new DatePickerDialog(dialogContext, (datePicker, y, m, d) -> new TimePickerDialog(dialogContext, (timePicker, h, min) -> {
-                Calendar res = Calendar.getInstance();
-                res.set(y, m, d, h, min, 0);
-                input.setText(sdf.format(new Date(res.getTimeInMillis())));
-            }, hour, minute, true).show(), year, month, day).show();
-        });
-
-        int pad = dp(16);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, dp(8), pad, dp(8));
-        container.addView(box);
-
-        AlertDialog dialog = builder
-                .setTitle(context.getString(R.string.date_taken))
-                .setView(container)
-                .setNeutralButton(R.string.current_time, (d, w) -> {
-                    long now = System.currentTimeMillis();
-                    applyExifDateTaken(files, dateTakenView, now);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    String text = input.getText() != null ? input.getText().toString().trim() : "";
-                    long parsed = parseDateTimeInput(text);
-                    if (parsed > 0) {
-                        applyExifDateTaken(files, dateTakenView, parsed);
-                    } else {
-                        feedback(context.getString(R.string.mtime_failed));
-                    }
-                })
-                .create();
-        KeyboardUtil.focusOnShow(dialog, input, true);
-        dialogUtil.styleAlertDialog(dialog);
+        showEditDateTimeDialog(files, R.string.date_taken, R.string.date_taken, current,
+                (fs, time) -> applyExifDateTaken(fs, dateTakenView, time));
     }
 
     private void applyExifDateTaken(List<File> files, TextView dateTakenView, long millis) {

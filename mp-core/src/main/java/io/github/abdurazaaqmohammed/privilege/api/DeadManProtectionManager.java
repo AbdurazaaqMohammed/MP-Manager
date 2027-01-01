@@ -480,7 +480,7 @@ public final class DeadManProtectionManager {
             return RiskReport.safe();
         }
 
-        String summary = buildSummaryText(op, dfrootCritical, reasons);
+        String summary = DeadManProtectionOps.buildSummaryText(op, dfrootCritical, reasons);
         return new RiskReport(true, dfrootCritical, summary,
                 new ArrayList<>(reasons), new ArrayList<>(flagged), COUNTDOWN_SECONDS);
     }
@@ -578,43 +578,6 @@ public final class DeadManProtectionManager {
         return t.equals("/system") || t.startsWith("/system/")
                 || t.equals("/vendor") || t.startsWith("/vendor/")
                 || t.equals("/dev/block") || t.startsWith("/dev/block/");
-    }
-
-    @NonNull
-    private static String buildSummaryText(@NonNull OperationType op,
-                                           boolean dfrootCritical,
-                                           @NonNull Iterable<String> reasons) {
-        StringBuilder sb = new StringBuilder();
-        if (dfrootCritical) {
-            sb.append("CRITICAL SYSTEM PROTECTION (DFRoot / Dead Man)\n");
-        } else {
-            sb.append("DEAD MAN SAFETY WARNING\n");
-        }
-        sb.append("Action: ").append(describeOp(op)).append('\n');
-        int count = 0;
-        for (String r : reasons) {
-            if (count >= 4) {
-                sb.append("• Additional risk rules triggered...\n");
-                break;
-            }
-            sb.append("• ").append(r).append('\n');
-            count++;
-        }
-        return sb.toString().trim();
-    }
-
-    @NonNull
-    private static String describeOp(@NonNull OperationType op) {
-        return switch (op) {
-            case DELETE -> "Delete / wipe critical path";
-            case WRITE_OR_MODIFY -> "Write / overwrite protected file";
-            case RENAME_OR_MOVE -> "Move / rename protected path";
-            case PERMISSIONS_OR_OWNER -> "Change permissions / ownership on protected path";
-            case FLASH_PARTITION -> "Flash image to raw block partition";
-            case MOUNT_SYSTEM -> "Mount / remount system or image";
-            case REBOOT_CRITICAL -> "Device reboot / power state change";
-            case SHELL_COMMAND -> "Execute high-risk shell command or script";
-        };
     }
 
     @Nullable

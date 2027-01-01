@@ -270,46 +270,11 @@ public final class JiaguDumpEngine {
     }
 
     private static int readMem(long pid, long offset, long count, byte[] dst, int dstOffset, String suBinary) throws Exception {
-        Process process = Runtime.getRuntime().exec(suCmd(suBinary,
-                "dd if=/proc/" + pid + "/mem skip=" + offset + " count=" + count
-                        + " iflag=skip_bytes,count_bytes 2>/dev/null"));
-        try (InputStream in = new BufferedInputStream(process.getInputStream(), 1024 * 1024)) {
-            int total = 0;
-            int n;
-            while (total < count && (n = in.read(dst, dstOffset + total, (int) Math.min(dst.length - dstOffset - total, count - total))) != -1) {
-                total += n;
-            }
-            return total;
-        } finally {
-            process.destroy();
-        }
+        return readRangeCore("/proc/" + pid + "/mem", offset, count, dst, dstOffset, suBinary);
     }
 
     private static long carve(long pid, long offset, long size, File out, String suBinary) throws Exception {
-        Process process = Runtime.getRuntime().exec(suCmd(suBinary,
-                "dd if=/proc/" + pid + "/mem skip=" + offset + " count=" + size
-                        + " iflag=skip_bytes,count_bytes 2>/dev/null"));
-        Future<?> drain = AppExecutors.io().submit(() -> {
-            try (InputStream err = process.getErrorStream()) {
-                byte[] buf = new byte[4096];
-                while (err.read(buf) != -1) { /* discard */ }
-            } catch (IOException ignored) {}
-        });
-        long total = 0;
-        try (InputStream in = new BufferedInputStream(process.getInputStream(), 1024 * 1024);
-             OutputStream os = new BufferedOutputStream(new FileOutputStream(out), 1024 * 1024)) {
-            byte[] buf = new byte[1024 * 1024];
-            int n;
-            while (total < size && (n = in.read(buf, 0, (int) Math.min(buf.length, size - total))) != -1) {
-                os.write(buf, 0, n);
-                total += n;
-            }
-        } finally {
-            process.destroy();
-            try { drain.get(2, TimeUnit.SECONDS); } catch (Exception ignored) {}
-            drain.cancel(true);
-        }
-        return total;
+        return carveCore("/proc/" + pid + "/mem", offset, size, out, suBinary);
     }
 
     /** Rebuild the unpacked APK for an original + dump folder. Returns the output APK. */
@@ -345,8 +310,12 @@ public final class JiaguDumpEngine {
 
     /** Read bytes from a file on the device through su (fallback for file-backed memory). */
     private static int readFileRange(String path, long offset, long count, byte[] dst, int dstOffset, String suBinary) throws Exception {
+        return readRangeCore(escapePath(path), offset, count, dst, dstOffset, suBinary);
+    }
+
+    private static int readRangeCore(String ddSource, long offset, long count, byte[] dst, int dstOffset, String suBinary) throws Exception {
         Process process = Runtime.getRuntime().exec(suCmd(suBinary,
-                "dd if=" + escapePath(path) + " skip=" + offset + " count=" + count
+                "dd if=" + ddSource + " skip=" + offset + " count=" + count
                         + " iflag=skip_bytes,count_bytes 2>/dev/null"));
         try (InputStream in = new BufferedInputStream(process.getInputStream(), 1024 * 1024)) {
             int total = 0;
@@ -361,8 +330,12 @@ public final class JiaguDumpEngine {
     }
 
     private static long carveFile(String path, long offset, long size, File out, String suBinary) throws Exception {
+        return carveCore(escapePath(path), offset, size, out, suBinary);
+    }
+
+    private static long carveCore(String ddSource, long offset, long size, File out, String suBinary) throws Exception {
         Process process = Runtime.getRuntime().exec(suCmd(suBinary,
-                "dd if=" + escapePath(path) + " skip=" + offset + " count=" + size
+                "dd if=" + ddSource + " skip=" + offset + " count=" + size
                         + " iflag=skip_bytes,count_bytes 2>/dev/null"));
         Future<?> drain = AppExecutors.io().submit(() -> {
             try (InputStream err = process.getErrorStream()) {

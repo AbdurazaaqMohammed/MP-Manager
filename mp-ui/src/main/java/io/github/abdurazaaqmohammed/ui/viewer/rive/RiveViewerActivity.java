@@ -54,6 +54,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerHelper.Content;
 
 /**
  * Full-screen Rive animation preview.
@@ -109,18 +110,6 @@ public class RiveViewerActivity extends BaseActivity {
     private String pendingArtboard;
     private String pendingContent;
     private Boolean pendingPlaying;
-
-    private static final class Content {
-        final String name;
-        final boolean stateMachine;
-        final String label;
-
-        Content(String name, boolean stateMachine, String label) {
-            this.name = name;
-            this.stateMachine = stateMachine;
-            this.label = label;
-        }
-    }
 
     public static Intent intent(Context context, File file, @Nullable String label) {
         return intent(context, file, label, file);

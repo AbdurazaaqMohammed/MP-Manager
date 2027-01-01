@@ -1712,12 +1712,7 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
 
-        // Add tab with content if it's already in pendingSmaliMap or if it's already in another tab
-        String content = null;
-        if (classTree.getPendingSmaliMap().containsKey(className))
-            content = classTree.getPendingSmaliMap().get(className);
-
-        addTab(className, SmaliHelper.extractSimpleName(className), content, 0);
+        openSmaliTab(className);
     }
 
     public void openClassInJava(String className) {
@@ -1764,13 +1759,18 @@ public class DexEditorActivity extends BaseActivity {
                 return;
             }
         }
+        openSmaliTab(className);
+    }
+    /** Opens or reuses a smali tab, seeding pending smali content when present. */
+    private void openSmaliTab(String className) {
         try {
             dexVersion = classTree.getOpenedDexVersion();
         } catch (Exception e) {
             dexVersion = dexPref.getInt("dexVer", 35);
         }
         String content = null;
-        if (classTree != null && classTree.getPendingSmaliMap() != null && classTree.getPendingSmaliMap().containsKey(className))
+        if (classTree != null && classTree.getPendingSmaliMap() != null
+                && classTree.getPendingSmaliMap().containsKey(className))
             content = classTree.getPendingSmaliMap().get(className);
         addTab(className, SmaliHelper.extractSimpleName(className), content, 0);
     }

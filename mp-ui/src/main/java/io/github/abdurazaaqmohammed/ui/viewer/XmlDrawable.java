@@ -4,14 +4,10 @@ import android.R;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
 import android.graphics.Rect;
-import android.graphics.Shader;
-import android.graphics.SweepGradient;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 
@@ -257,7 +253,7 @@ final class XmlDrawable extends Drawable {
             }
             float angle = res.number(gradient.attr("angle"), 0f);
             try {
-                gd.setOrientation(angleToOrientation(angle));
+                gd.setOrientation(XmlDrawableOps.angleToOrientation(angle));
             } catch (Throwable ignored) {
             }
             String type = res.text(gradient.attr("type", "linear"));
@@ -314,18 +310,6 @@ final class XmlDrawable extends Drawable {
         gd.setAlpha(alpha);
         if (colorFilter != null) gd.setColorFilter(colorFilter);
         gd.draw(canvas);
-    }
-
-    private static GradientDrawable.Orientation angleToOrientation(float angle) {
-        float a = ((angle % 360) + 360) % 360;
-        if (a >= 337.5f || a < 22.5f) return GradientDrawable.Orientation.LEFT_RIGHT;
-        if (a < 67.5f) return GradientDrawable.Orientation.BL_TR;
-        if (a < 112.5f) return GradientDrawable.Orientation.BOTTOM_TOP;
-        if (a < 157.5f) return GradientDrawable.Orientation.BR_TL;
-        if (a < 202.5f) return GradientDrawable.Orientation.RIGHT_LEFT;
-        if (a < 247.5f) return GradientDrawable.Orientation.TR_BL;
-        if (a < 292.5f) return GradientDrawable.Orientation.TOP_BOTTOM;
-        return GradientDrawable.Orientation.TL_BR;
     }
 
     // ---------------------------------------------------------------- selector
@@ -573,7 +557,7 @@ final class XmlDrawable extends Drawable {
             p.setStyle(Paint.Style.FILL);
             p.setColor(fill);
             p.setAlpha((int) (Color.alpha(fill) * fillAlpha * global));
-            applyShader(p, node.first("gradient"));
+            XmlDrawableOps.applyShader(res, p, node.first("gradient"));
             if (colorFilter != null) p.setColorFilter(colorFilter);
             canvas.drawPath(path, p);
         }
@@ -585,62 +569,15 @@ final class XmlDrawable extends Drawable {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(strokeWidth);
-            p.setStrokeCap(capFor(res.text(node.attr("strokeLineCap", "butt"))));
-            p.setStrokeJoin(joinFor(res.text(node.attr("strokeLineJoin", "miter"))));
+            p.setStrokeCap(XmlDrawableOps.capFor(res.text(node.attr("strokeLineCap", "butt"))));
+            p.setStrokeJoin(XmlDrawableOps.joinFor(res.text(node.attr("strokeLineJoin", "miter"))));
             p.setStrokeMiter(res.number(node.attr("strokeMiterLimit"), 4f));
             if (tint != 0) stroke = tint;
             p.setColor(stroke);
             p.setAlpha((int) (Color.alpha(stroke) * strokeAlpha * global));
-            applyShader(p, node.first("gradient"));
+            XmlDrawableOps.applyShader(res, p, node.first("gradient"));
             if (colorFilter != null) p.setColorFilter(colorFilter);
             canvas.drawPath(path, p);
         }
-    }
-
-    private void applyShader(Paint paint, XmlNode grad) {
-        if (grad == null) return;
-        int start = res.color(grad.attr("startColor"), Color.TRANSPARENT);
-        int end = res.color(grad.attr("endColor"), Color.TRANSPARENT);
-        String centerRaw = grad.attr("centerColor");
-        int[] colors = centerRaw == null ? new int[]{start, end}
-                : new int[]{start, res.color(centerRaw, start), end};
-        float sx = res.number(grad.attr("startX"), 0f);
-        float sy = res.number(grad.attr("startY"), 0f);
-        float ex = res.number(grad.attr("endX"), 0f);
-        float ey = res.number(grad.attr("endY"), 0f);
-        float cx = res.number(grad.attr("centerX"), 0f);
-        float cy = res.number(grad.attr("centerY"), 0f);
-        float radius = res.number(grad.attr("gradientRadius"), 1f);
-        Shader.TileMode tile = tileFor(res.text(grad.attr("tileMode", "clamp")));
-        String type = res.text(grad.attr("type", "linear"));
-        try {
-            if ("radial".equals(type)) {
-                paint.setShader(new RadialGradient(cx, cy, Math.max(radius, 0.01f),
-                        colors, null, tile));
-            } else if ("sweep".equals(type)) {
-                paint.setShader(new SweepGradient(cx, cy, colors, null));
-            } else {
-                paint.setShader(new LinearGradient(sx, sy, ex, ey, colors, null, tile));
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static Shader.TileMode tileFor(String s) {
-        if ("repeat".equals(s)) return Shader.TileMode.REPEAT;
-        if ("mirror".equals(s)) return Shader.TileMode.MIRROR;
-        return Shader.TileMode.CLAMP;
-    }
-
-    private static Paint.Cap capFor(String s) {
-        if ("round".equals(s)) return Paint.Cap.ROUND;
-        if ("square".equals(s)) return Paint.Cap.SQUARE;
-        return Paint.Cap.BUTT;
-    }
-
-    private static Paint.Join joinFor(String s) {
-        if ("round".equals(s)) return Paint.Join.ROUND;
-        if ("bevel".equals(s)) return Paint.Join.BEVEL;
-        return Paint.Join.MITER;
     }
 }

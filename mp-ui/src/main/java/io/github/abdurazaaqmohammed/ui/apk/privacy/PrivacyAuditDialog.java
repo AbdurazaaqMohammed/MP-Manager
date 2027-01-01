@@ -3,9 +3,6 @@ package io.github.abdurazaaqmohammed.ui.apk.privacy;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -49,7 +46,6 @@ import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -68,18 +64,6 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
  */
 public final class PrivacyAuditDialog {
     private PrivacyAuditDialog() {}
-
-    private static void feedback(ReHost activity, CharSequence message) {
-        if (activity == null) return;
-        android.app.Activity host = (android.app.Activity) activity.context();
-        if (host.isFinishing() || host.isDestroyed()) return;
-        MpFeedback.show(host, message, host.findViewById(R.id.bottomBar));
-    }
-
-    private static void feedback(ReHost activity,
-                                 @androidx.annotation.StringRes int resId) {
-        feedback(activity, activity.context().getString(resId));
-    }
 
     public static void showForApk(ReHost context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
@@ -100,7 +84,7 @@ public final class PrivacyAuditDialog {
                         });
                 AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
                     if (report.threats.isEmpty()) {
-                        feedback(context, context.context().getString(R.string.privacy_no_threats));
+                        PrivacyAuditOps.feedback(context, context.context().getString(R.string.privacy_no_threats));
                         return;
                     }
                     displayDialog(context, apkFile, report);
@@ -165,7 +149,7 @@ public final class PrivacyAuditDialog {
         scoreBox.addView(statsSummary);
 
         root.addView(scoreBox);
-        root.addView(createDivider(dialogContext));
+        root.addView(PrivacyAuditOps.createDivider(dialogContext));
 
         // Mode Selection
         TextView modeHeader = new TextView(dialogContext);
@@ -193,7 +177,7 @@ public final class PrivacyAuditDialog {
         MaterialRadioButton rbStandard = new MaterialRadioButton(dialogContext);
         rbStandard.setMinimumHeight(Extensions.dp2px(dialogContext, 48));
         rbStandard.setId(View.generateViewId());
-        rbStandard.setText(createModeSpan(
+        rbStandard.setText(PrivacyAuditOps.createModeSpan(
                 context.context().getString(R.string.privacy_mode_standard_title),
                 context.context().getString(R.string.privacy_mode_standard_desc)
         ));
@@ -203,7 +187,7 @@ public final class PrivacyAuditDialog {
         MaterialRadioButton rbAggressive = new MaterialRadioButton(dialogContext);
         rbAggressive.setMinimumHeight(Extensions.dp2px(dialogContext, 48));
         rbAggressive.setId(View.generateViewId());
-        rbAggressive.setText(createModeSpan(
+        rbAggressive.setText(PrivacyAuditOps.createModeSpan(
                 context.context().getString(R.string.privacy_mode_aggressive_title),
                 context.context().getString(R.string.privacy_mode_aggressive_desc)
         ));
@@ -228,7 +212,7 @@ public final class PrivacyAuditDialog {
         });
 
         root.addView(modeGroup);
-        root.addView(createDivider(dialogContext));
+        root.addView(PrivacyAuditOps.createDivider(dialogContext));
 
         // Threats Header + Quick Top / Bottom Jump Controls
         LinearLayout threatsHeaderRow = new LinearLayout(dialogContext);
@@ -246,7 +230,7 @@ public final class PrivacyAuditDialog {
         threatsHeaderRow.addView(threatsHeader);
 
         for (DetectedThreat threat : report.threats) {
-            if (!isStaticExcisable(threat)) {
+            if (!PrivacyAuditOps.isStaticExcisable(threat)) {
                 threat.selectedForExcision = false;
             }
         }
@@ -288,7 +272,7 @@ public final class PrivacyAuditDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         threatsList.post(threatsList::peekScroller);
 
-        final boolean hasAnyExcisable = hasAnyExcisable(report.threats);
+        final boolean hasAnyExcisable = PrivacyAuditOps.hasAnyExcisable(report.threats);
 
         // AppCompat replaces custom-view LayoutParams during attachment. Bound
         // measurement instead, respecting the space left by the title/actions.
@@ -302,7 +286,7 @@ public final class PrivacyAuditDialog {
         final boolean[] sign = new boolean[]{settings.getBoolean("autosign", true)};
 
         if (hasAnyExcisable) {
-            root.addView(createDivider(dialogContext));
+            root.addView(PrivacyAuditOps.createDivider(dialogContext));
 
             // Auto-sign option (kept pinned outside the virtualized list for instant access)
             MaterialCheckBox autosign = MpFields.checkBox(dialogContext,
@@ -329,8 +313,8 @@ public final class PrivacyAuditDialog {
                 Runnable installPositive = () -> {
                     if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                            if (!hasAnySelected(report.threats)) {
-                                feedback(context, context.context().getString(R.string.privacy_nothing_selected));
+                            if (!PrivacyAuditOps.hasAnySelected(report.threats)) {
+                                PrivacyAuditOps.feedback(context, context.context().getString(R.string.privacy_nothing_selected));
                                 return;
                             }
                             settings.edit().putString("privacy_mode", selectedMode[0].name()).apply();
@@ -415,7 +399,7 @@ public final class PrivacyAuditDialog {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             DetectedThreat threat = threats.get(position);
-            boolean excisable = isStaticExcisable(threat);
+            boolean excisable = PrivacyAuditOps.isStaticExcisable(threat);
             String badge = excisable ? threat.getRootBadge() : (threat.requiresRoot ? "[Requires Root - Audit Only]" : "[Audit Only]");
             holder.title.setText(String.format(Locale.ROOT, "%s %s", badge, threat.title));
             holder.desc.setText(String.format(Locale.ROOT, "%s (%d occurrences)", PrivacyFindingText.describe(threat), threat.occurrences));
@@ -458,7 +442,7 @@ public final class PrivacyAuditDialog {
         PrivacyOptions options = PrivacyOptions.none();
         options.mode = selectedMode;
         for (DetectedThreat t : report.threats) {
-            if (t == null || !isStaticExcisable(t) || !t.selectedForExcision) continue;
+            if (t == null || !PrivacyAuditOps.isStaticExcisable(t) || !t.selectedForExcision) continue;
             if (t.finding != null) {
                 switch (t.finding) {
                     case LOG_LEAK -> options.stripLogging = true;
@@ -550,7 +534,7 @@ public final class PrivacyAuditDialog {
                     if (signFailed) {
                         final String detail = signFailureDetail;
                         AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
-                            feedback(context, context.context().getString(
+                            PrivacyAuditOps.feedback(context, context.context().getString(
                                     R.string.privacy_signing_failed_kept, detail,
                                     outFile.getAbsolutePath()));
                             context.refreshAllPanes();
@@ -561,7 +545,7 @@ public final class PrivacyAuditDialog {
                         //noinspection ResultOfMethodCallIgnored
                         if (outFile.exists()) outFile.delete();
                         AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () ->
-                                feedback(context, context.context().getString(R.string.privacy_no_mutations)));
+                                PrivacyAuditOps.feedback(context, context.context().getString(R.string.privacy_no_mutations)));
                         return;
                     }
                     final int totalMutations = stats.totalMutations();
@@ -571,7 +555,7 @@ public final class PrivacyAuditDialog {
                             message += " " + context.context().getString(
                                     R.string.privacy_unsigned_kept_at, outFile.getAbsolutePath());
                         }
-                        feedback(context, message);
+                        PrivacyAuditOps.feedback(context, message);
                         context.refreshAllPanes();
                     });
                 } catch (Throwable t) {
@@ -580,7 +564,7 @@ public final class PrivacyAuditDialog {
                         // do not sign, do not delete, and do not claim success.
                         final String keptPath = outFile.isFile() ? outFile.getAbsolutePath() : null;
                         AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
-                            feedback(context, keptPath != null
+                            PrivacyAuditOps.feedback(context, keptPath != null
                                     ? context.context().getString(R.string.privacy_sanitize_cancelled_kept, keptPath)
                                     : context.context().getString(R.string.privacy_sanitize_cancelled));
                             if (keptPath != null) context.refreshAllPanes();
@@ -607,49 +591,5 @@ public final class PrivacyAuditDialog {
         } else {
             doSanitize.run();
         }
-    }
-
-    private static CharSequence createModeSpan(String title, String desc) {
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        sb.append(title);
-        sb.setSpan(AppFont.boldSpan(), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.append("\n");
-        int descStart = sb.length();
-        sb.append(desc);
-        sb.setSpan(new RelativeSizeSpan(0.85f), descStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return sb;
-    }
-
-    private static boolean isStaticExcisable(DetectedThreat t) {
-        if (t == null || t.requiresRoot) return false;
-        // Audit-only findings (e.g. tracker SDK classes) are listed but never selectable.
-        if (t.excisionType == DetectedThreat.ExcisionType.AUDIT_ONLY
-                || t.excisionType == DetectedThreat.ExcisionType.MANIFEST_STRIP) return false;
-        if (t.title == null) return false;
-        return t.finding == null || !t.finding.auditOnly;
-    }
-
-    private static boolean hasAnyExcisable(List<DetectedThreat> threats) {
-        for (DetectedThreat t : threats) {
-            if (isStaticExcisable(t)) return true;
-        }
-        return false;
-    }
-
-    private static boolean hasAnySelected(List<DetectedThreat> threats) {
-        for (DetectedThreat t : threats) {
-            if (isStaticExcisable(t) && t.selectedForExcision) return true;
-        }
-        return false;
-    }
-
-    private static View createDivider(Context context) {
-        View v = new View(context);
-        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Extensions.dp2px(context, 1)));
-        v.setBackgroundColor(MaterialColors.getColor(
-                context, com.google.android.material.R.attr.colorOutlineVariant, 0x33888888));
-        int m = Extensions.dp2px(context, 8);
-        ((LinearLayout.LayoutParams) v.getLayoutParams()).setMargins(0, m, 0, m);
-        return v;
     }
 }

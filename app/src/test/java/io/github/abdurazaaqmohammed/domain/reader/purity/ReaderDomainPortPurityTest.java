@@ -33,6 +33,7 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import io.github.abdurazaaqmohammed.domain.reader.core.BookMetadataParseOps;
 import io.github.abdurazaaqmohammed.domain.reader.core.BookMetadataParser;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
@@ -157,6 +158,7 @@ public class ReaderDomainPortPurityTest {
             // Wave U reader move: document parsers and helpers catalogued as domain value types.
             BookMetadataParser.class,
             BookMetadataParser.Info.class,
+            BookMetadataParseOps.class,
             BookTextRules.class,
             BookZipXml.class,
             DocxDocument.class,

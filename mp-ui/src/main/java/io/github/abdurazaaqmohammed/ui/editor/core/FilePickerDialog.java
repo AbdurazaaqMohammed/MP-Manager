@@ -21,7 +21,6 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -38,12 +37,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
-import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-
-import org.apache.commons.io.FilenameUtils;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -379,50 +375,18 @@ public class FilePickerDialog {
     }
 
     private boolean passesExtension(File f) {
-        if (props.extensions == null || props.extensions.length == 0) return true;
-        String ext = FilenameUtils.getExtension(f.getName()).toLowerCase(Locale.ROOT);
-        for (String allowed : props.extensions) {
-            String a = allowed.toLowerCase(Locale.ROOT);
-            if (a.startsWith(".")) a = a.substring(1);
-            if (ext.equals(a)) return true;
-        }
-        return false;
+        return FilePickerDialogHelper.passesExtension(f, props.extensions);
     }
 
     private boolean matchesFilter(File f) {
         int filter = settings.getInt(PREF_FILTER, 0); // 0 all, 1 files, 2 folders
-        if (filter == 0) return true;
-        return (filter == 1) ? f.isFile() : f.isDirectory();
+        return FilePickerDialogHelper.matchesFilter(f, filter);
     }
 
     private void sortFiles(List<File> list) {
         int sortBy = settings.getInt(PREF_SORT, 0); // 0 name, 1 size, 2 date, 3 type
         boolean reverse = settings.getBoolean(PREF_REVERSE, false);
-        list.sort((f1, f2) -> {
-            int result;
-            switch (sortBy) {
-                case 1:
-                    result = Long.compare(f1.length(), f2.length());
-                    break;
-                case 2:
-                    result = Long.compare(f1.lastModified(), f2.lastModified());
-                    break;
-                case 3:
-                    result = extOf(f1).compareToIgnoreCase(extOf(f2));
-                    if (result == 0) result = FileSorting.compareNaturalIgnoreCase(f1.getName(), f2.getName());
-                    break;
-                default:
-                    result = FileSorting.compareNaturalIgnoreCase(f1.getName(), f2.getName());
-                    break;
-            }
-            if (f1.isDirectory() && !f2.isDirectory()) return -1;
-            if (!f1.isDirectory() && f2.isDirectory()) return 1;
-            return reverse ? -result : result;
-        });
-    }
-
-    private static String extOf(File f) {
-        return FilenameUtils.getExtension(f.getName());
+        list.sort(FilePickerDialogHelper.sortComparator(sortBy, reverse));
     }
 
     private void showSortDialog() {
@@ -436,21 +400,10 @@ public class FilePickerDialog {
         };
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
-        RadioGroup group = new RadioGroup(dialogContext);
-        group.setPadding(dp(dialogContext, 16), dp(dialogContext, 8),
-                dp(dialogContext, 16), dp(dialogContext, 8));
-        for (int i = 0; i < options.length; i++) {
-            RadioButton rb = new RadioButton(dialogContext);
-            rb.setText(options[i]);
-            rb.setId(i);
-            rb.setMinimumHeight(dp(dialogContext, 48));
-            AppFont.applyTo(rb);
-            if (i == sortBy) rb.setChecked(true);
-            group.addView(rb);
-        }
+        RadioGroup group = FilePickerDialogHelper.buildSortOptions(dialogContext, options, sortBy);
         SortDirectionToggle directionToggle = new SortDirectionToggle(dialogContext);
         directionToggle.setDescending(reverse);
-        applyAppFontToTexts(directionToggle);
+        FilePickerDialogHelper.applyAppFontToTexts(directionToggle);
         LinearLayout content = new LinearLayout(dialogContext);
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(group);
@@ -551,21 +504,6 @@ public class FilePickerDialog {
         if (listener != null) listener.onFileSelected(selectedPaths.toArray(new String[0]));
         dialog.dismiss();
     }
-
-    private static void applyAppFontToTexts(View root) {
-        if (root instanceof TextView text) AppFont.applyTo(text);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyAppFontToTexts(group.getChildAt(i));
-            }
-        }
-    }
-
-    private static int dp(Context context, int value) {
-        return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-
 
     private class PickerAdapter extends RecyclerView.Adapter<PickerAdapter.ViewHolder> {
 

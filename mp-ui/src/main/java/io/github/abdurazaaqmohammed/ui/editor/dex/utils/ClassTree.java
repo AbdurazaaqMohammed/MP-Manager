@@ -1836,46 +1836,9 @@ public class ClassTree implements DexTreePort {
     }
 
     public List<TreeNode> buildFullTree() {
-        Map<String, TreeNode> allNodes = new HashMap<>();
-        List<TreeNode> roots = new ArrayList<>();
-
         List<String> sortedKeys = new ArrayList<>(classMap.keySet());
         Collections.sort(sortedKeys);
-
-        for (String type : sortedKeys) {
-            String[] parts = type.split("/");
-            TreeNode parent = null;
-            String pathStr = "";
-
-            for (int i = 0; i < parts.length; i++) {
-                String part = parts[i];
-                if (pathStr.isEmpty()) {
-                    pathStr = part;
-                } else {
-                    pathStr = pathStr + "/" + part;
-                }
-                boolean isLast = (i == parts.length - 1);
-
-                TreeNode node = allNodes.get(pathStr);
-                if (node == null) {
-                    node = new TreeNode(part, pathStr, i, !isLast);
-                    allNodes.put(pathStr, node);
-                    if (parent == null) {
-                        roots.add(node);
-                    } else {
-                        parent.addChild(node);
-                    }
-                } else {
-                    if (!isLast) {
-                        node.setDirectory(true);
-                    }
-                }
-                parent = node;
-            }
-        }
-        sortNodes(roots);
-        compactTree(roots);
-        return roots;
+        return buildTreeFrom(sortedKeys);
     }
 
     public Map<String, String> getPendingSmaliMap() {
@@ -1883,16 +1846,20 @@ public class ClassTree implements DexTreePort {
     }
 
     public List<TreeNode> buildEditedFullTree() {
-        Map<String, TreeNode> allNodes = new HashMap<>();
-        List<TreeNode> roots = new ArrayList<>();
-
         List<String> editedClasses = new ArrayList<>();
         for (HashSet<String> classes : editedClassMap.values()) {
             editedClasses.addAll(classes);
         }
         Collections.sort(editedClasses);
+        return buildTreeFrom(editedClasses);
+    }
 
-        for (String type : editedClasses) {
+    /** Builds a package tree from sorted class type names. */
+    private List<TreeNode> buildTreeFrom(List<String> sortedKeys) {
+        Map<String, TreeNode> allNodes = new HashMap<>();
+        List<TreeNode> roots = new ArrayList<>();
+
+        for (String type : sortedKeys) {
             String[] parts = type.split("/");
             TreeNode parent = null;
             String pathStr = "";

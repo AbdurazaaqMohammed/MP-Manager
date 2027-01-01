@@ -83,12 +83,6 @@ import java.util.regex.Pattern;
  */
 public final class PrivilegedInstaller {
 
-    // PackageManagerHidden INSTALL_* values (InstallerX hidden-api module).
-    private static final int FLAG_REPLACE_EXISTING = 0x00000002;
-    private static final int FLAG_ALLOW_TEST = 0x00000004;
-    private static final int FLAG_REQUEST_DOWNGRADE = 0x00000080;
-    private static final int FLAG_BYPASS_LOW_TARGET = 0x01000000;
-
     private static final Pattern SESSION_ID = Pattern.compile("\\[(\\d+)\\]");
 
     private PrivilegedInstaller() {
@@ -263,80 +257,16 @@ public final class PrivilegedInstaller {
     public static int collectFlags(Context context) {
         // Test packages, downgrade, and low-target bypass stay enabled safely;
         // auto-granting runtime permissions and cross-user installs stay disabled.
-        return FLAG_REPLACE_EXISTING
-                | FLAG_ALLOW_TEST
-                | FLAG_REQUEST_DOWNGRADE
-                | FLAG_BYPASS_LOW_TARGET;
+        return PrivilegedInstallerOps.FLAG_REPLACE_EXISTING
+                | PrivilegedInstallerOps.FLAG_ALLOW_TEST
+                | PrivilegedInstallerOps.FLAG_REQUEST_DOWNGRADE
+                | PrivilegedInstallerOps.FLAG_BYPASS_LOW_TARGET;
     }
 
     static List<String> absPaths(List<File> files) {
         List<String> out = new ArrayList<>(files.size());
         for (File f : files) out.add(f.getAbsolutePath());
         return out;
-    }
-
-    // ---- root transport (extends RootManager pm flow with spoof) ----
-
-    static String buildCreateCommand(long totalSize, String installerPkg, int flags) {
-        StringBuilder sb = new StringBuilder("pm install-create -r");
-        if ((flags & FLAG_ALLOW_TEST) != 0) sb.append(" -t");
-        if ((flags & FLAG_REQUEST_DOWNGRADE) != 0) sb.append(" -d");
-        if ((flags & FLAG_BYPASS_LOW_TARGET) != 0
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            sb.append(" --bypass-low-target-sdk-block");
-        }
-        if (installerPkg != null && PackageGuards.isPackageNameValid(installerPkg)) {
-            sb.append(" -i ").append(ShellQuote.escapeShellArg(installerPkg));
-        }
-        // Sessions default to installLocation INTERNAL_ONLY, which makes
-        // PackageManager reject the create at once with "Requested internal
-        // only, but not enough space" when its conservative free-space
-        // estimate (which excludes cache-clearable and low-disk-reserve
-        // bytes) does not fit the -S size, even though the install would
-        // succeed. Auto location plus no upfront size defers the real check
-        // to commit time, where the system allocates with the actual install
-        // size and can free cached data — matching how other installers and
-        // Play behave.
-        sb.append(" --install-location 0");
-        return sb.toString();
-    }
-
-    /**
-     * Some ROMs ship an older {@code pm} that rejects a switch we passed
-     * (e.g. {@code --bypass-low-target-sdk-block} pre-Android 14). If the
-     * failure is an unknown option, return the command minus that option so
-     * the caller can retry; otherwise return null. The installer flag
-     * ({@code -i}, supported since the earliest session installs) is dropped
-     * last, so attribution is preserved whenever the ROM allows it.
-     */
-    static String downgradeCreateCommand(String cmd, String combinedOutput) {
-        if (cmd == null || combinedOutput == null
-                || !combinedOutput.contains("Unknown option")) return null;
-        if (cmd.contains(" --bypass-low-target-sdk-block")) {
-            return cmd.replace(" --bypass-low-target-sdk-block", "");
-        }
-        int i = cmd.indexOf(" -i ");
-        if (i >= 0) {
-            int s = cmd.indexOf(" -S ", i);
-            if (s > i) return cmd.substring(0, i) + cmd.substring(s);
-            return cmd.substring(0, i);
-        }
-        return null;
-    }
-
-    static String combinedOutput(String out, String err) {
-        String a = out == null ? "" : out;
-        String b = err == null ? "" : err;
-        return a + "\n" + b;
-    }
-
-    static String stripInstallerFlag(String cmd) {
-        if (cmd == null) return null;
-        int i = cmd.indexOf(" -i ");
-        if (i < 0) return null;
-        int s = cmd.indexOf(" -S ", i);
-        if (s > i) return cmd.substring(0, i) + cmd.substring(s);
-        return cmd.substring(0, i);
     }
 
     // ---- shizuku transport ----
@@ -383,7 +313,7 @@ public final class PrivilegedInstaller {
             String tag = "_mp" + UUID.randomUUID().toString().replace("-", "");
             List<String> tmpPaths = new ArrayList<>();
             for (int k = 0; k < stagedPaths.size(); k++) tmpPaths.add("/data/local/tmp/" + tag + "_" + k + ".apk");
-            String createCmd = buildCreateCommand(total, installer, collectFlags(context));
+            String createCmd = PrivilegedInstallerOps.buildCreateCommand(total, installer, collectFlags(context));
             try {
                 // 1) push staged files where pm can read them
                 StringBuilder push = new StringBuilder();
@@ -420,14 +350,14 @@ public final class PrivilegedInstaller {
 
                 ShizukuShell.Result createRes = ShizukuShell.exec(createCmd, 60);
                 for (int attempt = 0; attempt < 2 && !createRes.success; attempt++) {
-                    String retry = downgradeCreateCommand(createCmd,
-                            combinedOutput(createRes.stdout, createRes.stderr));
+                    String retry = PrivilegedInstallerOps.downgradeCreateCommand(createCmd,
+                            PrivilegedInstallerOps.combinedOutput(createRes.stdout, createRes.stderr));
                     if (retry == null) break;
                     createCmd = retry;
                     createRes = ShizukuShell.exec(createCmd, 60);
                 }
                 if (!createRes.success) {
-                    String withoutInstaller = stripInstallerFlag(createCmd);
+                    String withoutInstaller = PrivilegedInstallerOps.stripInstallerFlag(createCmd);
                     if (withoutInstaller != null) {
                         createCmd = withoutInstaller;
                         createRes = ShizukuShell.exec(createCmd, 60);
@@ -581,7 +511,7 @@ public final class PrivilegedInstaller {
             Field f = PackageInstaller.SessionParams.class.getDeclaredField("installFlags");
             f.setAccessible(true);
             int cur = f.getInt(params);
-            f.setInt(params, cur | flags | FLAG_REPLACE_EXISTING);
+            f.setInt(params, cur | flags | PrivilegedInstallerOps.FLAG_REPLACE_EXISTING);
         } catch (Exception ignored) {
             // Hidden-API blocked on this ROM: session still installs, just
             // without the extra flags. Never fatal.

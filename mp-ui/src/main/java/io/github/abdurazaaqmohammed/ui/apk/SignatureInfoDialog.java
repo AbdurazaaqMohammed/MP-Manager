@@ -267,37 +267,7 @@ public final class SignatureInfoDialog {
     }
 
     private static TextView addRowWithView(LinearLayout parent, String label, String value) {
-        Context context = parent.getContext();
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(context, 2), 0, dp(context, 2));
-        TextView labelView = new TextView(context);
-        labelView.setText(label);
-        labelView.setTextSize(13f);
-        AppFont.applyTo(labelView);
-        int minWidth = dp(context, 92);
-        labelView.setMinWidth(minWidth);
-        row.addView(labelView, new LinearLayout.LayoutParams(minWidth, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView valueView = new TextView(context);
-        valueView.setText(TextUtils.isEmpty(value) ? "—" : value);
-        AppFont.applyTo(valueView);
-        valueView.setTextSize(13f);
-        valueView.setTextIsSelectable(false);
-        row.addView(valueView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        View.OnLongClickListener copyListener = v -> {
-            CharSequence txt = valueView.getText();
-            if (!TextUtils.isEmpty(txt) && !txt.equals("—")) {
-                CopyUtil.copyToClipboard(context, txt);
-                return true;
-            }
-            return false;
-        };
-        row.setOnLongClickListener(copyListener);
-        valueView.setOnLongClickListener(copyListener);
-
-        parent.addView(row, matchWrap());
-        return valueView;
+        return addRowCore(parent, label, value, false);
     }
 
     private static String formatHexCustom(String rawHex, boolean withColon, boolean upper) {
@@ -315,6 +285,10 @@ public final class SignatureInfoDialog {
     }
 
     private static void addRow(LinearLayout parent, String label, String value, boolean emphasize) {
+        addRowCore(parent, label, value, emphasize);
+    }
+
+    private static TextView addRowCore(LinearLayout parent, String label, String value, boolean emphasize) {
         Context context = parent.getContext();
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -337,7 +311,7 @@ public final class SignatureInfoDialog {
             valueView.setTextColor(errorColor(context));
         }
         row.addView(valueView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        
+
         View.OnLongClickListener copyListener = v -> {
             CharSequence txt = valueView.getText();
             if (!TextUtils.isEmpty(txt) && !txt.equals("—")) {
@@ -348,8 +322,9 @@ public final class SignatureInfoDialog {
         };
         row.setOnLongClickListener(copyListener);
         valueView.setOnLongClickListener(copyListener);
-        
+
         parent.addView(row, matchWrap());
+        return valueView;
     }
 
     private static LinearLayout.LayoutParams matchWrap() {

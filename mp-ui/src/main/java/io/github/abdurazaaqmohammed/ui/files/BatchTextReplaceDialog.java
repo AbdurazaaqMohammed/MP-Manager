@@ -13,7 +13,6 @@ import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -25,7 +24,6 @@ import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -88,7 +86,7 @@ public final class BatchTextReplaceDialog {
         int pad = dp(dialogContext, 16);
         root.setPadding(pad, dp(dialogContext, 8), pad, 0);
 
-        TextView targetView = smallLabel(dialogContext);
+        TextView targetView = DialogLabelHelper.smallLabel(dialogContext);
         String path = inArchive ? archive.getAbsolutePath() : folder.getAbsolutePath();
         targetView.setText(dialogContext.getString(
                 inArchive ? R.string.batch_replace_target_archive
@@ -128,7 +126,7 @@ public final class BatchTextReplaceDialog {
         root.addView(subfoldersCheck);
 
         if (inArchive) {
-            TextView note = smallLabel(dialogContext);
+            TextView note = DialogLabelHelper.smallLabel(dialogContext);
             note.setText(R.string.batch_replace_archive_note);
             note.setPadding(0, dp(dialogContext, 4), 0, 0);
             root.addView(note);
@@ -349,17 +347,6 @@ public final class BatchTextReplaceDialog {
     private static String text(EditText edit) {
         return edit.getText() != null ? edit.getText().toString() : "";
     }
-
-    private static TextView smallLabel(Context context) {
-        TextView label = new TextView(context);
-        label.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(MaterialColors.getColor(label,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(label);
-        return label;
-    }
-
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);

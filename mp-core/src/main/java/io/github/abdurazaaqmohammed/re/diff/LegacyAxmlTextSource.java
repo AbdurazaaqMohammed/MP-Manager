@@ -24,7 +24,7 @@ import java.util.zip.ZipFile;
  * decodes documents with {@link aXMLDecoder}. Used when the device framework
  * table is not available to ARSCLib or when ARSCLib cannot open the archive.
  */
-final class LegacyAxmlTextSource implements AxmlTextSource {
+public final class LegacyAxmlTextSource implements AxmlTextSource {
 
     /** Upper bound for the plain-text XML fallback; larger inputs are not documents. */
     private static final int MAX_TEXT_DOCUMENT_BYTES = 32 * 1024 * 1024;
@@ -106,7 +106,7 @@ final class LegacyAxmlTextSource implements AxmlTextSource {
         return text;
     }
 
-    private static boolean isBinaryXml(byte[] header) {
+    public static boolean isBinaryXml(byte[] header) {
         return header.length >= 4
                 && (header[0] & 0xFF) == 0x03
                 && (header[1] & 0xFF) == 0x00

@@ -142,15 +142,7 @@ public class ClassAccessEditActivity extends BaseActivity {
     }
 
     private void addHeader(String text) {
-        TextView header = new TextView(this);
-        header.setText(text);
-        header.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
-        header.setTextColor(MaterialColors.getColor(header,
-                com.google.android.material.R.attr.colorPrimary));
-        int pad = dp(16);
-        header.setPadding(pad, dp(14), pad, dp(4));
-        AppFont.applyTo(header);
-        list.addView(header);
+        ClassTextActions.addListHeader(this, list, text, true);
     }
 
     private void addRow(JasmTools.AccessEntry entry) {
@@ -181,15 +173,7 @@ public class ClassAccessEditActivity extends BaseActivity {
     }
 
     private void showText(String text, boolean editable) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextColor(MaterialColors.getColor(view,
-                com.google.android.material.R.attr.colorOnSurface));
-        int pad = dp(16);
-        view.setPadding(pad, pad, pad, pad);
-        view.setTextIsSelectable(editable);
-        AppFont.applyTo(view);
-        list.addView(view);
+        ClassTextActions.addListMessage(this, list, text, editable);
     }
 
     private void showFlags(JasmTools.AccessEntry entry) {

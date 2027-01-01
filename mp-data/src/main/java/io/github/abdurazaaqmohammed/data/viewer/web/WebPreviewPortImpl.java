@@ -29,6 +29,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.util.text.WebMimeUtil;
 
 /**
  * Storage and project-management adapter for web preview screens.
@@ -304,36 +305,10 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
         return HtmlEntryPointResolver.normalizeRelativePath(path);
     }
 
+    /** Delegate to the shared helper. Keep the port method stable. */
     @Override
     public String guessMimeType(String path) {
-        String ext = HtmlEntryPointResolver.extensionOf(path);
-        return switch (ext) {
-            case "html", "htm" -> "text/html";
-            case "css" -> "text/css";
-            case "js", "mjs" -> "application/javascript";
-            case "json", "map" -> "application/json";
-            case "svg" -> "image/svg+xml";
-            case "png" -> "image/png";
-            case "jpg", "jpeg" -> "image/jpeg";
-            case "gif" -> "image/gif";
-            case "webp" -> "image/webp";
-            case "ico" -> "image/x-icon";
-            case "avif" -> "image/avif";
-            case "woff" -> "font/woff";
-            case "woff2" -> "font/woff2";
-            case "ttf" -> "font/ttf";
-            case "otf" -> "font/otf";
-            case "eot" -> "application/vnd.ms-fontobject";
-            case "wasm" -> "application/wasm";
-            case "mp4" -> "video/mp4";
-            case "webm" -> "video/webm";
-            case "mp3" -> "audio/mpeg";
-            case "wav" -> "audio/wav";
-            case "ogg" -> "audio/ogg";
-            case "xml" -> "application/xml";
-            case "txt", "md" -> "text/plain";
-            default -> "application/octet-stream";
-        };
+        return WebMimeUtil.guessMimeType(path);
     }
 
     @Override

@@ -10,7 +10,6 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.util.zip.InflaterInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -57,7 +56,7 @@ public final class BookMetadataParser {
             int spineRefs = 0;
             int event;
             while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-                String name = local(parser);
+                String name = BookMetadataParseOps.local(parser);
                 if (event == XmlPullParser.START_TAG) {
                     if (name.equals("metadata")) inMetadata = true;
                     else if (name.equals("spine")) inSpine = true;
@@ -68,7 +67,7 @@ public final class BookMetadataParser {
                         creatorRole = parser.getAttributeValue(null, "role");
                         if (creatorRole == null) {
                             for (int i = 0; i < parser.getAttributeCount(); i++) {
-                                if (localAttr(parser, i).equals("role")) {
+                                if (BookMetadataParseOps.localAttr(parser, i).equals("role")) {
                                     creatorRole = parser.getAttributeValue(i);
                                 }
                             }
@@ -125,7 +124,7 @@ public final class BookMetadataParser {
         XmlPullParser parser = xmlParser(new ByteArrayInputStream(container));
         int event;
         while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG && "rootfile".equals(local(parser))) {
+            if (event == XmlPullParser.START_TAG && "rootfile".equals(BookMetadataParseOps.local(parser))) {
                 String fullPath = parser.getAttributeValue(null, "full-path");
                 if (fullPath != null && !fullPath.isEmpty()) return fullPath;
             }
@@ -154,7 +153,7 @@ public final class BookMetadataParser {
         String capture = null;
         int event;
         while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-            String name = local(parser);
+            String name = BookMetadataParseOps.local(parser);
             if (event == XmlPullParser.START_TAG) {
                 if (name.equals("body")) break;
                 if (name.equals("title-info")) inTitleInfo = true;
@@ -214,11 +213,11 @@ public final class BookMetadataParser {
         String title = pdfStringValue(raw, "/Title");
         String author = pdfStringValue(raw, "/Author");
         // XMP metadata may live in a FlateDecode stream; try inflating streams.
-        String inflated = inflatePdfStreams(head);
+        String inflated = BookMetadataParseOps.inflatePdfStreams(head);
         if (inflated != null) {
-            String xmpTitle = xmpValue(inflated, "dc:title");
+            String xmpTitle = BookMetadataParseOps.xmpValue(inflated, "dc:title");
             if (xmpTitle != null && !xmpTitle.isEmpty()) title = xmpTitle;
-            String xmpAuthor = xmpValue(inflated, "dc:creator");
+            String xmpAuthor = BookMetadataParseOps.xmpValue(inflated, "dc:creator");
             if (xmpAuthor != null && !xmpAuthor.isEmpty()) author = xmpAuthor;
         }
         if (title != null && !title.isEmpty()) info.title = title;
@@ -267,7 +266,7 @@ public final class BookMetadataParser {
                 int end = raw.indexOf('>', i);
                 if (end > i) {
                     String hex = raw.substring(i + 1, end).replaceAll("\\s", "");
-                    String value = decodePdfHex(hex);
+                    String value = BookMetadataParseOps.decodePdfHex(hex);
                     if (value != null && !value.trim().isEmpty()) return value.trim();
                 }
             }
@@ -276,84 +275,6 @@ public final class BookMetadataParser {
     }
 
     /** Moved from ReaderMetadata.java:337-351 (decodePdfHex). */
-    private static String decodePdfHex(String hex) {
-        if (hex.length() < 2 || (hex.length() % 2) != 0) return null;
-        byte[] bytes = new byte[hex.length() / 2];
-        for (int i = 0; i < bytes.length; i++) {
-            int hi = Character.digit(hex.charAt(i * 2), 16);
-            int lo = Character.digit(hex.charAt(i * 2 + 1), 16);
-            if (hi < 0 || lo < 0) return null;
-            bytes[i] = (byte) ((hi << 4) | lo);
-        }
-        if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFE && (bytes[1] & 0xFF) == 0xFF) {
-            String decoded = new String(bytes, StandardCharsets.UTF_16BE);
-            return decoded.startsWith("\uFEFF") ? decoded.substring(1) : decoded;
-        }
-        return new String(bytes, StandardCharsets.ISO_8859_1);
-    }
-
-    /** Moved from ReaderMetadata.java:353-367 (xmpValue). */
-    private static String xmpValue(String xml, String element) {
-        String open = "<" + element;
-        int at = xml.indexOf(open);
-        if (at < 0) return null;
-        int li = xml.indexOf("<rdf:li", at);
-        if (li < 0) return null;
-        int gt = xml.indexOf('>', li);
-        if (gt < 0) return null;
-        int close = xml.indexOf("</rdf:li>", gt);
-        if (close < 0) return null;
-        String value = xml.substring(gt + 1, close).trim();
-        return value.isEmpty() ? null : value
-                .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-                .replace("&quot;", "\"").replace("&apos;", "'");
-    }
-
-    /** Moved from ReaderMetadata.java:369-398 (inflatePdfStreams) with constants :39-40, row 10. */
-    private static String inflatePdfStreams(byte[] head) {
-        StringBuilder out = new StringBuilder();
-        int from = 0;
-        long budget = PDF_INFLATED_CAP;
-        while (budget > 0) {
-            int streamAt = indexOf(head, "stream", from);
-            if (streamAt < 0) break;
-            int dataAt = streamAt + 6;
-            if (dataAt < head.length && head[dataAt] == '\r') dataAt++;
-            if (dataAt < head.length && head[dataAt] == '\n') dataAt++;
-            int endAt = indexOf(head, "endstream", dataAt);
-            if (endAt < 0) break;
-            try (InflaterInputStream inflater = new InflaterInputStream(
-                    new ByteArrayInputStream(head, dataAt, endAt - dataAt))) {
-                byte[] buffer = new byte[8192];
-                int read;
-                long pageBudget = Math.min(budget, 512 * 1024);
-                long total = 0;
-                while (total < pageBudget && (read = inflater.read(buffer)) > 0) {
-                    total += read;
-                    out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-                }
-                budget -= total;
-            } catch (Exception ignored) {
-                // Not a FlateDecode stream; skip it.
-            }
-            from = endAt + 9;
-        }
-        return out.length() == 0 ? null : out.toString();
-    }
-
-    /** Moved from ReaderMetadata.java:400-410 (indexOf). */
-    private static int indexOf(byte[] data, String needle, int from) {
-        byte[] pattern = needle.getBytes(StandardCharsets.ISO_8859_1);
-        outer:
-        for (int i = Math.max(0, from); i + pattern.length <= data.length; i++) {
-            for (int j = 0; j < pattern.length; j++) {
-                if (data[i + j] != pattern[j]) continue outer;
-            }
-            return i;
-        }
-        return -1;
-    }
-
     /** Moved from ReaderMetadata.java:414-474 (fromMobi); title pre-set per row 12. */
     public static Info parseMobi(File file) throws Exception {
         Info info = new Info();
@@ -378,7 +299,7 @@ public final class BookMetadataParser {
             if (!palmName.isEmpty()) info.title = palmName;
             return info;
         }
-        long headerLength = u32(data, rec0 + 0x14);
+        long headerLength = BookMetadataParseOps.u32(data, rec0 + 0x14);
         long exthAt = (long) rec0 + 16 + headerLength;
         if (exthAt < 0 || exthAt + 12 > data.length) {
             if (!palmName.isEmpty()) info.title = palmName;
@@ -389,14 +310,14 @@ public final class BookMetadataParser {
             if (!palmName.isEmpty()) info.title = palmName;
             return info;
         }
-        long exthLength = u32(data, at + 4);
-        long count = u32(data, at + 8);
+        long exthLength = BookMetadataParseOps.u32(data, at + 4);
+        long count = BookMetadataParseOps.u32(data, at + 8);
         int pos = at + 12;
         int end = (int) Math.min(data.length, at + Math.max(12, exthLength));
         String encoding = mobiCharset(data, rec0);
         for (long i = 0; i < count && pos + 8 <= end; i++) {
-            long type = u32(data, pos);
-            long length = u32(data, pos + 4);
+            long type = BookMetadataParseOps.u32(data, pos);
+            long length = BookMetadataParseOps.u32(data, pos + 4);
             if (length < 8 || pos + length > end + 8) break;
             int dataStart = pos + 8;
             int dataEnd = (int) Math.min(end, pos + length);
@@ -426,8 +347,8 @@ public final class BookMetadataParser {
     /** Moved from ReaderMetadata.java:476-486 (mobiHeaderTitle). */
     private static String mobiHeaderTitle(byte[] data, int rec0, String charset) {
         if (rec0 + 0x5C > data.length) return null;
-        long offset = u32(data, rec0 + 0x54);
-        long length = u32(data, rec0 + 0x58);
+        long offset = BookMetadataParseOps.u32(data, rec0 + 0x54);
+        long length = BookMetadataParseOps.u32(data, rec0 + 0x58);
         if (offset <= 0 || length <= 0 || offset + length > data.length - rec0) return null;
         try {
             return decodeMobiBytes(data, rec0 + (int) offset, (int) length, charset).trim();
@@ -444,18 +365,18 @@ public final class BookMetadataParser {
     public static String mobiResolvedTitle(byte[] data, int rec0, String charsetName, String palmName) {
         String fromExth = null;
         if (rec0 + 0x18 <= data.length) {
-            long headerLength = u32(data, rec0 + 0x14);
+            long headerLength = BookMetadataParseOps.u32(data, rec0 + 0x14);
             long exthAt = (long) rec0 + 16 + headerLength;
             if (exthAt >= 0 && exthAt + 12 <= data.length
                     && data[(int) exthAt] == 'E' && data[(int) exthAt + 1] == 'X'
                     && data[(int) exthAt + 2] == 'T' && data[(int) exthAt + 3] == 'H') {
-                long exthLength = u32(data, (int) exthAt + 4);
-                long count = u32(data, (int) exthAt + 8);
+                long exthLength = BookMetadataParseOps.u32(data, (int) exthAt + 4);
+                long count = BookMetadataParseOps.u32(data, (int) exthAt + 8);
                 int pos = (int) exthAt + 12;
                 int end = (int) Math.min(data.length, exthAt + Math.max(12, exthLength));
                 for (long i = 0; i < count && pos + 8 <= end; i++) {
-                    long type = u32(data, pos);
-                    long length = u32(data, pos + 4);
+                    long type = BookMetadataParseOps.u32(data, pos);
+                    long length = BookMetadataParseOps.u32(data, pos + 4);
                     if (length < 8 || pos + length > end + 8) break;
                     if (type == 503 && length > 8) {
                         fromExth = decodeMobiBytes(data, pos + 8,
@@ -482,7 +403,7 @@ public final class BookMetadataParser {
     /** Moved from ReaderMetadata.java:529-535 (mobiCharset). */
     private static String mobiCharset(byte[] data, int rec0) {
         if (rec0 + 0x1C + 4 <= data.length) {
-            long encoding = u32(data, rec0 + 0x1C);
+            long encoding = BookMetadataParseOps.u32(data, rec0 + 0x1C);
             return encoding == 65001 ? "UTF-8" : "windows-1252";
         }
         return "windows-1252";
@@ -529,7 +450,7 @@ public final class BookMetadataParser {
         StringBuilder text = new StringBuilder();
         int event;
         while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
-            String name = local(parser);
+            String name = BookMetadataParseOps.local(parser);
             if (event == XmlPullParser.START_TAG) {
                 if (name.equals("title") || name.equals("creator")) {
                     capture = name;
@@ -552,7 +473,7 @@ public final class BookMetadataParser {
     // ---- shared helpers ----
 
     /** Moved from ReaderMetadata.java:229-239 (xmlParser); row 20. */
-    private static XmlPullParser xmlParser(InputStream in) throws Exception {
+    public static XmlPullParser xmlParser(InputStream in) throws Exception {
         XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
         factory.setNamespaceAware(true);
         XmlPullParser parser = factory.newPullParser();
@@ -562,22 +483,6 @@ public final class BookMetadataParser {
         }
         parser.setInput(in, null);
         return parser;
-    }
-
-    /** Moved from ReaderMetadata.java:241-246 (local); row 21. */
-    private static String local(XmlPullParser parser) {
-        String name = parser.getName();
-        if (name == null) return "";
-        int colon = name.indexOf(':');
-        return colon >= 0 ? name.substring(colon + 1) : name;
-    }
-
-    /** Moved from ReaderMetadata.java:248-253 (localAttr); row 22. */
-    private static String localAttr(XmlPullParser parser, int index) {
-        String name = parser.getAttributeName(index);
-        if (name == null) return "";
-        int colon = name.indexOf(':');
-        return colon >= 0 ? name.substring(colon + 1) : name;
     }
 
     /** Moved from ReaderMetadata.java:255-261 (readZipEntry); row 23. */
@@ -601,11 +506,5 @@ public final class BookMetadataParser {
             out.write(buffer, 0, read);
         }
         return out.toByteArray();
-    }
-
-    /** Moved from ReaderMetadata.java:634-637. */
-    private static long u32(byte[] data, int offset) {
-        return ((long) (data[offset] & 0xFF) << 24) | ((long) (data[offset + 1] & 0xFF) << 16)
-                | ((data[offset + 2] & 0xFF) << 8) | (data[offset + 3] & 0xFF);
     }
 }

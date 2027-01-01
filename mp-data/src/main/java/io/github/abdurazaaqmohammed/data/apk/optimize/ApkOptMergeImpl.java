@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 
+import io.github.abdurazaaqmohammed.domain.apk.SplitDeviceMatcher;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkMergeEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeTexts;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
@@ -125,60 +126,13 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
     @Override
     public boolean matchesDeviceSplit(String entryName) {
         if (entryName == null) return false;
-        String lower = entryName.toLowerCase(Locale.US);
-        String shortName = new File(lower).getName();
-        if (shortName.equals("base.apk")) return true;
-        boolean looksLikeConfig = shortName.contains("config.")
-                || shortName.contains("split_config")
-                || shortName.contains("density")
-                || shortName.contains("language")
-                || shortName.contains("dpi")
-                || shortName.contains("arm")
-                || shortName.contains("x86")
-                || shortName.contains("mips");
-        if (!looksLikeConfig) return true;
         int dpi = 320;
         try {
             dpi = context.getResources().getDisplayMetrics().densityDpi;
         } catch (Exception ignored) {
         }
-        String bucket = dpi <= 120 ? "ldpi" : dpi <= 160 ? "mdpi" : dpi <= 213 ? "tvdpi"
-                : dpi <= 320 ? "xhdpi" : dpi <= 480 ? "xxhdpi" : "xxxhdpi";
-        String normalized = lower.replace('_', '-');
-        String bucketDash = bucket.replace('_', '-');
-        if (normalized.contains(bucketDash) || lower.contains("nodpi")) return true;
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                for (String abi : Build.SUPPORTED_ABIS) {
-                    if (abi == null) continue;
-                    String a = abi.toLowerCase(Locale.US);
-                    String alt = a.replace('-', '_');
-                    String alt2 = a.replace('_', '-');
-                    if (lower.contains(a) || lower.contains(alt) || normalized.contains(alt2)) {
-                        return true;
-                    }
-                }
-            } else {
-                String abi = Build.CPU_ABI;
-                if (abi != null) {
-                    String a = abi.toLowerCase(Locale.US);
-                    if (lower.contains(a) || lower.contains(a.replace('-', '_'))) return true;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        try {
-            String lang = Locale.getDefault().getLanguage();
-            if (lang != null && !lang.isEmpty()) {
-                String l = lang.toLowerCase(Locale.US);
-                if (lower.contains("config." + l) || lower.contains("config_" + l)
-                        || lower.contains("-" + l + ".") || lower.contains("_" + l + ".")) {
-                    return true;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return false;
+        return SplitDeviceMatcher.matchesDevice(entryName, dpi, Build.SUPPORTED_ABIS,
+                Locale.getDefault().getLanguage());
     }
 
     @Override

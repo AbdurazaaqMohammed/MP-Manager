@@ -484,7 +484,7 @@ final class DrawableResolver {
         if (name == null || name.isEmpty()) return null;
         String path = findEntry(name);
         if (path == null) return null;
-        byte[] data = ApkDrawableRenderer.readEntryBytes(archive, path, 8 * 1024 * 1024);
+        byte[] data = ApkDrawableRenderOps.readEntryBytes(archive, path, 8 * 1024 * 1024);
         if (data == null || data.length == 0) return null;
         String lower = path.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".xml")) {

@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import java.lang.ref.WeakReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.rosemoe.sora.lang.styling.inlayHint.InlayHintProvider;
 import io.github.rosemoe.sora.lang.styling.inlayHint.InlayHintsContainer;
@@ -164,6 +165,82 @@ public class EditorHelper {
 
         // 5. Word wrap & anti-word-breaking with two-way key sync
         boolean wordWrap = isWordWrapEnabled(prefs);
+        boolean antiWordBreak = prefs.getBoolean("pref_wrap_without_splitting_words", true);
+        if (applyWordWrap) {
+            editor.setWordwrap(wordWrap, antiWordBreak, true);
+        }
+        if (prefs.getBoolean("wrap_text", false) != prefs.getBoolean("pref_word_wrap", false)) {
+            prefs.edit().putBoolean("wrap_text", wordWrap).putBoolean("pref_word_wrap", wordWrap).apply();
+        }
+
+        // 6. Blank symbols (whitespace) & Hide single space
+        boolean showBlank = prefs.getBoolean("pref_show_blank_symbols", false);
+        boolean hideSingleSpace = prefs.getBoolean("pref_hide_single_space", true);
+        int flags = 0;
+        if (showBlank) {
+            if (hideSingleSpace) {
+                // Show leading/trailing whitespace & line separators, but hide solitary inner spaces
+                flags = CodeEditor.FLAG_DRAW_WHITESPACE_LEADING | CodeEditor.FLAG_DRAW_WHITESPACE_TRAILING | CodeEditor.FLAG_DRAW_LINE_SEPARATOR;
+            } else {
+                // Show all whitespace including inner spaces
+                flags = CodeEditor.FLAG_DRAW_WHITESPACE_LEADING | CodeEditor.FLAG_DRAW_WHITESPACE_INNER | CodeEditor.FLAG_DRAW_WHITESPACE_TRAILING | CodeEditor.FLAG_DRAW_LINE_SEPARATOR;
+            }
+        }
+        editor.setNonPrintablePaintingFlags(flags);
+
+        // 7. Direct Access Props: Auto-indent, auto-pairing brackets, tab width, delete spaces,
+        // sticky scroll, overscroll, bold delimiters, and enter-completion
+        DirectAccessProps props = editor.getProps();
+        if (props != null) {
+            props.autoIndent = prefs.getBoolean("pref_auto_indent", true);
+            props.symbolPairAutoCompletion = prefs.getBoolean("pref_auto_pair_brackets", true);
+            props.highlightMatchingDelimiters = true;
+            props.boldMatchingDelimiters = true;
+            props.overScrollEnabled = true;
+            props.stickyScroll = prefs.getBoolean("pref_sticky_scroll", true);
+            props.stickyScrollMaxLines = 3;
+            props.selectCompletionItemOnEnterForSoftKbd = prefs.getBoolean("pref_completion_on_enter", true);
+            int tabSize = 4;
+            try {
+                tabSize = Integer.parseInt(prefs.getString("pref_tab_size", "4"));
+            } catch (Exception ignored) {}
+            props.deleteMultiSpaces = prefs.getBoolean("pref_use_spaces", true) ? tabSize : 1;
+        }
+
+        // 8. Invisible characters (Anti-Obfuscation)
+        boolean showInvisible = prefs.getBoolean("pref_show_invisible_characters", false);
+        updateInvisibleCharacters(editor, showInvisible);
+    }
+
+    /**
+     * Applies unified editor preferences from the typed Store port. Word wrap
+     * applies only when applyWordWrap is true; hosts manage it themselves otherwise.
+     */
+    public static void applyCommonEditorPreferences(CodeEditor editor, UiStorePort.Store prefs, boolean applyWordWrap) {
+        if (editor == null || prefs == null) return;
+
+        // 1. Line spacing
+        float lineSpacingMult = 1.1f;
+        try {
+            lineSpacingMult = Float.parseFloat(prefs.getString("pref_line_spacing", "1.1"));
+        } catch (Exception ignored) {}
+        editor.setLineSpacing(2.0f, lineSpacingMult);
+
+        // 2. Indent guides
+        boolean showIndent = prefs.getBoolean("pref_show_indent_guides", true);
+        editor.setBlockLineEnabled(showIndent);
+        editor.setBlockLineWidth(1.0f);
+
+        // 3. Highlight current line
+        boolean highlightLine = prefs.getBoolean("pref_highlight_current_line", true);
+        editor.setHighlightCurrentLine(highlightLine);
+
+        // 4. Pin line numbers
+        boolean pinLineNum = prefs.getBoolean("pref_pin_line_numbers", false);
+        editor.setPinLineNumber(pinLineNum);
+
+        // 5. Word wrap & anti-word-breaking with two-way key sync
+        boolean wordWrap = prefs.getBoolean("wrap_text", prefs.getBoolean("pref_word_wrap", false));
         boolean antiWordBreak = prefs.getBoolean("pref_wrap_without_splitting_words", true);
         if (applyWordWrap) {
             editor.setWordwrap(wordWrap, antiWordBreak, true);

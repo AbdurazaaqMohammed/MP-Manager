@@ -1470,10 +1470,7 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(host.hostContext(), io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH, readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME, fileName);
-            host.hostContext().startActivity(intent);
+            startUnifiedReader(readable, fileName);
         });
     }
 
@@ -1493,13 +1490,7 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(host.hostContext(),
-                    io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH,
-                            readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME,
-                            fileName);
-            host.hostContext().startActivity(intent);
+            startUnifiedReader(readable, fileName);
         });
     }
 
@@ -1528,19 +1519,25 @@ public class FileOpener {
         });
     }
 
-    private void showUnifiedReader(File file, String fileName) {        withReadableCopy(file, readable -> {
+    private void showUnifiedReader(File file, String fileName) {
+        withReadableCopy(file, readable -> {
             if (readable == null || !readable.isFile() || readable.length() == 0) {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(host.hostContext(),
-                    io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH,
-                            readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME,
-                            fileName);
-            host.hostContext().startActivity(intent);
+            startUnifiedReader(readable, fileName);
         });
+    }
+
+    /** Starts the unified reader on a staged, readable copy. */
+    private void startUnifiedReader(File readable, String fileName) {
+        Intent intent = new Intent(host.hostContext(),
+                io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
+                .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH,
+                        readable.getAbsolutePath())
+                .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME,
+                        fileName);
+        host.hostContext().startActivity(intent);
     }
 
     private void showHtmlViewer(File readable, String fileName) {

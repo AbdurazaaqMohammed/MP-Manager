@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.reader;
 import android.graphics.Bitmap;
 
 import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlPullParserFactory;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -17,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
+import io.github.abdurazaaqmohammed.domain.reader.core.BookMetadataParser;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
@@ -111,7 +111,7 @@ public final class EpubEngine implements ReaderEngine {
         String tocId = null;
         String navId = null;
         try (InputStream in = new FileInputStream(opfFile)) {
-            XmlPullParser parser = xmlParser(in);
+            XmlPullParser parser = BookMetadataParser.xmlParser(in);
             boolean inManifest = false;
             boolean inSpine = false;
             int event;
@@ -157,7 +157,7 @@ public final class EpubEngine implements ReaderEngine {
         File container = new File(book.rootDir, "META-INF/container.xml");
         if (!container.isFile()) return findByExtension(book.rootDir, ".opf");
         try (InputStream in = new FileInputStream(container)) {
-            XmlPullParser parser = xmlParser(in);
+            XmlPullParser parser = BookMetadataParser.xmlParser(in);
             int event;
             while ((event = parser.next()) != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.START_TAG && "rootfile".equals(local(parser))) {
@@ -225,7 +225,7 @@ public final class EpubEngine implements ReaderEngine {
         File ncx = new File(book.rootDir, rel);
         if (!ncx.isFile()) return entries;
         try (InputStream in = new FileInputStream(ncx)) {
-            XmlPullParser parser = xmlParser(in);
+            XmlPullParser parser = BookMetadataParser.xmlParser(in);
             boolean inNavPoint = false;
             String label = null;
             String src = null;
@@ -282,18 +282,6 @@ public final class EpubEngine implements ReaderEngine {
             if (unit >= 0) entries.add(new TocEntry(label, unit, 0f));
         }
         return entries;
-    }
-
-    private static XmlPullParser xmlParser(InputStream in) throws Exception {
-        XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
-        factory.setNamespaceAware(true);
-        XmlPullParser parser = factory.newPullParser();
-        try {
-            parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
-        } catch (Exception ignored) {
-        }
-        parser.setInput(in, null);
-        return parser;
     }
 
     private static String local(XmlPullParser parser) {

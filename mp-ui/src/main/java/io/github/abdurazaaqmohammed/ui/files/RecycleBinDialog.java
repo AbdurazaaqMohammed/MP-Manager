@@ -273,19 +273,7 @@ public final class RecycleBinDialog {
         });
     }
 
-    private void toggleSelectAll() {
-        if (filteredEntries.isEmpty()) return;
-        Haptics.perform(selectBtn, Haptics.Event.SELECTION);
-        if (!selectedPaths.isEmpty()) {
-            selectedPaths.clear();
-        } else {
-            for (RecycleBin.Entry entry : filteredEntries) {
-                selectedPaths.add(RecycleBinEntryAdapter.entryKey(entry));
-            }
-        }
-        adapter.notifyDataSetChanged();
-        updateChrome();
-    }
+    private void toggleSelectAll() { RecycleBinActivity.toggleSelectAll(selectBtn, filteredEntries, selectedPaths, adapter, this::updateChrome); }
 
     private void toggleEntrySelection(String key) {
         if (!selectedPaths.add(key)) {
@@ -419,13 +407,7 @@ public final class RecycleBinDialog {
     }
 
     private List<RecycleBin.Entry> selectedEntries() {
-        List<RecycleBin.Entry> out = new ArrayList<>();
-        for (RecycleBin.Entry entry : allEntries) {
-            if (selectedPaths.contains(RecycleBinEntryAdapter.entryKey(entry))) {
-                out.add(entry);
-            }
-        }
-        return out;
+        return RecycleBinActivity.selectedEntries(allEntries, selectedPaths);
     }
 
     private void restoreSelectedAsync() {

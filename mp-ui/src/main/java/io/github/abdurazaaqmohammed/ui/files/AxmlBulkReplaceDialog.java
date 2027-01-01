@@ -15,7 +15,6 @@ import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -30,7 +29,6 @@ import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceProgress;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -96,7 +94,7 @@ public final class AxmlBulkReplaceDialog {
         int pad = dp(dialogContext, 16);
         root.setPadding(pad, dp(dialogContext, 8), pad, 0);
 
-        TextView targetView = smallLabel(dialogContext);
+        TextView targetView = DialogLabelHelper.smallLabel(dialogContext);
         targetView.setText(dialogContext.getString(R.string.axml_replace_target,
                 archive.getAbsolutePath()));
         root.addView(targetView);
@@ -126,7 +124,7 @@ public final class AxmlBulkReplaceDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         replaceLp.topMargin = dp(dialogContext, 8);
 
-        TextView modeHelp = smallLabel(dialogContext);
+        TextView modeHelp = DialogLabelHelper.smallLabel(dialogContext);
         modeHelp.setText(R.string.axml_replace_mode_text_help);
 
         MaterialCheckBox regexCheck = MpFields.checkBox(dialogContext,
@@ -389,16 +387,6 @@ public final class AxmlBulkReplaceDialog {
 
     private static String text(EditText edit) {
         return edit.getText() != null ? edit.getText().toString() : "";
-    }
-
-    private static TextView smallLabel(Context context) {
-        TextView label = new TextView(context);
-        label.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(MaterialColors.getColor(label,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(label);
-        return label;
     }
 
 

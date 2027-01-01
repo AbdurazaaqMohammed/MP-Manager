@@ -43,33 +43,28 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.LOG_LEVELS;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.OUTPUT_MODES;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_ARGUMENTS;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_CONSTRUCTORS;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_EXIT;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_FIELD_READS;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_FIELD_WRITES;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_LOG_PATH;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_RETURN_VALUES;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_STATIC_INIT;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_SKIP_LIBRARIES;
+import static io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialogHelper.PREF_SYNTHETIC;
+
 /** APK "more" menu entry for log injection: scans the APK, shows what can be instrumented, runs the patch and offers the normal signing flow. */
 public final class LogInjectionDialog {
 
-    private static final String PREF_CONSTRUCTORS = "log_inject_constructors";
-    private static final String PREF_STATIC_INIT = "log_inject_static_init";
-    private static final String PREF_SKIP_LIBRARIES = "log_inject_skip_libraries";
-    private static final String PREF_SYNTHETIC = "log_inject_synthetic";
-    private static final String PREF_EXIT = "log_inject_exit";
-    private static final String PREF_FIELD_READS = "log_inject_field_reads";
-    private static final String PREF_FIELD_WRITES = "log_inject_field_writes";
-    private static final String PREF_ARGUMENTS = "log_inject_arguments";
-    private static final String PREF_RETURN_VALUES = "log_inject_return_values";
-    private static final String PREF_LEVEL = "log_inject_level";
-    private static final String PREF_OUTPUT_MODE = "log_inject_output_mode";
-    private static final String PREF_LOG_PATH = "log_inject_log_path";
-    private static final String[] LOG_LEVELS = {"v", "d", "i", "w", "e"};
     private static final int[] LOG_LEVEL_LABELS = {
             R.string.log_inject_level_verbose,
             R.string.log_inject_level_debug,
             R.string.log_inject_level_info,
             R.string.log_inject_level_warn,
             R.string.log_inject_level_error
-    };
-    private static final String[] OUTPUT_MODES = {
-            LogInjector.OUTPUT_FILE_AND_LOGCAT,
-            LogInjector.OUTPUT_FILE_ONLY,
-            LogInjector.OUTPUT_LOGCAT_ONLY
     };
     private static final int[] OUTPUT_MODE_LABELS = {
             R.string.log_inject_output_both,
@@ -89,7 +84,7 @@ public final class LogInjectionDialog {
                 .setText(context.context().getString(R.string.log_inject_scanning, file.getName()))
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
-            LogInjector.Options options = loadOptions(context);
+            LogInjector.Options options = LogInjectionDialogHelper.loadOptions(context);
             LogInjector.ScanResult scan;
             try {
                 scan = LogInjector.scan(file, options, (done, total) -> {
@@ -168,7 +163,7 @@ public final class LogInjectionDialog {
         for (int i = 0; i < LOG_LEVEL_LABELS.length; i++) {
             levelLabels[i] = dialogContext.getString(LOG_LEVEL_LABELS[i]);
         }
-        int[] selectedLevel = {savedLevelIndex(context.context())};
+        int[] selectedLevel = {LogInjectionDialogHelper.savedLevelIndex(context.context())};
         TextInputLayout levelField = MpFields.exposedSelect(dialogContext,
                 dialogContext.getString(R.string.log_inject_level), levelLabels,
                 selectedLevel[0], index -> selectedLevel[0] = index);
@@ -177,7 +172,7 @@ public final class LogInjectionDialog {
         for (int i = 0; i < OUTPUT_MODE_LABELS.length; i++) {
             outputLabels[i] = dialogContext.getString(OUTPUT_MODE_LABELS[i]);
         }
-        int[] selectedOutput = {savedOutputIndex(context.context())};
+        int[] selectedOutput = {LogInjectionDialogHelper.savedOutputIndex(context.context())};
 
         String savedPath = PreferenceManager.getDefaultSharedPreferences(context.context())
                 .getString(PREF_LOG_PATH, LogInjector.DEFAULT_LOG_PATH);
@@ -243,9 +238,9 @@ public final class LogInjectionDialog {
         layout.addView(returnValues);
         layout.addView(fieldReads);
         layout.addView(fieldWrites);
-        layout.addView(levelField, topMarginParams(dialogContext, 8));
-        layout.addView(outputField, topMarginParams(dialogContext, 8));
-        layout.addView(pathField, topMarginParams(dialogContext, 8));
+        layout.addView(levelField, LogInjectionDialogHelper.topMarginParams(dialogContext, 8));
+        layout.addView(outputField, LogInjectionDialogHelper.topMarginParams(dialogContext, 8));
+        layout.addView(pathField, LogInjectionDialogHelper.topMarginParams(dialogContext, 8));
         LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         previewLp.topMargin = Extensions.dp2px(dialogContext, 4);
@@ -289,7 +284,7 @@ public final class LogInjectionDialog {
                             ? pathInput.getText().toString() : LogInjector.DEFAULT_LOG_PATH;
                     options.logFilePath = LogInjector.normalizeLogPath(pathVal);
                     options.packageName = scan.packageName != null ? scan.packageName : "";
-                    saveOptions(context, options);
+                    LogInjectionDialogHelper.saveOptions(context, options);
                     run(context, file, options, scan);
                 });
         AlertDialog dialog = DialogUtil.showStyled(builder);
@@ -535,46 +530,6 @@ public final class LogInjectionDialog {
         return view;
     }
 
-    private static LogInjector.Options loadOptions(ReHost context) {
-        LogInjector.Options options = new LogInjector.Options();
-        options.includeConstructors = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_CONSTRUCTORS, true);
-        options.includeStaticInitializers = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_STATIC_INIT, false);
-        options.skipLibraries = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_SKIP_LIBRARIES, true);
-        options.includeSynthetic = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_SYNTHETIC, false);
-        options.logExit = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_EXIT, true);
-        options.logArguments = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_ARGUMENTS, false);
-        options.logReturnValues = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_RETURN_VALUES, false);
-        options.logFieldReads = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_FIELD_READS, false);
-        options.logFieldWrites = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getBoolean(PREF_FIELD_WRITES, false);
-        options.logLevel = PreferenceManager.getDefaultSharedPreferences(context.context())
-                .getString(PREF_LEVEL, "d");
-        options.outputMode = LogInjector.normalizeOutputMode(
-                PreferenceManager.getDefaultSharedPreferences(context.context())
-                        .getString(PREF_OUTPUT_MODE, LogInjector.OUTPUT_FILE_AND_LOGCAT));
-        options.logFilePath = LogInjector.normalizeLogPath(
-                PreferenceManager.getDefaultSharedPreferences(context.context())
-                        .getString(PREF_LOG_PATH, LogInjector.DEFAULT_LOG_PATH));
-        return options;
-    }
-
-    private static int savedOutputIndex(Context context) {
-        String saved = PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(PREF_OUTPUT_MODE, LogInjector.OUTPUT_FILE_AND_LOGCAT);
-        for (int i = 0; i < OUTPUT_MODES.length; i++) {
-            if (OUTPUT_MODES[i].equals(saved)) return i;
-        }
-        return 0;
-    }
-
     private static void showCompletionDialog(ReHost context, LogInjector.Result finalResult,
                                              LogInjector.Options options, boolean unsigned) {
         if (context == null || ((android.app.Activity) context.context()).isFinishing()
@@ -623,39 +578,6 @@ public final class LogInjectionDialog {
             });
         }
         DialogUtil.showStyled(builder);
-    }
-
-    private static LinearLayout.LayoutParams topMarginParams(Context context, int topDp) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Extensions.dp2px(context, topDp);
-        return lp;
-    }
-
-    private static int savedLevelIndex(Context context) {
-        String saved = PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(PREF_LEVEL, "d");
-        for (int i = 0; i < LOG_LEVELS.length; i++) {
-            if (LOG_LEVELS[i].equals(saved)) return i;
-        }
-        return 1;
-    }
-
-    private static void saveOptions(ReHost context, LogInjector.Options options) {
-        PreferenceManager.getDefaultSharedPreferences(context.context()).edit()
-                .putBoolean(PREF_CONSTRUCTORS, options.includeConstructors)
-                .putBoolean(PREF_STATIC_INIT, options.includeStaticInitializers)
-                .putBoolean(PREF_SKIP_LIBRARIES, options.skipLibraries)
-                .putBoolean(PREF_SYNTHETIC, options.includeSynthetic)
-                .putBoolean(PREF_EXIT, options.logExit)
-                .putBoolean(PREF_ARGUMENTS, options.logArguments)
-                .putBoolean(PREF_RETURN_VALUES, options.logReturnValues)
-                .putBoolean(PREF_FIELD_READS, options.logFieldReads)
-                .putBoolean(PREF_FIELD_WRITES, options.logFieldWrites)
-                .putString(PREF_LEVEL, options.logLevel)
-                .putString(PREF_OUTPUT_MODE, options.outputMode)
-                .putString(PREF_LOG_PATH, options.logFilePath)
-                .apply();
     }
 
     private static void refresh(ReHost context) {

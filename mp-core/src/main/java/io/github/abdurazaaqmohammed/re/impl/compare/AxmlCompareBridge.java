@@ -39,6 +39,7 @@ import io.github.abdurazaaqmohammed.re.diff.AxmlArchiveDiff;
 import io.github.abdurazaaqmohammed.re.diff.AxmlDiffEngine;
 import io.github.abdurazaaqmohammed.re.diff.AxmlTextSource;
 import io.github.abdurazaaqmohammed.re.diff.AxmlTextSources;
+import io.github.abdurazaaqmohammed.re.diff.LegacyAxmlTextSource;
 
 /** Bridge from {@link AxmlComparePort} to the AXML diff and decode engines. */
 public class AxmlCompareBridge implements AxmlComparePort {
@@ -352,7 +353,7 @@ public class AxmlCompareBridge implements AxmlComparePort {
         byte[] header = new byte[4];
         int read = buffered.read(header);
         buffered.reset();
-        if (read >= 4 && isBinaryXml(header)) {
+        if (read >= 4 && LegacyAxmlTextSource.isBinaryXml(header)) {
             aXMLDecoder decoder = resources == null
                     ? new aXMLDecoder(buffered)
                     : new aXMLDecoder(buffered, resources);
@@ -373,14 +374,6 @@ public class AxmlCompareBridge implements AxmlComparePort {
             throw new IOException(label + " is not binary XML and does not contain XML text");
         }
         return text;
-    }
-
-    private static boolean isBinaryXml(byte[] header) {
-        return header.length >= 4
-                && (header[0] & 0xFF) == 0x03
-                && (header[1] & 0xFF) == 0x00
-                && (header[2] & 0xFF) == 0x08
-                && (header[3] & 0xFF) == 0x00;
     }
 
     private static String flatten(String path) {

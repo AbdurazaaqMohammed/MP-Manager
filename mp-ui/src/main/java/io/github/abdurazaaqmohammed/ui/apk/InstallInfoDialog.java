@@ -37,6 +37,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
@@ -183,7 +184,8 @@ public final class InstallInfoDialog {
         return DialogUtil.showStyled(builder);
     }
 
-    private static Activity findActivity(Context context) {
+    /** Finds the hosting activity by unwrapping context wrappers. */
+    public static Activity findActivity(Context context) {
         Context current = context;
         while (current != null) {
             if (current instanceof Activity activity) return activity;
@@ -276,35 +278,11 @@ public final class InstallInfoDialog {
     }
 
     private static View buildCompactSignatureRow(Context activity, ApkInstallAnalysis analysis) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(activity, 3), 0, dp(activity, 3));
-
-        TextView label = new TextView(activity);
-        label.setText(activity.getString(R.string.signature) + ": ");
-        label.setTextSize(14f);
-        AppFont.bold(label);
-        AppFont.applyTo(label);
-        row.addView(label);
-
         boolean isDiff = analysis.isDifferentSigner();
-        TextView status = new TextView(activity);
-        status.setText(isDiff ? R.string.signature_different : R.string.signature_identical);
-        status.setTextSize(14f);
-        AppFont.bold(status);
-        AppFont.applyTo(status);
-        status.setTextColor(isDiff ? 0xFFE53935 : 0xFF43A047);
-        status.setClickable(true);
-        status.setFocusable(true);
-        TypedValue tv = new TypedValue();
-        try {
-            activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
-            status.setBackgroundResource(tv.resourceId);
-        } catch (Exception ignored) {}
-        status.setPadding(dp(activity, 4), dp(activity, 2), dp(activity, 4), dp(activity, 2));
-        status.setOnClickListener(v -> showSignatureDetailsDialog(activity, analysis));
-        row.addView(status);
+        LinearLayout row = buildCompactStatusRow(activity,
+                activity.getString(R.string.signature) + ": ", !isDiff,
+                R.string.signature_identical, R.string.signature_different,
+                v -> showSignatureDetailsDialog(activity, analysis));
 
         int sigStatus = analysis.candidateSignatureStatus;
         if (sigStatus == ApkInstallComparison.SIG_STATUS_VERIFIED || sigStatus == ApkInstallComparison.SIG_STATUS_INVALID) {
@@ -323,25 +301,33 @@ public final class InstallInfoDialog {
     }
 
     private static View buildCompactHashRow(Context activity, ApkInstallAnalysis analysis) {
+        boolean same = analysis.sameBytes;
+        return buildCompactStatusRow(activity, "Hash: ", same,
+                R.string.apk_compare_same_file, R.string.apk_compare_different_file,
+                v -> showHashDetailsDialog(activity, analysis));
+    }
+
+    /** Shared compact status row: bold label plus a clickable colored status. */
+    private static LinearLayout buildCompactStatusRow(Context activity, String labelText, boolean ok,
+                                                      int okRes, int badRes, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(activity, 3), 0, dp(activity, 3));
 
         TextView label = new TextView(activity);
-        label.setText("Hash: ");
+        label.setText(labelText);
         label.setTextSize(14f);
         AppFont.bold(label);
         AppFont.applyTo(label);
         row.addView(label);
 
-        boolean same = analysis.sameBytes;
         TextView status = new TextView(activity);
-        status.setText(same ? R.string.apk_compare_same_file : R.string.apk_compare_different_file);
+        status.setText(ok ? okRes : badRes);
         status.setTextSize(14f);
         AppFont.bold(status);
         AppFont.applyTo(status);
-        status.setTextColor(same ? 0xFF43A047 : 0xFFE53935);
+        status.setTextColor(ok ? 0xFF43A047 : 0xFFE53935);
         status.setClickable(true);
         status.setFocusable(true);
         TypedValue tv = new TypedValue();
@@ -350,13 +336,15 @@ public final class InstallInfoDialog {
             status.setBackgroundResource(tv.resourceId);
         } catch (Exception ignored) {}
         status.setPadding(dp(activity, 4), dp(activity, 2), dp(activity, 4), dp(activity, 2));
-        status.setOnClickListener(v -> showHashDetailsDialog(activity, analysis));
+        status.setOnClickListener(onClick);
         row.addView(status);
 
         return row;
     }
 
-    private static void showSignatureDetailsDialog(Context activity, ApkInstallAnalysis analysis) {
+    private static void showCompareDetails(Context activity, ApkInstallAnalysis analysis,
+            int titleRes, boolean installedPresent, boolean copyable,
+            Consumer<LinearLayout> candidateRows, Consumer<LinearLayout> installedRows) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
         ScrollView scroll = new ScrollView(dialogContext);
@@ -373,10 +361,7 @@ public final class InstallInfoDialog {
         candidateTitle.setTextColor(colorPrimary(dialogContext));
         content.addView(candidateTitle);
 
-        addRow(content, activity.getString(R.string.sig_owner),
-                TextUtils.isEmpty(analysis.signerSubject) ? activity.getString(android.R.string.unknownName) : analysis.signerSubject);
-        addRow(content, activity.getString(R.string.cert_sha256),
-                analysis.signerCertSha256 == null ? activity.getString(android.R.string.unknownName) : analysis.signerCertSha256);
+        candidateRows.accept(content);
 
         content.addView(spacer(activity, 12));
 
@@ -388,11 +373,8 @@ public final class InstallInfoDialog {
         installedTitle.setTextColor(colorPrimary(dialogContext));
         content.addView(installedTitle);
 
-        if (analysis.installed) {
-            addRow(content, activity.getString(R.string.sig_owner),
-                    TextUtils.isEmpty(analysis.installedSignerSubject) ? activity.getString(android.R.string.unknownName) : analysis.installedSignerSubject);
-            addRow(content, activity.getString(R.string.cert_sha256),
-                    analysis.installedSignerCertSha256 == null ? activity.getString(android.R.string.unknownName) : analysis.installedSignerCertSha256);
+        if (installedPresent) {
+            installedRows.accept(content);
         } else {
             TextView notInst = new TextView(dialogContext);
             notInst.setText(R.string.apk_compare_new_install);
@@ -402,62 +384,42 @@ public final class InstallInfoDialog {
         }
 
         scroll.addView(content);
-        showDialog(builder
-                .setTitle(R.string.install_info_signature)
+        MaterialAlertDialogBuilder filled = builder
+                .setTitle(titleRes)
                 .setView(scroll)
-                .setPositiveButton(R.string.close, null));
+                .setPositiveButton(R.string.close, null);
+        if (copyable) {
+            filled.setNegativeButton(android.R.string.copy, (d, w) -> {
+                String textToCopy = "Candidate SHA-256: " + analysis.checksum +
+                        (analysis.installed ? "\nInstalled SHA-256: " + analysis.installedChecksum : "");
+                CopyUtil.copyToClipboard(activity, textToCopy);
+            });
+        }
+        showDialog(filled);
+    }
+
+    private static void showSignatureDetailsDialog(Context activity, ApkInstallAnalysis analysis) {
+        showCompareDetails(activity, analysis, R.string.install_info_signature, analysis.installed, false,
+                content -> {
+                    addRow(content, activity.getString(R.string.sig_owner),
+                            TextUtils.isEmpty(analysis.signerSubject) ? activity.getString(android.R.string.unknownName) : analysis.signerSubject);
+                    addRow(content, activity.getString(R.string.cert_sha256),
+                            analysis.signerCertSha256 == null ? activity.getString(android.R.string.unknownName) : analysis.signerCertSha256);
+                },
+                content -> {
+                    addRow(content, activity.getString(R.string.sig_owner),
+                            TextUtils.isEmpty(analysis.installedSignerSubject) ? activity.getString(android.R.string.unknownName) : analysis.installedSignerSubject);
+                    addRow(content, activity.getString(R.string.cert_sha256),
+                            analysis.installedSignerCertSha256 == null ? activity.getString(android.R.string.unknownName) : analysis.installedSignerCertSha256);
+                });
     }
 
     private static void showHashDetailsDialog(Context activity, ApkInstallAnalysis analysis) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        Context dialogContext = builder.getContext();
-        ScrollView scroll = new ScrollView(dialogContext);
-        LinearLayout content = new LinearLayout(dialogContext);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(activity, 16);
-        content.setPadding(pad, pad, pad, pad);
-
-        TextView candidateTitle = new TextView(dialogContext);
-        candidateTitle.setText(dialogContext.getString(R.string.apk_compare_title_candidate));
-        AppFont.bold(candidateTitle);
-        AppFont.applyTo(candidateTitle);
-        candidateTitle.setTextSize(14f);
-        candidateTitle.setTextColor(colorPrimary(dialogContext));
-        content.addView(candidateTitle);
-
-        addRow(content, activity.getString(R.string.apk_compare_sha256_label),
-                TextUtils.isEmpty(analysis.checksum) ? activity.getString(android.R.string.unknownName) : analysis.checksum);
-
-        content.addView(spacer(activity, 12));
-
-        TextView installedTitle = new TextView(dialogContext);
-        installedTitle.setText(dialogContext.getString(R.string.apk_compare_title_installed));
-        AppFont.bold(installedTitle);
-        AppFont.applyTo(installedTitle);
-        installedTitle.setTextSize(14f);
-        installedTitle.setTextColor(colorPrimary(dialogContext));
-        content.addView(installedTitle);
-
-        if (analysis.installed && !TextUtils.isEmpty(analysis.installedChecksum)) {
-            addRow(content, activity.getString(R.string.apk_compare_installed_label), analysis.installedChecksum);
-        } else {
-            TextView notInst = new TextView(dialogContext);
-            notInst.setText(R.string.apk_compare_new_install);
-            AppFont.applyTo(notInst);
-            notInst.setTextSize(13f);
-            content.addView(notInst);
-        }
-
-        scroll.addView(content);
-        showDialog(builder
-                .setTitle(R.string.install_info_hashes)
-                .setView(scroll)
-                .setPositiveButton(R.string.close, null)
-                .setNegativeButton(android.R.string.copy, (d, w) -> {
-                    String textToCopy = "Candidate SHA-256: " + analysis.checksum +
-                            (analysis.installed ? "\nInstalled SHA-256: " + analysis.installedChecksum : "");
-                    CopyUtil.copyToClipboard(activity, textToCopy);
-                }));
+        showCompareDetails(activity, analysis, R.string.install_info_hashes,
+                analysis.installed && !TextUtils.isEmpty(analysis.installedChecksum), true,
+                content -> addRow(content, activity.getString(R.string.apk_compare_sha256_label),
+                        TextUtils.isEmpty(analysis.checksum) ? activity.getString(android.R.string.unknownName) : analysis.checksum),
+                content -> addRow(content, activity.getString(R.string.apk_compare_installed_label), analysis.installedChecksum));
     }
 
     private static boolean isHighRiskScan(ApkInstallAnalysis analysis) {

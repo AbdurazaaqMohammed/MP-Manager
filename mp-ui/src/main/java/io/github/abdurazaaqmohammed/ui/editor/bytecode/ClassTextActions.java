@@ -1,10 +1,13 @@
 package io.github.abdurazaaqmohammed.ui.editor.bytecode;
 
+import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.core.content.FileProvider;
 
@@ -13,9 +16,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -78,6 +84,37 @@ final class ClassTextActions {
                 AppExecutors.runOnUiIfAlive(activity, () -> failure(activity, e));
             }
         });
+    }
+
+    /** Section header row shared by the class edit activities. */
+    static void addListHeader(Activity activity, LinearLayout list, String text, boolean primaryColor) {
+        TextView header = new TextView(activity);
+        header.setText(text);
+        header.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
+        header.setTextColor(MaterialColors.getColor(header,
+                primaryColor ? com.google.android.material.R.attr.colorPrimary
+                        : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        int pad = dp(activity, 16);
+        header.setPadding(pad, dp(activity, 14), pad, dp(activity, 4));
+        AppFont.applyTo(header);
+        list.addView(header);
+    }
+
+    /** Plain message row shared by the class edit activities. */
+    static void addListMessage(Activity activity, LinearLayout list, String text, boolean selectable) {
+        TextView view = new TextView(activity);
+        view.setText(text);
+        view.setTextColor(MaterialColors.getColor(view,
+                com.google.android.material.R.attr.colorOnSurface));
+        int pad = dp(activity, 16);
+        view.setPadding(pad, pad, pad, pad);
+        view.setTextIsSelectable(selectable);
+        AppFont.applyTo(view);
+        list.addView(view);
+    }
+
+    private static int dp(Activity activity, int value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
     private static void failure(BaseActivity activity, Exception e) {

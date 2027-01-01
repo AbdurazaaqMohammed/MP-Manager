@@ -356,9 +356,10 @@ public class RecycleBinActivity extends BaseActivity {
         });
     }
 
-    private void toggleSelectAll() {
+    private void toggleSelectAll() { toggleSelectAll(selectToggleBtn, filteredEntries, selectedPaths, adapter, this::updateChrome); }
+    public static void toggleSelectAll(View button, List<RecycleBin.Entry> filteredEntries, Set<String> selectedPaths, RecycleBinEntryAdapter adapter, Runnable updateChrome) {
         if (filteredEntries.isEmpty()) return;
-        Haptics.perform(selectToggleBtn, Haptics.Event.SELECTION);
+        Haptics.perform(button, Haptics.Event.SELECTION);
         if (!selectedPaths.isEmpty()) {
             selectedPaths.clear();
         } else {
@@ -367,7 +368,7 @@ public class RecycleBinActivity extends BaseActivity {
             }
         }
         adapter.notifyDataSetChanged();
-        updateChrome();
+        updateChrome.run();
     }
 
     public static void invertSelection(List<RecycleBin.Entry> filteredEntries, Set<String> selectedPaths,
@@ -395,7 +396,6 @@ public class RecycleBinActivity extends BaseActivity {
             });
         });
     }
-
 
     private void applyFilterAndSort() {
         filteredEntries.clear();
@@ -478,7 +478,8 @@ public class RecycleBinActivity extends BaseActivity {
         }
     }
 
-    private List<RecycleBin.Entry> selectedEntries() {
+    public static List<RecycleBin.Entry> selectedEntries(List<RecycleBin.Entry> allEntries,
+            Set<String> selectedPaths) {
         List<RecycleBin.Entry> out = new ArrayList<>();
         for (RecycleBin.Entry entry : allEntries) {
             if (selectedPaths.contains(RecycleBinEntryAdapter.entryKey(entry))) {
@@ -489,7 +490,7 @@ public class RecycleBinActivity extends BaseActivity {
     }
 
     private void restoreSelectedAsync() {
-        List<RecycleBin.Entry> targets = selectedEntries();
+        List<RecycleBin.Entry> targets = selectedEntries(allEntries, selectedPaths);
         if (targets.isEmpty()) return;
         AppExecutors.io().execute(() -> {
             int count = UiPortsFiles.recycleBinRepository().restoreAll(toItems(targets));
@@ -519,7 +520,7 @@ public class RecycleBinActivity extends BaseActivity {
     }
 
     private void confirmDeleteSelected() {
-        List<RecycleBin.Entry> targets = selectedEntries();
+        List<RecycleBin.Entry> targets = selectedEntries(allEntries, selectedPaths);
         if (targets.isEmpty()) return;
         DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.delete_forever)
@@ -715,6 +716,5 @@ public class RecycleBinActivity extends BaseActivity {
         }
         return out;
     }
-
 
 }

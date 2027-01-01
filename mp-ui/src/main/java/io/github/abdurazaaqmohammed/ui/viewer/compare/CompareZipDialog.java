@@ -189,10 +189,10 @@ public class CompareZipDialog {
         chipGroup.setSingleSelection(true);
         chipGroup.setSelectionRequired(true);
 
-        Chip chipAll = makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_all, allItems.size()), true);
-        Chip chipMod = makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_modified, modCount), false);
-        Chip chipAdd = makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_added, addCount), false);
-        Chip chipRem = makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_removed, remCount), false);
+        Chip chipAll = CompareZipDialogHelper.makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_all, allItems.size()), true);
+        Chip chipMod = CompareZipDialogHelper.makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_modified, modCount), false);
+        Chip chipAdd = CompareZipDialogHelper.makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_added, addCount), false);
+        Chip chipRem = CompareZipDialogHelper.makeFilterChip(dlgCtx, context.getString(R.string.zip_diff_chip_removed, remCount), false);
         chipGroup.addView(chipAll);
         chipGroup.addView(chipMod);
         chipGroup.addView(chipAdd);
@@ -299,20 +299,6 @@ public class CompareZipDialog {
         }));
     }
 
-    private static Chip makeFilterChip(Context ctx, String text, boolean checked) {
-        Chip chip = new Chip(ctx);
-        chip.setId(View.generateViewId());
-        chip.setText(text);
-        chip.setCheckable(true);
-        chip.setChecked(checked);
-        // >=48dp touch target; no other chip styling changes.
-        int min48 = Extensions.dp2px(ctx, 48);
-        chip.setMinimumHeight(min48);
-        chip.setChipMinHeight(min48);
-        AppFont.applyTo(chip);
-        return chip;
-    }
-
     private void handleEntryClick(ZipDiffItem item) {
         if (item == null) return;
         if (item.status != ZipDiffItem.Status.MODIFIED) {
@@ -345,19 +331,15 @@ public class CompareZipDialog {
     }
 
     private void openAxmlCompareFromZip(String entryName) {
-        context.startActivity(new Intent(context, CompareAxmlActivity.class)
-                .putExtra("file1", entryName)
-                .putExtra("file2", entryName)
-                .putExtra("isZip1", true)
-                .putExtra("isZip2", true)
-                .putExtra("zip1", zip1.getAbsolutePath())
-                .putExtra("zip2", zip2.getAbsolutePath())
-                .putExtra("label1", label1 + "/" + entryName)
-                .putExtra("label2", label2 + "/" + entryName));
+        openCompareFromZip(CompareAxmlActivity.class, entryName);
     }
 
     private void openTextCompareFromZip(String entryName) {
-        context.startActivity(new Intent(context, CompareTextActivity.class)
+        openCompareFromZip(CompareTextActivity.class, entryName);
+    }
+
+    private void openCompareFromZip(Class<?> target, String entryName) {
+        context.startActivity(new Intent(context, target)
                 .putExtra("file1", entryName)
                 .putExtra("file2", entryName)
                 .putExtra("isZip1", true)

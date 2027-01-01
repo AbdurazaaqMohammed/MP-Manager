@@ -132,16 +132,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
     }
 
     private void addHeader(String text, boolean editable) {
-        TextView header = new TextView(this);
-        header.setText(text);
-        header.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
-        header.setTextColor(MaterialColors.getColor(header,
-                editable ? com.google.android.material.R.attr.colorPrimary
-                        : com.google.android.material.R.attr.colorOnSurfaceVariant));
-        int pad = dp(16);
-        header.setPadding(pad, dp(14), pad, dp(4));
-        AppFont.applyTo(header);
-        list.addView(header);
+        ClassTextActions.addListHeader(this, list, text, editable);
     }
 
     private void addRow(JasmTools.AnnotationEntry entry) {
@@ -171,14 +162,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
     }
 
     private void showText(String text) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextColor(MaterialColors.getColor(view,
-                com.google.android.material.R.attr.colorOnSurface));
-        int pad = dp(16);
-        view.setPadding(pad, pad, pad, pad);
-        AppFont.applyTo(view);
-        list.addView(view);
+        ClassTextActions.addListMessage(this, list, text, false);
     }
 
     private void showEditor(JasmTools.AnnotationEntry entry) {

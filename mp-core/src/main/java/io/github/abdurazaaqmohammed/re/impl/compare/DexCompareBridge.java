@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareOptions;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexComparePort;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareSession;
 import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
+import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
 /** Bridge from {@link DexComparePort} and {@link DexCompareSession} to {@link DexCompareEngine}. */
 public class DexCompareBridge implements DexComparePort {
@@ -184,7 +185,7 @@ public class DexCompareBridge implements DexComparePort {
             if (canonicalize) key = options.canonicalize(key);
             switch (ignoreMode) {
                 case TRIM -> key = key.trim();
-                case WHITESPACE, WHITESPACE_EMPTY -> key = stripWhitespace(key);
+                case WHITESPACE, WHITESPACE_EMPTY -> key = TextDiffEngine.stripWhitespace(key);
                 default -> {
                 }
             }
@@ -192,15 +193,6 @@ public class DexCompareBridge implements DexComparePort {
             keys.add(key);
         }
         return keys;
-    }
-
-    private static String stripWhitespace(String value) {
-        StringBuilder sb = new StringBuilder(value.length());
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            if (!Character.isWhitespace(c)) sb.append(c);
-        }
-        return sb.toString();
     }
 
     private static List<String> splitLines(String text) {

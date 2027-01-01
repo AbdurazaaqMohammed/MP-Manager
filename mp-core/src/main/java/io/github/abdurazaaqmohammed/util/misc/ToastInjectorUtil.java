@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.util.misc;
 
 import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTextPort;
 import io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder;
+import io.github.abdurazaaqmohammed.util.io.DirectoryDelete;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -108,7 +109,7 @@ public class ToastInjectorUtil {
             if (logger != null) logger.logMessage(text.savedTo(outputFile.getName()));
             return outputFile;
         } finally {
-            deleteDirectory(workDir);
+            DirectoryDelete.deleteDirectory(workDir);
         }
     }
 
@@ -337,7 +338,7 @@ public class ToastInjectorUtil {
             if (logger != null) logger.logMessage(text.savedTo(outputFile.getName()));
             return outputFile;
         } finally {
-            deleteDirectory(workDir);
+            DirectoryDelete.deleteDirectory(workDir);
         }
     }
 
@@ -500,17 +501,4 @@ public class ToastInjectorUtil {
         }
     }
 
-    private static void deleteDirectory(File dir) {
-        if (dir == null || !dir.exists()) return;
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                if (f.isDirectory()) deleteDirectory(f);
-                else //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
-        dir.delete();
-    }
 }

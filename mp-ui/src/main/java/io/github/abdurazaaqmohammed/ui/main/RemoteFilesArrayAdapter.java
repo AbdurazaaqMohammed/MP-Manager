@@ -23,6 +23,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogConfirmHelper;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
@@ -132,12 +133,12 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
                     case FileMenuOrder.COPY -> activity.getNetwork().copyOut(file, pane1, false);
                     case FileMenuOrder.MOVE -> activity.getNetwork().copyOut(file, pane1, true);
                     case FileMenuOrder.RENAME -> rename(file);
-                    case FileMenuOrder.DELETE -> activity.dialogUtil.getDialogBuilder().setTitle(activity.getString(R.string.delete_confirm, file.getName()))
-                            .setMessage(R.string.network_recursive_delete)
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> activity.getNetwork().runOperation(
+                    case FileMenuOrder.DELETE -> EntryDialogConfirmHelper.confirmDelete(activity.dialogUtil.getDialogBuilder(),
+                            activity.getString(R.string.delete_confirm, file.getName()),
+                            activity.getString(R.string.network_recursive_delete),
+                            android.R.string.ok, () -> activity.getNetwork().runOperation(
                                     activity.getString(R.string.delete), () -> file.connection.client.delete(file.entry.path, file.isDirectory()),
-                                    activity::refreshAllPanes)).show();
+                                    activity::refreshAllPanes));
                     case FileMenuOrder.PROPERTIES -> activity.dialogUtil.getDialogBuilder().setTitle(R.string.properties)
                             .setMessage(file.displayPath() + "\n" + (file.isDirectory() ? activity.getString(R.string.folder)
                                     : FileSize.getHumanReadableFileSize(file.length())))

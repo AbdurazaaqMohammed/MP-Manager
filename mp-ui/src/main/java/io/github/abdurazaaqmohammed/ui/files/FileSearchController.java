@@ -1373,6 +1373,110 @@ public class FileSearchController {
         List<File> refinedBase = new ArrayList<>();
         Map<File, String> contentSnippets = new HashMap<>();
 
+        ResultsDialogChrome c = buildResultsDialogChrome(filteredResults.size(), false, false);
+
+        MaterialButton refineBtn = UiButtons.createIcon(
+                c.dialogContext, R.drawable.baseline_manage_search_24,
+                c.dialogContext.getString(R.string.search_within_results));
+        c.header.addView(refineBtn);
+
+        MaterialButton expandBtn = UiButtons.create(
+                c.dialogContext, R.string.open_in_pane, R.drawable.fullscreen_24px, UiButtons.Variant.OUTLINED);
+        UiButtons.configureCompactPill(expandBtn);
+        c.bottomBar.addView(expandBtn, 0);
+
+        expandBtn.setOnClickListener(v -> {
+            shouldRestoreSearchDialogOnResume = false;
+            c.dialog.dismiss();
+            // Opening the visible (possibly refined) set in the pane keeps the
+            // pane consistent with what the results dialog is showing.
+            openSearchResultsInPane(startDir, new ArrayList<>(filteredResults), isPane1);
+        });
+
+        RecyclerView.Adapter<?> adapter = new RecyclerView.Adapter<>() {
+            @NonNull
+            @Override
+            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                return new RecyclerView.ViewHolder(createResultsRowView(c.dialogContext, false)) {};
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                File f = filteredResults.get(position);
+                LinearLayout row = (LinearLayout) holder.itemView;
+                ImageView icon = (ImageView) row.getChildAt(0);
+                LinearLayout textCol = (LinearLayout) row.getChildAt(1);
+                TextView title = (TextView) textCol.getChildAt(0);
+                TextView sub = (TextView) textCol.getChildAt(1);
+
+                FileNameTextView.setFileName(title, f.getName(), f.isDirectory());
+                String snippet = contentSnippets.get(f);
+                sub.setText(snippet != null ? snippet : (f.getParent() != null ? f.getParent() : ""));
+                icon.setColorFilter(null);
+                icon.setImageDrawable(
+                        FileIconSpec.drawableForPath(activity, f.getPath(), f.isDirectory(), activity.theme));
+
+                row.setOnClickListener(v -> {
+                    if (c.list.getLayoutManager() != null) {
+                        searchResultsScrollState = c.list.getLayoutManager().onSaveInstanceState();
+                    }
+                    if (f.isDirectory()) {
+                        activity.clearGreen(isPane1);
+                        activity.setSelectedPane(isPane1 ? 1 : 2);
+                        activity.loadFolderInPaneAsync(f, isPane1);
+                    } else {
+                        MainFilesArrayAdapter a = activity.getCurrentFilesAdapter();
+                        if (a == null) a = activity.paneFilesAdapter(isPane1);
+                        if (a != null && a.getFileOpener() != null) {
+                            a.getFileOpener().handleFileClick(f, f.getName());
+                        }
+                    }
+                });
+
+                row.setOnLongClickListener(v -> {
+                    showSearchResultRowActions(c.dialogContext, f, isPane1, c.dialog,
+                            allResults, refinedBase, filteredResults, contentSnippets, c.titleText, this);
+                    return true;
+                });
+            }
+
+            @Override
+            public int getItemCount() {
+                return filteredResults.size();
+            }
+        };
+        c.list.setAdapter(adapter);
+
+        // After a refinement the filter box narrows the refined set;
+        // before it, it keeps narrowing the full result list.
+        addResultsFilterWatcher(c.searchInput, filteredResults,
+                () -> refinedBase.isEmpty() ? allResults : refinedBase,
+                (q, f) -> f.getName().toLowerCase(Locale.ROOT).contains(q)
+                        || (f.getParent() != null && f.getParent().toLowerCase(Locale.ROOT).contains(q)),
+                c.titleText, adapter);
+
+        refineBtn.setOnClickListener(v -> showRefineResultsDialog(
+                allResults, filteredResults, refinedBase, contentSnippets,
+                c.titleText, adapter));
+
+        restoreResultsListScrollState(c.list);
+
+        activity.dialogUtil.styleAlertDialog(c.dialog);
+        c.dialog.show();
+    }
+
+    /** Views shared by the file and zip search results dialogs. */
+    private record ResultsDialogChrome(Context dialogContext, LinearLayout header,
+            TextView titleText, EditText searchInput, RecyclerView list,
+            ResponsiveButtonBar bottomBar, AlertDialog dialog) {
+    }
+
+    /**
+     * Builds the shared results dialog chrome: header, filter field, result
+     * list, and bottom bar with Clear and Close. Returns the built views.
+     */
+    private ResultsDialogChrome buildResultsDialogChrome(int initialCount,
+            boolean alignEndBar, boolean styleInputFont) {
         MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
         Context dialogContext = builder.getContext();
 
@@ -1386,7 +1490,7 @@ public class FileSearchController {
         header.setPadding(pad, pad, pad, dp(8));
 
         TextView titleText = new TextView(dialogContext);
-        titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
+        titleText.setText(activity.getString(R.string.search_results_count, initialCount));
         titleText.setTextSize(18);
         AppFont.bold(titleText);
         AppFont.applyTo(titleText);
@@ -1396,11 +1500,6 @@ public class FileSearchController {
         MaterialButton filterBtn = UiButtons.createIcon(
                 dialogContext, R.drawable.baseline_search_24, dialogContext.getString(R.string.filter));
         header.addView(filterBtn);
-
-        MaterialButton refineBtn = UiButtons.createIcon(
-                dialogContext, R.drawable.baseline_manage_search_24,
-                dialogContext.getString(R.string.search_within_results));
-        header.addView(refineBtn);
         root.addView(header);
 
         TextInputLayout filterField = MpFields.outlinedText(
@@ -1408,6 +1507,7 @@ public class FileSearchController {
         EditText searchInput = filterField.getEditText();
         if (searchInput != null) {
             searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+            if (styleInputFont) AppFont.applyTo(searchInput);
         }
         filterField.setVisibility(View.GONE);
         root.addView(filterField);
@@ -1429,12 +1529,7 @@ public class FileSearchController {
         list.setLayoutParams(listParams);
         root.addView(list);
 
-        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, false);
-
-        MaterialButton expandBtn = UiButtons.create(
-                dialogContext, R.string.open_in_pane, R.drawable.fullscreen_24px, UiButtons.Variant.OUTLINED);
-        UiButtons.configureCompactPill(expandBtn);
-        bottomBar.addView(expandBtn);
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, alignEndBar);
 
         MaterialButton clearBtn = UiButtons.create(dialogContext, R.string.clear, 0, UiButtons.Variant.TEXT);
         UiButtons.configureCompactPill(clearBtn);
@@ -1459,14 +1554,6 @@ public class FileSearchController {
             }
         });
 
-        expandBtn.setOnClickListener(v -> {
-            shouldRestoreSearchDialogOnResume = false;
-            dialog.dismiss();
-            // Opening the visible (possibly refined) set in the pane keeps the
-            // pane consistent with what the results dialog is showing.
-            openSearchResultsInPane(startDir, new ArrayList<>(filteredResults), isPane1);
-        });
-
         clearBtn.setOnClickListener(v -> {
             shouldRestoreSearchDialogOnResume = false;
             searchResultsScrollState = null;
@@ -1482,122 +1569,90 @@ public class FileSearchController {
             dialog.dismiss();
         });
 
-        RecyclerView.Adapter<?> adapter = new RecyclerView.Adapter<>() {
-            @NonNull
-            @Override
-            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                LinearLayout row = new LinearLayout(dialogContext);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(16), dp(8), dp(16), dp(8));
+        return new ResultsDialogChrome(dialogContext, header, titleText, searchInput, list, bottomBar, dialog);
+    }
 
-                ImageView icon = new ImageView(dialogContext);
-                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(28), dp(28));
-                icon.setLayoutParams(iconLp);
-                icon.setImageResource(R.drawable.baseline_search_24);
-                row.addView(icon);
-
-                LinearLayout textCol = new LinearLayout(dialogContext);
-                textCol.setOrientation(LinearLayout.VERTICAL);
-                LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                textLp.setMarginStart(dp(12));
-                textCol.setLayoutParams(textLp);
-
-                FileNameTextView title = new FileNameTextView(dialogContext);
-                title.setTextSize(14);
-                AppFont.bold(title);
-                AppFont.applyTo(title);
-                title.setSingleLine(true);
-                title.setEllipsize(TextUtils.TruncateAt.END);
-                textCol.addView(title);
-
-                TextView sub = new TextView(dialogContext);
-                sub.setTextSize(12);
-                sub.setTextColor(MaterialColors.getColor(sub,
-                        com.google.android.material.R.attr.colorOnSurfaceVariant));
-                AppFont.applyTo(sub);
-                sub.setSingleLine(true);
-                sub.setEllipsize(TextUtils.TruncateAt.START);
-                textCol.addView(sub);
-
-                row.addView(textCol);
-                return new RecyclerView.ViewHolder(row) {};
-            }
-
-            @Override
-            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-                File f = filteredResults.get(position);
-                LinearLayout row = (LinearLayout) holder.itemView;
-                ImageView icon = (ImageView) row.getChildAt(0);
-                LinearLayout textCol = (LinearLayout) row.getChildAt(1);
-                TextView title = (TextView) textCol.getChildAt(0);
-                TextView sub = (TextView) textCol.getChildAt(1);
-
-                FileNameTextView.setFileName(title, f.getName(), f.isDirectory());
-                String snippet = contentSnippets.get(f);
-                sub.setText(snippet != null ? snippet : (f.getParent() != null ? f.getParent() : ""));
-                icon.setColorFilter(null);
-                icon.setImageDrawable(
-                        FileIconSpec.drawableForPath(activity, f.getPath(), f.isDirectory(), activity.theme));
-
-                row.setOnClickListener(v -> {
-                    if (list.getLayoutManager() != null) {
-                        searchResultsScrollState = list.getLayoutManager().onSaveInstanceState();
-                    }
-                    if (f.isDirectory()) {
-                        activity.clearGreen(isPane1);
-                        activity.setSelectedPane(isPane1 ? 1 : 2);
-                        activity.loadFolderInPaneAsync(f, isPane1);
-                    } else {
-                        MainFilesArrayAdapter a = activity.getCurrentFilesAdapter();
-                        if (a == null) a = activity.paneFilesAdapter(isPane1);
-                        if (a != null && a.getFileOpener() != null) {
-                            a.getFileOpener().handleFileClick(f, f.getName());
-                        }
-                    }
-                });
-
-                row.setOnLongClickListener(v -> {
-                    showSearchResultRowActions(dialogContext, f, isPane1, dialog,
-                            allResults, refinedBase, filteredResults, contentSnippets, titleText, this);
-                    return true;
-                });
-            }
-
-            @Override
-            public int getItemCount() {
-                return filteredResults.size();
-            }
-        };
-        list.setAdapter(adapter);
-
-        if (searchInput != null) {
-            searchInput.addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-                @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
-                @Override public void afterTextChanged(Editable s) {
-                    String q = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
-                    filteredResults.clear();
-                    // After a refinement the filter box narrows the refined set;
-                    // before it, it keeps narrowing the full result list.
-                    List<File> base = refinedBase.isEmpty() ? allResults : refinedBase;
-                    for (File f : base) {
-                        if (q.isEmpty() || f.getName().toLowerCase(Locale.ROOT).contains(q)
-                                || (f.getParent() != null && f.getParent().toLowerCase(Locale.ROOT).contains(q))) {
-                            filteredResults.add(f);
-                        }
-                    }
-                    titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
-                    adapter.notifyDataSetChanged();
-                }
-            });
+    /**
+     * Builds one result row: icon plus two text lines. Zip rows use a plain
+     * title view. File rows use FileNameTextView with end ellipsis.
+     */
+    private LinearLayout createResultsRowView(Context dialogContext, boolean zipRow) {
+        LinearLayout row = new LinearLayout(dialogContext);
+        if (zipRow) {
+            row.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(8), dp(16), dp(8));
 
-        refineBtn.setOnClickListener(v -> showRefineResultsDialog(
-                allResults, filteredResults, refinedBase, contentSnippets,
-                titleText, adapter));
+        ImageView icon = new ImageView(dialogContext);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        icon.setLayoutParams(iconLp);
+        icon.setImageResource(R.drawable.baseline_search_24);
+        row.addView(icon);
 
+        LinearLayout textCol = new LinearLayout(dialogContext);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        textLp.setMarginStart(dp(12));
+        textCol.setLayoutParams(textLp);
+
+        TextView title = zipRow ? new TextView(dialogContext) : new FileNameTextView(dialogContext);
+        title.setTextSize(14);
+        AppFont.bold(title);
+        AppFont.applyTo(title);
+        title.setSingleLine(true);
+        title.setEllipsize(zipRow ? TextUtils.TruncateAt.START : TextUtils.TruncateAt.END);
+        textCol.addView(title);
+
+        TextView sub = new TextView(dialogContext);
+        sub.setTextSize(12);
+        if (zipRow) {
+            sub.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                    sub, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+        } else {
+            sub.setTextColor(MaterialColors.getColor(sub,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant));
+        }
+        AppFont.applyTo(sub);
+        sub.setSingleLine(true);
+        sub.setEllipsize(TextUtils.TruncateAt.START);
+        textCol.addView(sub);
+
+        row.addView(textCol);
+        return row;
+    }
+
+    /**
+     * Adds the shared name filter to the results dialog. The base supplier
+     * yields the list to filter. The match predicate tests one entry against
+     * the query.
+     */
+    private <T> void addResultsFilterWatcher(EditText searchInput, List<T> filteredResults,
+            java.util.function.Supplier<List<T>> base, java.util.function.BiPredicate<String, T> match,
+            TextView titleText, RecyclerView.Adapter<?> adapter) {
+        if (searchInput == null) return;
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                String q = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
+                filteredResults.clear();
+                for (T item : base.get()) {
+                    if (q.isEmpty() || match.test(q, item)) {
+                        filteredResults.add(item);
+                    }
+                }
+                titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
+                adapter.notifyDataSetChanged();
+            }
+        });
+    }
+
+    /** Restores the saved scroll position of a results list. */
+    private void restoreResultsListScrollState(RecyclerView list) {
         if (searchResultsScrollState != null) {
             list.post(() -> {
                 if (list.getLayoutManager() != null && searchResultsScrollState != null) {
@@ -1605,9 +1660,6 @@ public class FileSearchController {
                 }
             });
         }
-
-        activity.dialogUtil.styleAlertDialog(dialog);
-        dialog.show();
     }
 
     private void showSearchResultRowActions(Context dialogContext, File f, boolean isPane1,
@@ -1709,7 +1761,7 @@ public class FileSearchController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         queryLp.topMargin = Extensions.dp2px(dialogContext, 8);
 
-        TextView sizeHelp = smallLabel(dialogContext);
+        TextView sizeHelp = DialogLabelHelper.smallLabel(dialogContext);
         sizeHelp.setText(R.string.refine_size_help);
         sizeHelp.setPadding(0, Extensions.dp2px(dialogContext, 4), 0, 0);
         sizeHelp.setVisibility(View.GONE);
@@ -1872,17 +1924,6 @@ public class FileSearchController {
             });
             pm.bindFuture(future);
         });
-    }
-
-
-    private static TextView smallLabel(Context context) {
-        TextView label = new TextView(context);
-        label.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(MaterialColors.getColor(label,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(label);
-        return label;
     }
 
 
@@ -2062,143 +2103,13 @@ public class FileSearchController {
         List<ZipEntryInfo> allResults = new ArrayList<>(results);
         List<ZipEntryInfo> filteredResults = new ArrayList<>(results);
 
-        MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
-        Context dialogContext = builder.getContext();
-
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout header = new LinearLayout(dialogContext);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = dp(16);
-        header.setPadding(pad, pad, pad, dp(8));
-
-        TextView titleText = new TextView(dialogContext);
-        titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
-        titleText.setTextSize(18);
-        AppFont.bold(titleText);
-        AppFont.applyTo(titleText);
-        titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-        header.addView(titleText);
-
-        MaterialButton filterBtn = UiButtons.createIcon(
-                dialogContext, R.drawable.baseline_search_24, dialogContext.getString(R.string.filter));
-        header.addView(filterBtn);
-        root.addView(header);
-
-        TextInputLayout filterField = MpFields.outlinedText(
-                dialogContext, dialogContext.getString(R.string.filter), null, false);
-        EditText searchInput = filterField.getEditText();
-        if (searchInput != null) {
-            searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
-            AppFont.applyTo(searchInput);
-        }
-        filterField.setVisibility(View.GONE);
-        root.addView(filterField);
-
-        filterBtn.setOnClickListener(v -> {
-            if (filterField.getVisibility() == View.VISIBLE) {
-                filterField.setVisibility(View.GONE);
-                if (searchInput != null) searchInput.setText("");
-            } else {
-                filterField.setVisibility(View.VISIBLE);
-                if (searchInput != null) searchInput.requestFocus();
-            }
-        });
-
-        RecyclerView list = new RecyclerView(dialogContext);
-        list.setLayoutManager(new LinearLayoutManager(dialogContext));
-        LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f);
-        list.setLayoutParams(listParams);
-        root.addView(list);
-
-        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, true);
-
-        MaterialButton clearBtn = UiButtons.create(dialogContext, R.string.clear, 0, UiButtons.Variant.TEXT);
-        UiButtons.configureCompactPill(clearBtn);
-        UiButtons.applyErrorStyle(clearBtn, false);
-        bottomBar.addView(clearBtn);
-
-        MaterialButton closeBtn = UiButtons.create(dialogContext, R.string.close, 0, UiButtons.Variant.TONAL);
-        UiButtons.configureCompactPill(closeBtn);
-        bottomBar.addView(closeBtn);
-
-        root.addView(bottomBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        AlertDialog dialog = builder
-                .setView(root)
-                .create();
-
-        activeSearchDialog = dialog;
-        shouldRestoreSearchDialogOnResume = true;
-
-        dialog.setOnDismissListener(d -> {
-            if (activeSearchDialog == dialog) {
-                activeSearchDialog = null;
-            }
-        });
-
-        clearBtn.setOnClickListener(v -> {
-            shouldRestoreSearchDialogOnResume = false;
-            searchResultsScrollState = null;
-            clearLastSearchResults();
-            dialog.dismiss();
-        });
-
-        closeBtn.setOnClickListener(v -> {
-            shouldRestoreSearchDialogOnResume = false;
-            if (list.getLayoutManager() != null) {
-                searchResultsScrollState = list.getLayoutManager().onSaveInstanceState();
-            }
-            dialog.dismiss();
-        });
+        ResultsDialogChrome c = buildResultsDialogChrome(filteredResults.size(), true, true);
 
         RecyclerView.Adapter<?> adapter = new RecyclerView.Adapter<>() {
             @NonNull
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                LinearLayout row = new LinearLayout(dialogContext);
-                row.setLayoutParams(new RecyclerView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(16), dp(8), dp(16), dp(8));
-
-                ImageView icon = new ImageView(dialogContext);
-                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(28), dp(28));
-                icon.setLayoutParams(iconLp);
-                icon.setImageResource(R.drawable.baseline_search_24);
-                row.addView(icon);
-
-                LinearLayout textCol = new LinearLayout(dialogContext);
-                textCol.setOrientation(LinearLayout.VERTICAL);
-                LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                textLp.setMarginStart(dp(12));
-                textCol.setLayoutParams(textLp);
-
-                TextView title = new TextView(dialogContext);
-                title.setTextSize(14);
-                AppFont.bold(title);
-                AppFont.applyTo(title);
-                title.setSingleLine(true);
-                title.setEllipsize(TextUtils.TruncateAt.START);
-                textCol.addView(title);
-
-                TextView sub = new TextView(dialogContext);
-                sub.setTextSize(12);
-                sub.setTextColor(com.google.android.material.color.MaterialColors.getColor(
-                        sub, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-                AppFont.applyTo(sub);
-                sub.setSingleLine(true);
-                sub.setEllipsize(TextUtils.TruncateAt.START);
-                textCol.addView(sub);
-
-                row.addView(textCol);
-                return new RecyclerView.ViewHolder(row) {};
+                return new RecyclerView.ViewHolder(createResultsRowView(c.dialogContext, true)) {};
             }
 
             @Override
@@ -2214,11 +2125,11 @@ public class FileSearchController {
                 sub.setText(entry.getFullPath());
                 icon.setColorFilter(null);
                 icon.setImageDrawable(
-                        FileIconSpec.drawableForPath(dialogContext, entry.getName(), entry.isDirectory(), activity.theme));
+                        FileIconSpec.drawableForPath(c.dialogContext, entry.getName(), entry.isDirectory(), activity.theme));
 
                 row.setOnClickListener(v -> {
-                    if (list.getLayoutManager() != null) {
-                        searchResultsScrollState = list.getLayoutManager().onSaveInstanceState();
+                    if (c.list.getLayoutManager() != null) {
+                        searchResultsScrollState = c.list.getLayoutManager().onSaveInstanceState();
                     }
                     if (entry.isDirectory()) {
                         activity.clearGreen(isPane1);
@@ -2234,8 +2145,8 @@ public class FileSearchController {
                 });
 
                 row.setOnLongClickListener(v -> {
-                    showZipResultRowActions(entry, isPane1, dialog,
-                            allResults, filteredResults, titleText, this);
+                    showZipResultRowActions(entry, isPane1, c.dialog,
+                            allResults, filteredResults, c.titleText, this);
                     return true;
                 });
             }
@@ -2245,42 +2156,24 @@ public class FileSearchController {
                 return filteredResults.size();
             }
         };
-        list.setAdapter(adapter);
+        c.list.setAdapter(adapter);
 
-        if (searchInput != null) searchInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void afterTextChanged(Editable s) {
-                String q = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
-                filteredResults.clear();
-                for (ZipEntryInfo entry : allResults) {
-                    if (q.isEmpty() || entry.getName().toLowerCase(Locale.ROOT).contains(q)
-                            || entry.getFullPath().toLowerCase(Locale.ROOT).contains(q)) {
-                        filteredResults.add(entry);
-                    }
-                }
-                titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
-                adapter.notifyDataSetChanged();
-            }
-        });
+        addResultsFilterWatcher(c.searchInput, filteredResults, () -> allResults,
+                (q, entry) -> entry.getName().toLowerCase(Locale.ROOT).contains(q)
+                        || entry.getFullPath().toLowerCase(Locale.ROOT).contains(q),
+                c.titleText, adapter);
 
-        if (searchResultsScrollState != null) {
-            list.post(() -> {
-                if (list.getLayoutManager() != null && searchResultsScrollState != null) {
-                    list.getLayoutManager().onRestoreInstanceState(searchResultsScrollState);
-                }
-            });
-        }
+        restoreResultsListScrollState(c.list);
 
-        dialog.setOnShowListener(d -> {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setLayout(
+        c.dialog.setOnShowListener(d -> {
+            if (c.dialog.getWindow() != null) {
+                c.dialog.getWindow().setLayout(
                         (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94f),
                         ViewGroup.LayoutParams.WRAP_CONTENT);
             }
         });
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
+        c.dialog.show();
+        DialogUtil.keepButtonsHorizontal(c.dialog);
     }
 
     private void showZipResultRowActions(ZipEntryInfo entry, boolean isPane1,

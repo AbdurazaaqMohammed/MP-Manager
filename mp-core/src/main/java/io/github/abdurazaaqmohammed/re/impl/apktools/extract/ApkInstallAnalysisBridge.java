@@ -4,21 +4,17 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
 import android.os.Build;
 
 import androidx.preference.PreferenceManager;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
-import java.security.cert.CertificateFactory;
-import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -144,8 +140,10 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
                 archiveSig = effectiveApk != null ? ApkSignatureInfo.analyze(effectiveApk) : null;
             } catch (Throwable ignored) {
             }
-            String archiveCert = archiveSig == null ? null : certSha256(archiveSig.getPrimaryCertificate());
-            String archiveSubject = archiveSig == null ? null : subjectOf(archiveSig.getPrimaryCertificate());
+            String archiveCert = archiveSig == null ? null
+                    : ApkInstallAnalysisOps.certSha256(archiveSig.getPrimaryCertificate());
+            String archiveSubject = archiveSig == null ? null
+                    : ApkInstallAnalysisOps.subjectOf(archiveSig.getPrimaryCertificate());
 
             int candidateSigStatus = archiveSig == null
                     ? ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
@@ -222,7 +220,8 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
                         ? ApkInstallComparison.SIGNER_SAME : ApkInstallComparison.SIGNER_DIFFERENT;
             }
 
-            String installedSubject = subjectOf(installedSignerCert(installedInfo));
+            String installedSubject = ApkInstallAnalysisOps.subjectOf(
+                    ApkInstallAnalysisOps.installedSignerCert(installedInfo));
             SecurityScanReport scan = SecurityScanReport.build(candidateSigStatus, signerRelation,
                     detectedProtections, permRisk[0], permRisk[1], debugCert, v1Only);
 
@@ -374,43 +373,6 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
         }
     }
 
-    private static String subjectOf(X509Certificate cert) {
-        if (cert == null) return null;
-        try {
-            String dn = CertUtil.formatPrincipal(cert.getSubjectX500Principal());
-            if (dn != null && dn.length() > 120) dn = dn.substring(0, 120) + "…";
-            return dn;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static X509Certificate installedSignerCert(PackageInfo info) {
-        try {
-            return toX509(InstalledSignerCerts.getInstalledSignatures(info));
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static X509Certificate toX509(Signature[] signatures) {
-        if (signatures == null || signatures.length == 0) return null;
-        try (InputStream in = new ByteArrayInputStream(signatures[0].toByteArray())) {
-            return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static String certSha256(X509Certificate cert) {
-        if (cert == null) return null;
-        try {
-            return CertUtil.getSha256(cert);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
     private static boolean eq(String a, String b) {
         return a == null ? b == null : a.equals(b);
     }
@@ -426,7 +388,7 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
         for (File f : apks) {
             try {
                 ApkSignatureInfo info = ApkSignatureInfo.analyze(f);
-                out.add(info == null ? null : certSha256(info.getPrimaryCertificate()));
+                out.add(info == null ? null : ApkInstallAnalysisOps.certSha256(info.getPrimaryCertificate()));
             } catch (Throwable t) {
                 out.add(null);
             }

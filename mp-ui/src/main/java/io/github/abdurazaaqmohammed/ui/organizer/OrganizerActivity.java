@@ -549,7 +549,7 @@ public final class OrganizerActivity extends BaseActivity {
         container.removeAllViews();
         int added = 0;
         if (rule.category != null && rule.category != OrganizerRule.Category.ALL && added < MAX_CHIPS) {
-            addChip(container, categoryDisplayName(rule.category));
+            addChip(container, OrganizerCategoryNames.label(this, rule.category));
             added++;
         }
         if (rule.keyword != null && !rule.keyword.trim().isEmpty() && added < MAX_CHIPS) {
@@ -629,18 +629,6 @@ public final class OrganizerActivity extends BaseActivity {
 
     private static int withAlpha(int color, float alpha) {
         return (color & 0x00FFFFFF) | (Math.round(alpha * 255f) << 24);
-    }
-
-    private String categoryDisplayName(OrganizerRule.Category c) {
-        return switch (c) {
-            case IMAGE -> getString(R.string.org_category_image);
-            case VIDEO -> getString(R.string.org_category_video);
-            case AUDIO -> getString(R.string.org_category_audio);
-            case DOCUMENT -> getString(R.string.org_category_document);
-            case ARCHIVE -> getString(R.string.org_category_archive);
-            case APK -> getString(R.string.org_category_apk);
-            case ALL -> getString(R.string.org_category_all);
-        };
     }
 
     /** Edit / duplicate / delete live behind one overflow anchor per card. */
