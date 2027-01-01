@@ -62,6 +62,10 @@ public class RootManager {
     final PersistentRootShell queryShell;
     private final RootModeGates modeGates = new RootModeGates(this);
     private final RootShellRunner shellRunner = new RootShellRunner(this);
+    private final RootFileQueries fileQueries = new RootFileQueries(this);
+    private final RootFileMutations fileMutations = new RootFileMutations(this);
+    private final RootStreamOps streamOps = new RootStreamOps(this);
+    private final RootInstallOps installOps = new RootInstallOps(this);
 
     /** Shared with {@link ShizukuManager}, whose shell fallback parses the same output. */
     static final Pattern LS_LONG_LINE = Pattern.compile("^(\\S+)\\s+(?:\\d+\\s+)?\\S+\\s+\\S+\\s+(\\d+)\\s+((?:\\d{4}-\\d{2}-\\d{2}|\\d{2}-\\d{2}|[A-Z][a-z]{2}\\s+\\d{1,2})\\s+\\S+|\\d{2}-\\d{2}-\\d{4}|\\d{4}-\\d{2}-\\d{2})\\s+(.*)$");
@@ -134,294 +138,76 @@ public class RootManager {
         return RootShellRules.defaultInstance.isRebootModeValid(mode);
     }
 
+    public List<String> listFiles(String path) throws IOException { return fileQueries.listFiles(path); }
+    public boolean exists(String path) { return fileQueries.exists(path); }
+    public boolean isDirectory(String path) { return fileQueries.isDirectory(path); }
+    public boolean isFile(String path) { return fileQueries.isFile(path); }
+    public long getFileSize(String path) { return fileQueries.getFileSize(path); }
+    public String getPermissions(String path) { return fileQueries.getPermissions(path); }
+    public String getOwner(String path) { return fileQueries.getOwner(path); }
+    public boolean needsRootFor(String path) { return fileQueries.needsRootFor(path); }
+    public RootEntry statEntry(String path) { return fileQueries.statEntry(path); }
+
+    public void chmod(String path, String mode) throws IOException { fileMutations.chmod(path, mode); }
+    public void chmodFs(String path, String mode) throws IOException { fileMutations.chmodFs(path, mode); }
+    public void chown(String path, String owner, String group) throws IOException { fileMutations.chown(path, owner, group); }
+    public void mkdir(String path) throws IOException { fileMutations.mkdir(path); }
+    public void delete(String path) throws IOException { fileMutations.delete(path); }
+    public void deleteFile(String path) throws IOException { fileMutations.deleteFile(path); }
+    public void rename(String oldPath, String newPath) throws IOException { fileMutations.rename(oldPath, newPath); }
+    public void rename(String oldPath, String newPath, TransferControl control) throws IOException { fileMutations.rename(oldPath, newPath, control); }
+    public void copyFile(String src, String dest) throws IOException { fileMutations.copyFile(src, dest); }
+    public void copyFilePreserving(String src, String dest) throws IOException { fileMutations.copyFilePreserving(src, dest); }
+    public void copyDir(String src, String dest) throws IOException { fileMutations.copyDir(src, dest); }
+    public void copyDirPreserving(String src, String dest) throws IOException { fileMutations.copyDirPreserving(src, dest); }
+    public void touch(String path) throws IOException { fileMutations.touch(path); }
+    public void ln(String target, String link) throws IOException { fileMutations.ln(target, link); }
+    public String readFile(String path) throws IOException { return fileMutations.readFile(path); }
+    public void writeFile(String path, String content) throws IOException { fileMutations.writeFile(path, content); }
+    public void appendFile(String path, String content) throws IOException { fileMutations.appendFile(path, content); }
+
+    public ParcelFileDescriptor openReadPipe(String srcPath) throws IOException { return streamOps.openReadPipe(srcPath); }
+    public long streamFromRoot(String srcPath, OutputStream out, long maxBytes) throws IOException { return streamOps.streamFromRoot(srcPath, out, maxBytes); }
+    public void streamToRoot(File localSrc, String dstPath) throws IOException { streamOps.streamToRoot(localSrc, dstPath); }
+
+    public void installSilent(String apkPath) throws IOException { installOps.installSilent(apkPath); }
+    public void installWithInstaller(List<String> apkPaths, String installerPkg, int flags) throws IOException { installOps.installWithInstaller(apkPaths, installerPkg, flags); }
+    public String getLastInstallWarning() { return installOps.getLastInstallWarning(); }
+    public void installSplitSilent(List<String> apkPaths) throws IOException { installOps.installSplitSilent(apkPaths); }
+
     
 
-    private String[] suCommandForFs(String shellCommand) {
+    String[] suCommandForFs(String shellCommand) {
         return suCommandForFs(context, shellCommand);
     }
 
     volatile int nsWinner;
     volatile boolean nsProbing;
     
-    public List<String> listFiles(String path) throws IOException {
-        ShellResult result = executeFs("ls -1 " + ShellQuote.escapeShellArg(path), 30);
-        if (!result.isSuccess()) throw new IOException("Failed to list: " + result.error());
-        List<String> files = new ArrayList<>();
-        for (String line : result.output().split("\n")) {
-            if (!line.trim().isEmpty()) files.add(line.trim());
-        }
-        return files;
-    }
 
 
-    public boolean exists(String path) {
-        RootEntry nativeStat = NativeRootManager.stat(context, path);
-        if (nativeStat != null) return nativeStat.exists();
-        ShellResult result = executeFs("test -e " + ShellQuote.escapeShellArg(emulatedAlias(path)) + " && echo yes || echo no", 30);
-        return result.isSuccess() && result.output().trim().equals("yes");
-    }
 
-    public boolean isDirectory(String path) {
-        if (path == null || path.isEmpty()) return false;
-        try {
-            File f = new File(path);
-            if (f.exists() && f.isDirectory()) return true;
-        } catch (Exception ignored) {}
-        if (!isRootAvailable()) return false;
-        RootEntry nativeStat = NativeRootManager.stat(context, path);
-        if (nativeStat != null) return nativeStat.isDirectory();
-        ShellResult result = executeFs("( [ -d " + ShellQuote.escapeShellArg(path) + " ] || [ -d " + ShellQuote.escapeShellArg(path) + "/ ] ) && echo yes || echo no", 15);
-        return result.isSuccess() && result.output() != null && result.output().trim().equals("yes");
-    }
 
-    public boolean isFile(String path) {
-        RootEntry nativeStat = NativeRootManager.stat(context, path);
-        if (nativeStat != null) return nativeStat.isFile();
-        ShellResult result = executeFs("test -f " + ShellQuote.escapeShellArg(emulatedAlias(path)) + " && echo yes || echo no", 30);
-        return result.isSuccess() && result.output().trim().equals("yes");
-    }
 
-    public long getFileSize(String path) {
-        RootEntry nativeStat = NativeRootManager.stat(context, path);
-        if (nativeStat != null) return nativeStat.exists() ? nativeStat.length() : -1L;
-        ShellResult result = executeFs("stat -c %s " + ShellQuote.escapeShellArg(emulatedAlias(path)), 30);
-        if (result.isSuccess()) {
-            try {
-                return Long.parseLong(result.output().trim());
-            } catch (NumberFormatException e) {
-                return -1;
-            }
-        }
-        return -1;
-    }
 
     static String emulatedAlias(String path) { return RootPathRules.defaultInstance.emulatedAlias(path); }
 
-    public String getPermissions(String path) {
-        RootEntry nativeStat = NativeRootManager.stat(context, path);
-        if (nativeStat != null) return nativeStat.exists() ? nativeStat.mode() : null;
-        ShellResult result = executeFs("stat -c %a " + ShellQuote.escapeShellArg(emulatedAlias(path)), 30);
-        if (!result.isSuccess() && !path.equals(emulatedAlias(path))) {
-            result = executeFs("stat -c %a " + ShellQuote.escapeShellArg(path), 30);
-        }
-        return result.isSuccess() ? result.output().trim() : null;
-    }
-
-    public String getOwner(String path) {
-        MpioServeClient.ExtendedStat ext = NativeRootManager.rootStatExtended(context, path);
-        if (ext != null && ext.exists() && ext.owner() != null && !ext.owner().isEmpty()) {
-            return ext.owner() + ":" + (ext.group() == null ? "" : ext.group());
-        }
-        ShellResult result = executeFs("stat -c %U:%G " + ShellQuote.escapeShellArg(path), 30);
-        return result.isSuccess() ? result.output().trim() : null;
-    }
 
 
-    public void chmod(String path, String mode) throws IOException {
-        if (!isChmodModeValid(mode)) {
-            throw new IOException("Invalid chmod mode: " + mode + ". Must be 3-4 octal digits (e.g. 755, 0644)");
-        }
-        if (NativeRootManager.rootChmod(context, path, mode, false)) {
-            invalidateListCache();
-            return;
-        }
-        ShellResult result = execute("chmod " + mode + " " + ShellQuote.escapeShellArg(path));
-        if (!result.isSuccess()) throw new IOException("chmod failed: " + result.error());
-    }
 
-    /**
-     * chmod through the mount-namespace probe. Reading a file's mode uses
-     * {@link #executeFs} while the old write path used plain {@code execute}, so
-     * on devices that need the global namespace the write hit a path the target
-     * was not visible at and failed.
-     */
-    public void chmodFs(String path, String mode) throws IOException {
-        if (!isChmodModeValid(mode)) {
-            throw new IOException("Invalid chmod mode: " + mode + ". Must be 3-4 octal digits (e.g. 755, 0644)");
-        }
-        if (NativeRootManager.rootChmod(context, path, mode, false)) {
-            invalidateListCache();
-            return;
-        }
-        ShellResult result = executeFs("chmod " + mode + " -- " + ShellQuote.escapeShellArg(emulatedAlias(path)), 30);
-        if (!result.isSuccess()) {
-            // Retry without the namespace and alias in case the probe is wrong here.
-            result = execute("chmod " + mode + " -- " + ShellQuote.escapeShellArg(path), 30);
-            if (!result.isSuccess()) throw new IOException("chmod failed: " + result.error());
-        }
-        invalidateListCache();
-    }
 
-    public void chown(String path, String owner, String group) throws IOException {
-        String arg;
-        if (group != null) {
-            if (!isChownOwnerValid(owner + ":" + group)) {
-                throw new IOException("Invalid owner/group: " + owner + ":" + group);
-            }
-            arg = owner + ":" + group;
-        } else {
-            if (!isChownOwnerValid(owner)) {
-                throw new IOException("Invalid owner: " + owner);
-            }
-            arg = owner;
-        }
-        if (NativeRootManager.rootChown(context, path, owner, group, false)) {
-            invalidateListCache();
-            return;
-        }
-        ShellResult result = execute("chown " + arg + " " + ShellQuote.escapeShellArg(path));
-        if (!result.isSuccess()) throw new IOException("chown failed: " + result.error());
-    }
 
-    public void mkdir(String path) throws IOException {
-        if (NativeRootManager.rootMkdir(context, path)) {
-            invalidateListCache();
-            return;
-        }
-        ShellResult result = executeFs("mkdir -p " + ShellQuote.escapeShellArg(path), 30);
-        if (!result.isSuccess()) throw new IOException("mkdir failed: " + result.error());
-        invalidateListCache();
-    }
 
-    public void delete(String path) throws IOException {
-        if (path == null || path.isEmpty()) {
-            throw new IOException("Refusing to delete empty path");
-        }
-        if (PathGuards.isPathBlocked(path)) {
-            throw new IOException("Blocked: refusing to delete critical path: " + path);
-        }
-        File file = new File(path);
-        if (SharedStorageCompat.canDeleteThroughApp(file) && FileUtils.deleteTree(file, null)) {
-            invalidateListCache();
-            return;
-        }
-        // The FUSE view of /storage/emulated is frequently unwritable (or not
-        // even mounted) for the su shell, while the raw backing directory
-        // /data/media/X is - stat/chmod already go through the alias for the
-        // same reason. Without it, deletes inside Android/{data,obb,media}
-        // failed silently on many ROMs.
-        String target = emulatedAlias(path);
-        String failure = rmProbe("rm -rf", target, 120);
-        if (failure != null) {
-            // One retry on the raw path, for setups where the alias does not
-            // resolve (e.g. secondary users with a different media node).
-            failure = rmProbe("rm -rf", path, 120);
-        }
-        if (failure != null) throw new IOException("delete failed: " + failure);
-        invalidateListCache();
-    }
 
-    public void deleteFile(String path) throws IOException {
-        if (path == null || path.isEmpty()) {
-            throw new IOException("Refusing to delete empty path");
-        }
-        if (PathGuards.isPathBlocked(path)) {
-            throw new IOException("Blocked: refusing to delete critical path: " + path);
-        }
-        File file = new File(path);
-        if (SharedStorageCompat.canDeleteThroughApp(file) && file.delete()) {
-            invalidateListCache();
-            return;
-        }
-        String target = emulatedAlias(path);
-        String failure = rmProbe("rm -f", target, 30);
-        if (failure != null) failure = rmProbe("rm -f", path, 30);
-        if (failure != null) throw new IOException("delete failed: " + failure);
-        invalidateListCache();
-    }
 
-    /**
-     * Runs one {@code rm} followed by an existence probe of the same path.
-     *
-     * <p>The probe matters because an {@code rm} that silently did nothing (a
-     * FUSE denial inside Android/data, a namespace where the target is not
-     * visible) still exits 0, so only {@code [ ! -e ]} can tell the two cases
-     * apart; the probe reports the @@MPFAIL marker the drain thread forwards.
-     *
-     * @return null when the path is gone, otherwise the failure detail
-     */
-    private String rmProbe(String rmKind, String target, int timeoutSeconds) {
-        AtomicBoolean probeFailed =
-                new AtomicBoolean(false);
-        String arg = ShellQuote.escapeShellArg(target);
-        ShellResult result = executeFs(rmKind + " -- " + arg
-                + " ; [ ! -e " + arg + " ] || echo @@MPFAIL", timeoutSeconds,
-                new ShellProgress.Listener() {
-                    @Override
-                    public void onProgress(int filesDone, long bytesDone) {
-                    }
 
-                    @Override
-                    public void onFailure() {
-                        probeFailed.set(true);
-                    }
-                });
-        if (!result.isSuccess() || probeFailed.get()) {
-            return result.error() == null || result.error().isEmpty() ? "path still exists" : result.error();
-        }
-        return null;
-    }
 
-    public void rename(String oldPath, String newPath) throws IOException {
-        rename(oldPath, newPath, null);
-    }
 
-    /**
-     * Moves one path with {@code mv}, with a pause / cancel token attached.
-     *
-     * <p>The timeout is generous because a cross-filesystem {@code mv} streams
-     * the whole payload; the transfer honours {@code control}, so a cancelled
-     * move is stopped through the elevated backend instead of waiting for the
-     * cap. A non-zero exit after the data landed (a failed preserve step) is
-     * not a failure: the filesystem is the truth, not the exit code.
-     */
-    public void rename(String oldPath, String newPath, TransferControl control) throws IOException {
-        if (control != null) control.checkpoint();
-        if (NativeRootManager.rootRename(context, oldPath, newPath)) {
-            invalidateListCache();
-            return;
-        }
-        ShellResult result = executeFs("mv " + ShellQuote.escapeShellArg(oldPath) + " " + ShellQuote.escapeShellArg(newPath),
-                3600, null, control);
-        if (!result.isSuccess() && !(isGone(oldPath) && exists(newPath))) {
-            throw new IOException("rename failed: " + result.error());
-        }
-        invalidateListCache();
-    }
 
-    /** Single-path existence test that tolerates already-vanished sources. */
-    private boolean isGone(String path) {
-        return !exists(path);
-    }
 
-    public void copyFile(String src, String dest) throws IOException {
-        ShellResult result = executeFs("cp -f " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 60);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        invalidateListCache();
-    }
 
-    /**
-     * Copies with mode, ownership and timestamps in one step. Copying and then
-     * fixing the timestamps separately costs two extra {@code su} spawns per
-     * file, which dominates the runtime for small and empty files.
-     */
-    public void copyFilePreserving(String src, String dest) throws IOException {
-        ShellResult result = executeFs("cp -pf " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 60);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        invalidateListCache();
-    }
 
-    public void copyDir(String src, String dest) throws IOException {
-        ShellResult result = executeFs("cp -rf " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 120);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        invalidateListCache();
-    }
 
-    public void copyDirPreserving(String src, String dest) throws IOException {
-        ShellResult result = executeFs("cp -rpf " + ShellQuote.escapeShellArg(src) + " " + ShellQuote.escapeShellArg(dest), 120);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        invalidateListCache();
-    }
 
     /**
      * Runs every copy in one shell process. Copying item by item cost one
@@ -792,180 +578,19 @@ public class RootManager {
         return ShellMarkerOps.parseMeasureSet(r, expected);
     }
 
-    public void touch(String path) throws IOException {
-        if (NativeRootManager.rootTouch(context, path, -1L)) {
-            invalidateListCache();
-            return;
-        }
-        ShellResult result = executeFs("touch " + ShellQuote.escapeShellArg(path), 30);
-        if (!result.isSuccess()) throw new IOException("touch failed: " + result.error());
-        invalidateListCache();
-    }
-
-    public void ln(String target, String link) throws IOException {
-        if (NativeRootManager.rootSymlink(context, target, link, true)) {
-            invalidateListCache();
-            return;
-        }
-        ShellResult result = executeFs("ln -sf " + ShellQuote.escapeShellArg(target) + " " + ShellQuote.escapeShellArg(link), 30);
-        if (!result.isSuccess()) throw new IOException("ln failed: " + result.error());
-        invalidateListCache();
-    }
-
-    public String readFile(String path) throws IOException {
-        ShellResult result = execute("cat " + ShellQuote.escapeShellArg(path));
-        if (!result.isSuccess()) throw new IOException("read failed: " + result.error());
-        return result.output();
-    }
-
-    public void writeFile(String path, String content) throws IOException {
-        writeFileCore(path, content, false);
-    }
-
-    public void appendFile(String path, String content) throws IOException {
-        writeFileCore(path, content, true);
-    }
-
-    private void writeFileCore(String path, String content, boolean append) throws IOException {
-        String label = append ? "append" : "write";
-        if (!isRootUsable()) {
-            throw new IOException("Root mode is disabled");
-        }
-        synchronized (lock) {
-            try {
-                Process process = Runtime.getRuntime().exec(new String[]{suBinary()});
-                DataOutputStream stdin = new DataOutputStream(process.getOutputStream());
-                String delimiter = "ENDOFFILE_" + UUID.randomUUID().toString().replace("-", "");
-                if (content == null) content = "";
-                // UTF-8 bytes, not writeBytes: the path may contain non-ASCII
-                // characters that writeBytes would truncate (see executeWithInput).
-                stdin.write(("cat " + (append ? ">>" : ">") + " " + ShellQuote.escapeShellArg(path) + " << '" + delimiter + "'\n")
-                        .getBytes(StandardCharsets.UTF_8));
-                stdin.write(content.getBytes(StandardCharsets.UTF_8));
-                stdin.writeBytes("\n" + delimiter + "\n");
-                stdin.writeBytes("exit\n");
-                stdin.flush();
-
-                boolean finished = process.waitFor(30, TimeUnit.SECONDS);
-                if (!finished) {
-                    process.destroyForcibly();
-                    throw new IOException(label + " timed out");
-                }
-                if (process.exitValue() != 0) {
-                    BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-                    StringBuilder err = new StringBuilder();
-                    String line;
-                    while ((line = stderr.readLine()) != null) {
-                        if (err.length() > 0) err.append("\n");
-                        err.append(line);
-                    }
-                    throw new IOException(label + " failed: " + err);
-                }
-            } catch (IOException e) {
-                throw e;
-            } catch (Exception e) {
-                throw new IOException(label + " failed: " + e.getMessage());
-            }
-        }
-    }
 
 
-    public void installSilent(String apkPath) throws IOException {
-        installWithInstaller(Collections.singletonList(apkPath), null, 0x2);
-    }
 
-    /**
-     * Session-based silent install that attributes the install to
-     * {@code installerPkg} (e.g. Play Store spoof). Runs as uid 0, so
-     * PackageManager trusts the {@code -i} installer value the same way
-     * InstallerX's binder path trusts its spoofed caller package.
-     */
-    public void installWithInstaller(List<String> apkPaths, String installerPkg, int flags) throws IOException {
-        if (apkPaths == null || apkPaths.isEmpty()) throw new IOException("No APKs to install");
-        if (installerPkg != null && !installerPkg.isEmpty() && !PackageGuards.isPackageNameValid(installerPkg)) {
-            throw new IOException("Invalid installer package: " + installerPkg);
-        }
-        String tag = "_mp" + (System.currentTimeMillis() % 100000);
-        StringBuilder copyCmd = new StringBuilder();
-        for (int i = 0; i < apkPaths.size(); i++) {
-            String tmpPath = "/data/local/tmp/" + tag + "_" + i + ".apk";
-            copyCmd.append("cp ").append(ShellQuote.escapeShellArg(apkPaths.get(i))).append(" ").append(ShellQuote.escapeShellArg(tmpPath)).append(" ; ");
-        }
 
-        long totalSize = 0;
-        for (String p : apkPaths) totalSize += new File(p).length();
 
-        String createCmd = PrivilegedInstallerOps.buildCreateCommand(totalSize, installerPkg, flags);
 
-        ShellResult copyResult = executeWithInput(copyCmd.toString(), null);
-        if (!copyResult.isSuccess()) {
-            throw new IOException("Failed to copy APKs: " + copyResult.error());
-        }
 
-        ShellResult createResult = execute(createCmd);
-        for (int attempt = 0; attempt < 2 && !createResult.isSuccess(); attempt++) {
-            String retry = PrivilegedInstallerOps.downgradeCreateCommand(createCmd,
-                    PrivilegedInstallerOps.combinedOutput(createResult.output(), createResult.error()));
-            if (retry == null) break;
-            createCmd = retry;
-            createResult = execute(createCmd);
-        }
-        String sessionId = parseSessionId(createResult.output());
-        if (!createResult.isSuccess() || sessionId == null) {
-            cleanupInstallTag(tag, apkPaths.size());
-            throw new IOException("Failed to create install session: " + createResult.error() + " " + createResult.output());
-        }
 
-        try {
-            for (int i = 0; i < apkPaths.size(); i++) {
-                String tmpPath = "/data/local/tmp/" + tag + "_" + i + ".apk";
-                long size = new File(apkPaths.get(i)).length();
-                String writeCmd = "pm install-write -S " + size + " " + sessionId + " split" + i + " " + ShellQuote.escapeShellArg(tmpPath);
-                ShellResult writeResult = execute(writeCmd);
-                if (!writeResult.isSuccess()) {
-                    execute("pm install-abandon " + sessionId);
-                    throw new IOException("Failed to stage split APK " + i + ": " + writeResult.error() + " " + writeResult.output());
-                }
-            }
 
-            ShellResult commitResult = execute("pm install-commit " + sessionId);
-            String out = commitResult.output() != null ? commitResult.output() : "";
-            boolean warnedSuccess = out.contains("Completed with warning") && !out.contains("Failure");
-            if (!warnedSuccess && (!commitResult.isSuccess() || (!out.contains("Success") && !out.contains("Session")))) {
-                throw new IOException("Install failed: " + commitResult.error() + " " + out);
-            }
-            lastInstallWarning = (warnedSuccess || out.contains("Warning:")) ? out.trim() : "";
-        } finally {
-            cleanupInstallTag(tag, apkPaths.size());
-        }
-    }
 
-    private volatile String lastInstallWarning = "";
 
-    public String getLastInstallWarning() {
-        return lastInstallWarning;
-    }
 
-    private void cleanupInstallTag(String tag, int count) {
-        StringBuilder cleanup = new StringBuilder();
-        for (int i = 0; i < count; i++) {
-            cleanup.append("rm -f ").append(ShellQuote.escapeShellArg("/data/local/tmp/" + tag + "_" + i + ".apk")).append(";");
-        }
-        cleanup.append("rm -f '/data/local/tmp/_split_").append(0).append(".apk';");
-        cleanup.append("rm -f '/data/local/tmp/_install.apk'");
-        try {
-            executeWithInput(cleanup.toString(), null);
-        } catch (Exception ignored) {
-        }
-    }
 
-    private static String parseSessionId(String output) {
-        return RootShellRules.defaultInstance.parseSessionId(output);
-    }
-
-    public void installSplitSilent(List<String> apkPaths) throws IOException {
-        installWithInstaller(apkPaths, null, 0x2);
-    }
 
     public void uninstallSilent(String packageName) throws IOException {
         if (!PackageGuards.isPackageNameValid(packageName)) {
@@ -1162,69 +787,7 @@ public class RootManager {
                             long length, long lastModified, String mode) {
     }
 
-    public boolean needsRootFor(String path) {
-        if (path == null || path.isEmpty()) return false;
-        try {
-            File f = new File(path);
-            if (f.exists() && f.canRead()) return false;
-        } catch (Exception ignored) {
-        }
-        if (!isRootFileOpsEnabled() || !isRootAvailable()) return false;
-        try {
-            return exists(path);
-        } catch (Exception e) {
-            return false;
-        }
-    }
 
-    public RootEntry statEntry(String path) {
-        if (path == null || path.isEmpty() || !isRootUsable()) {
-            return new RootEntry(path, false, false, false, 0L, 0L, null);
-        }
-        RootEntry nativeStat = NativeRootManager.stat(context, path);
-        if (nativeStat != null) return nativeStat;
-        try {
-            ShellResult r = executeFs("stat -L -c '%n\037%F\037%s\037%Y\037%a' "
-                    + ShellQuote.escapeShellArg(emulatedAlias(path)) + " 2>/dev/null", 30);
-            if (r.isSuccess() && r.output() != null && !r.output().trim().isEmpty()) {
-                String line = r.output().split("\\r?\\n")[0];
-                String[] parts = line.split("\037", -1);
-                if (parts.length >= 5) {
-                    String type = parts[1].trim();
-                    long size;
-                    long mtime;
-                    try {
-                        size = Long.parseLong(parts[2].trim());
-                    } catch (NumberFormatException e) {
-                        size = 0L;
-                    }
-                    try {
-                        mtime = Long.parseLong(parts[3].trim()) * 1000L;
-                    } catch (NumberFormatException e) {
-                        mtime = 0L;
-                    }
-                    boolean dir = "directory".equalsIgnoreCase(type);
-                    boolean reg = "regular file".equalsIgnoreCase(type)
-                            || "regular empty file".equalsIgnoreCase(type);
-                    return new RootEntry(path, true, dir, reg || (!dir && !"directory".equalsIgnoreCase(type)
-                            && !"unknown".equalsIgnoreCase(type) && isFile(path)),
-                            size, mtime, parts[4].trim());
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        // Fallback: separate tests (slower but portable).
-        try {
-            boolean ex = exists(path);
-            if (!ex) return new RootEntry(path, false, false, false, 0L, 0L, null);
-            boolean dir = isDirectory(path);
-            boolean file = !dir && isFile(path);
-            long size = dir ? 0L : getFileSize(path);
-            return new RootEntry(path, true, dir, file, Math.max(0L, size), 0L, getPermissions(path));
-        } catch (Exception ignored) {
-            return new RootEntry(path, false, false, false, 0L, 0L, null);
-        }
-    }
 
     public File[] listRootFilesWithStat(String dirPath) {
         File[] cached = cachedList(dirPath);
@@ -1558,171 +1121,9 @@ public class RootManager {
         return files.toArray(new File[0]);
     }
 
-    /**
-     * Streams a root-only file into a pipe and hands out the read end.
-     *
-     * <p>A DocumentsProvider cannot pass on a descriptor it opened with its own
-     * uid, so the bytes are produced by {@code su -c cat} in a background pump
-     * and the consumer reads them from the pipe. Nothing is buffered in memory,
-     * so a multi-gigabyte path behaves exactly like a small one.
-     */
-    public ParcelFileDescriptor openReadPipe(String srcPath) throws IOException {
-        if (!isRootUsable()) throw new IOException("Root mode is disabled");
-        if (srcPath == null || !srcPath.startsWith("/")) {
-            throw new IOException("Refusing to read non-absolute path");
-        }
-        ParcelFileDescriptor[] pipe;
-        try {
-            pipe = ParcelFileDescriptor.createPipe();
-        } catch (IOException e) {
-            throw new IOException("Pipe failed: " + e.getMessage(), e);
-        }
-        final Process process;
-        try {
-            process = Runtime.getRuntime().exec(suCommandForFs("cat -- " + ShellQuote.escapeShellArg(srcPath)));
-        } catch (IOException e) {
-            closeQuietly(pipe[0]);
-            closeQuietly(pipe[1]);
-            throw e;
-        }
-        Thread pump = new Thread(() -> {
-            try (InputStream in = process.getInputStream();
-                 OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
-                byte[] buf = new byte[131072];
-                int n;
-                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-            } catch (Exception ignored) {
-                // A reader that closes early surfaces here; the process is reaped
-                // below either way.
-            } finally {
-                process.destroy();
-            }
-        }, "mp-root-read-pump");
-        pump.setDaemon(true);
-        pump.start();
-        return pipe[0];
-    }
 
-    private static void closeQuietly(ParcelFileDescriptor pfd) {
-        try {
-            if (pfd != null) pfd.close();
-        } catch (Exception ignored) {
-        }
-    }
 
-    public long streamFromRoot(String srcPath, OutputStream out, long maxBytes) throws IOException {
-        if (!isRootUsable()) throw new IOException("Root mode is disabled");
-        if (srcPath == null || !srcPath.startsWith("/")) {
-            throw new IOException("Refusing to read non-absolute path");
-        }
-        // Virtual filesystems report st_size==0 in fstat, so stream regular files via mpio RD first.
-        if (!srcPath.startsWith("/proc/") && !srcPath.startsWith("/sys/") && !srcPath.startsWith("/dev/")) {
-            long nativeRead = NativeRootManager.rootStreamRead(context, srcPath, out, maxBytes);
-            if (nativeRead >= 0L) return nativeRead;
-        }
-        // No upfront stat and no size refusal here: the stat cost one extra su
-        // spawn per read, and the cap is enforced while streaming below.
-        Process process = null;
-        try {
-            process = Runtime.getRuntime().exec(suCommandForFs("cat " + ShellQuote.escapeShellArg(srcPath)));
-            InputStream stdout = process.getInputStream();
-            byte[] buf = new byte[262144];
-            long total = 0;
-            int n;
-            while ((n = stdout.read(buf)) != -1) {
-                total += n;
-                if (total > maxBytes) {
-                    process.destroyForcibly();
-                    throw new IOException("File too large for preview (limit " + maxBytes + " bytes). Copy it instead.");
-                }
-                out.write(buf, 0, n);
-            }
-            out.flush();
-            boolean finished = process.waitFor(300, TimeUnit.SECONDS);
-            if (!finished) {
-                process.destroyForcibly();
-                throw new IOException("Read timed out: " + srcPath);
-            }
-            if (process.exitValue() != 0) {
-                BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-                StringBuilder err = new StringBuilder();
-                String line;
-                while ((line = stderr.readLine()) != null) {
-                    if (err.length() > 0) err.append("\n");
-                    err.append(line);
-                }
-                String detail = err.toString();
-                // A path that turned out to be a directory (or a listing gone
-                // wrong) yields "Is a directory"/"Not a directory" from cat;
-                // surface that plainly instead of the raw shell error.
-                if (detail.contains("Is a directory") || detail.contains("Not a directory")) {
-                    throw new IOException("Cannot open as a file: " + srcPath);
-                }
-                throw new IOException("Root read failed: " + err);
-            }
-            return total;
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("Root read failed: " + e.getMessage());
-        } finally {
-            if (process != null) process.destroy();
-        }
-    }
 
-    /**
-     * Binary-safe root write-back: streams a local staged file into
-     * {@code su -c "cat > dst"}. Using {@code cat >} (truncate) preserves the
-     * existing inode owner/permissions when overwriting, which is safer than
-     * {@code cp} (which could orphan perms). Refuses blocked/critical paths.
-     */
-    public void streamToRoot(File localSrc, String dstPath) throws IOException {
-        if (!isRootUsable()) throw new IOException("Root mode is disabled");
-        if (dstPath == null || !dstPath.startsWith("/")) {
-            throw new IOException("Refusing to write non-absolute path");
-        }
-        if (PathGuards.isPathBlocked(dstPath)) {
-            throw new IOException("Blocked: refusing to write critical path: " + dstPath);
-        }
-        if (localSrc == null || !localSrc.isFile() || !localSrc.canRead()) {
-            throw new IOException("Staged file unreadable");
-        }
-        if (localSrc.length() > MAX_STAGE_BYTES) {
-            throw new IOException("File too large to write back (" + localSrc.length() + " bytes)");
-        }
-        if (NativeRootManager.rootStreamWrite(context, localSrc, dstPath)) {
-            invalidateListCache();
-            return;
-        }
-        Process process = null;
-        try {
-            String cmd = "cat " + ShellQuote.escapeShellArg(localSrc.getAbsolutePath())
-                    + " > " + ShellQuote.escapeShellArg(dstPath);
-            process = Runtime.getRuntime().exec(suCommandForFs(cmd));
-            boolean finished = process.waitFor(300, TimeUnit.SECONDS);
-            if (!finished) {
-                process.destroyForcibly();
-                throw new IOException("Write timed out: " + dstPath);
-            }
-            if (process.exitValue() != 0) {
-                BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-                StringBuilder err = new StringBuilder();
-                String line;
-                while ((line = stderr.readLine()) != null) {
-                    if (err.length() > 0) err.append("\n");
-                    err.append(line);
-                }
-                throw new IOException("Root write failed: " + err);
-            }
-            invalidateListCache();
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("Root write failed: " + e.getMessage());
-        } finally {
-            if (process != null) process.destroy();
-        }
-    }
 
 
 
