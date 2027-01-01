@@ -98,6 +98,11 @@ public final class WebProjectDetector {
      * charged for a database open. Any caller that needs the persistent store
      * immediately can keep calling {@link #init(Context)} directly.
      */
+    public static void initAsync(Context context) {
+        if (context == null) return;
+        Context appContext = context.getApplicationContext();
+        AppExecutors.io().execute(() -> init(appContext != null ? appContext : context));
+    }
 
     public static DetectionCacheStore getPersistentStore() {
         return persistentStore;
@@ -268,6 +273,50 @@ public final class WebProjectDetector {
         return null;
     }
 
+    public static void detectAsync(File target, DetectionCallback callback) {
+        if (target == null || callback == null) return;
+        ProjectStructureReport cached = peekCached(target);
+        if (cached != null) {
+            callback.onDetected(cached);
+            return;
+        }
+
+        final String flightKey = buildFlightKey(target);
+        final boolean isLeader;
+        synchronized (IN_FLIGHT) {
+            List<DetectionCallback> waiters = IN_FLIGHT.get(flightKey);
+            if (waiters != null) {
+                waiters.add(callback);
+                return;
+            }
+            IN_FLIGHT.put(flightKey, waiters = new ArrayList<>(2));
+            waiters.add(callback);
+            isLeader = true;
+        }
+
+        if (isLeader) {
+            AppExecutors.io().execute(() -> {
+                ProjectStructureReport report = null;
+                try {
+                    report = detectSync(target);
+                } finally {
+                    if (report == null) {
+                        report = new ProjectStructureReport();
+                        report.status = DetectionStatus.UNSUPPORTED;
+                    }
+                    List<DetectionCallback> toNotify;
+                    synchronized (IN_FLIGHT) {
+                        toNotify = IN_FLIGHT.remove(flightKey);
+                    }
+                    if (toNotify != null) {
+                        for (DetectionCallback cb : toNotify) {
+                            cb.onDetected(report);
+                        }
+                    }
+                }
+            });
+        }
+    }
     public static ProjectStructureReport detectSync(File target) {
         if (target == null || !isTargetAccessible(target)) {
             if (target != null) {
