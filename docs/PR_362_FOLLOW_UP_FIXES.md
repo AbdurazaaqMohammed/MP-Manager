@@ -1,6 +1,6 @@
 # PR #362 follow-up fixes
 
-Status: open repair backlog.
+Status: repairs merged; device acceptance continues.
 Date: 2026-12-30.
 Updated: 2027-01-01.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
@@ -316,6 +316,32 @@ Read [DJVU_PACK.md](DJVU_PACK.md) for the source and build record.
 Do not close F01 through F10 from these focused results.
 The original API 37 and 16 KiB matrix remains separate.
 
+### Current repair status
+
+The original findings below describe the review baseline.
+Use this table and the repair results for the current status.
+Do not repeat a completed repair only because its original finding remains in this document.
+
+| Item | Completed repair or executed result | Remaining acceptance |
+| --- | --- | --- |
+| F01 | Foreground promotion repair merged; all four writeback cases passed on API 31 and API 37 | Complete ordered device replay |
+| F02 | JNI bindings repaired; AAPT2 and DjVu passed normal provisioning and execution on both page sizes | ARM execution and API 24 certificate-compatible provisioning |
+| F03 | Current domain interfaces and fixture controls replace obsolete test contracts | Complete ordered device replay |
+| F04 | Progress observers use the current dialog contract; ARSC feedback observes Toast and Snackbar | Complete ordered signing and feedback replay |
+| F05 | Shared dialog geometry, theme-pack palettes, fonts, graph chrome, and targets repaired | Complete gallery and device matrix |
+| F06 | Cache-sensitive fixtures, icon comparisons, framework prompts, and lifecycle setup repaired | Complete shared-process replay |
+| F07 | Dirty state, business history transfer, document snapshots, and compilation fixtures repaired | Complete ordered editor replay |
+| F08 | Settings destination and symbol fixtures repaired; API 24 symbol class passed eleven methods | Complete ordered symbol replay |
+| F09 | Bookmark interception, selection fixtures, safety confirmations, network rows, and picker navigation repaired | Complete ordered navigation replay |
+| F10 | DjVu rendered after normal provisioning; fixed-document selection and quote replay passed | Complete ordered reader replay |
+
+PR #386 merged AAPT2 support at `ee4fdc332` after CI run `53146419148` passed.
+PR #389 merged font and ARSC feedback fixture repairs at `f1b62b292` after CI run `53150667632` passed.
+PR #390 merged SQLite picker cancellation at `f19c8cdf9` after CI run `53151724299` passed.
+Each post-merge compliance command returned zero.
+The latest two commands reused six cached passing tests.
+Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for exact commands, counts, failures, and scope limits.
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
@@ -325,13 +351,13 @@ Use the inventory in section 4 to retain coverage of every original failing clas
 ### F01. Foreground-service lifecycle and native writeback
 
 Priority: first.
-Classification: observed crash on both revisions; writeback acceptance remains incomplete.
+Classification: repaired lifecycle race; all four focused writeback cases now reach their save assertions.
 
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java:27â€“53`.
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java:1702â€“1715`.
+Read `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java`.
+Read `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java`.
 The service crash reports `ForegroundServiceDidNotStartInTimeException`.
 The service starts and stops through independent progress paths.
-Source comparison does not establish the precise race.
+The merged repair promotes the service during creation before idle shutdown can run.
 
 - Record service creation, promotion, stop requests, and operation lifetime.
 - Reproduce rapid completion and activity recreation without suppressing the crash.

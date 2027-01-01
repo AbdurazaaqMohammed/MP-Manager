@@ -322,7 +322,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
         instrumentation.runOnMainSync(input::cancel);
         instrumentation.waitForIdleSync();
         instrumentation.runOnMainSync(activity::showProgressSample);
-        instrumentation.waitForIdleSync();
+        awaitFrame();
         AlertDialog progress = activity.lastDialog();
         saveDialog(progress, name + "_progress");
         instrumentation.runOnMainSync(() -> progress.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
@@ -526,7 +526,6 @@ public class ComponentGalleryMatrixInstrumentedTest {
         CountDownLatch drawn = new CountDownLatch(1);
         instrumentation.runOnMainSync(() -> view.postOnAnimation(() -> view.postOnAnimation(drawn::countDown)));
         assertTrue("Frame completed", drawn.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
     }
 
     private void saveDialog(AlertDialog dialog, String name) throws Exception {

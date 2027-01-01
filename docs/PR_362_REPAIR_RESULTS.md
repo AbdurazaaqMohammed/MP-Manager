@@ -143,14 +143,15 @@ Three other writeback methods and the service lifecycle method passed.
 The API 24 symbol class passed all 11 methods during its later shared replay.
 An earlier clipboard failure remains part of the evidence.
 
-## Remaining scope
+## Remaining scope at the earlier checkpoint
 
-AAPT2 and DjVu need verified 16 KiB binaries before native acceptance can close.
+Later sections record the completed AAPT2 and DjVu repairs.
+The earlier checkpoint still lacked verified 16 KiB binaries.
 Do not replace pinned binaries without verifying their origin and behavior.
 API 24 native provisioning encountered a certificate trust failure.
 Do not weaken certificate verification to make provisioning pass.
 The API 31 shared-process timeout still needs an ordered replay.
-The API 37 SAF chooser requires investigation before save acceptance on that device.
+The later recovered API 37 replay passed the SAF save assertion.
 The remaining 136 classes run separately under `build/pr362-suite-tail`.
 Keep that replay separate from the interrupted full suite.
 Do not claim complete application acceptance from the focused checks.
@@ -434,4 +435,35 @@ Both commands returned zero.
 Log: `build/pr362-logcat-permission-api37.log`.
 The unchanged class retains its actual Settings, Cancel, Back, persistence, recreation, and crash-deletion assertions.
 Design review: preserve production behavior and use the existing UI Automator dependency.
+No dependency changed.
+
+
+## Gallery progress animation
+
+PR #390 merged at `f19c8cdf9` after CI run `53151724299` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr390-post-merge-compliance.log`.
+
+The gallery progress sample contains a continuous indeterminate animation.
+The fixture now waits for two frames instead of requiring an idle main queue during that animation.
+The fixture retains screenshot, palette, geometry, progress dismissal, RTL, and font-scale assertions.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 600000 -e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryMatrixInstrumentedTest#systemAndBuiltInThemesAtLargeFontAndRtl io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-gallery-stable.log 2>&1'
+adb -s emulator-5560 pull /sdcard/pr362-gallery-stable.log build/pr362-gallery-stable.log
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
+```
+
+All commands returned zero.
+The gallery method passed with all five appearance configurations in 157 seconds.
+The host command passed 47 tests without failures or skips.
+Logs: `build/pr362-gallery-frame-build.log`, `build/pr362-gallery-stable.log`, and `build/pr362-final-host-gates.log`.
+The earlier full gallery class passed four methods and timed out during the system-theme method.
+A later replay lost ADB output and failed screenshot capture and cleanup after the automation connection dropped.
+The device-side log above preserves the final passing result.
+Design review: retain production behavior and use the existing frame-wait helper.
 No dependency changed.
