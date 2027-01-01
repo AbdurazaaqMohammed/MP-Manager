@@ -82,7 +82,7 @@ public final class AppExitCoordinator {
 
     /** Closes the FTP controller sessions. */
     public static void closeFtpController(FtpController ftp) {
-        runQuiet(ftp::close);
+        runQuiet(() -> ftp.close());
     }
 
     /** Stops the MCP HTTP server foreground service. */
@@ -118,7 +118,7 @@ public final class AppExitCoordinator {
 
     /** Closes the remote/SMB/WebDAV sessions and their worker pool. */
     public static void closeNetwork(NetworkController network) {
-        runQuiet(network::close);
+        runQuiet(() -> network.close());
     }
 
     /** Unregisters the update controller receivers. */
