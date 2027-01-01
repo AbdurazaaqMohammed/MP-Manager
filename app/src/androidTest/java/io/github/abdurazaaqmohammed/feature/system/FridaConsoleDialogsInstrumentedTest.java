@@ -303,8 +303,8 @@ public class FridaConsoleDialogsInstrumentedTest {
         pollUntil(() -> host.getPreferences(Context.MODE_PRIVATE)
                         .getInt("frida_console_app_sort", -1) == 1,
                 "Sort choice persisted");
-        assertTrue("Picker survives the sort dialog",
-                pollByTitle(context.getString(R.string.frida_console_pick_app), 1) != null);
+        pollUntil(() -> picker.isAttachedToWindow() && picker.isShown(),
+                "Picker survives the sort dialog");
 
         clickButton(picker, android.R.id.button2);
         awaitDetached(picker);
