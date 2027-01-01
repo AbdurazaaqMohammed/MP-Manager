@@ -62,7 +62,7 @@ public class FontPreviewDialogInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        fixture = new File(context.getCacheDir(), fixtureName);
+        fixture = new File(context.getFilesDir(), fixtureName);
         if (fixture.exists()) fixture.delete();
         try (InputStream in = context.getAssets().open("fonts/mono.ttf");
              FileOutputStream out = new FileOutputStream(fixture)) {

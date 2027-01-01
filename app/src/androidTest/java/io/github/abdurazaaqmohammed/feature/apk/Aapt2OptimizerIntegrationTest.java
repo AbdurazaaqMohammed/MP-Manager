@@ -25,28 +25,19 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /** Exercises the downloaded, patched AAPT2 through the JNI runner under the app UID. */
 public class Aapt2OptimizerIntegrationTest {
-    /** main() offset in the termux x86_64 build shipped as the test asset. */
-    private static final long X86_64_MAIN_OFFSET = 0xF8305L;
-
     private File binary;
+    private long mainOffset;
 
     @Before public void prepareBinary() throws Exception {
         Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        Assume.assumeTrue("The test asset is only available for x86_64",
+        Assume.assumeTrue("This execution lane requires x86_64",
                 "x86_64".equals(NativeToolManager.deviceAbi()));
         Assume.assumeTrue("The JNI runner must be packaged in the test APK", Aapt2Jni.isAvailable());
-        File dir = new File(app.getCacheDir(), "aapt2-jni-" + System.nanoTime());
-        assertTrue(dir.mkdirs());
-        binary = new File(dir, "aapt2");
-        try (InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets()
-                .open("aapt2-x86_64.bin");
-             FileOutputStream out = new FileOutputStream(binary)) {
-            byte[] buffer = new byte[8192];
-            int count;
-            while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
-        }
-        Aapt2BinaryManager.clearPieFlag(binary);
-        assertTrue(binary.setExecutable(true));
+        assertTrue("Requires isolated regression package", app.getPackageName().endsWith(".editorregression"));
+        Aapt2BinaryManager.download(app, null);
+        binary = Aapt2BinaryManager.binary(app);
+        mainOffset = Aapt2BinaryManager.mainOffset(app);
+        assertNotNull("Verified AAPT2 binary installed", binary);
     }
 
     private File fixture(Context app) throws Exception {
@@ -63,7 +54,7 @@ public class Aapt2OptimizerIntegrationTest {
     }
 
     private File optimize(Context app, File input, Aapt2Optimizer.Options options) throws Exception {
-        return Aapt2Optimizer.optimize(binary, app.getCacheDir(), input, options, X86_64_MAIN_OFFSET);
+        return Aapt2Optimizer.optimize(binary, app.getCacheDir(), input, options, mainOffset);
     }
 
     private String dump(Context app, File apk) throws Exception {
@@ -71,12 +62,47 @@ public class Aapt2OptimizerIntegrationTest {
         try {
             int exit = Aapt2Jni.run(binary,
                     new String[]{"aapt2", "dump", "resources", apk.getAbsolutePath()},
-                    log, app.getCacheDir(), X86_64_MAIN_OFFSET);
+                    log, app.getCacheDir(), mainOffset);
             assertEquals(0, exit);
             return new String(Files.readAllBytes(log.toPath()), StandardCharsets.UTF_8);
         } finally {
             log.delete();
         }
+    }
+
+    @Test public void decodesBinaryXmlAndResourceTable() throws Exception {
+        Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File input = fixture(app);
+        Aapt2ResourceDecompiler.Result result = Aapt2ResourceDecompiler.decompile(app, input, null, null);
+        assertTrue("Binary XML decoded", result.xmlFiles > 0);
+        assertEquals("Every XML entry decoded", 0, result.failedXml);
+        assertTrue(Files.readString(new File(result.dir, "AndroidManifest.xml").toPath()).contains("manifest"));
+        assertTrue(new File(result.dir, "resources.txt").length() > 0);
+        assertTrue(new File(result.dir, "badging.txt").length() > 0);
+    }
+
+    @Test public void compilesAndLinksTextResources() throws Exception {
+        Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File work = fixture(app).getParentFile();
+        File values = new File(work, "res/values");
+        assertTrue(values.mkdirs());
+        Files.writeString(new File(values, "strings.xml").toPath(),
+                "<resources><string name=\"probe\">Compilation probe</string></resources>");
+        File manifest = new File(work, "AndroidManifest.xml");
+        Files.writeString(manifest.toPath(),
+                "<manifest package=\"com.example.aapt2probe\"><application/></manifest>");
+        File compiled = new File(work, "compiled.zip");
+        File linked = new File(work, "linked.apk");
+        File log = new File(work, "compile.log");
+        int compileExit = Aapt2Jni.run(binary, new String[]{"aapt2", "compile", "--dir",
+                values.getParent(), "-o", compiled.getAbsolutePath()}, log, app.getCacheDir(), mainOffset);
+        assertEquals(Files.readString(log.toPath()), 0, compileExit);
+        assertTrue(compiled.length() > 0);
+        int linkExit = Aapt2Jni.run(binary, new String[]{"aapt2", "link", "--manifest",
+                manifest.getAbsolutePath(), "-I", "/system/framework/framework-res.apk",
+                "-o", linked.getAbsolutePath(), compiled.getAbsolutePath()}, log, app.getCacheDir(), mainOffset);
+        assertEquals(Files.readString(log.toPath()), 0, linkExit);
+        assertTrue(dump(app, linked).contains("Compilation probe"));
     }
 
     @Test public void scansDensitiesLanguagesAndAbisFromTheFixture() throws Exception {

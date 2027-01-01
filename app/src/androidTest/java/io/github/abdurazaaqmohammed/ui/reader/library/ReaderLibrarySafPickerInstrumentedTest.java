@@ -102,12 +102,18 @@ public class ReaderLibrarySafPickerInstrumentedTest {
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
         values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_DOCUMENTS + "/" + FOLDER_NAME);
+                Environment.DIRECTORY_DOCUMENTS + "/" + FOLDER_NAME + "/");
         Uri uri = context.getContentResolver().insert(
                 MediaStore.Files.getContentUri("external"), values);
         assertNotNull("media insert for " + displayName, uri);
         try (OutputStream out = context.getContentResolver().openOutputStream(uri)) {
             out.write(bytes);
+        }
+        try (android.database.Cursor cursor = context.getContentResolver().query(uri,
+                new String[]{MediaStore.MediaColumns.RELATIVE_PATH}, null, null, null)) {
+            assertTrue("Fixture row present", cursor != null && cursor.moveToFirst());
+            assertEquals("Fixture remains in its selected folder",
+                    Environment.DIRECTORY_DOCUMENTS + "/" + FOLDER_NAME + "/", cursor.getString(0));
         }
         return uri;
     }
@@ -175,13 +181,13 @@ public class ReaderLibrarySafPickerInstrumentedTest {
 
     private void driveDocumentsUiPicker() throws Exception {
         UiDevice device = UiDevice.getInstance(instrumentation);
-        // DocumentsUI reopens at the last-used location, which may already
-        // be inside the fixture folder; otherwise navigate via Documents.
+        // Select primary storage because DocumentsUI can reopen on an SD card.
+        UiObject2 roots = awaitObject(() -> device.findObject(By.desc("Show roots")),
+                "storage roots", 15_000);
+        roots.click();
+        clickText(device, android.os.Build.MODEL, "primary storage root");
         if (findQuiet(device, "picked.epub", 10_000) == null) {
             if (findQuiet(device, FOLDER_NAME, 10_000) == null) {
-                if (findQuiet(device, "Documents", 10_000) == null) {
-                    clickText(device, "Internal storage", "internal storage root");
-                }
                 clickText(device, "Documents", "Documents folder");
             }
             clickText(device, FOLDER_NAME, "fixture folder");
@@ -209,17 +215,29 @@ public class ReaderLibrarySafPickerInstrumentedTest {
     private UiObject2 findQuiet(UiDevice device, String text, long timeoutMs) throws Exception {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
-            UiObject2 found = device.findObject(By.text(text));
+            UiObject2 found = device.findObject(By.text(text).res("android", "title"));
             if (found != null) return found;
             Thread.sleep(200);
         }
-        return device.findObject(By.text(text));
+        return device.findObject(By.text(text).res("android", "title"));
     }
 
     private void clickText(UiDevice device, String text, String what) throws Exception {
-        UiObject2 target = awaitObject(() -> device.findObject(By.text(text)), what, 20_000);
-        target.click();
-        Thread.sleep(400);
+        long deadline = SystemClock.uptimeMillis() + 20_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            UiObject2 target = device.findObject(("Documents".equals(text) || FOLDER_NAME.equals(text))
+                    ? By.text(text).res("android", "title") : By.text(text));
+            try {
+                if (target != null) {
+                    target.click();
+                    device.waitForIdle();
+                    return;
+                }
+            } catch (androidx.test.uiautomator.StaleObjectException ignored) {
+            }
+            Thread.sleep(200);
+        }
+        assertTrue("Navigation target present: " + what + "; " + currentWindowDump(device), false);
     }
 
     private UiObject2 awaitObject(Supplier<UiObject2> supplier, String what, long timeoutMs)

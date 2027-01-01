@@ -27,15 +27,17 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
  * Downloads the Android AAPT2 binary on first use instead of shipping it in
  * every APK.
  *
- * <p>The official termux-aapt release is downloaded once, the binary for the
+ * <p>The pinned runtime pack is downloaded once. The binary for the
  * device ABI is extracted and verified, and its {@code DF_1_PIE} flag is
  * cleared so {@link Aapt2Jni} can {@code dlopen()} it. The patched file is
  * verified against a hard-coded SHA-256 before every run.</p>
  */
 public final class Aapt2BinaryManager {
-    public static final String DEFAULT_URL =
+    private static final String LEGACY_URL =
             "https://github.com/rendiix/termux-aapt/releases/download/termux-sdk-tools-34.0.0/"
                     + "termux-sdk-tools-34.0.0.tar.xz";
+    public static final String DEFAULT_URL =
+            "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/download/tool-packs-v1/aapt2-16k-v1.tar.xz";
     private static final String BINARY_NAME = "aapt2";
     private static final long MAX_ARCHIVE = 32L * 1024 * 1024;
     private static final long MAX_BINARY = 16L * 1024 * 1024;
@@ -68,14 +70,14 @@ public final class Aapt2BinaryManager {
         }
     }
 
-    // Pulled from termux-sdk-tools-34.0.0 and verified once at download time.
-    // mainOffset is the address of aapt2's main entry (or its thunk) in the
-    // linked (unrebased) PIE, found from the __libc_init argument.
+    // Use the source-built 16 KiB pack for 64-bit devices.
+    // Keep the Termux 34 pack for 32-bit devices.
+    // Verify each binary before installation and execution.
     private static final Abi[] ABIS = {
             new Abi("arm64-v8a", "arm64",
-                    "4f0339832f517c1e59a8a75b0a0c594ff6af0361b89e493bb79b224801077465",
-                    "c12225cc71ee99632f3953029dd377a79686bdbbaf049ef050cd24ba318a475a",
-                    3498816L, 0xEF5FCL),
+                    "7d1dd1d3d6e7ff22ba7a6b42c201c915a06746980507f4de857b4c4122fb816e",
+                    "846a11a7a9ed25661680dad648faec2907992d4a66f03b082451db9c9e6a4301",
+                    5610960L, 0x127614L),
             new Abi("armeabi-v7a", "arm",
                     "7315ad6fc23817b9c72595db3299410ab0f623a5e7fb68675b9344d858cdeb1a",
                     "aabd84b8cb2f04cb1571d16e6f08762ca275cba8ed39f5640f29f08c2bddb2e5",
@@ -85,9 +87,9 @@ public final class Aapt2BinaryManager {
                     "b0b043d7879bc544b0538e3ce79eca2ca6d691d5d284c75242ee2725bff579d3",
                     3901004L, 0x12FCF5L),
             new Abi("x86_64", "x86-64",
-                    "292125b20a50e438b0cb4c2894f2a2b9230c8ee633c8ecfb6f0e209b5dca1d46",
-                    "71e1547f018509a39cb1003276e4f8573b95e309344ddd43ce7d0a4fac666b2a",
-                    3528528L, 0xF8305L),
+                    "e73c6fd086105628e86fc003cef75198bb747c79b1becd1ead54f311dd2017cb",
+                    "e4e36efa5ede80b00ddd237e4be9e8b70c537f6fc193a2e56578f3632abb75c3",
+                    5800800L, 0x1092b0L),
     };
 
     private Aapt2BinaryManager() {
@@ -104,10 +106,12 @@ public final class Aapt2BinaryManager {
     private static String baseUrl(Context context) {
         try {
             String custom = ServiceLocator.get().appSettingsPrefs().getString("aapt2_url", "").trim();
-            if (!custom.isEmpty()) return custom;
+            if (!custom.isEmpty() && !LEGACY_URL.equals(custom)) return custom;
         } catch (Exception ignored) {
         }
-        return DEFAULT_URL;
+        Abi abi = currentAbi();
+        return abi != null && ("arm64-v8a".equals(abi.abi) || "x86_64".equals(abi.abi))
+                ? DEFAULT_URL : LEGACY_URL;
     }
 
     public static File baseDir(Context context) {
@@ -162,7 +166,7 @@ public final class Aapt2BinaryManager {
         Abi abi = currentAbi();
         if (abi == null) throw new IOException("No AAPT2 build for this device architecture");
         if (!Aapt2Jni.isAvailable()) throw new IOException("AAPT2 runner is unavailable in this build");
-        if (is16KbPageDevice()) {
+        if (is16KbPageDevice() && !("arm64-v8a".equals(abi.abi) || "x86_64".equals(abi.abi))) {
             throw new IOException("16KB page-size device detected: bundled AAPT2 uses 4KB ELF alignment and cannot be loaded on 16KB devices.");
         }
 

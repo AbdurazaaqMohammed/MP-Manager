@@ -137,20 +137,30 @@ public class ApkInfoDialogsInstrumentedTest {
     }
 
     @Test public void frameworkPromptShowsFromDecompileAndCancels() throws Exception {
-        instrumentation.runOnMainSync(() ->
-                dialogs.showDecompileOptionsDialog(probeApk, "probe.apk"));
-        View dialog = pollByTitle(context.getString(R.string.decompile_options), 15_000);
-        assertNotNull("Decompile options shown", dialog);
-        View decompile = dialog.findViewById(android.R.id.button1);
-        assertNotNull("Decompile button present", decompile);
-        instrumentation.runOnMainSync(decompile::performClick);
-        View prompt = pollByTitle(context.getString(R.string.framework_download_title), 15_000);
-        assertNotNull("Framework download prompt shown", prompt);
-        View cancel = prompt.findViewById(android.R.id.button2);
-        assertNotNull("Prompt cancel present", cancel);
-        instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(prompt);
-        assertTrue("Activity still alive", !host.isDestroyed());
+        prefs.edit().putInt("fwVer", 35).putInt("decodeTypes", 0)
+                .remove("decompile_aapt2").remove("decompile_engine").commit();
+        File framework = new File(context.getFilesDir(), "frameworks/android_35.apk");
+        File parked = new File(framework.getParentFile(), "android_35.apk.test-" + System.nanoTime());
+        boolean cached = framework.isFile();
+        if (cached) assertTrue("Park the cached framework", framework.renameTo(parked));
+        try {
+            instrumentation.runOnMainSync(() ->
+                    dialogs.showDecompileOptionsDialog(probeApk, "probe.apk"));
+            View dialog = pollByTitle(context.getString(R.string.decompile_options), 15_000);
+            assertNotNull("Decompile options shown", dialog);
+            View decompile = dialog.findViewById(android.R.id.button1);
+            assertNotNull("Decompile button present", decompile);
+            instrumentation.runOnMainSync(decompile::performClick);
+            View prompt = pollByTitle(context.getString(R.string.framework_download_title), 15_000);
+            assertNotNull("Framework download prompt shown", prompt);
+            View cancel = prompt.findViewById(android.R.id.button2);
+            assertNotNull("Prompt cancel present", cancel);
+            instrumentation.runOnMainSync(cancel::performClick);
+            awaitDetached(prompt);
+            assertTrue("Activity still alive", !host.isDestroyed());
+        } finally {
+            if (cached) assertTrue("Restore the cached framework", parked.renameTo(framework));
+        }
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {

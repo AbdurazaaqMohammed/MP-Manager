@@ -6,28 +6,25 @@ import android.os.Build;
 import java.io.File;
 
 /**
- * Optional DjVuLibre engine pack (GPL-2.0+), following the Rive pattern:
- * the axet Java wrapper (a few KiB) ships in the APK, but the native
- * libraries do not. On first DJVU open the user consents to downloading
- * the two pinned Maven Central AARs; only {@code libdjvu.so} and
- * {@code libdjvulibrejni.so} for the device ABI are kept, each AAR
- * verified by size + SHA-256 before extraction.
+ * Downloads the optional DjVuLibre engine after user consent.
+ * Verifies each pinned archive before extracting the device libraries.
+ * The source archive and build instructions accompany the release assets.
  */
 public final class DjvuPack {
 
-    public static final String LIBDJVU_VERSION = "3.5.27-4";
-    public static final String LIBDJVU_URL = "https://repo1.maven.org/maven2/com/github/axet/libdjvu/"
-            + LIBDJVU_VERSION + "/libdjvu-" + LIBDJVU_VERSION + ".aar";
-    public static final long LIBDJVU_SIZE = 3_259_575L;
+    public static final String LIBDJVU_VERSION = "3.5.27-4-mp16k1";
+    private static final String RELEASE_URL =
+            "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/download/tool-packs-v1/";
+    public static final String LIBDJVU_URL = RELEASE_URL + "libdjvu-16k-v1.aar";
+    public static final long LIBDJVU_SIZE = 2_339_947L;
     public static final String LIBDJVU_SHA256 =
-            "f85a2ea3e1b76f0d011e8566215aaf66c8fe1874da1804c35a00e4ae1018848d";
+            "de71f2bade649bc05796f5183039d12c27e0b18277b3fbc7957606ad6a36e9fd";
 
-    public static final String JNI_VERSION = "0.1.4";
-    public static final String JNI_URL = "https://repo1.maven.org/maven2/com/github/axet/djvulibre/"
-            + JNI_VERSION + "/djvulibre-" + JNI_VERSION + ".aar";
-    public static final long JNI_SIZE = 115_365L;
+    public static final String JNI_VERSION = "0.1.4-mp16k1";
+    public static final String JNI_URL = RELEASE_URL + "djvulibre-jni-16k-v1.aar";
+    public static final long JNI_SIZE = 96_233L;
     public static final String JNI_SHA256 =
-            "9b09e06acc4b786e5362e3245c8bca0b805883385646203df00f1e80ef65ae6d";
+            "9ebec7ac8369fe1cbd954a6e157ffacd1183f1f3b2099aa6059fad0ceed00600";
 
     public static final String PACK_NAME = "djvulibre-" + LIBDJVU_VERSION;
     public static final String LIBDJVU_NAME = "libdjvu.so";
@@ -70,14 +67,14 @@ public final class DjvuPack {
             throw new java.io.IOException("Cannot create DjVuLibre pack dir");
         }
         File coreAar = ReaderPackDownloader.downloadAar(context, LIBDJVU_URL, LIBDJVU_SIZE,
-                LIBDJVU_SHA256, PACK_NAME + "-libdjvu", progress);
+                LIBDJVU_SHA256, PACK_NAME + "-libdjvu", progress, true);
         try {
             extractAbiLib(coreAar, abi, LIBDJVU_NAME, new File(dir, LIBDJVU_NAME));
         } finally {
             coreAar.delete();
         }
         File jniAar = ReaderPackDownloader.downloadAar(context, JNI_URL, JNI_SIZE,
-                JNI_SHA256, PACK_NAME + "-djvulibrejni", progress);
+                JNI_SHA256, PACK_NAME + "-djvulibrejni", progress, true);
         try {
             extractAbiLib(jniAar, abi, JNI_NAME, new File(dir, JNI_NAME));
         } finally {
