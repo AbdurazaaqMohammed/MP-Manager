@@ -37,6 +37,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialog;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -316,7 +317,7 @@ public class McpServerActivity extends BaseActivity {
                             });
                     AlertDialog modeDialog = DialogUtil.showStyled(modeBuilder);
                     if (modeDialog.getListView() != null) {
-                        applyListChrome(modeDialog.getListView());
+                        MiniPlayerDialog.applyBodyChrome(modeDialog.getListView());
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
@@ -327,15 +328,6 @@ public class McpServerActivity extends BaseActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-
-    private static void applyListChrome(View root) {
-        if (root instanceof TextView text) AppFont.applyTo(text);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyListChrome(group.getChildAt(i));
-            }
-        }
-    }
 
     private void copy(String text) {
         try {

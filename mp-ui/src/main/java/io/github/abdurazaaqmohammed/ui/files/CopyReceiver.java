@@ -11,7 +11,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class CopyReceiver extends BroadcastReceiver {
 
-    private static void feedback(android.app.Activity activity, CharSequence message) {
+    public static void feedback(android.app.Activity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }

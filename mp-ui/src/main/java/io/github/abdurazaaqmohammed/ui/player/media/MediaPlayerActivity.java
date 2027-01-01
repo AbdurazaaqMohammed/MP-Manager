@@ -1273,7 +1273,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                 playerSession.getSubtitleDelayMs());
         dlg.getListView().setAdapter(new ArrayAdapter<>(dlg.getContext(),
                 android.R.layout.select_dialog_item, labels.toArray(new String[0])));
-        applyListChrome(dlg.getListView());
+        MiniPlayerDialog.applyBodyChrome(dlg.getListView());
     }
 
     private String colorName(int color) {
@@ -1346,16 +1346,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private static void applyListFont(AlertDialog dialog) {
-        if (dialog != null && dialog.getListView() != null) applyListChrome(dialog.getListView());
-    }
-
-    private static void applyListChrome(View root) {
-        if (root instanceof TextView text) AppFont.applyTo(text);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyListChrome(group.getChildAt(i));
-            }
-        }
+        if (dialog != null && dialog.getListView() != null) MiniPlayerDialog.applyBodyChrome(dialog.getListView());
     }
 
     private void showPlayerSettings() {

@@ -54,6 +54,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.files.CopyReceiver;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -65,17 +66,6 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 public final class ApkOptimizeDialog {
 
     private ApkOptimizeDialog() {
-    }
-
-    private static void feedback(android.app.Activity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
-    }
-
-    private static void feedback(android.app.Activity activity,
-                                 @androidx.annotation.StringRes int resId) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        feedback(activity, activity.getString(resId));
     }
 
     public static void show(MainActivity context, DialogUtil dialogUtil, UIHelper uiHelper, List<File> apks) {
@@ -499,13 +489,13 @@ public final class ApkOptimizeDialog {
                 if (finalFailed == 1 && result.getTotalTargets() == 1 && finalLastError != null) {
                     new ErrorUtil(host).showError(finalLastError);
                 } else if (finalFailed > 0) {
-                    feedback(host, uiContext.rss.getString(R.string.opt_done)
+                    CopyReceiver.feedback(host, uiContext.rss.getString(R.string.opt_done)
                             + " (" + finalFailed + " failed)");
                     logger.logMessage("Failures:\n" + result.getFailureSummary());
                 } else if (result.getFellBackCount() > 0) {
-                    feedback(host, uiContext.rss.getString(R.string.deep_optimize_fallback_notice));
+                    CopyReceiver.feedback(host, uiContext.rss.getString(R.string.deep_optimize_fallback_notice));
                 } else if (targets.size() > 1 || deepOpt) {
-                    feedback(host, uiContext.rss.getString(R.string.opt_done));
+                    CopyReceiver.feedback(host, uiContext.rss.getString(R.string.opt_done));
                 }
                 if (host instanceof MainActivity main) main.refreshAllPanes();
             });

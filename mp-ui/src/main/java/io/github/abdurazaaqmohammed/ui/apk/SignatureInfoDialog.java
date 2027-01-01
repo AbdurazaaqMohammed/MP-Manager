@@ -10,7 +10,6 @@ import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import android.content.Context;
 import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,7 +20,6 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -365,11 +363,6 @@ public final class SignatureInfoDialog {
 
     /** Material colourError when the theme defines it, red otherwise. */
     private static int errorColor(Context context) {
-        TypedValue value = new TypedValue();
-        if (context.getTheme().resolveAttribute(android.R.attr.colorError, value, true)) {
-            if (value.resourceId != 0) return ContextCompat.getColor(context, value.resourceId);
-            if (value.data != 0) return value.data;
-        }
-        return 0xFFB3261E;
+        return InstallInfoDialog.errorColor(context);
     }
 }

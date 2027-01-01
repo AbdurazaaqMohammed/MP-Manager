@@ -776,22 +776,11 @@ public final class RuleEditorActivity extends BaseActivity {
     }
 
     private String actionDisplayName(OrganizerRule.Action a) {
-        if (a == null) return getString(R.string.organizer_action_move);
-        return switch (a) {
-            case MOVE -> getString(R.string.organizer_action_move);
-            case COPY -> getString(R.string.organizer_action_copy);
-            case RENAME -> getString(R.string.organizer_action_rename);
-            case DELETE -> getString(R.string.organizer_action_delete);
-        };
+        return OrganizerActivity.actionDisplayName(this, a);
     }
 
     private String conflictDisplayName(OrganizerRule.Conflict c) {
-        if (c == null) return getString(R.string.organizer_conflict_skip);
-        return switch (c) {
-            case SKIP -> getString(R.string.organizer_conflict_skip);
-            case OVERWRITE -> getString(R.string.organizer_conflict_overwrite);
-            case AUTO_RENAME -> getString(R.string.organizer_conflict_auto_rename);
-        };
+        return OrganizerActivity.conflictDisplayName(this, c);
     }
 
 

@@ -668,7 +668,7 @@ public final class InstallInfoDialog {
     }
 
     /** Material colourError when the theme defines it, red otherwise. */
-    private static int errorColor(Context context) {
+    static int errorColor(Context context) {
         TypedValue value = new TypedValue();
         if (context.getTheme().resolveAttribute(android.R.attr.colorError, value, true)) {
             if (value.resourceId != 0) return ContextCompat.getColor(context, value.resourceId);
