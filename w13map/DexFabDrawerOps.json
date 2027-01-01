@@ -84,7 +84,7 @@
   },
   {
    "name": "reduceDragSensitivity",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 175,
    "end": 187,
@@ -92,7 +92,7 @@
   },
   {
    "name": "setupDrawerToolbar",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 188,
    "end": 216,
@@ -107,5 +107,5 @@
    "doc": ""
   }
  ],
- "sha": "83a72d494a01"
+ "sha": "9050e900457d"
 }

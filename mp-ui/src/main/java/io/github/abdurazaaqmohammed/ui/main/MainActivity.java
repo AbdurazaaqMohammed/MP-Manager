@@ -1490,7 +1490,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private boolean folderStillExists(File f) { return PaneListingOps.folderStillExists(this, f); }
 
-    private File findNearestExistingParent(File start) { return PaneListingOps.findNearestExistingParent(this, start); }
+    File findNearestExistingParent(File start) { return PaneListingOps.findNearestExistingParent(this, start); }
 
     File[] listPlainFolder(File folder, boolean pane1, long generation) { return PaneListingOps.listPlainFolder(this, folder, pane1, generation); }
 
@@ -1537,174 +1537,24 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         BuildApkDialogHelper.runFolderCompile(this, folder, false, this::reloadCurrentFolder);
     }
 
-    public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory) {
-        loadZipFolderInPane(zipFile, path, pane1, addToHistory, null);
-    }
-
-    /**
-     * @param afterBind optional main-thread hook running right after the new
-     *                  adapter is bound (e.g. scroll restore). Null to skip.
-     */
-    public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) {
-        guardPaneArchiveExit(pane1, zipFile,
-                () -> loadZipFolderInPaneUnchecked(zipFile, path, pane1, addToHistory, afterBind));
-    }
-
-    void loadZipFolderInPaneUnchecked(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) {
-        invalidatePaneLoad(pane1);
-        final long gen = pane1 ? paneLoadGen1 : paneLoadGen2;
-        saveCurrentPaneScroll(pane1);
-        String targetKey = zipFile == null ? null : "zip:" + zipFile.getAbsolutePath() + "!" + (path == null ? "" : path);
-        final int[] saved = sameZipFolderShown(zipFile, path, pane1) ? capturePaneScroll(pane1) : getSavedScrollForLocation(pane1, targetKey);
-        final ProgressManager[] zipPm = new ProgressManager[1];
-        final Future<?>[] loadFuture = new Future<?>[1];
-        final boolean[] loadFinished = new boolean[]{false};
-        final Runnable dismissZipPm = () -> {
-            ProgressManager pm = zipPm[0];
-            zipPm[0] = null;
-            if (pm != null) {
-                try {
-                    pm.onFinished();
-                    pm.dismiss();
-                } catch (Exception ignored) {
-                }
-            }
-        };
-        final Runnable showProgressRunnable = () -> {
-            if (!loadFinished[0] && gen == (pane1 ? paneLoadGen1 : paneLoadGen2) && !isFinishing() && !isDestroyed()) {
-                ProgressManager pm = new ProgressManager(this, true)
-                        .setCancellable(true)
-                        .setOperation(getString(R.string.loading))
-                        .setFile(zipFile.getName());
-                pm.setText(getString(R.string.loading));
-                if (loadFuture[0] != null) pm.bindFuture(loadFuture[0]);
-                pm.onCancel(() -> {
-                    invalidatePaneLoad(pane1);
-                    ensurePaneNotBlank(pane1);
-                });
-                zipPm[0] = pm;
-                pm.show();
-            }
-        };
-        if (zipFile != null && zipFile.length() > 20L * 1024 * 1024) {
-            handler.postDelayed(showProgressRunnable, 120);
-        }
-        loadFuture[0] = listingExecutor.submit(() -> {
-            if (zipFile == null || !zipFile.exists()
-                    || (!pendingDeletes.isEmpty() && isPendingDeleteOrDescendant(zipFile))) {
-                handler.post(() -> {
-                    loadFinished[0] = true;
-                    handler.removeCallbacks(showProgressRunnable);
-                    dismissZipPm.run();
-                });
-                File validFallback = findNearestExistingParent(zipFile != null ? zipFile.getParentFile() : null);
-                if (validFallback != null) {
-                    AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
-                        if (isNetworkPaneLoadCurrent(pane1, gen)) loadFolderInPaneAsync(validFallback, pane1, false);
-                    });
-                }
-                return;
-            }
-            if (ArchiveBrowseUtil.detectArchiveType(zipFile) == ArchiveBrowseUtil.ArchiveType.NONE) {
-                handler.post(() -> {
-                    loadFinished[0] = true;
-                    handler.removeCallbacks(showProgressRunnable);
-                    dismissZipPm.run();
-                    MpFeedback.show(this, getString(R.string.cannot_open_item) + " (" + zipFile.getName() + ")", findViewById(R.id.bottomBar));
-                    ensurePaneNotBlank(pane1);
-                });
-                return;
-            }
-            final ZipRead[] readHolder = new ZipRead[1];
-            try {
-                ArchivePasswordPrompt.runWithPassword(
-                        this, zipFile, false,
-                        () -> handler.post(() -> {
-                            handler.removeCallbacks(showProgressRunnable);
-                            dismissZipPm.run();
-                        }),
-                        pw -> readHolder[0] = readZipFolder(zipFile, path, pw));
-            } catch (OutOfMemoryError oom) {
-                // A huge central directory can exhaust the heap; an Error is
-                // not caught below and would crash instead of reporting.
-                handler.post(() -> {
-                    loadFinished[0] = true;
-                    handler.removeCallbacks(showProgressRunnable);
-                    dismissZipPm.run();
-                    MpFeedback.show(this, getString(R.string.out_of_memory_operation), findViewById(R.id.bottomBar));
-                    ensurePaneNotBlank(pane1);
-                });
-                return;
-            } catch (Exception e) {
-                handler.post(() -> {
-                    loadFinished[0] = true;
-                    handler.removeCallbacks(showProgressRunnable);
-                    dismissZipPm.run();
-                });
-                if (TransferCancelledException.isCancellation(e)
-                        || Thread.currentThread().isInterrupted()
-                        || gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) {
-                    handler.post(() -> ensurePaneNotBlank(pane1));
-                    return;
-                }
-                if (zipFile != null && !zipFile.exists()) {
-                    File validFallback = findNearestExistingParent(zipFile.getParentFile());
-                    if (validFallback != null) {
-                        AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
-                            if (isNetworkPaneLoadCurrent(pane1, gen)) loadFolderInPaneAsync(validFallback, pane1, false);
-                        });
-                    }
-                    return;
-                }
-                handler.post(() -> {
-                    try {
-                        if (!isFinishing() && !isDestroyed()) new ErrorUtil(this).showError(e);
-                    } catch (Exception ignored) {
-                    }
-                    ensurePaneNotBlank(pane1);
-                });
-                return;
-            }
-            final ZipRead read = readHolder[0];
-            try {
-                sortZipEntries(read.entries(), zipFile.getPath() + "!" + path);
-            } catch (Exception ignored) {
-            }
-            handler.post(() -> {
-                loadFinished[0] = true;
-                handler.removeCallbacks(showProgressRunnable);
-                dismissZipPm.run();
-                try {
-                    if (isFinishing() || isDestroyed()) return;
-                    if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
-                    bindZipFolder(read, zipFile, path, pane1, addToHistory);
-                } catch (Exception ignored) {
-                    return;
-                }
-                if (saved != null) restorePaneScroll(pane1, saved);
-                if (afterBind != null) {
-                    try {
-                        afterBind.run();
-                    } catch (Exception ignored) {
-                    }
-                }
-            });
-        });
-    }
+    private final ZipPaneLoadOps zipPaneLoadOps = new ZipPaneLoadOps(this);
+    public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory) { zipPaneLoadOps.loadZipFolderInPane(zipFile, path, pane1, addToHistory); }
+    public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) { zipPaneLoadOps.loadZipFolderInPane(zipFile, path, pane1, addToHistory, afterBind); }
+    void loadZipFolderInPaneUnchecked(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) { zipPaneLoadOps.loadZipFolderInPaneUnchecked(zipFile, path, pane1, addToHistory, afterBind); }
 
     /** True when the pane currently lists this exact archive location. */
-    private boolean sameZipFolderShown(File zipFile, String path, boolean pane1) { return ZipListingOps.sameZipFolderShown(this, zipFile, path, pane1); }
+    boolean sameZipFolderShown(File zipFile, String path, boolean pane1) { return ZipListingOps.sameZipFolderShown(this, zipFile, path, pane1); }
 
     /**
      * Background-safe half of an archive listing: entry scan + filter. Works
      * for every browsable archive format — zip via the central directory, the
      * other formats through {@link ArchiveBrowseUtil}.
      */
-    private ZipRead readZipFolder(File zipFile, String path, char[] password) throws IOException { return ZipListingOps.readZipFolder(this, zipFile, path, password); }
+    ZipRead readZipFolder(File zipFile, String path, char[] password) throws IOException { return ZipListingOps.readZipFolder(this, zipFile, path, password); }
 
 
     /** Main-thread half of a zip listing: state, header, adapter bind. */
-    private void bindZipFolder(ZipRead read, File zipFile, String path, boolean pane1, boolean addToHistory) {
+    void bindZipFolder(ZipRead read, File zipFile, String path, boolean pane1, boolean addToHistory) {
         setPaneBuildType(pane1, null);
         List<ZipEntryInfo> entries = read.entries();
         ZipEntryInfo parent = read.parent();
@@ -3327,7 +3177,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void sortFiles(File[] files, String folderPath) {
         sortFilter.sortFiles(files, folderPath);
     }
-    private void sortZipEntries(List<ZipEntryInfo> entries, String folderPath) {
+    void sortZipEntries(List<ZipEntryInfo> entries, String folderPath) {
         sortFilter.sortZipEntries(entries, folderPath);
     }
     public interface ImagePickCallback {

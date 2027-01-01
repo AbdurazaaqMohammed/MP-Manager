@@ -1,6 +1,6 @@
 {
  "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootManager.java",
- "lines": 2016,
+ "lines": 1961,
  "members": [
   {
    "name": "instance",
@@ -1143,121 +1143,121 @@
    "mods": "static",
    "type": "long",
    "start": 1543,
-   "end": 1600,
+   "end": 1545,
    "doc": "Parses the date field of an {@code ls -l} line. Toybox prints several"
   },
   {
    "name": "isAppDataDir",
    "mods": "private",
    "type": "static boolean",
-   "start": 1602,
-   "end": 1604,
+   "start": 1547,
+   "end": 1549,
    "doc": ""
   },
   {
    "name": "unionRootFiles",
    "mods": "private",
    "type": "static File[]",
-   "start": 1606,
-   "end": 1620,
+   "start": 1551,
+   "end": 1565,
    "doc": ""
   },
   {
    "name": "listAppDataDirsExplicit",
    "mods": "public",
    "type": "File[]",
-   "start": 1622,
-   "end": 1680,
+   "start": 1567,
+   "end": 1625,
    "doc": ""
   },
   {
    "name": "parseStatLines",
    "mods": "private",
    "type": "void",
-   "start": 1682,
-   "end": 1715,
+   "start": 1627,
+   "end": 1660,
    "doc": ""
   },
   {
    "name": "listRootFilesPortable",
    "mods": "public",
    "type": "File[]",
-   "start": 1717,
-   "end": 1741,
+   "start": 1662,
+   "end": 1686,
    "doc": ""
   },
   {
    "name": "listRootFilesDetailed",
    "mods": "public",
    "type": "File[]",
-   "start": 1743,
-   "end": 1762,
+   "start": 1688,
+   "end": 1707,
    "doc": ""
   },
   {
    "name": "openReadPipe",
    "mods": "public",
    "type": "ParcelFileDescriptor",
-   "start": 1772,
-   "end": 1807,
+   "start": 1717,
+   "end": 1752,
    "doc": "Streams a root-only file into a pipe and hands out the read end."
   },
   {
    "name": "closeQuietly",
    "mods": "private",
    "type": "static void",
-   "start": 1809,
-   "end": 1814,
+   "start": 1754,
+   "end": 1759,
    "doc": ""
   },
   {
    "name": "streamFromRoot",
    "mods": "public",
    "type": "long",
-   "start": 1816,
-   "end": 1874,
+   "start": 1761,
+   "end": 1819,
    "doc": ""
   },
   {
    "name": "streamToRoot",
    "mods": "public",
    "type": "void",
-   "start": 1882,
-   "end": 1928,
+   "start": 1827,
+   "end": 1873,
    "doc": "Binary-safe root write-back: streams a local staged file into"
   },
   {
    "name": "getMountInfo",
    "mods": "public",
    "type": "String",
-   "start": 1929,
-   "end": 1932,
+   "start": 1874,
+   "end": 1877,
    "doc": ""
   },
   {
    "name": "isMountedRW",
    "mods": "public",
    "type": "boolean",
-   "start": 1934,
-   "end": 1937,
+   "start": 1879,
+   "end": 1882,
    "doc": ""
   },
   {
    "name": "listUsers",
    "mods": "public",
    "type": "List<String>",
-   "start": 1939,
-   "end": 1964,
+   "start": 1884,
+   "end": 1909,
    "doc": ""
   },
   {
    "name": "listGroups",
    "mods": "public",
    "type": "List<String>",
-   "start": 1966,
-   "end": 2014,
+   "start": 1911,
+   "end": 1959,
    "doc": ""
   }
  ],
- "sha": "bc634e17fc0f"
+ "sha": "d112bb4f0836"
 }

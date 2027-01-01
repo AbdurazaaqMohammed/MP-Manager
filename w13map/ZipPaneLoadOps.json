@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipPaneLoadOps.java",
+ "lines": 179,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 19,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "loadZipFolderInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 25,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "loadZipFolderInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 33,
+   "end": 36,
+   "doc": "adapter is bound (e.g. scroll restore). Null to skip."
+  },
+  {
+   "name": "loadZipFolderInPaneUnchecked",
+   "mods": "",
+   "type": "void",
+   "start": 38,
+   "end": 178,
+   "doc": ""
+  }
+ ],
+ "sha": "045add9fc47a"
+}

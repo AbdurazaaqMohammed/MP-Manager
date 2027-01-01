@@ -1,0 +1,183 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextSaveFlowOps.java",
+ "lines": 107,
+ "members": [
+  {
+   "name": "TextSaveFlowOps",
+   "mods": "",
+   "type": "private",
+   "start": 18,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "static",
+   "type": "void",
+   "start": 21,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "static",
+   "type": "void",
+   "start": 26,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "offerLargeFileWarning",
+   "mods": "static",
+   "type": "void",
+   "start": 30,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "ensureReadableFile",
+   "mods": "static",
+   "type": "boolean",
+   "start": 34,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "restage",
+   "mods": "static",
+   "type": "boolean",
+   "start": 38,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "markLoadFailed",
+   "mods": "static",
+   "type": "void",
+   "start": 42,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "applyLoadedText",
+   "mods": "static",
+   "type": "void",
+   "start": 46,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "applyLoadedText",
+   "mods": "static",
+   "type": "void",
+   "start": 50,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "saveTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 55,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "saveTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 59,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "guardTabWrite",
+   "mods": "static",
+   "type": "boolean",
+   "start": 63,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 67,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 71,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 75,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 79,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "saveFile",
+   "mods": "static",
+   "type": "void",
+   "start": 84,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "saveButtonFlow",
+   "mods": "static",
+   "type": "void",
+   "start": 88,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "finishWithArchiveResult",
+   "mods": "static",
+   "type": "void",
+   "start": 92,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "saveFile",
+   "mods": "static",
+   "type": "void",
+   "start": 96,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "tabText",
+   "mods": "static",
+   "type": "String",
+   "start": 100,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "updateWebPreviewButtonVisibility",
+   "mods": "static",
+   "type": "void",
+   "start": 104,
+   "end": 106,
+   "doc": ""
+  }
+ ],
+ "sha": "83b7caadf5de"
+}

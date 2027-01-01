@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchFragment.java",
- "lines": 1808,
+ "lines": 1406,
  "members": [
   {
    "name": "PROGRESS_UPDATE_INTERVAL_MS",
@@ -294,586 +294,306 @@
    "name": "editorActivity",
    "mods": "",
    "type": "private DexEditorActivity",
-   "start": 501,
-   "end": 501,
-   "doc": ""
-  },
-  {
-   "name": "fragmentRef",
-   "mods": "",
-   "type": "private final WeakReference<SearchFragment>",
-   "start": 502,
-   "end": 502,
-   "doc": ""
-  },
-  {
-   "name": "findQuery",
-   "mods": "",
-   "type": "private final String",
-   "start": 503,
-   "end": 503,
-   "doc": ""
-  },
-  {
-   "name": "replaceWith",
-   "mods": "",
-   "type": "private final String",
-   "start": 504,
-   "end": 504,
-   "doc": ""
-  },
-  {
-   "name": "type",
-   "mods": "",
-   "type": "private final String",
-   "start": 505,
-   "end": 505,
-   "doc": ""
-  },
-  {
-   "name": "matchCase",
-   "mods": "",
-   "type": "private final boolean",
-   "start": 506,
-   "end": 506,
-   "doc": ""
-  },
-  {
-   "name": "isRegex",
-   "mods": "",
-   "type": "private final boolean",
-   "start": 507,
-   "end": 507,
-   "doc": ""
-  },
-  {
-   "name": "exactlyMatch",
-   "mods": "",
-   "type": "private final boolean",
-   "start": 508,
-   "end": 508,
-   "doc": ""
-  },
-  {
-   "name": "scopeClasses",
-   "mods": "",
-   "type": "private final List<String>",
    "start": 509,
    "end": 509,
    "doc": ""
   },
   {
-   "name": "compiledPattern",
-   "mods": "",
-   "type": "private final Pattern",
-   "start": 510,
-   "end": 510,
-   "doc": ""
-  },
-  {
-   "name": "stringPattern",
-   "mods": "",
-   "type": "private final Pattern",
-   "start": 511,
-   "end": 511,
-   "doc": ""
-  },
-  {
-   "name": "unescapedStringPattern",
-   "mods": "",
-   "type": "private final Pattern",
-   "start": 512,
-   "end": 512,
-   "doc": ""
-  },
-  {
-   "name": "errorClasses",
-   "mods": "",
-   "type": "private final List<String>",
-   "start": 513,
-   "end": 513,
-   "doc": ""
-  },
-  {
-   "name": "replacedCount",
-   "mods": "",
-   "type": "private final AtomicInteger",
-   "start": 514,
-   "end": 514,
-   "doc": ""
-  },
-  {
-   "name": "affectedClasses",
-   "mods": "",
-   "type": "private final AtomicInteger",
-   "start": 515,
-   "end": 515,
-   "doc": ""
-  },
-  {
-   "name": "processedCount",
-   "mods": "",
-   "type": "private final AtomicInteger",
-   "start": 516,
-   "end": 516,
-   "doc": ""
-  },
-  {
-   "name": "openTabsContent",
-   "mods": "",
-   "type": "private final Map<String, String>",
-   "start": 517,
-   "end": 517,
-   "doc": ""
-  },
-  {
-   "name": "replacedTabsContent",
-   "mods": "",
-   "type": "private final Map<String, String>",
-   "start": 518,
-   "end": 518,
-   "doc": ""
-  },
-  {
-   "name": "mainHandler",
-   "mods": "",
-   "type": "private final Handler",
-   "start": 519,
-   "end": 519,
-   "doc": ""
-  },
-  {
-   "name": "firstErrorClass",
-   "mods": "",
-   "type": "private String",
-   "start": 520,
-   "end": 520,
-   "doc": ""
-  },
-  {
-   "name": "firstErrorLine",
-   "mods": "",
-   "type": "private int",
-   "start": 521,
-   "end": 521,
-   "doc": ""
-  },
-  {
-   "name": "firstErrorColumn",
-   "mods": "",
-   "type": "private int",
-   "start": 522,
-   "end": 522,
-   "doc": ""
-  },
-  {
-   "name": "isStopped",
-   "mods": "",
-   "type": "private volatile boolean",
-   "start": 523,
-   "end": 523,
-   "doc": ""
-  },
-  {
-   "name": "progressDialog",
-   "mods": "",
-   "type": "private ProgressManager",
-   "start": 524,
-   "end": 524,
-   "doc": ""
-  },
-  {
-   "name": "ReplaceTask",
-   "mods": "",
-   "type": "",
-   "start": 526,
-   "end": 560,
-   "doc": ""
-  },
-  {
-   "name": "start",
-   "mods": "",
-   "type": "void",
-   "start": 567,
-   "end": 721,
-   "doc": "Configures and displays the search configuration dialog."
-  },
-  {
-   "name": "text",
-   "mods": "",
-   "type": "final String",
-   "start": 724,
-   "end": 724,
-   "doc": ""
-  },
-  {
-   "name": "count",
-   "mods": "",
-   "type": "final int",
-   "start": 725,
-   "end": 725,
-   "doc": ""
-  },
-  {
-   "name": "TextChange",
-   "mods": "",
-   "type": "",
-   "start": 727,
-   "end": 730,
-   "doc": ""
-  },
-  {
-   "name": "computeReplacement",
-   "mods": "",
-   "type": "private TextChange",
-   "start": 733,
-   "end": 798,
-   "doc": ""
-  },
-  {
-   "name": "countOccurrences",
-   "mods": "",
-   "type": "private int",
-   "start": 800,
-   "end": 809,
-   "doc": ""
-  },
-  {
-   "name": "containsIgnoreCaseStatic",
-   "mods": "",
-   "type": "private static boolean",
-   "start": 811,
-   "end": 818,
-   "doc": ""
-  },
-  {
-   "name": "generateSmali",
-   "mods": "",
-   "type": "private String",
-   "start": 820,
-   "end": 823,
-   "doc": ""
-  },
-  {
-   "name": "onPostExecute",
-   "mods": "",
-   "type": "private void",
-   "start": 826,
-   "end": 871,
-   "doc": ""
-  },
-  {
-   "name": "showErrorDialog",
-   "mods": "",
-   "type": "private void",
-   "start": 874,
-   "end": 900,
-   "doc": ""
-  },
-  {
-   "name": "editorActivity",
-   "mods": "",
-   "type": "private DexEditorActivity",
-   "start": 911,
-   "end": 911,
-   "doc": ""
-  },
-  {
    "name": "fragmentRef",
    "mods": "",
    "type": "private final WeakReference<SearchFragment>",
-   "start": 913,
-   "end": 913,
+   "start": 511,
+   "end": 511,
    "doc": ""
   },
   {
    "name": "highlightQuery",
    "mods": "",
    "type": "private final String query, path, type,",
-   "start": 914,
-   "end": 914,
+   "start": 512,
+   "end": 512,
    "doc": ""
   },
   {
    "name": "finalIsNumberValid",
    "mods": "",
    "type": "private final boolean searchSubfolders, matchCase, isRegex, exactlyMatch,",
-   "start": 915,
-   "end": 915,
+   "start": 513,
+   "end": 513,
    "doc": ""
   },
   {
    "name": "typeIsClassName",
    "mods": "",
    "type": "private final boolean typeIsInteger,",
-   "start": 917,
-   "end": 917,
+   "start": 515,
+   "end": 515,
    "doc": ""
   },
   {
    "name": "poolPrefilterEnabled",
    "mods": "",
    "type": "private final boolean queryHasDotOrSlash, queryHasNewline,",
-   "start": 918,
-   "end": 918,
+   "start": 516,
+   "end": 516,
    "doc": ""
   },
   {
    "name": "excludeList",
    "mods": "",
    "type": "private final List<String> scopeClasses,",
-   "start": 919,
-   "end": 919,
+   "start": 517,
+   "end": 517,
    "doc": ""
   },
   {
    "name": "excludeArray",
    "mods": "",
    "type": "private final String[]",
-   "start": 921,
-   "end": 921,
+   "start": 519,
+   "end": 519,
    "doc": ""
   },
   {
    "name": "compiledPattern",
    "mods": "",
    "type": "private final Pattern",
-   "start": 922,
-   "end": 922,
+   "start": 520,
+   "end": 520,
    "doc": ""
   },
   {
    "name": "finalTargetValue",
    "mods": "",
    "type": "private final long",
-   "start": 923,
-   "end": 923,
+   "start": 521,
+   "end": 521,
    "doc": ""
   },
   {
    "name": "foundCount",
    "mods": "",
    "type": "private final AtomicInteger",
-   "start": 924,
-   "end": 924,
+   "start": 522,
+   "end": 522,
    "doc": ""
   },
   {
    "name": "mainHandler",
    "mods": "",
    "type": "private final Handler",
-   "start": 925,
-   "end": 925,
+   "start": 523,
+   "end": 523,
    "doc": ""
   },
   {
    "name": "openEditorsContent",
    "mods": "",
    "type": "private final Map<String, String>",
-   "start": 926,
-   "end": 926,
+   "start": 524,
+   "end": 524,
    "doc": ""
   },
   {
    "name": "smaliKeywords",
    "mods": "",
    "type": "private final Set<String>",
-   "start": 927,
-   "end": 927,
+   "start": 525,
+   "end": 525,
    "doc": ""
   },
   {
    "name": "progressDialog",
    "mods": "",
    "type": "private ProgressManager",
-   "start": 928,
-   "end": 928,
+   "start": 526,
+   "end": 526,
    "doc": ""
   },
   {
    "name": "isStopped",
    "mods": "",
    "type": "private volatile boolean",
-   "start": 929,
-   "end": 929,
+   "start": 527,
+   "end": 527,
    "doc": ""
   },
   {
    "name": "isFinalized",
    "mods": "",
    "type": "private final AtomicBoolean",
-   "start": 930,
-   "end": 930,
+   "start": 528,
+   "end": 528,
    "doc": ""
   },
   {
    "name": "lastProgressUpdateTime",
    "mods": "",
    "type": "private final AtomicLong",
-   "start": 932,
-   "end": 932,
+   "start": 530,
+   "end": 530,
    "doc": ""
   },
   {
    "name": "executor",
    "mods": "",
    "type": "private volatile ExecutorService",
-   "start": 933,
-   "end": 933,
+   "start": 531,
+   "end": 531,
    "doc": ""
   },
   {
    "name": "dexMatchedStrings",
    "mods": "",
    "type": "private Map<DexBackedDexFile, Set<String>>",
-   "start": 934,
-   "end": 934,
+   "start": 532,
+   "end": 532,
    "doc": ""
   },
   {
    "name": "queryCouldMatchHeader",
    "mods": "",
    "type": "private final boolean",
-   "start": 935,
-   "end": 935,
+   "start": 533,
+   "end": 533,
    "doc": ""
   },
   {
    "name": "SearchTask",
    "mods": "",
    "type": "",
-   "start": 937,
-   "end": 1002,
+   "start": 535,
+   "end": 600,
    "doc": ""
   },
   {
    "name": "initSmaliKeywords",
    "mods": "",
    "type": "private void",
-   "start": 1004,
-   "end": 1015,
+   "start": 602,
+   "end": 613,
    "doc": ""
   },
   {
    "name": "start",
    "mods": "",
    "type": "void",
-   "start": 1017,
-   "end": 1448,
+   "start": 615,
+   "end": 1046,
    "doc": ""
   },
   {
    "name": "finalizeResults",
    "mods": "",
    "type": "private void",
-   "start": 1450,
-   "end": 1470,
+   "start": 1048,
+   "end": 1068,
    "doc": ""
   },
   {
    "name": "stopSearchWithLimit",
    "mods": "",
    "type": "private void",
-   "start": 1472,
-   "end": 1484,
+   "start": 1070,
+   "end": 1082,
    "doc": ""
   },
   {
    "name": "updateProgress",
    "mods": "",
    "type": "private void",
-   "start": 1486,
-   "end": 1503,
+   "start": 1084,
+   "end": 1101,
    "doc": ""
   },
   {
    "name": "checkMatchInRange",
    "mods": "",
    "type": "private boolean",
-   "start": 1505,
-   "end": 1520,
+   "start": 1103,
+   "end": 1118,
    "doc": ""
   },
   {
    "name": "checkMatch",
    "mods": "",
    "type": "private boolean",
-   "start": 1522,
-   "end": 1533,
+   "start": 1120,
+   "end": 1131,
    "doc": ""
   },
   {
    "name": "hasMatchingString",
    "mods": "",
    "type": "private boolean",
-   "start": 1535,
-   "end": 1553,
+   "start": 1133,
+   "end": 1151,
    "doc": ""
   },
   {
    "name": "matchingAnnotations",
    "mods": "",
    "type": "private boolean",
-   "start": 1555,
-   "end": 1560,
+   "start": 1153,
+   "end": 1158,
    "doc": ""
   },
   {
    "name": "matchingValue",
    "mods": "",
    "type": "private boolean",
-   "start": 1562,
-   "end": 1571,
+   "start": 1160,
+   "end": 1169,
    "doc": ""
   },
   {
    "name": "buildDexMatchedStrings",
    "mods": "",
    "type": "private Map<DexBackedDexFile, Set<String>>",
-   "start": 1573,
-   "end": 1601,
+   "start": 1171,
+   "end": 1199,
    "doc": ""
   },
   {
    "name": "scanDexMatchedStrings",
    "mods": "",
    "type": "private Set<String>",
-   "start": 1603,
-   "end": 1624,
+   "start": 1201,
+   "end": 1222,
    "doc": ""
   },
   {
    "name": "generateSmaliUnpooled",
    "mods": "",
    "type": "private String",
-   "start": 1628,
-   "end": 1635,
+   "start": 1226,
+   "end": 1233,
    "doc": ""
   },
   {
    "name": "isCommonSmaliWord",
    "mods": "",
    "type": "private boolean",
-   "start": 1637,
-   "end": 1778,
+   "start": 1235,
+   "end": 1376,
    "doc": ""
   },
   {
    "name": "buildSearchTreeStructure",
    "mods": "static",
    "type": "List<TreeNode>",
-   "start": 1780,
-   "end": 1797,
+   "start": 1378,
+   "end": 1395,
    "doc": ""
   },
   {
    "name": "sortSearchTreeChildren",
    "mods": "static",
    "type": "void",
-   "start": 1799,
-   "end": 1807,
+   "start": 1397,
+   "end": 1405,
    "doc": ""
   }
  ],
- "sha": "e57bf3411112"
+ "sha": "649a130946d5"
 }

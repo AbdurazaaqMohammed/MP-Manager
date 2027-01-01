@@ -1,6 +1,6 @@
-# UnifiedEditorFragment — 2744L  (sha d4cc4935caa9)
+# UnifiedEditorFragment — 2573L  (sha 30f0b65293b1)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 258 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 254 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -8,7 +8,7 @@
 | 147-147 | public | `static final int TYPE_SMALI(...)` |  |
 | 148-148 | public | `static final int TYPE_JAVA(...)` |  |
 | 150-150 | private | `static final String[] LINEBREAKS(...)` |  |
-| 153-153 | private | `static final String KEY_EDITOR_SEARCH(...)` |  |
+| 153-153 | package | `final String KEY_EDITOR_SEARCH(...)` |  |
 | 155-160 | public | `static final String[] SYMBOLS(...)` |  |
 | 162-163 | public | `static final String[] SYMBOL_INSERT_TEXT(...)` |  |
 | 169-169 | package | `CodeEditor editor(...)` |  |
@@ -41,11 +41,11 @@
 | 286-286 | private | `boolean saved(...)` |  |
 | 287-287 | private | `boolean axml(...)` |  |
 | 289-289 | private | `boolean arscResourceSyntax(...)` |  |
-| 291-291 | private | `boolean matchCase(...)` |  |
-| 292-292 | private | `String lastSearchQuery(...)` |  |
-| 293-293 | private | `Integer lastSearchType(...)` |  |
-| 294-294 | private | `boolean lastIgnoreCase(...)` |  |
-| 295-295 | private | `int pendingReplaceGeneration(...)` |  |
+| 291-291 | package | `boolean matchCase(...)` |  |
+| 292-292 | package | `String lastSearchQuery(...)` |  |
+| 293-293 | package | `Integer lastSearchType(...)` |  |
+| 294-294 | package | `boolean lastIgnoreCase(...)` |  |
+| 295-295 | package | `int pendingReplaceGeneration(...)` |  |
 | 296-296 | package | `List<int[]> navigationHistory(...)` |  |
 | 297-297 | package | `int historyPointer(...)` |  |
 | 298-298 | package | `boolean isNavigating(...)` |  |
@@ -160,105 +160,101 @@
 | 1521-1521 | package | `public void showSearchPanel(...)` |  |
 | 1524-1528 | public | `void jumpToStartOfLine(...)` |  |
 | 1531-1535 | public | `void jumpToEndOfLine(...)` |  |
-| 1537-1553 | public | `void searchFor(...)` |  |
-| 1555-1569 | private | `void performSearch(...)` |  |
-| 1571-1595 | private | `void startSearch(...)` |  |
-| 1598-1601 | package | `void showInvalidRegexError(...)` |  |
-| 1607-1640 | package | `void goToMatch(...)` | Jumps to the next/previous match, (re)starting the search when the query |
-| 1642-1650 | private | `void jumpWhenReady(...)` |  |
-| 1652-1657 | private | `void performReplace(...)` |  |
-| 1659-1664 | private | `void performReplaceAll(...)` |  |
-| 1666-1727 | private | `void ensureSearchReadyAndRun(...)` |  |
-| 1729-1737 | public | `void loadBottomBarFunctions(...)` |  |
-| 1739-1743 | private | `void openSymbolDrawerScreen(...)` |  |
-| 1746-1772 | public | `void onDestroyView(...)` |  |
-| 1774-1776 | package | `boolean executeBottomBarCustomAction(...)` |  |
-| 1778-1780 | public | `void showEditMenu(...)` |  |
-| 1782-1784 | public | `void formatCurrentDocument(...)` |  |
-| 1786-1788 | public | `void cleanControlFlow(...)` |  |
-| 1790-1792 | public | `void compressCurrentDocument(...)` |  |
-| 1794-1794 | private | `static final int FILE_MENU_FILE(...)` |  |
-| 1795-1795 | private | `static final int FILE_MENU_SEARCH(...)` |  |
-| 1796-1796 | private | `static final int FILE_MENU_SYNTAX(...)` |  |
-| 1797-1797 | private | `static final int FILE_MENU_TRANSLATE_JSON(...)` |  |
-| 1798-1798 | private | `static final int FILE_MENU_PREV_POS(...)` |  |
-| 1799-1799 | private | `static final int FILE_MENU_NEXT_POS(...)` |  |
-| 1800-1800 | private | `static final int FILE_MENU_JUMP_LINE(...)` |  |
-| 1801-1801 | private | `static final int FILE_MENU_LINE_START(...)` |  |
-| 1802-1802 | private | `static final int FILE_MENU_LINE_END(...)` |  |
-| 1803-1803 | private | `static final int FILE_MENU_WORD_WRAP(...)` |  |
-| 1804-1804 | private | `static final int FILE_MENU_READ_ONLY(...)` |  |
-| 1805-1805 | private | `static final int FILE_MENU_SMALI_JAVA(...)` |  |
-| 1806-1806 | private | `static final int FILE_MENU_INSTRUCTIONS(...)` |  |
-| 1807-1807 | private | `static final int FILE_MENU_METHODS(...)` |  |
-| 1808-1808 | private | `static final int FILE_MENU_PREFS(...)` |  |
-| 1809-1809 | private | `static final int FILE_MENU_CLOSE(...)` |  |
-| 1810-1810 | private | `static final int FILE_MENU_PREVIEW_MARKDOWN(...)` |  |
-| 1812-1932 | public | `void showFileMenu(...)` |  |
-| 1934-1939 | private | `boolean isMarkdownEditorMode(...)` |  |
-| 1941-2001 | private | `void openMarkdownPreview(...)` |  |
-| 2003-2010 | private | `boolean isJsonEditorMode(...)` |  |
-| 2012-2016 | private | `boolean isXmlEditorMode(...)` |  |
-| 2018-2054 | private | `void openJsonTranslationMode(...)` |  |
-| 2056-2065 | private | `static String readUtf8File(...)` |  |
-| 2067-2115 | private | `void showSubFileMenu(...)` |  |
-| 2118-2118 | package | `final String label(...)` |  |
-| 2120-2120 | package | `final boolean custom(...)` |  |
-| 2122-2126 | package | ` SyntaxEntry(...)` |  |
-| 2130-2130 | package | `final RadioButton radio(...)` |  |
-| 2131-2131 | package | `final ImageButton btnExport(...)` |  |
-| 2132-2132 | package | `final ImageButton btnDelete(...)` |  |
-| 2134-2138 | package | ` SyntaxRowHolder(...)` |  |
-| 2141-2143 | public | `void showSyntaxDialog(...)` |  |
-| 2145-2159 | package | `ImageButton createSyntaxActionButton(...)` |  |
-| 2161-2172 | package | `void showExportFormatDialog(...)` |  |
-| 2174-2193 | private | `void launchSyntaxExport(...)` |  |
-| 2195-2204 | package | `void confirmDeleteSyntax(...)` |  |
-| 2206-2232 | private | `void performDeleteSyntax(...)` |  |
-| 2235-2237 | package | `List<SyntaxEntry> buildVisibleSyntaxEntries(...)` |  |
-| 2240-2245 | package | `String currentEffectiveScope(...)` |  |
-| 2247-2249 | package | `int indexOfSyntaxScope(...)` |  |
-| 2256-2262 | private | `String resolveFallbackScopeAfterDelete(...)` |  |
-| 2264-2266 | package | `int dpToPx(...)` |  |
-| 2268-2270 | package | `int resolveThemeResource(...)` |  |
-| 2272-2274 | package | `int resolveThemeColor(...)` |  |
-| 2277-2280 | public | `void setFileName(...)` |  |
-| 2286-2289 | public | `void setArscResourceSyntax(...)` | Enables the dedicated highlighting for the ARSC resource editor. Only |
-| 2292-2302 | public | `void applyAutoSyntax(...)` |  |
-| 2304-2310 | private | `void applyArscResourceSyntax(...)` |  |
-| 2313-2332 | private | `String resolveAutoScope(...)` |  |
-| 2337-2413 | public | `void applySyntax(...)` |  |
-| 2418-2439 | private | `void setTextMateLanguage(...)` |  |
-| 2442-2444 | private | `void ensureTextMateScheme(...)` |  |
-| 2449-2458 | private | `void ensureTextMateScheme(...)` | The scheme instance is always fresh and per-editor; pack colors are |
-| 2463-2493 | public | `void showJumpToLineDialog(...)` |  |
-| 2495-2497 | package | `void showCharsetDialog(...)` |  |
-| 2499-2509 | private | `void showLinebreakDialog(...)` |  |
-| 2511-2521 | public | `void showStatistics(...)` |  |
-| 2523-2525 | package | `void setClipboard(...)` |  |
-| 2527-2529 | package | `CharSequence getClipboard(...)` |  |
-| 2531-2531 | package | `public void navigateTo(...)` |  |
-| 2533-2535 | public | `void navigateToLine(...)` |  |
-| 2537-2539 | public | `void navigateTo(...)` |  |
-| 2541-2543 | private | `void navigateTo(...)` |  |
-| 2545-2547 | private | `void scrollSelectionIntoView(...)` |  |
-| 2549-2551 | private | `void scrollSelectionIntoView(...)` |  |
-| 2553-2555 | public | `void showMethodFieldList(...)` |  |
-| 2557-2560 | public | `void extractMethodFieldInfo(...)` |  |
-| 2563-2565 | public | `void _updateEditorLineNumber(...)` |  |
-| 2567-2569 | public | `void smali2java(...)` |  |
-| 2571-2573 | public | `void showInstructionsQuery(...)` |  |
-| 2576-2576 | package | `private final String currentClassName(...)` |  |
-| 2577-2577 | package | ` TextActionCallback(...)` |  |
-| 2580-2588 | package | `public io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
-| 2591-2606 | package | `public void onClickGoTo(...)` |  |
-| 2609-2613 | package | `private void notifyGoToDexOnly(...)` |  |
-| 2615-2690 | package | `private void handleTraceStringClick(...)` |  |
-| 2693-2714 | package | `public void onClickTranslate(...)` |  |
-| 2717-2717 | package | `public void onLongClickTranslate(...)` |  |
-| 2720-2722 | private | `static String extractProto(...)` |  |
-| 2724-2726 | private | `void showLabelsCompletion(...)` |  |
-| 2730-2730 | package | `Supplier<List<ResolveInfo>> translationServicesOverrideForTest(...)` |  |
-| 2732-2734 | private | `void showAvailableTranslationDlg(...)` |  |
-| 2736-2738 | public | `static void clearCache(...)` |  |
-| 2740-2742 | public | `String getCurrentLineSmaliInstruction(...)` |  |
+| 1538-1540 | package | `void showInvalidRegexError(...)` |  |
+| 1542-1544 | package | `void goToMatch(...)` |  |
+| 1546-1548 | private | `void performSearch(...)` |  |
+| 1550-1552 | private | `void performReplace(...)` |  |
+| 1554-1556 | private | `void performReplaceAll(...)` |  |
+| 1558-1566 | public | `void loadBottomBarFunctions(...)` |  |
+| 1568-1572 | private | `void openSymbolDrawerScreen(...)` |  |
+| 1575-1601 | public | `void onDestroyView(...)` |  |
+| 1603-1605 | package | `boolean executeBottomBarCustomAction(...)` |  |
+| 1607-1609 | public | `void showEditMenu(...)` |  |
+| 1611-1613 | public | `void formatCurrentDocument(...)` |  |
+| 1615-1617 | public | `void cleanControlFlow(...)` |  |
+| 1619-1621 | public | `void compressCurrentDocument(...)` |  |
+| 1623-1623 | private | `static final int FILE_MENU_FILE(...)` |  |
+| 1624-1624 | private | `static final int FILE_MENU_SEARCH(...)` |  |
+| 1625-1625 | private | `static final int FILE_MENU_SYNTAX(...)` |  |
+| 1626-1626 | private | `static final int FILE_MENU_TRANSLATE_JSON(...)` |  |
+| 1627-1627 | private | `static final int FILE_MENU_PREV_POS(...)` |  |
+| 1628-1628 | private | `static final int FILE_MENU_NEXT_POS(...)` |  |
+| 1629-1629 | private | `static final int FILE_MENU_JUMP_LINE(...)` |  |
+| 1630-1630 | private | `static final int FILE_MENU_LINE_START(...)` |  |
+| 1631-1631 | private | `static final int FILE_MENU_LINE_END(...)` |  |
+| 1632-1632 | private | `static final int FILE_MENU_WORD_WRAP(...)` |  |
+| 1633-1633 | private | `static final int FILE_MENU_READ_ONLY(...)` |  |
+| 1634-1634 | private | `static final int FILE_MENU_SMALI_JAVA(...)` |  |
+| 1635-1635 | private | `static final int FILE_MENU_INSTRUCTIONS(...)` |  |
+| 1636-1636 | private | `static final int FILE_MENU_METHODS(...)` |  |
+| 1637-1637 | private | `static final int FILE_MENU_PREFS(...)` |  |
+| 1638-1638 | private | `static final int FILE_MENU_CLOSE(...)` |  |
+| 1639-1639 | private | `static final int FILE_MENU_PREVIEW_MARKDOWN(...)` |  |
+| 1641-1761 | public | `void showFileMenu(...)` |  |
+| 1763-1768 | private | `boolean isMarkdownEditorMode(...)` |  |
+| 1770-1830 | private | `void openMarkdownPreview(...)` |  |
+| 1832-1839 | private | `boolean isJsonEditorMode(...)` |  |
+| 1841-1845 | private | `boolean isXmlEditorMode(...)` |  |
+| 1847-1883 | private | `void openJsonTranslationMode(...)` |  |
+| 1885-1894 | private | `static String readUtf8File(...)` |  |
+| 1896-1944 | private | `void showSubFileMenu(...)` |  |
+| 1947-1947 | package | `final String label(...)` |  |
+| 1949-1949 | package | `final boolean custom(...)` |  |
+| 1951-1955 | package | ` SyntaxEntry(...)` |  |
+| 1959-1959 | package | `final RadioButton radio(...)` |  |
+| 1960-1960 | package | `final ImageButton btnExport(...)` |  |
+| 1961-1961 | package | `final ImageButton btnDelete(...)` |  |
+| 1963-1967 | package | ` SyntaxRowHolder(...)` |  |
+| 1970-1972 | public | `void showSyntaxDialog(...)` |  |
+| 1974-1988 | package | `ImageButton createSyntaxActionButton(...)` |  |
+| 1990-2001 | package | `void showExportFormatDialog(...)` |  |
+| 2003-2022 | private | `void launchSyntaxExport(...)` |  |
+| 2024-2033 | package | `void confirmDeleteSyntax(...)` |  |
+| 2035-2061 | private | `void performDeleteSyntax(...)` |  |
+| 2064-2066 | package | `List<SyntaxEntry> buildVisibleSyntaxEntries(...)` |  |
+| 2069-2074 | package | `String currentEffectiveScope(...)` |  |
+| 2076-2078 | package | `int indexOfSyntaxScope(...)` |  |
+| 2085-2091 | private | `String resolveFallbackScopeAfterDelete(...)` |  |
+| 2093-2095 | package | `int dpToPx(...)` |  |
+| 2097-2099 | package | `int resolveThemeResource(...)` |  |
+| 2101-2103 | package | `int resolveThemeColor(...)` |  |
+| 2106-2109 | public | `void setFileName(...)` |  |
+| 2115-2118 | public | `void setArscResourceSyntax(...)` | Enables the dedicated highlighting for the ARSC resource editor. Only |
+| 2121-2131 | public | `void applyAutoSyntax(...)` |  |
+| 2133-2139 | private | `void applyArscResourceSyntax(...)` |  |
+| 2142-2161 | private | `String resolveAutoScope(...)` |  |
+| 2166-2242 | public | `void applySyntax(...)` |  |
+| 2247-2268 | private | `void setTextMateLanguage(...)` |  |
+| 2271-2273 | private | `void ensureTextMateScheme(...)` |  |
+| 2278-2287 | private | `void ensureTextMateScheme(...)` | The scheme instance is always fresh and per-editor; pack colors are |
+| 2292-2322 | public | `void showJumpToLineDialog(...)` |  |
+| 2324-2326 | package | `void showCharsetDialog(...)` |  |
+| 2328-2338 | private | `void showLinebreakDialog(...)` |  |
+| 2340-2350 | public | `void showStatistics(...)` |  |
+| 2352-2354 | package | `void setClipboard(...)` |  |
+| 2356-2358 | package | `CharSequence getClipboard(...)` |  |
+| 2360-2360 | package | `public void navigateTo(...)` |  |
+| 2362-2364 | public | `void navigateToLine(...)` |  |
+| 2366-2368 | public | `void navigateTo(...)` |  |
+| 2370-2372 | private | `void navigateTo(...)` |  |
+| 2374-2376 | private | `void scrollSelectionIntoView(...)` |  |
+| 2378-2380 | private | `void scrollSelectionIntoView(...)` |  |
+| 2382-2384 | public | `void showMethodFieldList(...)` |  |
+| 2386-2389 | public | `void extractMethodFieldInfo(...)` |  |
+| 2392-2394 | public | `void _updateEditorLineNumber(...)` |  |
+| 2396-2398 | public | `void smali2java(...)` |  |
+| 2400-2402 | public | `void showInstructionsQuery(...)` |  |
+| 2405-2405 | package | `private final String currentClassName(...)` |  |
+| 2406-2406 | package | ` TextActionCallback(...)` |  |
+| 2409-2417 | package | `public io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
+| 2420-2435 | package | `public void onClickGoTo(...)` |  |
+| 2438-2442 | package | `private void notifyGoToDexOnly(...)` |  |
+| 2444-2519 | package | `private void handleTraceStringClick(...)` |  |
+| 2522-2543 | package | `public void onClickTranslate(...)` |  |
+| 2546-2546 | package | `public void onLongClickTranslate(...)` |  |
+| 2549-2551 | private | `static String extractProto(...)` |  |
+| 2553-2555 | private | `void showLabelsCompletion(...)` |  |
+| 2559-2559 | package | `Supplier<List<ResolveInfo>> translationServicesOverrideForTest(...)` |  |
+| 2561-2563 | private | `void showAvailableTranslationDlg(...)` |  |
+| 2565-2567 | public | `static void clearCache(...)` |  |
+| 2569-2571 | public | `String getCurrentLineSmaliInstruction(...)` |  |

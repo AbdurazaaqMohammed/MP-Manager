@@ -1,4 +1,4 @@
-# RootManager — 2016L  (sha bc634e17fc0f)
+# RootManager — 1961L  (sha d112bb4f0836)
 
 来源: `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootManager.java` · 成员 157 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
@@ -146,18 +146,18 @@
 | 1503-1510 | private | `File[] listRootFilesLsLong(...)` |  |
 | 1512-1526 | private | `static long parseLsTime(...)` |  |
 | 1528-1534 | private | `static long parseLsDateTime(...)` |  |
-| 1543-1600 | package | `long parseLsDateTimeFlexible(...)` | Parses the date field of an {@code ls -l} line. Toybox prints several |
-| 1602-1604 | private | `static boolean isAppDataDir(...)` |  |
-| 1606-1620 | private | `static File[] unionRootFiles(...)` |  |
-| 1622-1680 | public | `File[] listAppDataDirsExplicit(...)` |  |
-| 1682-1715 | private | `void parseStatLines(...)` |  |
-| 1717-1741 | public | `File[] listRootFilesPortable(...)` |  |
-| 1743-1762 | public | `File[] listRootFilesDetailed(...)` |  |
-| 1772-1807 | public | `ParcelFileDescriptor openReadPipe(...)` | Streams a root-only file into a pipe and hands out the read end. |
-| 1809-1814 | private | `static void closeQuietly(...)` |  |
-| 1816-1874 | public | `long streamFromRoot(...)` |  |
-| 1882-1928 | public | `void streamToRoot(...)` | Binary-safe root write-back: streams a local staged file into |
-| 1929-1932 | public | `String getMountInfo(...)` |  |
-| 1934-1937 | public | `boolean isMountedRW(...)` |  |
-| 1939-1964 | public | `List<String> listUsers(...)` |  |
-| 1966-2014 | public | `List<String> listGroups(...)` |  |
+| 1543-1545 | package | `long parseLsDateTimeFlexible(...)` | Parses the date field of an {@code ls -l} line. Toybox prints several |
+| 1547-1549 | private | `static boolean isAppDataDir(...)` |  |
+| 1551-1565 | private | `static File[] unionRootFiles(...)` |  |
+| 1567-1625 | public | `File[] listAppDataDirsExplicit(...)` |  |
+| 1627-1660 | private | `void parseStatLines(...)` |  |
+| 1662-1686 | public | `File[] listRootFilesPortable(...)` |  |
+| 1688-1707 | public | `File[] listRootFilesDetailed(...)` |  |
+| 1717-1752 | public | `ParcelFileDescriptor openReadPipe(...)` | Streams a root-only file into a pipe and hands out the read end. |
+| 1754-1759 | private | `static void closeQuietly(...)` |  |
+| 1761-1819 | public | `long streamFromRoot(...)` |  |
+| 1827-1873 | public | `void streamToRoot(...)` | Binary-safe root write-back: streams a local staged file into |
+| 1874-1877 | public | `String getMountInfo(...)` |  |
+| 1879-1882 | public | `boolean isMountedRW(...)` |  |
+| 1884-1909 | public | `List<String> listUsers(...)` |  |
+| 1911-1959 | public | `List<String> listGroups(...)` |  |

@@ -1,6 +1,6 @@
-# DexExitController — 327L  (sha c3bfce8f39dc)
+# DexExitController — 393L  (sha d27dcf93c14d)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexExitController.java` · 成员 8 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexExitController.java` · 成员 10 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -12,3 +12,5 @@
 | 274-292 | protected | `String getMinimizeTitle(...)` |  |
 | 294-296 | public | `void minimizeThis(...)` |  |
 | 298-325 | package | `void exitActivity(...)` |  |
+| 327-344 | package | `void onDestroy(...)` |  |
+| 346-391 | package | `void onBackPressed(...)` |  |

@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java",
- "lines": 1052,
+ "lines": 503,
  "members": [
   {
    "name": "uiAlive",
@@ -84,8 +84,8 @@
   },
   {
    "name": "uiHelper",
-   "mods": "private",
-   "type": "final UIHelper",
+   "mods": "final",
+   "type": "UIHelper",
    "start": 105,
    "end": 105,
    "doc": ""
@@ -172,7 +172,7 @@
   },
   {
    "name": "activeAdvRender",
-   "mods": "private",
+   "mods": "",
    "type": "Runnable",
    "start": 133,
    "end": 133,
@@ -212,286 +212,286 @@
   },
   {
    "name": "imageOps",
-   "mods": "private",
-   "type": "final ApkOverlayImageOps",
+   "mods": "final",
+   "type": "ApkOverlayImageOps",
    "start": 142,
    "end": 142,
    "doc": ""
   },
   {
    "name": "mediaOps",
-   "mods": "private",
-   "type": "final ApkOverlayMediaOps",
+   "mods": "final",
+   "type": "ApkOverlayMediaOps",
    "start": 144,
    "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "toastDialogOps",
+   "mods": "private",
+   "type": "final ApkOverlayToastDialogOps",
+   "start": 146,
+   "end": 146,
    "doc": ""
   },
   {
    "name": "optionsOps",
    "mods": "private",
    "type": "final ApkOverlayOptionsOps",
-   "start": 146,
-   "end": 146,
+   "start": 148,
+   "end": 148,
    "doc": ""
   },
   {
    "name": "renderAdvSafe",
    "mods": "",
    "type": "void",
-   "start": 148,
-   "end": 150,
+   "start": 150,
+   "end": 152,
    "doc": ""
   },
   {
    "name": "imagePlaceholderColor",
    "mods": "static",
    "type": "int",
-   "start": 152,
-   "end": 155,
+   "start": 154,
+   "end": 157,
    "doc": ""
   },
   {
    "name": "showAddToastDialog",
    "mods": "public",
    "type": "void",
-   "start": 157,
-   "end": 194,
+   "start": 159,
+   "end": 196,
    "doc": ""
   },
   {
    "name": "textOf",
    "mods": "static",
    "type": "String",
-   "start": 196,
-   "end": 198,
+   "start": 198,
+   "end": 200,
    "doc": ""
   },
   {
    "name": "collectDialog",
-   "mods": "private",
+   "mods": "",
    "type": "OverlayOptions.DialogOptions",
-   "start": 202,
-   "end": 204,
+   "start": 204,
+   "end": 206,
    "doc": ""
   },
   {
    "name": "collectAdvanced",
-   "mods": "private",
+   "mods": "",
    "type": "OverlayOptions.DialogOptions",
-   "start": 206,
-   "end": 209,
+   "start": 208,
+   "end": 211,
    "doc": ""
   },
   {
    "name": "isActionOpenUrl",
    "mods": "private",
    "type": "boolean",
-   "start": 211,
-   "end": 213,
+   "start": 213,
+   "end": 215,
    "doc": ""
   },
   {
    "name": "collectToast",
-   "mods": "private",
+   "mods": "",
    "type": "OverlayOptions.ToastOptions",
-   "start": 215,
-   "end": 217,
+   "start": 217,
+   "end": 219,
    "doc": ""
   },
   {
    "name": "applyAdvanced",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 219,
-   "end": 222,
+   "start": 221,
+   "end": 224,
    "doc": ""
   },
   {
    "name": "applyToast",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 224,
-   "end": 226,
+   "start": 226,
+   "end": 228,
    "doc": ""
   },
   {
    "name": "applyDialog",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 228,
-   "end": 230,
+   "start": 230,
+   "end": 232,
    "doc": ""
   },
   {
    "name": "refreshProfiles",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 232,
-   "end": 234,
+   "start": 234,
+   "end": 236,
    "doc": ""
   },
   {
    "name": "setText",
    "mods": "private",
    "type": "static void",
-   "start": 236,
-   "end": 238,
+   "start": 238,
+   "end": 240,
    "doc": ""
   },
   {
    "name": "applyProtectionUi",
    "mods": "static",
    "type": "void",
-   "start": 240,
-   "end": 242,
+   "start": 242,
+   "end": 244,
    "doc": ""
   },
   {
    "name": "fillForm",
-   "mods": "private",
+   "mods": "",
    "type": "OverlayForm",
-   "start": 244,
-   "end": 246,
+   "start": 246,
+   "end": 248,
    "doc": ""
   },
   {
    "name": "attachFormatMenu",
    "mods": "",
    "type": "void",
-   "start": 248,
-   "end": 250,
+   "start": 250,
+   "end": 252,
    "doc": ""
   },
   {
    "name": "syncMediaUi",
    "mods": "",
    "type": "void",
-   "start": 252,
-   "end": 254,
+   "start": 254,
+   "end": 256,
    "doc": ""
   },
   {
    "name": "syncAudioUi",
    "mods": "",
    "type": "void",
-   "start": 256,
-   "end": 258,
+   "start": 258,
+   "end": 260,
    "doc": ""
   },
   {
    "name": "stopAudioPreview",
    "mods": "",
    "type": "void",
-   "start": 260,
-   "end": 262,
+   "start": 262,
+   "end": 264,
    "doc": ""
   },
   {
    "name": "toggleAudioPreview",
    "mods": "",
    "type": "void",
-   "start": 264,
-   "end": 266,
+   "start": 266,
+   "end": 268,
    "doc": ""
   },
   {
    "name": "updatePreviewImage",
    "mods": "",
    "type": "void",
-   "start": 268,
-   "end": 270,
+   "start": 270,
+   "end": 272,
    "doc": ""
   },
   {
    "name": "setupStyleControls",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 272,
-   "end": 274,
+   "start": 274,
+   "end": 276,
    "doc": ""
   },
   {
    "name": "refreshStyleLabels",
    "mods": "",
    "type": "void",
-   "start": 276,
-   "end": 278,
+   "start": 278,
+   "end": 280,
    "doc": ""
   },
   {
    "name": "updateStylePreview",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 280,
-   "end": 282,
+   "start": 282,
+   "end": 284,
    "doc": ""
   },
   {
    "name": "buildButtonDrawable",
    "mods": "",
    "type": "GradientDrawable",
-   "start": 284,
-   "end": 287,
+   "start": 286,
+   "end": 289,
    "doc": ""
   },
   {
    "name": "shortHex",
    "mods": "static",
    "type": "String",
-   "start": 289,
-   "end": 291,
+   "start": 291,
+   "end": 293,
    "doc": ""
   },
   {
    "name": "parseFloatSafe",
    "mods": "static",
    "type": "float",
-   "start": 293,
-   "end": 295,
+   "start": 295,
+   "end": 297,
    "doc": ""
   },
   {
    "name": "parseIntSafe",
    "mods": "static",
    "type": "int",
-   "start": 297,
-   "end": 299,
+   "start": 299,
+   "end": 301,
    "doc": ""
   },
   {
    "name": "displayText",
    "mods": "static",
    "type": "CharSequence",
-   "start": 301,
-   "end": 303,
+   "start": 303,
+   "end": 305,
    "doc": ""
   },
   {
    "name": "snapWidget",
    "mods": "static",
    "type": "int[]",
-   "start": 305,
-   "end": 308,
+   "start": 307,
+   "end": 310,
    "doc": ""
   },
   {
    "name": "pickImage",
    "mods": "",
    "type": "void",
-   "start": 310,
-   "end": 312,
-   "doc": ""
-  },
-  {
-   "name": "refreshFontLabels",
-   "mods": "",
-   "type": "void",
-   "start": 314,
+   "start": 312,
    "end": 314,
    "doc": ""
   },
   {
-   "name": "refreshAdvFontLabels",
+   "name": "refreshFontLabels",
    "mods": "",
    "type": "void",
    "start": 316,
@@ -499,173 +499,197 @@
    "doc": ""
   },
   {
-   "name": "loadTypeface",
-   "mods": "private",
-   "type": "static Typeface",
+   "name": "refreshAdvFontLabels",
+   "mods": "",
+   "type": "void",
    "start": 318,
    "end": 318,
+   "doc": ""
+  },
+  {
+   "name": "loadTypeface",
+   "mods": "static",
+   "type": "Typeface",
+   "start": 320,
+   "end": 320,
    "doc": ""
   },
   {
    "name": "widgetFontLabel",
    "mods": "",
    "type": "String",
-   "start": 320,
-   "end": 320,
+   "start": 322,
+   "end": 322,
    "doc": ""
   },
   {
    "name": "showFontPickerDialog",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 322,
-   "end": 325,
+   "start": 324,
+   "end": 327,
    "doc": ""
   },
   {
    "name": "showFontPicker",
    "mods": "",
    "type": "void",
-   "start": 327,
-   "end": 327,
-   "doc": ""
-  },
-  {
-   "name": "pickAudioFile",
-   "mods": "private",
-   "type": "void",
    "start": 329,
    "end": 329,
    "doc": ""
   },
   {
-   "name": "pickVideoFile",
-   "mods": "private",
+   "name": "pickAudioFile",
+   "mods": "",
    "type": "void",
    "start": 331,
    "end": 331,
    "doc": ""
   },
   {
-   "name": "applyWidgetTypeface",
-   "mods": "static",
+   "name": "pickVideoFile",
+   "mods": "",
    "type": "void",
    "start": 333,
    "end": 333,
    "doc": ""
   },
   {
+   "name": "applyWidgetTypeface",
+   "mods": "static",
+   "type": "void",
+   "start": 335,
+   "end": 335,
+   "doc": ""
+  },
+  {
    "name": "showToastMessageDialog",
    "mods": "private",
    "type": "void",
-   "start": 335,
-   "end": 854,
+   "start": 337,
+   "end": 339,
    "doc": ""
   },
   {
    "name": "syncUrlBox",
    "mods": "private",
    "type": "void",
-   "start": 856,
-   "end": 860,
+   "start": 341,
+   "end": 345,
    "doc": ""
   },
   {
    "name": "syncUrlBoxes",
    "mods": "",
    "type": "void",
-   "start": 862,
-   "end": 867,
+   "start": 347,
+   "end": 352,
    "doc": ""
   },
   {
    "name": "bindUrlVisibility",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 869,
-   "end": 876,
+   "start": 354,
+   "end": 361,
    "doc": ""
   },
   {
    "name": "actionUrl",
    "mods": "",
    "type": "String",
-   "start": 878,
-   "end": 892,
+   "start": 363,
+   "end": 377,
    "doc": ""
   },
   {
    "name": "addFormatRow",
    "mods": "",
    "type": "void",
-   "start": 894,
-   "end": 896,
+   "start": 379,
+   "end": 381,
    "doc": ""
   },
   {
    "name": "showColorWheel",
    "mods": "",
    "type": "void",
-   "start": 898,
-   "end": 900,
+   "start": 383,
+   "end": 385,
    "doc": ""
   },
   {
    "name": "showColorWheelDialog",
    "mods": "",
    "type": "void",
-   "start": 902,
-   "end": 904,
+   "start": 387,
+   "end": 389,
    "doc": ""
   },
   {
    "name": "clampOffset",
    "mods": "static",
    "type": "int",
-   "start": 906,
-   "end": 908,
+   "start": 391,
+   "end": 393,
    "doc": ""
   },
   {
    "name": "runAddToast",
    "mods": "private",
    "type": "void",
-   "start": 910,
-   "end": 914,
+   "start": 395,
+   "end": 399,
+   "doc": ""
+  },
+  {
+   "name": "run",
+   "mods": "",
+   "type": "File",
+   "start": 402,
+   "end": 402,
+   "doc": ""
+  },
+  {
+   "name": "runOverlayOperation",
+   "mods": "private",
+   "type": "void",
+   "start": 405,
+   "end": 454,
    "doc": ""
   },
   {
    "name": "runAddOverlay",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 916,
-   "end": 968,
-   "doc": ""
-  },
-  {
-   "name": "showRemoveAllToastsDialog",
-   "mods": "public",
-   "type": "void",
-   "start": 970,
-   "end": 998,
+   "start": 456,
+   "end": 463,
    "doc": ""
   },
   {
    "name": "runRemoveAllToasts",
    "mods": "private",
    "type": "void",
-   "start": 1000,
-   "end": 1048,
+   "start": 465,
+   "end": 468,
+   "doc": ""
+  },
+  {
+   "name": "showRemoveAllToastsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 470,
+   "end": 498,
    "doc": ""
   },
   {
    "name": "getPackageNameFromApk",
    "mods": "public",
    "type": "String",
-   "start": 1049,
-   "end": 1051,
+   "start": 500,
+   "end": 502,
    "doc": ""
   }
  ],
- "sha": "5c290a42361f"
+ "sha": "fca1e2cc663c"
 }

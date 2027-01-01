@@ -1,6 +1,6 @@
-# FileOperationsHelper — 1389L  (sha 7bd60cae3416)
+# FileOperationsHelper — 1023L  (sha 956c4e1eae2f)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` · 成员 82 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` · 成员 79 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -18,71 +18,68 @@
 | 101-101 | private | `final ZipStageHelper zipStaging(...)` |  |
 | 102-102 | package | `FileOperationProgressHelper progress(...)` |  |
 | 103-103 | package | `TransferMeasureHelper measure(...)` |  |
-| 106-134 | package | `public FileOperationsHelper(...)` |  |
-| 136-139 | package | `void feedback(...)` |  |
-| 141-143 | package | `void feedback(...)` |  |
-| 146-148 | public | `void showDexOptionsDialog(...)` |  |
-| 150-152 | public | `void handleZipEntryClick(...)` |  |
-| 154-156 | package | `void showActiveProgress(...)` |  |
-| 157-159 | package | `void showActiveProgress(...)` |  |
-| 160-162 | package | `void applyMeasure(...)` |  |
-| 163-165 | package | `void dismissActiveProgress(...)` |  |
-| 166-168 | package | `void advanceActiveProgress(...)` |  |
-| 169-171 | package | `void completeActiveProgress(...)` |  |
-| 172-174 | package | `void runWithProgress(...)` |  |
-| 175-177 | package | `void runWithProgress(...)` |  |
-| 178-180 | package | `void runWithProgress(...)` |  |
-| 181-183 | package | `void finishActiveProgress(...)` |  |
-| 184-187 | package | `ShellProgress.Listener shellProgress(...)` |  |
-| 188-190 | package | `DestSizePoller newPoller(...)` |  |
-| 191-193 | package | `FileUtils.TransferListener transferListener(...)` |  |
-| 194-196 | package | `TransferControl transferControl(...)` |  |
-| 197-199 | package | `void checkpointTransfer(...)` |  |
-| 201-203 | package | `TransferMeasureHelper.MeasureInfo measureInfo(...)` |  |
-| 206-208 | public | `void copyItemsAsync(...)` |  |
-| 210-212 | public | `void copyItemsToFolder(...)` |  |
-| 214-216 | public | `void moveItemsToFolder(...)` |  |
-| 218-220 | public | `void copyAsync(...)` |  |
-| 222-224 | public | `void moveAsync(...)` |  |
-| 226-228 | public | `void copy(...)` |  |
-| 230-232 | public | `void copyMultiple(...)` |  |
-| 234-236 | public | `void move(...)` |  |
-| 238-240 | public | `void moveZipEntryWithSigning(...)` |  |
-| 242-252 | private | `boolean confirmMoveSources(...)` |  |
-| 254-256 | package | `boolean moveToDestination(...)` |  |
-| 258-524 | package | `boolean moveToDestination(...)` |  |
-| 531-549 | private | `void clearReplacedDestination(...)` | Removes whatever already sits at the planned destination, so "replace" |
-| 552-554 | package | `File getUnusedDest(...)` |  |
-| 555-557 | package | `boolean dirHasEntry(...)` |  |
-| 558-560 | package | `void clearDirListingCache(...)` |  |
-| 562-575 | private | `void syncDirTimes(...)` |  |
-| 577-579 | package | `boolean copyToDestination(...)` |  |
-| 581-583 | package | `boolean copyToDestination(...)` |  |
-| 585-587 | package | `boolean isArchivePaneTarget(...)` |  |
-| 589-591 | package | `boolean transferIntoSafPane(...)` |  |
-| 593-595 | package | `boolean transferFromSafPane(...)` |  |
-| 597-757 | package | `boolean copyToRegularFolder(...)` |  |
-| 759-766 | private | `static long sizeOf(...)` |  |
-| 768-774 | private | `static long bytesOf(...)` |  |
-| 776-779 | package | `Map<Object, File> planCopies(...)` |  |
-| 780-783 | package | `Map<Object, File> planMoves(...)` |  |
-| 784-787 | package | `Map<Object, File> planTransfers(...)` |  |
-| 788-790 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
-| 792-794 | package | `UiPrefsPort uiPrefs(...)` |  |
-| 796-798 | public | `boolean copyToZip(...)` |  |
-| 800-937 | private | `boolean copyToZip(...)` |  |
-| 939-947 | package | `boolean stageItemsIntoZipSession(...)` |  |
-| 949-959 | package | `void stagePlainItemRecursive(...)` |  |
-| 961-967 | package | `boolean shouldStageAdd(...)` |  |
-| 970-1126 | private | `void performAddToZip(...)` |  |
-| 1129-1148 | private | `boolean shouldAdd(...)` |  |
-| 1150-1153 | private | `void markExistingForRemoval(...)` |  |
-| 1156-1158 | package | `boolean copyFromZip(...)` |  |
-| 1160-1162 | public | `void extractZipEntry(...)` |  |
-| 1164-1279 | public | `void extractZipEntry(...)` |  |
-| 1281-1283 | public | `void deleteZipEntry(...)` |  |
-| 1285-1287 | public | `void deleteZipEntry(...)` |  |
-| 1295-1338 | public | `void createArchiveEntry(...)` | Creates an empty file or folder inside the zip-family archive the pane is |
-| 1340-1342 | public | `void extractArchive(...)` |  |
-| 1345-1360 | package | `int archiveEntryCount(...)` |  |
-| 1368-1387 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |
+| 104-104 | private | `final ZipWriteHelper zipWrite(...)` |  |
+| 107-136 | package | `public FileOperationsHelper(...)` |  |
+| 138-141 | package | `void feedback(...)` |  |
+| 143-145 | package | `void feedback(...)` |  |
+| 148-150 | public | `void showDexOptionsDialog(...)` |  |
+| 152-154 | public | `void handleZipEntryClick(...)` |  |
+| 156-158 | package | `void showActiveProgress(...)` |  |
+| 159-161 | package | `void showActiveProgress(...)` |  |
+| 162-164 | package | `void applyMeasure(...)` |  |
+| 165-167 | package | `void dismissActiveProgress(...)` |  |
+| 168-170 | package | `void advanceActiveProgress(...)` |  |
+| 171-173 | package | `void completeActiveProgress(...)` |  |
+| 174-176 | package | `void runWithProgress(...)` |  |
+| 177-179 | package | `void runWithProgress(...)` |  |
+| 180-182 | package | `void runWithProgress(...)` |  |
+| 183-185 | package | `void finishActiveProgress(...)` |  |
+| 186-189 | package | `ShellProgress.Listener shellProgress(...)` |  |
+| 190-192 | package | `DestSizePoller newPoller(...)` |  |
+| 193-195 | package | `FileUtils.TransferListener transferListener(...)` |  |
+| 196-198 | package | `TransferControl transferControl(...)` |  |
+| 199-201 | package | `void checkpointTransfer(...)` |  |
+| 203-205 | package | `TransferMeasureHelper.MeasureInfo measureInfo(...)` |  |
+| 208-210 | public | `void copyItemsAsync(...)` |  |
+| 212-214 | public | `void copyItemsToFolder(...)` |  |
+| 216-218 | public | `void moveItemsToFolder(...)` |  |
+| 220-222 | public | `void copyAsync(...)` |  |
+| 224-226 | public | `void moveAsync(...)` |  |
+| 228-230 | public | `void copy(...)` |  |
+| 232-234 | public | `void copyMultiple(...)` |  |
+| 236-238 | public | `void move(...)` |  |
+| 240-242 | public | `void moveZipEntryWithSigning(...)` |  |
+| 244-254 | private | `boolean confirmMoveSources(...)` |  |
+| 256-258 | package | `boolean moveToDestination(...)` |  |
+| 260-526 | package | `boolean moveToDestination(...)` |  |
+| 533-551 | private | `void clearReplacedDestination(...)` | Removes whatever already sits at the planned destination, so "replace" |
+| 554-556 | package | `File getUnusedDest(...)` |  |
+| 557-559 | package | `boolean dirHasEntry(...)` |  |
+| 560-562 | package | `void clearDirListingCache(...)` |  |
+| 564-577 | private | `void syncDirTimes(...)` |  |
+| 579-581 | package | `boolean copyToDestination(...)` |  |
+| 583-585 | package | `boolean copyToDestination(...)` |  |
+| 587-589 | package | `boolean isArchivePaneTarget(...)` |  |
+| 591-593 | package | `boolean transferIntoSafPane(...)` |  |
+| 595-597 | package | `boolean transferFromSafPane(...)` |  |
+| 599-759 | package | `boolean copyToRegularFolder(...)` |  |
+| 761-768 | private | `static long sizeOf(...)` |  |
+| 770-776 | private | `static long bytesOf(...)` |  |
+| 778-781 | package | `Map<Object, File> planCopies(...)` |  |
+| 782-785 | package | `Map<Object, File> planMoves(...)` |  |
+| 786-789 | package | `Map<Object, File> planTransfers(...)` |  |
+| 790-792 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
+| 794-796 | package | `UiPrefsPort uiPrefs(...)` |  |
+| 798-800 | public | `boolean copyToZip(...)` |  |
+| 803-811 | package | `boolean stageItemsIntoZipSession(...)` |  |
+| 813-823 | package | `void stagePlainItemRecursive(...)` |  |
+| 825-831 | package | `boolean shouldStageAdd(...)` |  |
+| 836-838 | package | `boolean copyFromZip(...)` |  |
+| 840-842 | public | `void extractZipEntry(...)` |  |
+| 844-959 | public | `void extractZipEntry(...)` |  |
+| 961-963 | public | `void deleteZipEntry(...)` |  |
+| 965-967 | public | `void deleteZipEntry(...)` |  |
+| 970-972 | public | `void createArchiveEntry(...)` |  |
+| 974-976 | public | `void extractArchive(...)` |  |
+| 979-994 | package | `int archiveEntryCount(...)` |  |
+| 1002-1021 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |

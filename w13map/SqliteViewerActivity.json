@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java",
- "lines": 651,
+ "lines": 599,
  "members": [
   {
    "name": "EXTRA_DB_PATH",
@@ -851,213 +851,117 @@
    "doc": ""
   },
   {
-   "name": "field",
-   "mods": "",
-   "type": "Field",
-   "start": 530,
-   "end": 539,
-   "doc": ""
-  },
-  {
    "name": "copyToClipboard",
    "mods": "",
    "type": "void",
-   "start": 541,
-   "end": 546,
-   "doc": ""
-  },
-  {
-   "name": "safeName",
-   "mods": "",
-   "type": "String",
-   "start": 548,
-   "end": 553,
-   "doc": ""
-  },
-  {
-   "name": "parentPath",
-   "mods": "",
-   "type": "String",
-   "start": 555,
-   "end": 560,
+   "start": 530,
+   "end": 535,
    "doc": ""
   },
   {
    "name": "safeFileName",
    "mods": "static",
    "type": "String",
-   "start": 562,
-   "end": 564,
+   "start": 537,
+   "end": 539,
    "doc": ""
   },
   {
    "name": "color",
    "mods": "",
    "type": "int",
-   "start": 566,
-   "end": 568,
+   "start": 541,
+   "end": 543,
    "doc": ""
   },
   {
    "name": "dp",
    "mods": "",
    "type": "int",
-   "start": 570,
-   "end": 572,
+   "start": 545,
+   "end": 547,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 574,
-   "end": 576,
+   "start": 549,
+   "end": 551,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 578,
-   "end": 580,
+   "start": 553,
+   "end": 555,
    "doc": ""
   },
   {
    "name": "match",
    "mods": "",
    "type": "int",
-   "start": 582,
-   "end": 584,
+   "start": 557,
+   "end": 559,
    "doc": ""
   },
   {
    "name": "wrap",
    "mods": "",
    "type": "int",
-   "start": 586,
-   "end": 588,
+   "start": 561,
+   "end": 563,
    "doc": ""
   },
   {
    "name": "matchWrap",
    "mods": "",
    "type": "LinearLayout.LayoutParams",
-   "start": 590,
-   "end": 592,
-   "doc": ""
-  },
-  {
-   "name": "wrapWrap",
-   "mods": "private",
-   "type": "LinearLayout.LayoutParams",
-   "start": 594,
-   "end": 596,
-   "doc": ""
-  },
-  {
-   "name": "matchMatch",
-   "mods": "private",
-   "type": "FrameLayout.LayoutParams",
-   "start": 598,
-   "end": 600,
-   "doc": ""
-  },
-  {
-   "name": "layout",
-   "mods": "",
-   "type": "TextInputLayout",
-   "start": 603,
-   "end": 603,
-   "doc": ""
-  },
-  {
-   "name": "input",
-   "mods": "",
-   "type": "TextInputEditText",
-   "start": 604,
-   "end": 604,
-   "doc": ""
-  },
-  {
-   "name": "column",
-   "mods": "",
-   "type": "final SqliteEditor.Column",
-   "start": 608,
-   "end": 608,
-   "doc": ""
-  },
-  {
-   "name": "field",
-   "mods": "",
-   "type": "final Field",
-   "start": 609,
-   "end": 609,
-   "doc": ""
-  },
-  {
-   "name": "nullBox",
-   "mods": "",
-   "type": "final MaterialCheckBox",
-   "start": 610,
-   "end": 610,
-   "doc": ""
-  },
-  {
-   "name": "blob",
-   "mods": "",
-   "type": "final boolean",
-   "start": 611,
-   "end": 611,
-   "doc": ""
-  },
-  {
-   "name": "FormField",
-   "mods": "",
-   "type": "",
-   "start": 613,
-   "end": 618,
+   "start": 565,
+   "end": 567,
    "doc": ""
   },
   {
    "name": "key",
    "mods": "",
    "type": "final SqliteEditor.RowKey",
-   "start": 622,
-   "end": 622,
+   "start": 570,
+   "end": 570,
    "doc": ""
   },
   {
    "name": "cells",
    "mods": "",
    "type": "final Cell[]",
-   "start": 623,
-   "end": 623,
+   "start": 571,
+   "end": 571,
    "doc": ""
   },
   {
    "name": "names",
    "mods": "",
    "type": "final List<String>",
-   "start": 624,
-   "end": 624,
+   "start": 572,
+   "end": 572,
    "doc": ""
   },
   {
    "name": "RowKeyRef",
    "mods": "",
    "type": "",
-   "start": 626,
-   "end": 630,
+   "start": 574,
+   "end": 578,
    "doc": ""
   },
   {
    "name": "onDestroy",
    "mods": "protected",
    "type": "void",
-   "start": 633,
-   "end": 650,
+   "start": 581,
+   "end": 598,
    "doc": ""
   }
  ],
- "sha": "e9a6e9cf93ca"
+ "sha": "bc0630ef5954"
 }

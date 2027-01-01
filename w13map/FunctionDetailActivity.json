@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java",
- "lines": 1207,
+ "lines": 789,
  "members": [
   {
    "name": "EXTRA_SO_PATH",
@@ -323,103 +323,103 @@
    "doc": ""
   },
   {
+   "name": "navOps",
+   "mods": "final",
+   "type": "FunctionDetailNavigationOps",
+   "start": 145,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "discoveryOps",
+   "mods": "final",
+   "type": "FunctionDetailDiscoveryOps",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
    "name": "soPath",
    "mods": "",
    "type": "String",
-   "start": 146,
-   "end": 146,
+   "start": 148,
+   "end": 148,
    "doc": ""
   },
   {
    "name": "originalPath",
    "mods": "",
    "type": "String",
-   "start": 147,
-   "end": 147,
+   "start": 149,
+   "end": 149,
    "doc": ""
   },
   {
    "name": "functionVa",
    "mods": "",
    "type": "long",
-   "start": 148,
-   "end": 148,
+   "start": 150,
+   "end": 150,
    "doc": ""
   },
   {
    "name": "functionName",
-   "mods": "private",
+   "mods": "",
    "type": "String",
-   "start": 149,
-   "end": 149,
+   "start": 151,
+   "end": 151,
    "doc": ""
   },
   {
    "name": "functionRawName",
    "mods": "",
    "type": "String",
-   "start": 150,
-   "end": 150,
+   "start": 152,
+   "end": 152,
    "doc": ""
   },
   {
    "name": "functionSize",
    "mods": "",
    "type": "long",
-   "start": 151,
-   "end": 151,
+   "start": 153,
+   "end": 153,
    "doc": ""
   },
   {
    "name": "functionOffset",
    "mods": "",
    "type": "long",
-   "start": 152,
-   "end": 152,
+   "start": 154,
+   "end": 154,
    "doc": ""
   },
   {
    "name": "functionBind",
-   "mods": "private",
+   "mods": "",
    "type": "String",
-   "start": 153,
-   "end": 153,
+   "start": 155,
+   "end": 155,
    "doc": ""
   },
   {
    "name": "functionLibrary",
    "mods": "",
    "type": "String",
-   "start": 154,
-   "end": 154,
-   "doc": ""
-  },
-  {
-   "name": "functionArm32",
-   "mods": "private",
-   "type": "boolean",
-   "start": 155,
-   "end": 155,
-   "doc": ""
-  },
-  {
-   "name": "functionThumb",
-   "mods": "",
-   "type": "boolean",
    "start": 156,
    "end": 156,
    "doc": ""
   },
   {
-   "name": "functionHasSymbol",
-   "mods": "private",
+   "name": "functionArm32",
+   "mods": "",
    "type": "boolean",
    "start": 157,
    "end": 157,
    "doc": ""
   },
   {
-   "name": "functionIsDart",
+   "name": "functionThumb",
    "mods": "",
    "type": "boolean",
    "start": 158,
@@ -427,167 +427,167 @@
    "doc": ""
   },
   {
-   "name": "pendingOpenXrefs",
-   "mods": "private",
+   "name": "functionHasSymbol",
+   "mods": "",
    "type": "boolean",
    "start": 159,
    "end": 159,
    "doc": ""
   },
   {
+   "name": "functionIsDart",
+   "mods": "",
+   "type": "boolean",
+   "start": 160,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "pendingOpenXrefs",
+   "mods": "private",
+   "type": "boolean",
+   "start": 161,
+   "end": 161,
+   "doc": ""
+  },
+  {
    "name": "selectedInstructionVa",
    "mods": "",
    "type": "long",
-   "start": 160,
-   "end": 160,
+   "start": 162,
+   "end": 162,
    "doc": ""
   },
   {
    "name": "decompileCache",
    "mods": "final",
    "type": "Map<Long, DecompileResult>",
-   "start": 161,
-   "end": 161,
+   "start": 163,
+   "end": 163,
    "doc": ""
   },
   {
    "name": "DART_CACHE",
-   "mods": "private",
-   "type": "static final Map<String, List<Map<Long, String>>>",
-   "start": 162,
-   "end": 164,
+   "mods": "static",
+   "type": "final Map<String, List<Map<Long, String>>>",
+   "start": 164,
+   "end": 166,
    "doc": ""
   },
   {
    "name": "dartPoolNotes",
    "mods": "",
    "type": "volatile Map<Long, String>",
-   "start": 165,
-   "end": 165,
+   "start": 167,
+   "end": 167,
    "doc": ""
   },
   {
    "name": "dartFuncNames",
    "mods": "",
    "type": "volatile Map<Long, String>",
-   "start": 166,
-   "end": 166,
+   "start": 168,
+   "end": 168,
    "doc": ""
   },
   {
    "name": "backwardHistory",
-   "mods": "private",
-   "type": "final Deque<Long>",
-   "start": 169,
-   "end": 169,
+   "mods": "final",
+   "type": "Deque<Long>",
+   "start": 171,
+   "end": 171,
    "doc": ""
   },
   {
    "name": "forwardHistory",
-   "mods": "private",
-   "type": "final Deque<Long>",
-   "start": 170,
-   "end": 170,
+   "mods": "final",
+   "type": "Deque<Long>",
+   "start": 172,
+   "end": 172,
    "doc": ""
   },
   {
    "name": "allFunctions",
    "mods": "final",
    "type": "List<ArmFunction>",
-   "start": 173,
-   "end": 173,
+   "start": 175,
+   "end": 175,
    "doc": ""
   },
   {
    "name": "functionByVa",
    "mods": "final",
    "type": "Map<Long, ArmFunction>",
-   "start": 174,
-   "end": 174,
+   "start": 176,
+   "end": 176,
    "doc": ""
   },
   {
    "name": "currentFunction",
    "mods": "",
    "type": "ArmFunction",
-   "start": 175,
-   "end": 175,
+   "start": 177,
+   "end": 177,
    "doc": ""
   },
   {
    "name": "instructions",
    "mods": "final",
    "type": "List<ArmInstruction>",
-   "start": 176,
-   "end": 176,
+   "start": 178,
+   "end": 178,
    "doc": ""
   },
   {
    "name": "insnModel",
    "mods": "final",
    "type": "List<DisasmLine>",
-   "start": 177,
-   "end": 177,
+   "start": 179,
+   "end": 179,
    "doc": ""
   },
   {
    "name": "currentCfg",
    "mods": "",
    "type": "CfgSnapshot",
-   "start": 178,
-   "end": 178,
+   "start": 180,
+   "end": 180,
    "doc": ""
   },
   {
    "name": "widgetCfg",
    "mods": "",
    "type": "CfgGraph",
-   "start": 180,
-   "end": 180,
+   "start": 182,
+   "end": 182,
    "doc": ""
   },
   {
    "name": "isArm64",
    "mods": "",
    "type": "boolean",
-   "start": 181,
-   "end": 181,
+   "start": 183,
+   "end": 183,
    "doc": ""
   },
   {
    "name": "supportedElf",
    "mods": "",
    "type": "boolean",
-   "start": 182,
-   "end": 182,
-   "doc": ""
-  },
-  {
-   "name": "analyzing",
-   "mods": "private",
-   "type": "boolean",
-   "start": 183,
-   "end": 183,
-   "doc": ""
-  },
-  {
-   "name": "analysisFailed",
-   "mods": "private",
-   "type": "boolean",
    "start": 184,
    "end": 184,
    "doc": ""
   },
   {
-   "name": "analysisError",
-   "mods": "private",
-   "type": "String",
+   "name": "analyzing",
+   "mods": "",
+   "type": "boolean",
    "start": 185,
    "end": 185,
    "doc": ""
   },
   {
-   "name": "instructionsLoading",
+   "name": "analysisFailed",
    "mods": "",
    "type": "boolean",
    "start": 186,
@@ -595,7 +595,7 @@
    "doc": ""
   },
   {
-   "name": "loadError",
+   "name": "analysisError",
    "mods": "",
    "type": "String",
    "start": 187,
@@ -603,23 +603,23 @@
    "doc": ""
   },
   {
-   "name": "loadedBytes",
+   "name": "instructionsLoading",
    "mods": "",
-   "type": "int",
+   "type": "boolean",
    "start": 188,
    "end": 188,
    "doc": ""
   },
   {
-   "name": "loadToken",
-   "mods": "private",
-   "type": "int",
+   "name": "loadError",
+   "mods": "",
+   "type": "String",
    "start": 189,
    "end": 189,
    "doc": ""
   },
   {
-   "name": "visibleInstructionCount",
+   "name": "loadedBytes",
    "mods": "",
    "type": "int",
    "start": 190,
@@ -627,63 +627,63 @@
    "doc": ""
   },
   {
+   "name": "loadToken",
+   "mods": "",
+   "type": "int",
+   "start": 191,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "visibleInstructionCount",
+   "mods": "",
+   "type": "int",
+   "start": 192,
+   "end": 192,
+   "doc": ""
+  },
+  {
    "name": "currentTab",
    "mods": "",
    "type": "int",
-   "start": 193,
-   "end": 193,
+   "start": 195,
+   "end": 195,
    "doc": ""
   },
   {
    "name": "tabLabels",
    "mods": "private",
    "type": "final Map<Integer, TextView>",
-   "start": 194,
-   "end": 194,
+   "start": 196,
+   "end": 196,
    "doc": ""
   },
   {
    "name": "tabUnderlines",
    "mods": "private",
    "type": "final Map<Integer, View>",
-   "start": 195,
-   "end": 195,
+   "start": 197,
+   "end": 197,
    "doc": ""
   },
   {
    "name": "renderedInstructionRows",
    "mods": "final",
    "type": "Map<Long, View>",
-   "start": 196,
-   "end": 196,
+   "start": 198,
+   "end": 198,
    "doc": ""
   },
   {
    "name": "pendingScrollVa",
    "mods": "",
    "type": "long",
-   "start": 197,
-   "end": 197,
+   "start": 199,
+   "end": 199,
    "doc": ""
   },
   {
    "name": "backwardBtn",
-   "mods": "private",
-   "type": "TextView",
-   "start": 200,
-   "end": 200,
-   "doc": ""
-  },
-  {
-   "name": "forwardBtn",
-   "mods": "private",
-   "type": "TextView",
-   "start": 201,
-   "end": 201,
-   "doc": ""
-  },
-  {
-   "name": "ctxBtn",
    "mods": "private",
    "type": "TextView",
    "start": 202,
@@ -691,7 +691,7 @@
    "doc": ""
   },
   {
-   "name": "xrefsBtn",
+   "name": "forwardBtn",
    "mods": "private",
    "type": "TextView",
    "start": 203,
@@ -699,7 +699,7 @@
    "doc": ""
   },
   {
-   "name": "indexBtn",
+   "name": "ctxBtn",
    "mods": "private",
    "type": "TextView",
    "start": 204,
@@ -707,509 +707,517 @@
    "doc": ""
   },
   {
+   "name": "xrefsBtn",
+   "mods": "private",
+   "type": "TextView",
+   "start": 205,
+   "end": 205,
+   "doc": ""
+  },
+  {
+   "name": "indexBtn",
+   "mods": "private",
+   "type": "TextView",
+   "start": 206,
+   "end": 206,
+   "doc": ""
+  },
+  {
    "name": "saveBtn",
    "mods": "",
    "type": "ImageButton",
-   "start": 205,
-   "end": 205,
+   "start": 207,
+   "end": 207,
    "doc": ""
   },
   {
    "name": "overflowBtn",
    "mods": "private",
    "type": "ImageButton",
-   "start": 206,
-   "end": 206,
+   "start": 208,
+   "end": 208,
    "doc": ""
   },
   {
    "name": "patchQueue",
    "mods": "final",
    "type": "ElfPatchQueue",
-   "start": 209,
-   "end": 209,
+   "start": 211,
+   "end": 211,
    "doc": ""
   },
   {
    "name": "patchUndoStack",
    "mods": "final",
    "type": "Deque<SOEditorShared.PatchUndoOp>",
-   "start": 210,
-   "end": 210,
+   "start": 212,
+   "end": 212,
    "doc": ""
   },
   {
    "name": "patchRedoStack",
    "mods": "final",
    "type": "Deque<SOEditorShared.PatchUndoOp>",
-   "start": 211,
-   "end": 211,
+   "start": 213,
+   "end": 213,
    "doc": ""
   },
   {
    "name": "savingPatches",
    "mods": "",
    "type": "boolean",
-   "start": 212,
-   "end": 212,
+   "start": 214,
+   "end": 214,
    "doc": ""
   },
   {
    "name": "overlayScreenView",
    "mods": "",
    "type": "View",
-   "start": 215,
-   "end": 215,
+   "start": 217,
+   "end": 217,
    "doc": ""
   },
   {
    "name": "changesListContainer",
    "mods": "",
    "type": "LinearLayout",
-   "start": 216,
-   "end": 216,
+   "start": 218,
+   "end": 218,
    "doc": ""
   },
   {
    "name": "changesEmptyView",
    "mods": "",
    "type": "TextView",
-   "start": 217,
-   "end": 217,
+   "start": 219,
+   "end": 219,
    "doc": ""
   },
   {
    "name": "overlaySaveBtn",
    "mods": "",
    "type": "ImageButton",
-   "start": 218,
-   "end": 218,
+   "start": 220,
+   "end": 220,
    "doc": ""
   },
   {
    "name": "onCreate",
    "mods": "protected",
    "type": "void",
-   "start": 222,
-   "end": 265,
+   "start": 224,
+   "end": 267,
    "doc": ""
   },
   {
    "name": "onSaveInstanceState",
    "mods": "protected",
    "type": "void",
-   "start": 268,
-   "end": 282,
+   "start": 270,
+   "end": 284,
    "doc": ""
   },
   {
    "name": "buildUi",
    "mods": "private",
    "type": "void",
-   "start": 284,
-   "end": 448,
+   "start": 286,
+   "end": 450,
    "doc": ""
   },
   {
    "name": "addTabButton",
    "mods": "private",
    "type": "void",
-   "start": 450,
-   "end": 488,
+   "start": 452,
+   "end": 490,
    "doc": ""
   },
   {
    "name": "switchTab",
    "mods": "private",
    "type": "void",
-   "start": 490,
-   "end": 497,
+   "start": 492,
+   "end": 499,
    "doc": ""
   },
   {
    "name": "refreshTabStrip",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 499,
-   "end": 519,
+   "start": 501,
+   "end": 521,
    "doc": ""
   },
   {
    "name": "bottomActionButton",
    "mods": "private",
    "type": "TextView",
-   "start": 523,
-   "end": 542,
+   "start": 525,
+   "end": 544,
    "doc": ""
   },
   {
    "name": "dividerView",
    "mods": "private",
    "type": "View",
-   "start": 544,
-   "end": 551,
+   "start": 546,
+   "end": 553,
    "doc": ""
   },
   {
    "name": "updateBottomBar",
    "mods": "",
    "type": "void",
-   "start": 553,
-   "end": 584,
+   "start": 555,
+   "end": 586,
    "doc": ""
   },
   {
    "name": "onContextAction",
    "mods": "private",
    "type": "void",
-   "start": 586,
-   "end": 594,
+   "start": 588,
+   "end": 596,
    "doc": ""
   },
   {
    "name": "showCfgDialog",
    "mods": "",
    "type": "void",
-   "start": 596,
-   "end": 604,
+   "start": 598,
+   "end": 606,
    "doc": ""
   },
   {
    "name": "showIndexMenu",
    "mods": "private",
    "type": "void",
-   "start": 606,
-   "end": 636,
+   "start": 608,
+   "end": 638,
    "doc": ""
   },
   {
    "name": "navigateToFunction",
    "mods": "",
    "type": "void",
-   "start": 640,
-   "end": 653,
+   "start": 642,
+   "end": 642,
    "doc": ""
   },
   {
    "name": "navigateToAddress",
    "mods": "",
    "type": "void",
-   "start": 655,
-   "end": 689,
+   "start": 643,
+   "end": 643,
    "doc": ""
   },
   {
    "name": "scrollToInstruction",
    "mods": "",
    "type": "void",
-   "start": 691,
-   "end": 709,
+   "start": 644,
+   "end": 644,
    "doc": ""
   },
   {
    "name": "navigateBackward",
    "mods": "private",
    "type": "void",
-   "start": 711,
-   "end": 721,
+   "start": 645,
+   "end": 645,
    "doc": ""
   },
   {
    "name": "navigateForward",
    "mods": "private",
    "type": "void",
-   "start": 723,
-   "end": 733,
-   "doc": ""
-  },
-  {
-   "name": "popValidFunction",
-   "mods": "private",
-   "type": "ArmFunction",
-   "start": 735,
-   "end": 750,
+   "start": 646,
+   "end": 646,
    "doc": ""
   },
   {
    "name": "updateToolbarSubtitle",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 752,
-   "end": 760,
+   "start": 647,
+   "end": 647,
    "doc": ""
   },
   {
    "name": "port",
    "mods": "static",
    "type": "NativeInspectPort",
-   "start": 764,
-   "end": 766,
+   "start": 651,
+   "end": 653,
    "doc": ""
   },
   {
    "name": "startAnalysis",
    "mods": "",
    "type": "void",
-   "start": 768,
-   "end": 894,
-   "doc": ""
-  },
-  {
-   "name": "buildFallbackFunction",
-   "mods": "private",
-   "type": "ArmFunction",
-   "start": 896,
-   "end": 906,
+   "start": 656,
+   "end": 656,
    "doc": ""
   },
   {
    "name": "loadFunctionCode",
    "mods": "",
    "type": "void",
-   "start": 908,
-   "end": 968,
+   "start": 657,
+   "end": 657,
    "doc": ""
   },
   {
    "name": "loadMoreCode",
    "mods": "",
    "type": "void",
-   "start": 970,
-   "end": 1032,
+   "start": 658,
+   "end": 658,
    "doc": ""
   },
   {
    "name": "applyFunction",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 1034,
-   "end": 1048,
-   "doc": ""
-  },
-  {
-   "name": "toWidgetCfg",
-   "mods": "private",
-   "type": "static CfgGraph",
-   "start": 1051,
-   "end": 1057,
+   "start": 659,
+   "end": 659,
    "doc": ""
   },
   {
    "name": "findFunction",
-   "mods": "private",
+   "mods": "",
    "type": "ArmFunction",
-   "start": 1059,
-   "end": 1066,
+   "start": 660,
+   "end": 660,
    "doc": ""
   },
   {
    "name": "findInstructionIndex",
    "mods": "",
    "type": "int",
-   "start": 1068,
-   "end": 1074,
+   "start": 661,
+   "end": 661,
    "doc": ""
   },
   {
    "name": "getDisplayName",
    "mods": "",
    "type": "String",
-   "start": 1076,
-   "end": 1082,
+   "start": 662,
+   "end": 662,
    "doc": ""
   },
   {
    "name": "renderCurrentTab",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 1086,
-   "end": 1120,
+   "start": 666,
+   "end": 700,
    "doc": ""
   },
   {
    "name": "applySpan",
    "mods": "static",
    "type": "void",
-   "start": 1123,
-   "end": 1129,
+   "start": 703,
+   "end": 709,
    "doc": ""
   },
   {
    "name": "renderPlaceholderTab",
    "mods": "",
    "type": "void",
-   "start": 1131,
-   "end": 1140,
+   "start": 711,
+   "end": 720,
    "doc": ""
   },
   {
    "name": "renderHexTab",
    "mods": "private",
    "type": "void",
-   "start": 1142,
-   "end": 1142,
+   "start": 722,
+   "end": 722,
    "doc": ""
   },
   {
    "name": "renderDisassemblyTab",
    "mods": "private",
    "type": "void",
-   "start": 1145,
-   "end": 1145,
+   "start": 725,
+   "end": 725,
    "doc": ""
   },
   {
    "name": "currentPalette",
    "mods": "",
    "type": "RowPalette",
-   "start": 1146,
-   "end": 1146,
+   "start": 726,
+   "end": 726,
    "doc": ""
   },
   {
    "name": "highlightAsmSyntax",
    "mods": "",
    "type": "SpannableStringBuilder",
-   "start": 1147,
-   "end": 1147,
+   "start": 727,
+   "end": 727,
    "doc": ""
   },
   {
    "name": "renderControlFlowList",
    "mods": "private",
    "type": "void",
-   "start": 1148,
-   "end": 1148,
+   "start": 728,
+   "end": 728,
    "doc": ""
   },
   {
    "name": "renderDecompileTab",
    "mods": "private",
    "type": "void",
-   "start": 1149,
-   "end": 1149,
+   "start": 729,
+   "end": 729,
    "doc": ""
   },
   {
    "name": "dartSemanticAnnotation",
    "mods": "",
    "type": "String",
-   "start": 1150,
-   "end": 1150,
+   "start": 730,
+   "end": 730,
    "doc": ""
   },
   {
    "name": "formatDartStyleAsm",
    "mods": "static",
    "type": "String",
-   "start": 1155,
-   "end": 1157,
+   "start": 735,
+   "end": 737,
    "doc": ""
   },
   {
    "name": "showXrefsSheet",
    "mods": "private",
    "type": "void",
-   "start": 1164,
-   "end": 1164,
+   "start": 744,
+   "end": 744,
    "doc": ""
   },
   {
    "name": "copyToClipboard",
    "mods": "",
    "type": "void",
-   "start": 1165,
-   "end": 1165,
+   "start": 745,
+   "end": 745,
    "doc": ""
   },
   {
    "name": "showEditInstructionsDialog",
    "mods": "",
    "type": "void",
-   "start": 1170,
-   "end": 1170,
+   "start": 750,
+   "end": 750,
    "doc": ""
   },
   {
    "name": "showEditInstructionsDialog",
    "mods": "",
    "type": "void",
-   "start": 1171,
-   "end": 1171,
+   "start": 751,
+   "end": 751,
    "doc": ""
   },
   {
    "name": "confirmApplyPatches",
    "mods": "private",
    "type": "void",
-   "start": 1175,
-   "end": 1175,
+   "start": 755,
+   "end": 755,
    "doc": ""
   },
   {
    "name": "showDetailOverflowMenu",
    "mods": "",
    "type": "void",
-   "start": 1176,
-   "end": 1176,
+   "start": 756,
+   "end": 756,
    "doc": ""
   },
   {
    "name": "updateSaveButtonState",
    "mods": "",
    "type": "void",
-   "start": 1177,
-   "end": 1177,
+   "start": 757,
+   "end": 757,
+   "doc": ""
+  },
+  {
+   "name": "updateOverlaySaveButton",
+   "mods": "",
+   "type": "void",
+   "start": 758,
+   "end": 758,
+   "doc": ""
+  },
+  {
+   "name": "renderChangesList",
+   "mods": "",
+   "type": "void",
+   "start": 759,
+   "end": 759,
    "doc": ""
   },
   {
    "name": "closeOverlayScreen",
    "mods": "private",
    "type": "void",
-   "start": 1178,
-   "end": 1178,
+   "start": 760,
+   "end": 760,
    "doc": ""
   },
   {
    "name": "onBackPressed",
    "mods": "public",
    "type": "void",
-   "start": 1181,
-   "end": 1187,
+   "start": 763,
+   "end": 769,
    "doc": ""
   },
   {
    "name": "describeInstructionSemantics",
    "mods": "static",
    "type": "String",
-   "start": 1189,
-   "end": 1191,
+   "start": 771,
+   "end": 773,
    "doc": ""
   },
   {
    "name": "formatHex",
    "mods": "",
    "type": "String",
-   "start": 1195,
-   "end": 1197,
+   "start": 777,
+   "end": 779,
    "doc": ""
   },
   {
    "name": "withAlpha",
    "mods": "static",
    "type": "int",
-   "start": 1200,
-   "end": 1202,
+   "start": 782,
+   "end": 784,
    "doc": ""
   },
   {
    "name": "dp",
    "mods": "",
    "type": "int",
-   "start": 1203,
-   "end": 1206,
+   "start": 785,
+   "end": 788,
    "doc": ""
   }
  ],
- "sha": "091f7fac11b8"
+ "sha": "d3e650f96042"
 }

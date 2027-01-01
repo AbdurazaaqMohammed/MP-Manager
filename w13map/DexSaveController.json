@@ -44,7 +44,7 @@
   },
   {
    "name": "isCompilationOptionsActive",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 216,
    "end": 225,
@@ -84,7 +84,7 @@
   },
   {
    "name": "isBusinessDirtyTab",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 242,
    "end": 247,
@@ -100,7 +100,7 @@
   },
   {
    "name": "saveMultipleTabsInternal",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 258,
    "end": 283,
@@ -155,5 +155,5 @@
    "doc": ""
   }
  ],
- "sha": "f55a85de9cfe"
+ "sha": "a1455a359832"
 }

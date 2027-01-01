@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexExitController.java",
- "lines": 327,
+ "lines": 393,
  "members": [
   {
    "name": "activity",
@@ -65,7 +65,23 @@
    "start": 298,
    "end": 325,
    "doc": ""
+  },
+  {
+   "name": "onDestroy",
+   "mods": "",
+   "type": "void",
+   "start": 327,
+   "end": 344,
+   "doc": ""
+  },
+  {
+   "name": "onBackPressed",
+   "mods": "",
+   "type": "void",
+   "start": 346,
+   "end": 391,
+   "doc": ""
   }
  ],
- "sha": "c3bfce8f39dc"
+ "sha": "d27dcf93c14d"
 }

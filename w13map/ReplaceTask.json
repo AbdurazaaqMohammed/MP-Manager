@@ -1,0 +1,287 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/ReplaceTask.java",
+ "lines": 522,
+ "members": [
+  {
+   "name": "editorActivity",
+   "mods": "",
+   "type": "private DexEditorActivity",
+   "start": 122,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "fragmentRef",
+   "mods": "",
+   "type": "private final WeakReference<SearchFragment>",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "findQuery",
+   "mods": "",
+   "type": "private final String",
+   "start": 124,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "replaceWith",
+   "mods": "",
+   "type": "private final String",
+   "start": 125,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "type",
+   "mods": "",
+   "type": "private final String",
+   "start": 126,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "matchCase",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 127,
+   "end": 127,
+   "doc": ""
+  },
+  {
+   "name": "isRegex",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 128,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "exactlyMatch",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 129,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "scopeClasses",
+   "mods": "",
+   "type": "private final List<String>",
+   "start": 130,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "compiledPattern",
+   "mods": "",
+   "type": "private final Pattern",
+   "start": 131,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "stringPattern",
+   "mods": "",
+   "type": "private final Pattern",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "unescapedStringPattern",
+   "mods": "",
+   "type": "private final Pattern",
+   "start": 133,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "errorClasses",
+   "mods": "",
+   "type": "private final List<String>",
+   "start": 134,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "replacedCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 135,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "affectedClasses",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 136,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "processedCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 137,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "openTabsContent",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 138,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "replacedTabsContent",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 139,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "private final Handler",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "firstErrorClass",
+   "mods": "",
+   "type": "private String",
+   "start": 141,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "firstErrorLine",
+   "mods": "",
+   "type": "private int",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "firstErrorColumn",
+   "mods": "",
+   "type": "private int",
+   "start": 143,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "",
+   "type": "private volatile boolean",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "private ProgressManager",
+   "start": 145,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "ReplaceTask",
+   "mods": "",
+   "type": "",
+   "start": 147,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 188,
+   "end": 342,
+   "doc": "class ReplaceTask {"
+  },
+  {
+   "name": "text",
+   "mods": "",
+   "type": "final String",
+   "start": 345,
+   "end": 345,
+   "doc": ""
+  },
+  {
+   "name": "count",
+   "mods": "",
+   "type": "final int",
+   "start": 346,
+   "end": 346,
+   "doc": ""
+  },
+  {
+   "name": "TextChange",
+   "mods": "",
+   "type": "",
+   "start": 348,
+   "end": 351,
+   "doc": ""
+  },
+  {
+   "name": "computeReplacement",
+   "mods": "",
+   "type": "private TextChange",
+   "start": 354,
+   "end": 419,
+   "doc": ""
+  },
+  {
+   "name": "countOccurrences",
+   "mods": "",
+   "type": "private int",
+   "start": 421,
+   "end": 430,
+   "doc": ""
+  },
+  {
+   "name": "containsIgnoreCaseStatic",
+   "mods": "",
+   "type": "private static boolean",
+   "start": 432,
+   "end": 439,
+   "doc": ""
+  },
+  {
+   "name": "generateSmali",
+   "mods": "",
+   "type": "private String",
+   "start": 441,
+   "end": 444,
+   "doc": ""
+  },
+  {
+   "name": "onPostExecute",
+   "mods": "",
+   "type": "private void",
+   "start": 447,
+   "end": 492,
+   "doc": ""
+  },
+  {
+   "name": "showErrorDialog",
+   "mods": "",
+   "type": "private void",
+   "start": 495,
+   "end": 521,
+   "doc": ""
+  }
+ ],
+ "sha": "934794f52ff6"
+}

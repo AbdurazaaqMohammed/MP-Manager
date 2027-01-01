@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailAnalysisOps.java",
+ "lines": 171,
+ "members": [
+  {
+   "name": "startAnalysis",
+   "mods": "",
+   "type": "void",
+   "start": 32,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "buildFallbackFunction",
+   "mods": "private",
+   "type": "ArmFunction",
+   "start": 160,
+   "end": 170,
+   "doc": ""
+  }
+ ],
+ "sha": "a6b6ce995a4f"
+}

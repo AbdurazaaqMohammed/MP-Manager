@@ -1,6 +1,6 @@
-# SqliteViewerActivity — 651L  (sha e9a6e9cf93ca)
+# SqliteViewerActivity — 599L  (sha bc0630ef5954)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java` · 成员 132 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java` · 成员 120 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -110,29 +110,17 @@
 | 487-494 | package | `void updateSaveState(...)` |  |
 | 496-513 | package | `void setBusy(...)` |  |
 | 517-528 | private | `void scheduleSearch(...)` |  |
-| 530-539 | package | `Field field(...)` |  |
-| 541-546 | package | `void copyToClipboard(...)` |  |
-| 548-553 | package | `String safeName(...)` |  |
-| 555-560 | package | `String parentPath(...)` |  |
-| 562-564 | package | `String safeFileName(...)` |  |
-| 566-568 | package | `int color(...)` |  |
-| 570-572 | package | `int dp(...)` |  |
-| 574-576 | package | `void feedback(...)` |  |
-| 578-580 | package | `void feedback(...)` |  |
-| 582-584 | package | `int match(...)` |  |
-| 586-588 | package | `int wrap(...)` |  |
-| 590-592 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
-| 594-596 | private | `LinearLayout.LayoutParams wrapWrap(...)` |  |
-| 598-600 | private | `FrameLayout.LayoutParams matchMatch(...)` |  |
-| 603-603 | package | `TextInputLayout layout(...)` |  |
-| 604-604 | package | `TextInputEditText input(...)` |  |
-| 608-608 | package | `final SqliteEditor.Column column(...)` |  |
-| 609-609 | package | `final Field field(...)` |  |
-| 610-610 | package | `final MaterialCheckBox nullBox(...)` |  |
-| 611-611 | package | `final boolean blob(...)` |  |
-| 613-618 | package | ` FormField(...)` |  |
-| 622-622 | package | `final SqliteEditor.RowKey key(...)` |  |
-| 623-623 | package | `final Cell[] cells(...)` |  |
-| 624-624 | package | `final List<String> names(...)` |  |
-| 626-630 | package | ` RowKeyRef(...)` |  |
-| 633-650 | protected | `void onDestroy(...)` |  |
+| 530-535 | package | `void copyToClipboard(...)` |  |
+| 537-539 | package | `String safeFileName(...)` |  |
+| 541-543 | package | `int color(...)` |  |
+| 545-547 | package | `int dp(...)` |  |
+| 549-551 | package | `void feedback(...)` |  |
+| 553-555 | package | `void feedback(...)` |  |
+| 557-559 | package | `int match(...)` |  |
+| 561-563 | package | `int wrap(...)` |  |
+| 565-567 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
+| 570-570 | package | `final SqliteEditor.RowKey key(...)` |  |
+| 571-571 | package | `final Cell[] cells(...)` |  |
+| 572-572 | package | `final List<String> names(...)` |  |
+| 574-578 | package | ` RowKeyRef(...)` |  |
+| 581-598 | protected | `void onDestroy(...)` |  |

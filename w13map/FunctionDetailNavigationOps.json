@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailNavigationOps.java",
+ "lines": 140,
+ "members": [
+  {
+   "name": "navigateToFunction",
+   "mods": "static",
+   "type": "void",
+   "start": 19,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "navigateToAddress",
+   "mods": "static",
+   "type": "void",
+   "start": 34,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "scrollToInstruction",
+   "mods": "static",
+   "type": "void",
+   "start": 70,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "navigateBackward",
+   "mods": "static",
+   "type": "void",
+   "start": 90,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "navigateForward",
+   "mods": "static",
+   "type": "void",
+   "start": 102,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "popValidFunction",
+   "mods": "static",
+   "type": "ArmFunction",
+   "start": 114,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "updateToolbarSubtitle",
+   "mods": "static",
+   "type": "void",
+   "start": 131,
+   "end": 139,
+   "doc": ""
+  }
+ ],
+ "sha": "52fc1d68743a"
+}

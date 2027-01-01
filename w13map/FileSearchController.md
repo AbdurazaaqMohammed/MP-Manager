@@ -1,6 +1,6 @@
-# FileSearchController — 1574L  (sha 9cfbae94b36a)
+# FileSearchController — 1080L  (sha 122eea604cea)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` · 成员 73 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` · 成员 63 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -18,62 +18,52 @@
 | 136-136 | private | `static final String PREF_SEARCH_MATCH_CASE(...)` |  |
 | 137-137 | private | `static final String PREF_SEARCH_CONTENT_REGEX(...)` |  |
 | 139-139 | package | `MainActivity activity(...)` |  |
-| 140-140 | private | `final FileSearchCriteriaDialogs criteriaDialogs(...)` |  |
-| 141-141 | private | `final FileSearchDialogChrome dialogChrome(...)` |  |
-| 142-142 | private | `final FileSearchResultsDialogs resultsDialogs(...)` |  |
-| 143-143 | private | `final FileSearchZipResultsDialogs zipResultsDialogs(...)` |  |
-| 144-144 | package | `List<File> lastSearchResults(...)` |  |
-| 145-145 | package | `File lastSearchStartDir(...)` |  |
-| 146-146 | package | `boolean lastSearchIsPane1(...)` |  |
-| 147-147 | package | `Parcelable searchResultsScrollState(...)` |  |
-| 149-149 | package | `List<ZipEntryInfo> lastZipResults(...)` |  |
-| 150-150 | package | `File lastZipFile(...)` |  |
-| 151-151 | package | `String lastZipSubPath(...)` |  |
-| 153-153 | package | `List<ContentHit> lastXmlHits(...)` |  |
-| 154-154 | package | `String lastXmlQuery(...)` |  |
-| 155-155 | private | `boolean lastXmlRegex(...)` |  |
-| 156-156 | private | `boolean lastXmlMatchCase(...)` |  |
-| 157-157 | private | `XmlSearchType lastXmlSearchType(...)` |  |
-| 158-158 | private | `boolean lastXmlId2Name(...)` |  |
-| 159-159 | private | `boolean lastXmlSubfolders(...)` |  |
-| 161-161 | package | `SearchType lastSearchType(...)` |  |
-| 163-167 | public | `boolean hasSearchResults(...)` |  |
-| 169-171 | public | `File getLastSearchStartDir(...)` |  |
-| 173-173 | package | `AlertDialog activeSearchDialog(...)` |  |
-| 174-174 | package | `boolean shouldRestoreSearchDialogOnResume(...)` |  |
-| 176-182 | public | `void onActivityResume(...)` |  |
-| 184-201 | public | `void clearLastSearchResults(...)` |  |
-| 203-217 | public | `void showLastSearchResultsDialog(...)` |  |
-| 219-225 | package | `public FileSearchController(...)` |  |
-| 227-230 | package | `void feedback(...)` |  |
-| 232-234 | package | `void feedback(...)` |  |
-| 237-241 | package | `String invalidRegexMessage(...)` |  |
-| 244-247 | private | `void feedbackInvalidRegex(...)` |  |
-| 252-270 | public | `void showSearchDialog(...)` |  |
-| 273-285 | private | `List<File> selectedSearchItems(...)` |  |
-| 287-293 | private | `static Set<String> selectedPaths(...)` |  |
-| 295-604 | private | `void showSearchDialogUi(...)` |  |
-| 606-615 | private | `void executeSearch(...)` |  |
-| 618-618 | package | `final TextView folderView(...)` |  |
-| 619-619 | package | `final TextView checkingView(...)` |  |
-| 620-620 | package | `final TextView countView(...)` |  |
-| 621-621 | package | `final TextView previewView(...)` |  |
-| 623-628 | package | ` ProgressUi(...)` |  |
-| 631-683 | private | `ProgressUi buildSearchProgressView(...)` |  |
-| 685-690 | private | `static String formatElapsedMs(...)` |  |
-| 692-941 | private | `void executeSearch(...)` |  |
-| 943-947 | private | `String formatNativeStatus(...)` |  |
-| 949-961 | private | `void publishSearchHit(...)` |  |
-| 969-1107 | private | `void executeZipSearch(...)` |  |
-| 1110-1187 | public | `void showFindInFilesDialog(...)` |  |
-| 1189-1235 | private | `void runFindInFiles(...)` |  |
-| 1237-1379 | public | `void showXmlSearchDialog(...)` |  |
-| 1381-1453 | private | `void runXmlSearch(...)` |  |
-| 1456-1456 | package | `final String displayName(...)` |  |
-| 1457-1457 | package | `final String fileName(...)` |  |
-| 1458-1458 | package | `final String directoryPath(...)` |  |
-| 1459-1459 | package | `final List<ContentHit> hits(...)` |  |
-| 1461-1471 | package | ` XmlFileGroup(...)` |  |
-| 1474-1476 | private | `void showContentHitsDialog(...)` |  |
-| 1478-1570 | package | `void openContentHit(...)` |  |
-| 1571-1573 | package | `int dp(...)` |  |
+| 140-140 | package | `FileSearchCriteriaDialogs criteriaDialogs(...)` |  |
+| 141-141 | package | `FileSearchDialogChrome dialogChrome(...)` |  |
+| 142-142 | package | `FileSearchResultsDialogs resultsDialogs(...)` |  |
+| 143-143 | package | `FileSearchZipResultsDialogs zipResultsDialogs(...)` |  |
+| 144-144 | private | `final FileSearchEngines engines(...)` |  |
+| 145-145 | package | `List<File> lastSearchResults(...)` |  |
+| 146-146 | package | `File lastSearchStartDir(...)` |  |
+| 147-147 | package | `boolean lastSearchIsPane1(...)` |  |
+| 148-148 | package | `Parcelable searchResultsScrollState(...)` |  |
+| 150-150 | package | `List<ZipEntryInfo> lastZipResults(...)` |  |
+| 151-151 | package | `File lastZipFile(...)` |  |
+| 152-152 | package | `String lastZipSubPath(...)` |  |
+| 154-154 | package | `List<ContentHit> lastXmlHits(...)` |  |
+| 155-155 | package | `String lastXmlQuery(...)` |  |
+| 156-156 | private | `boolean lastXmlRegex(...)` |  |
+| 157-157 | private | `boolean lastXmlMatchCase(...)` |  |
+| 158-158 | private | `XmlSearchType lastXmlSearchType(...)` |  |
+| 159-159 | private | `boolean lastXmlId2Name(...)` |  |
+| 160-160 | private | `boolean lastXmlSubfolders(...)` |  |
+| 162-162 | package | `SearchType lastSearchType(...)` |  |
+| 164-168 | public | `boolean hasSearchResults(...)` |  |
+| 170-172 | public | `File getLastSearchStartDir(...)` |  |
+| 174-174 | package | `AlertDialog activeSearchDialog(...)` |  |
+| 175-175 | package | `boolean shouldRestoreSearchDialogOnResume(...)` |  |
+| 177-183 | public | `void onActivityResume(...)` |  |
+| 185-202 | public | `void clearLastSearchResults(...)` |  |
+| 204-218 | public | `void showLastSearchResultsDialog(...)` |  |
+| 220-227 | package | `public FileSearchController(...)` |  |
+| 229-232 | package | `void feedback(...)` |  |
+| 234-236 | package | `void feedback(...)` |  |
+| 239-243 | package | `String invalidRegexMessage(...)` |  |
+| 246-249 | package | `void feedbackInvalidRegex(...)` |  |
+| 254-272 | public | `void showSearchDialog(...)` |  |
+| 275-287 | private | `List<File> selectedSearchItems(...)` |  |
+| 289-598 | private | `void showSearchDialogUi(...)` |  |
+| 600-609 | private | `void executeSearch(...)` |  |
+| 612-614 | package | `void executeSearch(...)` |  |
+| 616-693 | public | `void showFindInFilesDialog(...)` |  |
+| 695-741 | private | `void runFindInFiles(...)` |  |
+| 743-885 | public | `void showXmlSearchDialog(...)` |  |
+| 887-959 | private | `void runXmlSearch(...)` |  |
+| 962-962 | package | `final String displayName(...)` |  |
+| 963-963 | package | `final String fileName(...)` |  |
+| 964-964 | package | `final String directoryPath(...)` |  |
+| 965-965 | package | `final List<ContentHit> hits(...)` |  |
+| 967-977 | package | ` XmlFileGroup(...)` |  |
+| 980-982 | private | `void showContentHitsDialog(...)` |  |
+| 984-1076 | package | `void openContentHit(...)` |  |
+| 1077-1079 | package | `int dp(...)` |  |

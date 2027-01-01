@@ -1,95 +1,143 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexMenuChrome.java",
- "lines": 513,
+ "lines": 567,
  "members": [
   {
    "name": "activity",
    "mods": "private",
    "type": "final DexEditorActivity",
-   "start": 150,
-   "end": 150,
+   "start": 152,
+   "end": 152,
    "doc": ""
   },
   {
    "name": "updateToolbar",
    "mods": "",
    "type": "void",
-   "start": 153,
-   "end": 172,
+   "start": 155,
+   "end": 174,
    "doc": ""
   },
   {
    "name": "setToolbarSubtitle",
    "mods": "public",
    "type": "void",
-   "start": 174,
-   "end": 182,
+   "start": 176,
+   "end": 184,
    "doc": ""
   },
   {
    "name": "setToolbarTitle",
    "mods": "public",
    "type": "void",
-   "start": 184,
-   "end": 187,
+   "start": 186,
+   "end": 189,
    "doc": ""
   },
   {
    "name": "toggleDrawer",
    "mods": "public",
    "type": "void",
-   "start": 189,
-   "end": 193,
+   "start": 191,
+   "end": 195,
    "doc": ""
   },
   {
    "name": "onCreateOptionsMenu",
    "mods": "public",
    "type": "boolean",
-   "start": 195,
-   "end": 203,
+   "start": 197,
+   "end": 205,
    "doc": ""
   },
   {
    "name": "tintMenuIcons",
    "mods": "private",
    "type": "void",
-   "start": 211,
-   "end": 219,
+   "start": 213,
+   "end": 221,
    "doc": "The editor menu icons are white resources; on a light toolbar they were"
   },
   {
    "name": "tintMenuItemAndSubmenu",
    "mods": "private",
    "type": "void",
-   "start": 221,
-   "end": 231,
+   "start": 223,
+   "end": 233,
    "doc": ""
   },
   {
    "name": "onPrepareOptionsMenu",
    "mods": "public",
    "type": "boolean",
-   "start": 233,
-   "end": 302,
+   "start": 235,
+   "end": 304,
    "doc": ""
   },
   {
    "name": "onOptionsItemSelected",
    "mods": "public",
    "type": "boolean",
-   "start": 304,
-   "end": 471,
+   "start": 306,
+   "end": 473,
    "doc": ""
   },
   {
    "name": "handleUndoRedo",
    "mods": "public",
    "type": "void",
-   "start": 473,
-   "end": 512,
+   "start": 475,
+   "end": 514,
+   "doc": ""
+  },
+  {
+   "name": "onThemeChanged",
+   "mods": "protected",
+   "type": "void",
+   "start": 516,
+   "end": 525,
+   "doc": ""
+  },
+  {
+   "name": "onCompanionSwitchRollback",
+   "mods": "public",
+   "type": "void",
+   "start": 527,
+   "end": 529,
+   "doc": ""
+  },
+  {
+   "name": "isLightTheme",
+   "mods": "public",
+   "type": "boolean",
+   "start": 531,
+   "end": 539,
+   "doc": ""
+  },
+  {
+   "name": "onSurfaceColor",
+   "mods": "public",
+   "type": "int",
+   "start": 541,
+   "end": 545,
+   "doc": ""
+  },
+  {
+   "name": "surfaceColor",
+   "mods": "public",
+   "type": "int",
+   "start": 547,
+   "end": 551,
+   "doc": ""
+  },
+  {
+   "name": "themeColor",
+   "mods": "",
+   "type": "int",
+   "start": 553,
+   "end": 566,
    "doc": ""
   }
  ],
- "sha": "f1a8349315f9"
+ "sha": "314b32f031ee"
 }

@@ -52,7 +52,7 @@
   },
   {
    "name": "toggleComment",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 329,
    "end": 335,
@@ -60,12 +60,12 @@
   },
   {
    "name": "showJumpToLineDialog",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 337,
    "end": 358,
    "doc": ""
   }
  ],
- "sha": "bbef5cd66e43"
+ "sha": "d0c9cd36afc2"
 }
