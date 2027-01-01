@@ -20,7 +20,7 @@ final class SqliteViewerLaunch {
         if (host.busy || host.workingFile == null) return;
         Intent intent = new Intent(host, SqliteSchemaActivity.class)
                 .putExtra(SqliteSchemaActivity.EXTRA_DB_PATH, host.workingFile.getAbsolutePath())
-                .putExtra(SqliteSchemaActivity.EXTRA_DISPLAY_NAME, host.safeName())
+                .putExtra(SqliteSchemaActivity.EXTRA_DISPLAY_NAME, SqliteViewerUiBuilder.safeName(host))
                 .putExtra(SqliteSchemaActivity.EXTRA_PASSPHRASE, host.passphrase);
         host.schemaLauncher.launch(intent);
     }
@@ -55,7 +55,7 @@ final class SqliteViewerLaunch {
         if (host.busy || host.workingFile == null) return;
         Intent intent = new Intent(host, SqliteQueryActivity.class)
                 .putExtra(SqliteQueryActivity.EXTRA_DB_PATH, host.workingFile.getAbsolutePath())
-                .putExtra(SqliteQueryActivity.EXTRA_DISPLAY_NAME, host.safeName())
+                .putExtra(SqliteQueryActivity.EXTRA_DISPLAY_NAME, SqliteViewerUiBuilder.safeName(host))
                 .putExtra(SqliteQueryActivity.EXTRA_PASSPHRASE, host.passphrase)
                 .putExtra(SqliteQueryActivity.EXTRA_ORIGINAL_PATH, host.originalPath);
         host.consoleLauncher.launch(intent);
@@ -74,7 +74,7 @@ final class SqliteViewerLaunch {
                     host.tableCount = loaded.size();
                     host.setBusy(false);
                     if (host.tables.isEmpty()) {
-                        host.onDatabaseReady(loaded, host.readOnly, false);
+                        SqliteViewerPageOps.onDatabaseReady(host, loaded, host.readOnly, false);
                         return;
                     }
                     TableInfo replacement = host.tables.get(0);
@@ -89,7 +89,7 @@ final class SqliteViewerLaunch {
                     host.pageIndex = 0;
                     host.table = replacement;
                     SqliteViewerPageOps.updateTableButton(host);
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                 });
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);

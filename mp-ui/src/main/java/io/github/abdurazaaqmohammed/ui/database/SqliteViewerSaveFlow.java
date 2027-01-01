@@ -90,7 +90,7 @@ final class SqliteViewerSaveFlow {
                     if (finishAfter) {
                         host.finish();
                     } else {
-                        host.loadPage();
+                        SqliteViewerPageOps.loadPage(host);
                     }
                 } else {
                     host.updateSaveState();

@@ -106,7 +106,7 @@ final class SqliteViewerTools {
                     if (sizes[which] == host.pageSize) return;
                     host.pageSize = sizes[which];
                     host.pageIndex = 0;
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                 }));
     }
 
@@ -198,7 +198,7 @@ final class SqliteViewerTools {
                 if (error == null) {
                     host.dirty = true;
                     host.updateSaveState();
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                     host.feedback(
                             host.getString(R.string.sqlite_import_done, count));
                 } else {
@@ -259,7 +259,7 @@ final class SqliteViewerTools {
                             host.setBusy(false);
                             if (error == null) {
                                 host.feedback( R.string.sqlite_restore_done);
-                                host.openDatabase();
+                                SqliteViewerOpenFlow.openDatabase(host);
                             } else {
                                 host.feedback(
                                         host.getString(R.string.sqlite_restore_failed, error));

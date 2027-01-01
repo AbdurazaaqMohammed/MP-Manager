@@ -2,9 +2,11 @@ package io.github.abdurazaaqmohammed.ui.database;
 
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Cell;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.RowKey;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.TableInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -46,10 +48,10 @@ final class SqliteViewerRowOps {
                     } else if (choice.equals(host.getString(R.string.sqlite_delete_row))) {
                         confirmDeleteRow(host, reference);
                     } else if (choice.equals(host.getString(R.string.sqlite_copy_json))) {
-                        host.copyToClipboard(host.rowAsJson(reference.names, reference.cells),
+                        host.copyToClipboard(rowAsJson(host, reference.names, reference.cells),
                                 host.getString(R.string.sqlite_copied_json));
                     } else if (choice.equals(host.getString(R.string.sqlite_copy_insert))) {
-                        host.copyToClipboard(host.rowAsInsert(reference.names, reference.cells),
+                        host.copyToClipboard(rowAsInsert(host, reference.names, reference.cells),
                                 host.getString(R.string.sqlite_copied_insert));
                     }
                 })
@@ -68,7 +70,7 @@ final class SqliteViewerRowOps {
                 AppExecutors.runOnUiIfAlive(host, () -> {
                     host.updateSaveState();
                     host.feedback( R.string.sqlite_duplicated);
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                 });
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
@@ -102,7 +104,7 @@ final class SqliteViewerRowOps {
                 AppExecutors.runOnUiIfAlive(host, () -> {
                     host.updateSaveState();
                     host.feedback( R.string.sqlite_deleted);
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                 });
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
@@ -127,7 +129,7 @@ final class SqliteViewerRowOps {
                 AppExecutors.runOnUiIfAlive(host, () -> {
                     host.updateSaveState();
                     host.feedback( R.string.sqlite_row_inserted);
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                 });
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
@@ -151,7 +153,7 @@ final class SqliteViewerRowOps {
                 host.dirty = true;
                 AppExecutors.runOnUiIfAlive(host, () -> {
                     host.updateSaveState();
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                 });
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
@@ -163,4 +165,45 @@ final class SqliteViewerRowOps {
             }
         });
     }
+    static String rowAsJson(SqliteViewerActivity host, List<String> names, Cell[] cells) {
+        StringBuilder out = new StringBuilder("{\n");
+        for (int i = 0; i < names.size(); i++) {
+            Cell cell = cells[i];
+            out.append("  ").append(org.json.JSONObject.quote(names.get(i))).append(": ");
+            if (cell.isNull()) {
+                out.append("null");
+            } else if (cell.numeric) {
+                out.append(cell.text);
+            } else {
+                out.append(org.json.JSONObject.quote(cell.text == null ? "" : cell.text));
+            }
+            if (i < names.size() - 1) out.append(',');
+            out.append('\n');
+        }
+        return out.append('}').toString();
+    }
+
+    static String rowAsInsert(SqliteViewerActivity host, List<String> names, Cell[] cells) {
+        StringBuilder out = new StringBuilder("INSERT INTO ")
+                .append(UiPortsEditor.cellValueRules().quoteIdentifier(host.table == null ? "table" : host.table.name))
+                .append(" (");
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) out.append(", ");
+            out.append(UiPortsEditor.cellValueRules().quoteIdentifier(names.get(i)));
+        }
+        out.append(") VALUES (");
+        for (int i = 0; i < cells.length; i++) {
+            if (i > 0) out.append(", ");
+            Cell cell = cells[i];
+            if (cell.isNull()) {
+                out.append("NULL");
+            } else if (cell.numeric) {
+                out.append(cell.text);
+            } else {
+                out.append(UiPortsEditor.cellValueRules().quoteStringLiteral(cell.text));
+            }
+        }
+        return out.append(");").toString();
+    }
+
 }

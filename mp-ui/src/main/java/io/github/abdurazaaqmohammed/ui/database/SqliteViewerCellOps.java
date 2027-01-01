@@ -59,7 +59,7 @@ final class SqliteViewerCellOps {
         host.filter = "";
         if (host.searchInput != null) host.searchInput.setText("");
         SqliteViewerPageOps.updateTableButton(host);
-        host.loadPage();
+        SqliteViewerPageOps.loadPage(host);
     }
 
     static void showCellEditor(final SqliteViewerActivity host, SqliteViewerActivity.RowKeyRef reference, SqliteEditor.Column column, Cell cell) {
@@ -86,7 +86,7 @@ final class SqliteViewerCellOps {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(host);
         Context dialogContext = builder.getContext();
 
-        SqliteViewerActivity.Field field = host.field(dialogContext, column.name + " · " + column.typeLabel(),
+        SqliteViewerUiBuilder.Field field = SqliteViewerUiBuilder.field(dialogContext, column.name + " · " + column.typeLabel(),
                 cell.isNull() ? "" : cell.text, true);
 
         String[] modes = {
@@ -149,7 +149,7 @@ final class SqliteViewerCellOps {
                 host.dirty = true;
                 AppExecutors.runOnUiIfAlive(host, () -> {
                     host.updateSaveState();
-                    host.loadPage();
+                    SqliteViewerPageOps.loadPage(host);
                 });
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);

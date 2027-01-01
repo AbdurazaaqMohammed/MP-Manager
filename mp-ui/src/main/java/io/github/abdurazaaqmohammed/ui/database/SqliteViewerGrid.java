@@ -47,7 +47,7 @@ final class SqliteViewerGrid {
                 loaded.pageCount == 0 ? 0 : loaded.pageIndex + 1, loaded.pageCount));
         host.addButton.setEnabled(!host.readOnly && !host.busy && host.table.insertable());
         if (host.activeTab == 1) host.renderStructure();
-        else if (host.activeTab == 2) host.renderInfo();
+        else if (host.activeTab == 2) SqliteViewerInfoTab.renderInfo(host);
 
         renderHeader(host, loaded.columnNames);
         if (loaded.rows.isEmpty()) {
@@ -257,6 +257,6 @@ final class SqliteViewerGrid {
             host.sortAsc = true;
         }
         host.pageIndex = 0;
-        host.loadPage();
+        SqliteViewerPageOps.loadPage(host);
     }
 }
