@@ -65,20 +65,20 @@ public final class ShellProcess {
      * @param pid the process id the batch reported
      */
     public static void suspend(long pid, Runner runner) {
-        if (pid <= 0 || runner == null) return;
-        // The shell goes first: a stopped shell cannot spawn more work while
-        // the rest of the tree is being walked, and the children follow.
-        dispatch(runner, TREEFN + "stopTree " + pid);
+        signalTree(pid, runner, "stopTree");
     }
 
     /**
      * Resumes a suspended batch, so the work continues where it stopped.
      */
     public static void resume(long pid, Runner runner) {
+        signalTree(pid, runner, "contTree");
+    }
+
+    /** Dispatches one tree signal through the runner; the shell goes first. */
+    private static void signalTree(long pid, Runner runner, String op) {
         if (pid <= 0 || runner == null) return;
-        // The shell goes first: it has to be able to hand the next command to
-        // its children.
-        dispatch(runner, TREEFN + "contTree " + pid);
+        dispatch(runner, TREEFN + op + " " + pid);
     }
 
     /**
