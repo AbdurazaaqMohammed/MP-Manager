@@ -23,8 +23,15 @@ public final class BackgroundOperationService extends Service {
     private static final int ID = 990;
     private static final String CHANNEL = "background_operations";
     private PowerManager.WakeLock wakeLock;
+    private static BackgroundOperationService active;
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+    public static void stopIfIdle() {
+        if (active != null && !ProgressManager.hasBackgroundWork()) active.stopSelf();
+    }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        active = this;
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26 && manager != null)
             manager.createNotificationChannel(new NotificationChannel(CHANNEL,
@@ -50,7 +57,10 @@ public final class BackgroundOperationService extends Service {
                 wakeLock.acquire(6L * 60 * 60 * 1000);
             }
         }
-        if (!ProgressManager.hasBackgroundWork()) stopSelf();
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (!ProgressManager.hasBackgroundWork()) stopSelfResult(startId);
         return START_NOT_STICKY; // Process death cannot safely replay file operations.
     }
 
@@ -62,6 +72,7 @@ public final class BackgroundOperationService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public void onDestroy() {
+        if (active == this) active = null;
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         super.onDestroy();
     }
