@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import org.junit.Test;
 
 import java.util.Collections;
+import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.Backend;
 import io.github.abdurazaaqmohammed.re.dex.MultiEngineDecompiler;
 
 public class MultiEngineDecompilerTest {
@@ -35,9 +36,9 @@ public class MultiEngineDecompilerTest {
     @Test
     public void allJvmBackendsDecompileMinimalDexClass() throws Exception {
         byte[] dex = buildMinimalDex();
-        for (MultiEngineDecompiler.Backend backend : new MultiEngineDecompiler.Backend[]{
-                MultiEngineDecompiler.Backend.CFR,
-                MultiEngineDecompiler.Backend.JD_CORE
+        for (Backend backend : new Backend[]{
+                Backend.CFR,
+                Backend.JD_CORE
         }) {
             String src = MultiEngineDecompiler.decompile(
                     dex, "classes.dex", "Lcom/example/Hello;", backend);

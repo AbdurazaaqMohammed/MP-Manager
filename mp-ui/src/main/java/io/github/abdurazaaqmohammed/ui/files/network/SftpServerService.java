@@ -1,14 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.files.network;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ServiceInfo;
-import android.os.Build;
 import android.os.Environment;
 import android.os.IBinder;
 import android.os.Handler;
@@ -21,6 +17,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
 import io.github.abdurazaaqmohammed.feature.files.network.SftpServer;
+import io.github.abdurazaaqmohammed.ui.network.NetServiceOps;
 import io.github.abdurazaaqmohammed.ui.network.sftp.SftpServerActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -42,14 +39,6 @@ public final class SftpServerService extends Service {
     // Serializes server lifecycle: the single-thread executor this replaced
     // guaranteed start/stop operations never overlapped.
     private static final Object SERIAL_LOCK = new Object();
-
-    private static void executeSerial(Runnable task) {
-        AppExecutors.io().execute(() -> {
-            synchronized (SERIAL_LOCK) {
-                task.run();
-            }
-        });
-    }
 
     private static volatile SftpServerService owner;
     private SftpServer activeServer; // All server lifecycle work runs on STARTER.
@@ -117,7 +106,7 @@ public final class SftpServerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        createNotificationChannel();
+        NetServiceOps.createNotificationChannel(this, CHANNEL_ID, R.string.sftp_server_notification_channel);
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             stopServer();
             stopSelf();
@@ -133,7 +122,7 @@ public final class SftpServerService extends Service {
         activePort = intent == null ? 2222 : intent.getIntExtra(EXTRA_PORT, 2222);
         state = "starting";
         try {
-            startAsForeground(buildNotification());
+            NetServiceOps.startAsForeground(this, NOTIFICATION_ID, buildNotification());
         } catch (Exception e) {
             if (intent != null) intent.removeExtra(EXTRA_PASSWORD);
             failStart(e);
@@ -160,7 +149,7 @@ public final class SftpServerService extends Service {
             return START_NOT_STICKY;
         }
 
-        executeSerial(() -> startServer(config));
+        NetServiceOps.executeSerial(SERIAL_LOCK, () -> startServer(config));
         return START_NOT_STICKY;
     }
 
@@ -178,7 +167,7 @@ public final class SftpServerService extends Service {
                     activeServer = candidate;
                     state = "running";
                 }
-                updateNotification(buildNotification());
+                NetServiceOps.updateNotification(this, NOTIFICATION_ID, buildNotification());
             } catch (Exception | LinkageError e) {
                 // Initializer/library failures (e.g. ExceptionInInitializerError,
                 // NoClassDefFoundError) are LinkageErrors, not Exceptions. Catch them so a
@@ -207,7 +196,7 @@ public final class SftpServerService extends Service {
             stopRequested = true;
             if (owner == this && !"error".equals(state)) state = "stopping";
         }
-        executeSerial(() -> {
+        NetServiceOps.executeSerial(SERIAL_LOCK, () -> {
             SftpServer server = activeServer;
             activeServer = null;
             if (server != null) {
@@ -221,14 +210,6 @@ public final class SftpServerService extends Service {
                 if (owner == this && !"error".equals(state)) state = "stopped";
             }
         });
-    }
-
-    private void startAsForeground(Notification notification) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
-        }
     }
 
     private Notification buildNotification() {
@@ -247,20 +228,6 @@ public final class SftpServerService extends Service {
                 .addAction(R.drawable.stop_circle_24px,
                         getString(R.string.sftp_server_notification_stop), stopPending)
                 .build();
-    }
-
-    private void updateNotification(Notification notification) {
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager != null) manager.notify(NOTIFICATION_ID, notification);
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                    getString(R.string.sftp_server_notification_channel), NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.createNotificationChannel(channel);
-        }
     }
 
     @Override

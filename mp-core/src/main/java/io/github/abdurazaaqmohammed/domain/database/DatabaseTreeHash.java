@@ -113,9 +113,10 @@ public final class DatabaseTreeHash {
     }
 
     /**
-     * Moved from DatabaseFiles.java:690-696 (26.md row 23).
+     * Moved from DatabaseFiles.java:690-696 (26.md row 23). Shared with
+     * feature/database/DatabaseFingerprint.
      */
-    private static MessageDigest newDigest() throws IOException {
+    public static MessageDigest newDigest() throws IOException {
         try {
             return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException e) {

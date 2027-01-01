@@ -27,7 +27,7 @@ public final class ExitCodeTextRules {
      * Clamp an offset value to the range -9999 to 9999.
      * Return 0 when the text is not an int.
      */
-    public int clampOffset(String text) {
+    public static int clampOffset(String text) {
         try {
             int v = Integer.parseInt(text.trim());
             if (v > 9999) return 9999;

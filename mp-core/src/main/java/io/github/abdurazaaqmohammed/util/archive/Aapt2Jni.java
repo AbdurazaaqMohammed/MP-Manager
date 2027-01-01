@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
+import io.github.abdurazaaqmohammed.utils.ZstdBridge;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -27,12 +29,7 @@ public final class Aapt2Jni {
     }
 
     private static boolean tryLoad() {
-        try {
-            System.loadLibrary("mp_aapt2_jni");
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
+        return ZstdBridge.tryLoadLibrary("mp_aapt2_jni");
     }
 
     /**

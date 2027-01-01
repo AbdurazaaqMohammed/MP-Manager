@@ -1,14 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.network.http;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ServiceInfo;
-import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 
@@ -19,6 +15,7 @@ import java.io.File;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpServerConfig;
 import io.github.abdurazaaqmohammed.feature.httpserv.FileHttpServer;
+import io.github.abdurazaaqmohammed.ui.network.NetServiceOps;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -37,14 +34,6 @@ public final class HttpFileServerService extends Service {
     // Serializes server lifecycle: the single-thread executor this replaced
     // guaranteed start/stop operations never overlapped.
     private static final Object SERIAL_LOCK = new Object();
-
-    private static void executeSerial(Runnable task) {
-        AppExecutors.io().execute(() -> {
-            synchronized (SERIAL_LOCK) {
-                task.run();
-            }
-        });
-    }
 
     private static volatile HttpFileServerService owner;
     private FileHttpServer activeServer; // Guarded by SERVER_LOCK.
@@ -76,7 +65,7 @@ public final class HttpFileServerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        createNotificationChannel();
+        NetServiceOps.createNotificationChannel(this, CHANNEL_ID, R.string.http_file_server);
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             stopServer();
             stopSelf();
@@ -93,7 +82,7 @@ public final class HttpFileServerService extends Service {
         activeWritable = intent != null && intent.getBooleanExtra(EXTRA_WRITABLE, false);
         state = "starting";
         try {
-            startAsForeground(buildNotification());
+            NetServiceOps.startAsForeground(this, NOTIFICATION_ID, buildNotification());
         } catch (Exception e) {
             if (intent != null) intent.removeExtra(EXTRA_PIN);
             failStart(e);
@@ -118,7 +107,7 @@ public final class HttpFileServerService extends Service {
             failStart(e);
             return START_NOT_STICKY;
         }
-        executeSerial(() -> startServer(config));
+        NetServiceOps.executeSerial(SERIAL_LOCK, () -> startServer(config));
         return START_NOT_STICKY;
     }
 
@@ -135,7 +124,7 @@ public final class HttpFileServerService extends Service {
                 candidate.start();
                 activeServer = candidate;
                 state = "running";
-                updateNotification(buildNotification());
+                NetServiceOps.updateNotification(this, NOTIFICATION_ID, buildNotification());
             }
         } catch (Exception | LinkageError e) {
             if (candidate != null) {
@@ -178,15 +167,6 @@ public final class HttpFileServerService extends Service {
         }
     }
 
-    private void startAsForeground(Notification notification) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
-        }
-    }
-
     private Notification buildNotification() {
         Intent stop = new Intent(this, HttpFileServerService.class).setAction(ACTION_STOP);
         PendingIntent stopPending = PendingIntent.getService(this, 39, stop,
@@ -204,21 +184,6 @@ public final class HttpFileServerService extends Service {
                 .addAction(R.drawable.stop_circle_24px,
                         getString(R.string.http_server_notification_stop), stopPending)
                 .build();
-    }
-
-    private void updateNotification(Notification notification) {
-        NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager != null) manager.notify(NOTIFICATION_ID, notification);
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                    getString(R.string.http_file_server),
-                    NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) manager.createNotificationChannel(channel);
-        }
     }
 
     @Override

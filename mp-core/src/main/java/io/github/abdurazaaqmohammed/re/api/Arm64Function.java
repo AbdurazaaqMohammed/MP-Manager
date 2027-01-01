@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.api;
 
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmFunction;
+
 import java.util.Locale;
 
 public class Arm64Function {
@@ -33,13 +35,7 @@ public class Arm64Function {
     }
 
     public String getSubtitle() {
-        String archMode = isArm32 ? (isThumb ? " · Thumb" : " · A32") : "";
-        String base = String.format(Locale.ROOT, "%s · Off: %s · %d B%s · %s",
-                getFormattedAddress(), getFormattedOffset(), size, archMode,
-                bindName != null ? bindName : "LOCAL");
-        if (demangledName != null && !demangledName.equals(name)) {
-            return name + "\n" + base;
-        }
-        return base;
+        return new ArmFunction(name, demangledName, vaddr, fileOffset, size, bindName,
+                isExported, isArm32, isThumb, hasSymbol, isPltStub).getSubtitle();
     }
 }

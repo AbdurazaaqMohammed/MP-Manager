@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.domain.apk;
 
+import io.github.abdurazaaqmohammed.domain.shell.ExitCodeTextRules;
+
 /**
  * Pure parse and clamp rules for overlay tools.
  * Extracted verbatim from ApkOverlayTools. No behavior changes.
@@ -41,14 +43,9 @@ public class OverlayErrorRules {
     /**
      * Parses a trimmed int offset and clamps it to -9999..9999.
      * Original: ApkOverlayTools#clampOffset, line 3094.
+     * Shared implementation lives in {@link ExitCodeTextRules#clampOffset}.
      */
     public int clampOffset(String text) {
-        try {
-            int v = Integer.parseInt(text.trim());
-            if (v > 9999) return 9999;
-            return Math.max(v, -9999);
-        } catch (Exception e) {
-            return 0;
-        }
+        return ExitCodeTextRules.clampOffset(text);
     }
 }

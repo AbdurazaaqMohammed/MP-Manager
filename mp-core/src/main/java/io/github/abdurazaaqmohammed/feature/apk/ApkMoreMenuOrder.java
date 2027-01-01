@@ -108,26 +108,32 @@ public final class ApkMoreMenuOrder {
 
     public static void save(Context context, List<String> order) {
         if (order == null) return;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < order.size(); i++) {
-            if (i > 0) sb.append(',');
-            sb.append(order.get(i));
-        }
-        appSettingsPrefs().putString("apk_more_menu_order", sb.toString());
+        appSettingsPrefs().putString("apk_more_menu_order",
+                android.text.TextUtils.join(",", order));
     }
 
     public static Set<String> getHiddenIds(Context context) {
+        return loadStringSet(defaultStore(context), "apk_more_menu_hidden_ids");
+    }
+
+    public static void setHiddenIds(Context context, Set<String> hiddenIds) {
+        saveStringSet(defaultStore(context), "apk_more_menu_hidden_ids", hiddenIds);
+    }
+
+    /** Reads a string-set under {@code key}; empty set when absent or unreadable. */
+    public static Set<String> loadStringSet(UiStorePort.Store store, String key) {
         try {
-            Set<String> set = defaultStore(context).getStringSet("apk_more_menu_hidden_ids", null);
+            Set<String> set = store.getStringSet(key, null);
             if (set != null) return new HashSet<>(set);
         } catch (Exception ignored) {}
         return new HashSet<>();
     }
 
-    public static void setHiddenIds(Context context, Set<String> hiddenIds) {
+    /** Writes a string-set under {@code key}; a null set writes an empty set. */
+    public static void saveStringSet(UiStorePort.Store store, String key, Set<String> values) {
         try {
-            defaultStore(context).edit()
-                    .putStringSet("apk_more_menu_hidden_ids", hiddenIds == null ? new HashSet<>() : new HashSet<>(hiddenIds))
+            store.edit()
+                    .putStringSet(key, values == null ? new HashSet<>() : new HashSet<>(values))
                     .apply();
         } catch (Exception ignored) {}
     }

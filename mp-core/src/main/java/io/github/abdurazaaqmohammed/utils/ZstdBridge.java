@@ -14,7 +14,7 @@ import io.github.abdurazaaqmohammed.util.archive.MpZstdOutputStream;
  */
 public final class ZstdBridge {
 
-    private static final boolean LOADED = tryLoad();
+    private static final boolean LOADED = tryLoadLibrary("mp_zstd");
 
     private ZstdBridge() {
     }
@@ -30,7 +30,8 @@ public final class ZstdBridge {
         return LOADED;
     }
 
-    private static boolean tryLoad() {
+    /** Tolerant dlopen of a bundled JNI library; failures return false. */
+    public static boolean tryLoadLibrary(String libraryName) {
         try {
             System.loadLibrary("mp_zstd");
             return true;

@@ -1,7 +1,12 @@
 package io.github.abdurazaaqmohammed.data.network.common;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.wifi.WifiManager;
+import android.os.Build;
+
+import androidx.core.content.ContextCompat;
 
 import java.io.File;
 import java.net.Inet4Address;
@@ -67,5 +72,19 @@ public final class NetworkHostSupport {
         if (context == null) throw new IllegalArgumentException("context is required");
         Context app = context.getApplicationContext();
         return app != null ? app : context;
+    }
+
+    /** True when the API 37+ local-network permission is not yet granted. */
+    public static boolean needsLocalNetworkPermission(Context context) {
+        return Build.VERSION.SDK_INT >= 37
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK)
+                != PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** True when the API 33+ post-notifications permission is not yet granted. */
+    public static boolean needsNotificationPermission(Context context) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED;
     }
 }

@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.re.apk.deepopt;
 
 import com.reandroid.apk.APKLogger;
 
+import io.github.abdurazaaqmohammed.domain.apk.RegexRuleHelper;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -120,11 +121,11 @@ public final class RepackUtil {
                 }
                 continue;
             }
-            if (fd.startsWith("*") && !hasNonStarRegexSyntax(fd)) {
+            if (fd.startsWith("*") && !RegexRuleHelper.hasNonStarRegexSyntax(fd)) {
                 rules.add(Pattern.compile(globToRegex(fd)));
                 continue;
             }
-            if (containsRegexSyntax(fd)) {
+            if (RegexRuleHelper.containsRegexSyntax(fd)) {
                 try {
                     rules.add(Pattern.compile(fd));
                 } catch (PatternSyntaxException ignored) {
@@ -133,20 +134,6 @@ public final class RepackUtil {
             rules.add(Pattern.compile("(?:^|(?s:.*)/)" + Pattern.quote(fd) + "$"));
         }
         return rules;
-    }
-
-    private static boolean containsRegexSyntax(String fd) {
-        for (int i = 0; i < fd.length(); i++) {
-            if ("\\[](){}*+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
-        }
-        return false;
-    }
-
-    private static boolean hasNonStarRegexSyntax(String fd) {
-        for (int i = 0; i < fd.length(); i++) {
-            if ("\\[](){}+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
-        }
-        return false;
     }
 
     static boolean matchesAnyRule(String name, List<Pattern> rules) {

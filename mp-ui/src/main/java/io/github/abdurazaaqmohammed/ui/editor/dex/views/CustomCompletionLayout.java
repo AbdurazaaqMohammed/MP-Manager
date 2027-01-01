@@ -53,6 +53,7 @@ import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion;
 import io.github.rosemoe.sora.widget.component.CompletionLayout;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
@@ -72,7 +73,7 @@ public class CustomCompletionLayout implements CompletionLayout {
 	// MpFeedback anchored at its bottom bar when present. The Context
 	// overload Toasts for non-activity contexts.
 	private static void feedback(Context context, CharSequence message) {
-		android.app.Activity activity = asActivity(context);
+		android.app.Activity activity = UIHelper.asActivity(context);
 		if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
 			MpFeedback.show(activity, message, activity.findViewById(
 					io.github.abdurazaaqmohammed.MPManager.R.id.bottomBar));
@@ -80,15 +81,6 @@ public class CustomCompletionLayout implements CompletionLayout {
 			// Non-activity context: MpFeedback's Context overload Toasts.
 			MpFeedback.show(context, message, null);
 		}
-	}
-
-	private static android.app.Activity asActivity(Context context) {
-		Context current = context;
-		while (current instanceof android.content.ContextWrapper wrapper) {
-			if (current instanceof android.app.Activity activity) return activity;
-			current = wrapper.getBaseContext();
-		}
-		return current instanceof android.app.Activity activity ? activity : null;
 	}
 
 	@Override

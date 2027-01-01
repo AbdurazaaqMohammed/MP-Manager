@@ -30,6 +30,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.Backend;
+
 /**
  * Multi-engine Smali/DEX-to-Java decompiler supporting JADX, CFR,
  * and JD-Core. Non-JADX engines convert the target DEX class to JVM
@@ -43,18 +45,6 @@ import java.util.Map;
  * Both fail on-device even though they pass on a desktop JVM.
  */
 public final class MultiEngineDecompiler {
-
-    public enum Backend {
-        JADX("JADX"),
-        CFR("CFR"),
-        JD_CORE("JD-Core");
-
-        public final String displayName;
-
-        Backend(String displayName) {
-            this.displayName = displayName;
-        }
-    }
 
     private MultiEngineDecompiler() {
     }

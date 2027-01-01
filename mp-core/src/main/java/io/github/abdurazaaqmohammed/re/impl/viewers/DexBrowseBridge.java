@@ -10,7 +10,6 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort;
 import io.github.abdurazaaqmohammed.re.dex.DexAnalyzer;
 import io.github.abdurazaaqmohammed.re.dex.DexBrowserDecompiler;
-import io.github.abdurazaaqmohammed.re.dex.MultiEngineDecompiler;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
@@ -53,21 +52,14 @@ public final class DexBrowseBridge implements DexBrowsePort {
 
     @Override
     public Backend[] backends() {
-        MultiEngineDecompiler.Backend[] raw = MultiEngineDecompiler.Backend.values();
-        Backend[] out = new Backend[raw.length];
-        for (int i = 0; i < raw.length; i++) {
-            out[i] = Backend.valueOf(raw[i].name());
-        }
-        return out;
+        return Backend.values();
     }
 
     @Override
     public String decompileClass(File containerOrDexFile, String dexEntryName,
                                  String classDescriptorOrDotName, Backend backend)
             throws IOException {
-        MultiEngineDecompiler.Backend target = backend == null
-                ? MultiEngineDecompiler.Backend.JADX
-                : MultiEngineDecompiler.Backend.valueOf(backend.name());
+        Backend target = backend == null ? Backend.JADX : backend;
         return DexBrowserDecompiler.decompileDexEntryClass(
                 containerOrDexFile, dexEntryName, classDescriptorOrDotName, target);
     }
