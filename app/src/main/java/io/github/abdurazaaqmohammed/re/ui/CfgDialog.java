@@ -1,6 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer.elf;
-
-import io.github.abdurazaaqmohammed.re.ui.CfgView;
+package io.github.abdurazaaqmohammed.re.ui;
 
 import android.app.Activity;
 import android.app.Dialog;

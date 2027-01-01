@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.re.ui;
 
-import io.github.abdurazaaqmohammed.ui.viewer.elf.CfgDialog;
-
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
