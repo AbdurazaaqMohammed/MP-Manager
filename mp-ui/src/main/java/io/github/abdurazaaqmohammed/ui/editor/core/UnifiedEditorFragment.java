@@ -1972,4 +1972,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return UnifiedEditorSmaliNavOps.getCurrentLineSmaliInstruction(this);
     }
 
+    public void searchFor(String query, boolean useRegex, boolean matchCase) {
+        UnifiedEditorSearchOps.searchFor(this, query, useRegex, matchCase);
+    }
+
+    public void showFileMenu(View anchor) {
+        UnifiedEditorFileMenuOps.showFileMenu(this, anchor);
+    }
+
 }
