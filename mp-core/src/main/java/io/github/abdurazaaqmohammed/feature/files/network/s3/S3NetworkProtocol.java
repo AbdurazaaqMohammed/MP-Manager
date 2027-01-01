@@ -30,18 +30,33 @@ public final class S3NetworkProtocol implements NetworkProtocol {
     }
 
     @Override
+    public String labelResName() {
+        return "network_s3";
+    }
+
+    @Override
     public int labelRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_s3");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", labelResName());
+    }
+
+    @Override
+    public String addressHintResName() {
+        return "network_s3_address";
     }
 
     @Override
     public int addressHintRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_s3_address");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", addressHintResName());
+    }
+
+    @Override
+    public String helpResName() {
+        return "network_s3_help";
     }
 
     @Override
     public int helpRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_s3_help");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", helpResName());
     }
 
     @Override

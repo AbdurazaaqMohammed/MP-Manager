@@ -21,7 +21,6 @@ import java.io.FileDescriptor;
 import java.io.IOException;
 import java.util.Locale;
 
-import io.github.ratul.topactivity.App;
 
 /** Keeps app-uid shared-storage I/O consistent with Android's FUSE view. */
 final public class SharedStorageCompat {
@@ -130,7 +129,7 @@ final public class SharedStorageCompat {
      */
     static boolean recoverDestination(File file) {
         if (Build.VERSION.SDK_INT < 30 || !Environment.isExternalStorageManager()) return false;
-        Context context = App.getInstance();
+        Context context = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
         if (context == null) return false;
         try {
             String path = publicPath(file);

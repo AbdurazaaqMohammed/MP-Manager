@@ -57,7 +57,7 @@ public final class FrameworkExtractor {
 
         /**
          * Safe point between chunks. Implementations wired to a
-         * {@code ProgressManager} delegate to its transfer control, so pause
+         * {@code ProgressPort} delegate to its transfer control, so pause
          * parks and cancel unwinds the download.
          */
         default void checkpoint() throws IOException {

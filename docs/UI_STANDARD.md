@@ -230,9 +230,9 @@ NOTE: The retained sites are in the archived plan §3 deferrals.
 Get colors from `ThemeRegistry` and the applied theme.
 Use the design-system resource files for shared tokens and defaults:
 
-- `app/src/main/res/values/mp_tokens.xml` defines spacing, radius, touch, icon, stroke, and elevation tokens.
-- `app/src/main/res/values/mp_typography.xml` defines the `TextAppearance.MPManager.*` scale.
-- `app/src/main/res/values/mp_components.xml` defines shared shapes and widget styles.
+- `mp-ui/src/main/res/values/mp_tokens.xml` defines spacing, radius, touch, icon, stroke, and elevation tokens.
+- `mp-ui/src/main/res/values/mp_typography.xml` defines the `TextAppearance.MPManager.*` scale.
+- `mp-ui/src/main/res/values/mp_components.xml` defines shared shapes and widget styles.
 
 Inherit concrete themes from `Base.Theme.MPManager.Light` or `Base.Theme.MPManager.Dark`.
 These base themes wire the global widget defaults.
@@ -284,7 +284,8 @@ Use a corner radius of `18.75%` so `Modern` tiles match the `Classic` `6dp` squa
 Draw folders with neutral achromatic tiles (`#4E5257` light, `#242528` dark) and a thin dark-mode rim.
 Draw file categories with the six matte hues (`FOLDER`, `BLUE`, `BRONZE`, `SAGE`, `CORAL`, `SLATE`).
 
-Use official filled Google Material Symbols Rounded vectors (`ic_ms_*_24.xml`, Apache 2.0) in `res/drawable/`.
+Use official filled Google Material Symbols Rounded vectors in `mp-ui/src/main/res/drawable/`.
+The glyph files are `ic_ms_*_24.xml` under the Apache 2.0 license.
 Size full glyphs at `76%` of the tile for folders, parent rows, and extensionless files.
 Size upper glyphs at `69.7%` when a file shows a bottom extension strip.
 
@@ -391,6 +392,7 @@ git diff --check
 ```
 
 Run `python3 tools/check-ui-system.py` with no flags to print the repository baseline.
+The tool scans the `mp-ui` source and resource roots.
 
 WARNING: Verify the isolated `.editorregression` package before adb install.
 WARNING: Do not install a test APK over production app data.

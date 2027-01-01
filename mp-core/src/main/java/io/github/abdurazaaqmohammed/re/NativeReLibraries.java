@@ -30,7 +30,8 @@ import java.util.zip.ZipInputStream;
 import io.github.abdurazaaqmohammed.re.api.ReNativeDetail;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
+import io.github.abdurazaaqmohammed.util.io.ProgressPorts;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -610,15 +611,14 @@ public final class NativeReLibraries {
         Context app = activity.getApplicationContext();
         String abi = deviceAbi();
         long total = abi == null ? 0L : NativeReFiles.zipSizeForAbi(abi);
-        ProgressManager progress = new ProgressManager(activity, false);
+        ProgressPort progress = ProgressPorts.create(activity, false);
         progress.setControllable(true);
         progress.setConfirmCancel(false);
         progress.setText(texts.get().downloadTitle());
         if (total > 0) progress.setBytes(0, total);
         AtomicReference<Thread> worker = new AtomicReference<>();
-        // ProgressManager cancellation only flips its TransferControl flag, so
-        // bridge it to a thread interrupt that ensureLoaded polls per chunk;
-        // pausing is honoured by checkpoint() in the progress callback below.
+        // ProgressPort cancellation only flips its TransferControl flag; bridge
+        // it to a thread interrupt that ensureLoaded polls, pausing via checkpoint().
         progress.control().addListener(new TransferControl.Listener() {
             @Override
             public void onCancel() {

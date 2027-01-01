@@ -18,7 +18,8 @@ import io.github.abdurazaaqmohammed.domain.re.ApkSignToolsTexts;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
+import io.github.abdurazaaqmohammed.util.io.ProgressPorts;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 import java.io.File;
@@ -66,7 +67,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
 
     public void batchSignApks(List<File> apks) {
         SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), sw -> {
-            ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+            ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), false)
                     .setOperation(texts.get().signingCard())
                     .setCancellable(true)
                     .setHideable(false)
@@ -143,7 +144,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
     }
 
     public void removeSignature(File apk) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), false)
                 .setOperation(texts.get().signature())
                 .setText(texts.get().loading())
                 .setProgress(0, 3)
@@ -193,7 +194,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
 
     @Override
     public void showSignatureHealthDialog(File apk) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), true)
                 .setOperation(texts.get().signatureHealth())
                 .setText(texts.get().loading())
                 .setCancellable(true)
@@ -219,7 +220,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                             .setNegativeButton(android.R.string.ok, null)
                             .setNeutralButton(texts.get().reSign(), (d, w) -> dialogPort.showSignatureKeyDialog(context, apk, false))
                             .setPositiveButton(texts.get().fixAlignment(), (d, w) -> {
-                                ProgressManager pm2 = new ProgressManager((android.app.Activity) context.context(), false)
+                                ProgressPort pm2 = ProgressPorts.create((android.app.Activity) context.context(), false)
                                         .setOperation(texts.get().fixAlignment())
                                         .setText(texts.get().loading())
                                         .setProgress(0, 2)

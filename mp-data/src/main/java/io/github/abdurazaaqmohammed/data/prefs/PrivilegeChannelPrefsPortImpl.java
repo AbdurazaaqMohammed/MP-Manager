@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.data.prefs;
 
 import android.content.Context;
 
-import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
 
 /** Pure delegation adapter for the privilege channel switches. */
 public final class PrivilegeChannelPrefsPortImpl implements PrivilegeChannelPrefsPort {
@@ -14,7 +14,7 @@ public final class PrivilegeChannelPrefsPortImpl implements PrivilegeChannelPref
     }
 
     @Override
-    public boolean enabled(Channel channel) {
+    public boolean enabled(Context context, Channel channel) {
         return PrivilegeChannelPrefs.enabled(context, toStorageChannel(channel));
     }
 

@@ -96,4 +96,4 @@ If a real need breaks a rule, add a `// shortcut:` comment. State the limit and 
 
 ## 9. Three-Layer Architecture
 
-Read `docs/THREE_LAYER_ARCHITECTURE.md` before you write domain, data, or interface code. `ArchRulesTest` enforces the boundaries and the family folder split. Obtain engines through `ServiceLocator` or the documented factory. Do not reference concrete `*Impl` classes from consumer code. End state: modules `:mp-ui`, `:mp-core`, `:mp-data`. Keep package names stable during the split.
+Read `docs/THREE_LAYER_ARCHITECTURE.md` before you write domain, data, or interface code. `ArchRulesTest` enforces the boundaries and the family folder split. Obtain engines through `ServiceLocator` or the documented factory. Do not reference concrete `*Impl` classes from consumer code. The module split is complete: modules `:mp-ui`, `:mp-core`, `:mp-data`. Keep package names stable.

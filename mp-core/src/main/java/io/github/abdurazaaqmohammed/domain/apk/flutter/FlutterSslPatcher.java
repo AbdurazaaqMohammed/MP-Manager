@@ -14,7 +14,7 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import net.lingala.zip4j.model.FileHeader;
 
@@ -189,7 +189,7 @@ public final class FlutterSslPatcher {
     /**
      * Patches all libflutter.so instances inside an APK and writes out the patched APK.
      */
-    /** Non-UI progress/cancellation bridge so adapters do not need to pass a UI ProgressManager. */
+    /** Non-UI progress/cancellation bridge so adapters do not need to pass a UI ProgressPort. */
     public interface Bridge {
         void checkpoint();
 
@@ -198,7 +198,7 @@ public final class FlutterSslPatcher {
         void setProgress(int progress, int max);
     }
 
-    private static Bridge toBridge(final ProgressManager pm) {
+    private static Bridge toBridge(final ProgressPort pm) {
         if (pm == null) return null;
         return new Bridge() {
             @Override public void checkpoint() { pm.control().checkpoint(); }
@@ -209,7 +209,7 @@ public final class FlutterSslPatcher {
         };
     }
 
-    public static int patchApk(File apkFile, File outputApk, ProgressManager pm) throws Exception {
+    public static int patchApk(File apkFile, File outputApk, ProgressPort pm) throws Exception {
         return patchApk(apkFile, outputApk, toBridge(pm));
     }
 

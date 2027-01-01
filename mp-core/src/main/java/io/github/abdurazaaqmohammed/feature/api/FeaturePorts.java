@@ -12,7 +12,7 @@ import io.github.abdurazaaqmohammed.domain.files.FilesDirPort;
 import io.github.abdurazaaqmohammed.domain.network.common.RemoteClientPort;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
-import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 

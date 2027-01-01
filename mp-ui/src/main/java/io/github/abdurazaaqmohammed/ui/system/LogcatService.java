@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
-import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.abdurazaaqmohammed.util.misc.ForegroundServices;
@@ -396,12 +396,12 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
             // Root > Shizuku; Dhizuku has no logcat reader (device-owner
             // grants don't cover the log kernel buffer).
             if (UiPortsPrefs.privilegeChannelPrefs()
-                    .enabled(PrivilegeChannelPrefsPort.Channel.ROOT)
+                    .enabled(context, PrivilegeChannelPrefsPort.Channel.ROOT)
                     && PrivilegeManager.Root.isRootAvailable(context)) {
                 return LogcatReader.Mode.ROOT;
             }
             if (UiPortsPrefs.privilegeChannelPrefs()
-                    .enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU)
+                    .enabled(context, PrivilegeChannelPrefsPort.Channel.SHIZUKU)
                     && PrivilegeManager.Shizuku.ready()) {
                 return LogcatReader.Mode.SHIZUKU;
             }

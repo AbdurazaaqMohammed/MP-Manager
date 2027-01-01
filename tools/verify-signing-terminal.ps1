@@ -28,9 +28,9 @@ $dependencies = @(
 )
 $classpath = $dependencies -join [IO.Path]::PathSeparator
 $sources = @(
-    'app/src/main/java/mt/signature/generate/BouncyCastleKeystoreGenerator.java',
-    'app/src/main/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalKeyMapper.java',
-    'app/src/main/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalRunState.java',
+    'mp-core/src/main/java/mt/signature/generate/BouncyCastleKeystoreGenerator.java',
+    'mp-core/src/main/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalKeyMapper.java',
+    'mp-core/src/main/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalRunState.java',
     'app/src/test/java/android/text/TextUtils.java',
     'app/src/test/java/mt/signature/generate/BouncyCastleKeystoreGeneratorTest.java',
     'app/src/test/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalKeyMapperTest.java',
@@ -39,7 +39,7 @@ $sources = @(
 ) | ForEach-Object { Join-Path $taskRoot $_ }
 $compileArgs = @('--release', '17', '-encoding', 'UTF-8', '-d', $classesDir,
     '-cp', ($classpath + [IO.Path]::PathSeparator + $AndroidJar),
-    '-sourcepath', (Join-Path $taskRoot 'app/src/main/java')) + $sources
+    '-sourcepath', (Join-Path $taskRoot 'mp-core/src/main/java')) + $sources
 
 # Record exact native argv as JSON arrays so paths containing spaces remain unambiguous.
 @{ executable = $javac; arguments = $compileArgs } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $logPath -Encoding utf8

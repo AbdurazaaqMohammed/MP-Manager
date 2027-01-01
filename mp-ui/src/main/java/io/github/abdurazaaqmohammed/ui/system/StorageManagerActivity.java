@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.system;
 
 import io.github.abdurazaaqmohammed.ui.system.CacheCleaner;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.ratul.topactivity.utils.PermissionUtil;
 
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -640,8 +641,7 @@ public class StorageManagerActivity extends BaseActivity {
         outState.putStringArrayList(KEY_CHECKED_PACKAGES, checkedPackages);
     }
 
-    // Re-checks restored selections on freshly populated rows (scan /
-    // cache load completions); each pending set is consumed once.
+    // Re-checks restored selections on freshly populated rows; each pending set is consumed once.
     private void applyPendingChecked() {
         if (pendingCheckedFiles != null) {
             for (FileRow row : largeFiles) {
@@ -1027,7 +1027,7 @@ public class StorageManagerActivity extends BaseActivity {
                                 getString(R.string.storage_grant_usage_btn),
                                 io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
                         AppFont.applyTo(grant);
-                        grant.setOnClickListener(v -> PrivilegeManager.Permissions.ensureUsageAccess(StorageManagerActivity.this));
+                        grant.setOnClickListener(v -> PermissionUtil.ensureUsageAccess(StorageManagerActivity.this));
                         ((ViewGroup) cacheList.getParent()).addView(grant, ((ViewGroup) cacheList.getParent()).indexOfChild(cacheList));
                     } else {
                         cacheStatus.setText(getString(R.string.storage_no_caches));

@@ -21,18 +21,33 @@ final class SftpNetworkProtocol implements NetworkProtocol {
     }
 
     @Override
+    public String labelResName() {
+        return "network_sftp_tab";
+    }
+
+    @Override
     public int labelRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_sftp_tab");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", labelResName());
+    }
+
+    @Override
+    public String addressHintResName() {
+        return "network_sftp_address";
     }
 
     @Override
     public int addressHintRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_sftp_address");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", addressHintResName());
+    }
+
+    @Override
+    public String helpResName() {
+        return "network_sftp_help";
     }
 
     @Override
     public int helpRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_sftp_help");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", helpResName());
     }
 
     @Override

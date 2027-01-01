@@ -6,7 +6,7 @@ import java.util.List;
 
 import androidx.annotation.Nullable;
 
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
@@ -94,7 +94,7 @@ public interface ApkSigningApi {
 
         /**
          * Lets a controllable progress dialog stop the signing work between
-         * stages. Pass the control of the same ProgressManager that the
+         * stages. Pass the control of the same ProgressPort that the
          * sign calls receive.
          */
         void setControl(@Nullable TransferControl control);
@@ -103,27 +103,27 @@ public interface ApkSigningApi {
          * Signs the APK in place and reports progress from startPct to
          * endPct.
          */
-        void signApk(File inputApk, @Nullable ProgressManager pm) throws IOException;
+        void signApk(File inputApk, @Nullable ProgressPort pm) throws IOException;
 
-        void signApk(File inputApk, @Nullable ProgressManager pm,
+        void signApk(File inputApk, @Nullable ProgressPort pm,
                      int startPct, int endPct) throws IOException;
 
         /**
          * Signs inputApk into outputApk and reports progress from startPct
          * to endPct. Equal paths sign in place.
          */
-        void signApk(File inputApk, File outputApk, @Nullable ProgressManager pm,
+        void signApk(File inputApk, File outputApk, @Nullable ProgressPort pm,
                      int startPct, int endPct) throws IOException;
 
         /** Signs inputApk into outputApk over the full progress range. */
-        void signApk(File inputApk, File outputApk, @Nullable ProgressManager pm)
+        void signApk(File inputApk, File outputApk, @Nullable ProgressPort pm)
                 throws IOException;
 
         /** Signs an aligned APK without a new alignment pass. */
         void signApkPreAligned(File inputApk, File output) throws Exception;
 
         /** Signs an aligned APK and reports progress from startPct to endPct. */
-        void signApkPreAligned(File inputApk, File output, @Nullable ProgressManager pm,
+        void signApkPreAligned(File inputApk, File output, @Nullable ProgressPort pm,
                                int startPct, int endPct) throws Exception;
     }
 }

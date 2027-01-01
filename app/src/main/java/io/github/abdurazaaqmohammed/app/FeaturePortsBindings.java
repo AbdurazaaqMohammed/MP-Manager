@@ -79,7 +79,7 @@ public final class FeaturePortsBindings implements FeaturePorts {
     }
 
     @Override
-    public io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort privilegeChannelPrefs() {
+    public io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort privilegeChannelPrefs() {
         return ServiceLocator.get().privilegeChannelPrefs();
     }
 

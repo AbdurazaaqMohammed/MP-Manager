@@ -5,7 +5,7 @@ import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallComparison;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
-import io.github.abdurazaaqmohammed.domain.settings.main.WorkingModePrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.WorkingModePrefsPort;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.feature.apk.AppReinstaller;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;

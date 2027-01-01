@@ -4,7 +4,7 @@ import java.io.File;
 
 /**
  * Pure progress arithmetic for the progress dialog.
- * Origin: util/io/ProgressManager.java (1719L).
+ * Origin: util/io/ProgressPort.java (1719L).
  */
 public final class ProgressMath {
 
@@ -13,7 +13,7 @@ public final class ProgressMath {
 
     /**
      * Scales {@code done / total} into {@code [startPct..endPct]} out of 100.
-     * Origin: ProgressManager.java:958-963 (setScaledProgress).
+     * Origin: ProgressPort.java:958-963 (setScaledProgress).
      */
     public static int scaledPercent(int done, int total, int startPct, int endPct) {
         int clampedTotal = Math.max(1, total);
@@ -24,7 +24,7 @@ public final class ProgressMath {
 
     /**
      * Computes the display percent from byte or item counters.
-     * Origin: ProgressManager.java:1279-1287 (percent).
+     * Origin: ProgressPort.java:1279-1287 (percent).
      */
     public static int percentOf(long bytesDone, long bytesTotal, int itemsDone, int itemsTotal) {
         long total = bytesTotal;
@@ -38,7 +38,7 @@ public final class ProgressMath {
 
     /**
      * Clamps a percent value into the 0-100 range.
-     * Origin: ProgressManager.java:1289-1291 (clampPercent).
+     * Origin: ProgressPort.java:1289-1291 (clampPercent).
      */
     public static int clampPercent(int pct) {
         return Math.min(100, Math.max(0, pct));
@@ -46,7 +46,7 @@ public final class ProgressMath {
 
     /**
      * Clamps a streamed item count to the declared total when the total is positive.
-     * Origin: ProgressManager.java:925-927 (setItemsAtLeast clamp math).
+     * Origin: ProgressPort.java:925-927 (setItemsAtLeast clamp math).
      */
     public static int clampToTotal(int value, int total) {
         return total > 0 ? Math.min(value, total) : value;
@@ -54,13 +54,13 @@ public final class ProgressMath {
 
     /**
      * Weight of the newest sample in the exponential moving average.
-     * Origin: ProgressManager.java:89-90 (SPEED_SMOOTHING).
+     * Origin: ProgressPort.java:89-90 (SPEED_SMOOTHING).
      */
     public static final double SPEED_SMOOTHING = 0.45d;
 
     /**
      * Smooths one rate sample with an exponential moving average.
-     * Origin: ProgressManager.java:1244-1247 (sampleRates EMA core).
+     * Origin: ProgressPort.java:1244-1247 (sampleRates EMA core).
      */
     public static double smoothRate(double prevRate, double instantRate) {
         return prevRate <= 0d ? instantRate
@@ -69,7 +69,7 @@ public final class ProgressMath {
 
     /**
      * Computes remaining seconds from a rate and caps an unreasonable ETA.
-     * Origin: ProgressManager.java:1536-1540 + :1548-1551 (buildSpeedLine).
+     * Origin: ProgressPort.java:1536-1540 + :1548-1551 (buildSpeedLine).
      */
     public static long etaSeconds(long remaining, double ratePerSec) {
         long eta = (long) (remaining / ratePerSec);
@@ -80,7 +80,7 @@ public final class ProgressMath {
 
     /**
      * Formats a duration as seconds, minutes, or hours text.
-     * Origin: ProgressManager.java:1572-1582 (formatEta).
+     * Origin: ProgressPort.java:1572-1582 (formatEta).
      */
     public static String formatEta(long seconds) {
         if (seconds < 60) return seconds + "s";
@@ -96,13 +96,13 @@ public final class ProgressMath {
 
     /**
      * Determinate byte bars use 10,000 steps for fine granularity without int overflow past 2 GB.
-     * Origin: ProgressManager.java:91-92 (BYTE_BAR_SCALE).
+     * Origin: ProgressPort.java:91-92 (BYTE_BAR_SCALE).
      */
     public static final int BYTE_BAR_SCALE = 10000;
 
     /**
      * Maps a progress pair onto the byte-bar step scale.
-     * Origin: ProgressManager.java:1335,:1383,:1654-1655 (bar targets).
+     * Origin: ProgressPort.java:1335,:1383,:1654-1655 (bar targets).
      */
     public static int barUnits(long done, long total) {
         return (int) ((BYTE_BAR_SCALE * (double) done) / total);
@@ -110,7 +110,7 @@ public final class ProgressMath {
 
     /**
      * Shows paths relative to {@code displayBasePath} (prefixed with the directory name).
-     * Origin: ProgressManager.java:1414-1430 (formatDisplayFile).
+     * Origin: ProgressPort.java:1414-1430 (formatDisplayFile).
      */
     public static String formatDisplayFile(File shown, String displayBasePath) {
         String base = displayBasePath;
@@ -132,7 +132,7 @@ public final class ProgressMath {
 
     /**
      * Returns true when the text is null or blank.
-     * Origin: ProgressManager.java:1584-1586 (isBlank).
+     * Origin: ProgressPort.java:1584-1586 (isBlank).
      */
     private static boolean isBlank(String s) {
         return s == null || s.trim().isEmpty();

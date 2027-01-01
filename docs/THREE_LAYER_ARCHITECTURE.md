@@ -35,18 +35,21 @@ Do not introduce a new dependency-injection framework.
 ## 3. Package ownership
 
 ```text
-ui/                 Java Activities, Fragments, Adapters, and UI bindings
-res/layout/         XML page, row, and dialog layouts
-domain/             Business models, use cases, and repository interfaces
-data/               Repository implementations and storage adapters
-app/                Composition root and object wiring
-feature/ and re/    Business engines without screens
-ui/viewer/elf/      SO editor screens, CFG views, and function detail screens
-re/api/             Re-family gateway services, contracts, and shared data classes
-re/cfg/             Adapter for legacy CFG models used by the gateway
-ui/apk/             APK tool screens, including ARSC editor and query screens
-mcp/                Business services exposed through ports; keep them screen-free
-util/               Shared floor; keep pure helpers here, re-home UI-bound helpers to ui/
+ui/                 Java Activities, Fragments, Adapters, and UI bindings. Maps to :mp-ui.
+res/layout/         XML page, row, and dialog layouts. They live under mp-ui/src/main/res/layout.
+domain/             Business models, use cases, and repository interfaces. Maps to :mp-core.
+data/               Repository implementations and storage adapters. Maps to :mp-data.
+app/                Composition root and object wiring. Stays in :app.
+feature/ re/ mcp/ privilege/ plugins/ and pure util/
+                    Business engines and services without screens. They map to :mp-core.
+ui/viewer/elf/      SO editor screens, CFG views, and function detail screens. Maps to :mp-ui.
+re/api/             Re-family gateway services, contracts, and shared data classes.
+re/cfg/             Adapter for legacy CFG models used by the gateway.
+                    It now lives in :mp-core at re/api/CfgLegacyAdapter.java.
+ui/apk/             APK tool screens, including ARSC editor and query screens. Maps to :mp-ui.
+mcp/                Business services exposed through ports; keep them screen-free. Maps to :mp-core.
+util/               Pure helpers live in :mp-core. UI-bound helpers live in :mp-ui.
+                    Example: RenameUtil lives in :mp-ui.
 ```
 
 Put every Activity, Fragment, Dialog, and screen interaction under `ui/`.
@@ -389,12 +392,13 @@ Reject code that places editor responsibilities outside these homes.
 ## 21. Gradle module ownership
 
 The end state is three Gradle modules plus the app host.
-Split the modules in small slices and verify each slice with the gate scan.
+The module split is complete.
+Verify every change with the gate scan.
 
 | Module | Ownership |
 | --- | --- |
-| `:mp-ui` | `ui/**` + `res` |
-| `:mp-core` | `domain/`, `re/`, `feature/`, `mcp/`, pure `util`, `nativelib`, `i18n` |
+| `:mp-ui` | UI tree, `res`, UI ports (`app/UiPorts*`), mcp services, `plugins/{ipc,ext,packs,themes,tools}`, `privilege/internal`, feature/apk variants (`src/full` + `src/lite`), vendored `mt` and `ratul/topactivity` support |
+| `:mp-core` | `domain/`, `feature/`, `re/`, `mcp/`, `privilege/`, `plugins/`, pure `util`, `nativelib`, `i18n`, vendored `rikka`/`com/luoye`/`mt` |
 | `:mp-data` | `data/**` |
 | `:app` | Host + composition root |
 
@@ -404,4 +408,8 @@ Make `ServiceLocator` in `:app` the single meeting point for composition.
 Update gate scan roots in the same commit as each module slice.
 Keep package names frozen during the split.
 Reflection reads frozen FQCNs, so do not rename packages mid-split.
-Keep vendored trees in `:app`.
+Vendored trees span modules. Record the owning module per tree.
+`rikka/`, `com/luoye/`, and the `mt` engines live in `:mp-core`.
+`com/faith`, `colorpicker`, the material color bridge, and `ratul/topactivity` live in `:mp-ui`.
+The `mt/signature/generate` tree spans both modules; the dialog is UI in `:mp-ui`.
+`:app` keeps the composition root (`ServiceLocator` plus bindings), `StorageDocumentsProvider`, `mpmanager/dump`, `com/custom`, and `ratul/App.java`. It also keeps the material color override.

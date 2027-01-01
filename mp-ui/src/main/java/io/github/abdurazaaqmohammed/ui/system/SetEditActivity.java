@@ -450,7 +450,7 @@ public class SetEditActivity extends BaseActivity {
     }
 
     public static String executeSu(String cmd) {
-        return executeSu(io.github.ratul.topactivity.App.getInstance(), cmd);
+        return executeSu(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get(), cmd);
     }
 
     public static String executeSu(Context context, String cmd) {

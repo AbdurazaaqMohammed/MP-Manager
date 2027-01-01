@@ -23,7 +23,8 @@ import io.github.abdurazaaqmohammed.re.apk.DexStringDecryptor;
 import io.github.abdurazaaqmohammed.re.api.DexDialogApi;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
+import io.github.abdurazaaqmohammed.util.io.ProgressPorts;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -163,7 +164,7 @@ public class DexDialogApiImpl implements DexDialogApi {
     }
 
     private void runDexAntiConfuse(File dexFile, File zipFileOrNull) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), true)
                 .setOperation(texts.get().loading())
                 .setText(texts.get().loading())
                 .setCancellable(true)
@@ -250,7 +251,7 @@ public class DexDialogApiImpl implements DexDialogApi {
     }
 
     private void runDexStringReplace(File dexFile, File zipFileOrNull, String find, String replacement, boolean matchCase) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), true)
                 .setOperation(texts.get().loading())
                 .setText(texts.get().loading())
                 .setCancellable(true)
@@ -285,7 +286,7 @@ public class DexDialogApiImpl implements DexDialogApi {
     }
 
     private void applyDexStringReplace(File dexFile, File zipFileOrNull, File tmpOut) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), false)
                 .setOperation(texts.get().saving())
                 .setText(texts.get().saving())
                 .setBytes(0, tmpOut.length())
@@ -332,7 +333,7 @@ public class DexDialogApiImpl implements DexDialogApi {
     }
 
     private void runDexStringDecrypt(File dexFile, File zipFileOrNull, String customSig) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), true)
                 .setOperation(texts.get().loading())
                 .setText(texts.get().loading())
                 .setCancellable(true)

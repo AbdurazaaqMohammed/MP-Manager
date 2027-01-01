@@ -51,6 +51,7 @@ import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
+import io.github.abdurazaaqmohammed.privilege.internal.StartupPrivileges;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
@@ -2121,7 +2122,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             runWhenIdle(() -> {
                 AppExecutors.io().execute(() -> {
                     try {
-                        PrivilegeManager.Startup.warmShell(MainActivity.this);
+                        StartupPrivileges.warmShell(MainActivity.this);
                     } catch (Exception ignored) {
                     }
                 });
@@ -2133,7 +2134,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 });
                 AppExecutors.io().execute(() -> {
                     try {
-                        PrivilegeManager.Startup.apply(MainActivity.this, handler,
+                        StartupPrivileges.apply(MainActivity.this, handler,
                                 () -> refreshSidebarAsync(getSidebarSectionOrder()));
                     } catch (Exception ignored) {
                     }

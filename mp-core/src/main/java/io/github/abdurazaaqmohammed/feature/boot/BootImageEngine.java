@@ -12,7 +12,6 @@ import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 
-import io.github.ratul.topactivity.App;
 
 /**
  * Android boot-family image engine backed by bundled {@code libmagiskboot.so}.
@@ -61,7 +60,7 @@ public class BootImageEngine {
     }
 
     public static JSONObject unpack(File imageFile, File outputDir, EngineCallback cb) throws Exception {
-        return unpack(App.getInstance(), imageFile, outputDir, true, cb);
+        return unpack(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get(), imageFile, outputDir, true, cb);
     }
 
     public static JSONObject unpack(Context context, File imageFile, File outputDir,
@@ -75,7 +74,7 @@ public class BootImageEngine {
     }
 
     public static JSONObject repack(File inputDir, File outputImageFile, EngineCallback cb) throws Exception {
-        return repack(App.getInstance(), inputDir, outputImageFile, cb);
+        return repack(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get(), inputDir, outputImageFile, cb);
     }
 
     public static JSONObject repack(Context context, File inputDir, File outputImageFile,

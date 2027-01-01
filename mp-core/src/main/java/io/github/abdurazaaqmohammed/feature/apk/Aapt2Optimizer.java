@@ -28,7 +28,7 @@ import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /** Resource optimization with the on-demand Android AAPT2, followed by an aligned repack. */
@@ -80,14 +80,14 @@ public final class Aapt2Optimizer {
         throw new IllegalArgumentException(label + " must be a positive API level");
     }
 
-    /** Non-UI progress/cancellation bridge so adapters do not need to pass a UI ProgressManager. */
+    /** Non-UI progress/cancellation bridge so adapters do not need to pass a UI ProgressPort. */
     public interface Bridge {
         void checkpoint();
 
         void setProgress(int progress, int max);
     }
 
-    private static Bridge toBridge(final ProgressManager pm) {
+    private static Bridge toBridge(final ProgressPort pm) {
         if (pm == null) return null;
         return new Bridge() {
             @Override public void checkpoint() { pm.control().checkpoint(); }
@@ -98,7 +98,7 @@ public final class Aapt2Optimizer {
 
     /** Writes a new unsigned APK beside the input; the input is never overwritten. */
     public static File optimize(Context context, File input, Options options) throws Exception {
-        return optimize(context, input, options, (ProgressManager) null);
+        return optimize(context, input, options, (ProgressPort) null);
     }
 
     public static File optimize(Context context, File input, Options options, Bridge bridge) throws Exception {
@@ -113,18 +113,18 @@ public final class Aapt2Optimizer {
                 Aapt2BinaryManager.mainOffset(context), bridge);
     }
 
-    public static File optimize(Context context, File input, Options options, ProgressManager pm) throws Exception {
+    public static File optimize(Context context, File input, Options options, ProgressPort pm) throws Exception {
         return optimize(context, input, options, toBridge(pm));
     }
 
     static File optimize(File binary, File cacheDir, File input, Options options,
                          long mainOffset) throws Exception {
-        return optimize(binary, cacheDir, input, options, mainOffset, (ProgressManager) null);
+        return optimize(binary, cacheDir, input, options, mainOffset, (ProgressPort) null);
     }
 
     /** Separated from Context so the complete pipeline can also be tested on the host. */
     static File optimize(File binary, File cacheDir, File input, Options options,
-                         long mainOffset, ProgressManager pm) throws Exception {
+                         long mainOffset, ProgressPort pm) throws Exception {
         return optimize(binary, cacheDir, input, options, mainOffset, toBridge(pm));
     }
 
@@ -209,7 +209,7 @@ public final class Aapt2Optimizer {
     }
 
     static void signOutput(Context context, File output, ApkSigningApi.SigningKey signer,
-                           ProgressManager pm) throws Exception {
+                           ProgressPort pm) throws Exception {
         if (pm != null) pm.control().checkpoint();
         File dir = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), "aapt2-sign-" + UUID.randomUUID());
         if (!dir.mkdir()) throw new IOException("Cannot create signing workspace");

@@ -110,18 +110,44 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        io.github.abdurazaaqmohammed.util.misc.AppContextHolder.bind(this);
         instance = this;
         AppExecutors.io().execute(() ->
                 io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateAllLegacy(this));
         LanguagePacks.sync(this);
         io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager.init(this);
         ServiceLocator.init(this);
+        io.github.abdurazaaqmohammed.app.ServiceBridge.bind(ServiceLocator.get());
         // Reverse-engineering domain: bind the in-module gateway before any
         // activity can route a file open into the domain.
         io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(
                 io.github.abdurazaaqmohammed.re.impl.ReBinder.newGateway());
         io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bind(ServiceLocator.get().appSettingsPrefs(), ServiceLocator.get().privilegeChannelPrefs());
+        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindWorkingMode(ServiceLocator.get().workingModePrefs());
+        io.github.abdurazaaqmohammed.feature.system.ToolIconPorts.bind(
+                io.github.abdurazaaqmohammed.ui.system.ToolIcons.ICON_RES,
+                io.github.abdurazaaqmohammed.ui.system.ToolIcons.CATEGORY_RES,
+                io.github.abdurazaaqmohammed.ui.system.ToolIcons.TITLE_RES,
+                io.github.abdurazaaqmohammed.ui.system.ToolIcons.SUBTITLE_RES);
+        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindApkExternalActions(
+                new io.github.abdurazaaqmohammed.plugins.ipc.ExternalActionsEntriesAdapter());
         io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindConfig(io.github.abdurazaaqmohammed.MPManager.BuildConfig.VERSION_CODE, io.github.abdurazaaqmohammed.MPManager.BuildConfig.APPLICATION_ID, io.github.abdurazaaqmohammed.MPManager.BuildConfig.DEBUG);
+        io.github.abdurazaaqmohammed.util.io.ProgressPorts.bind(
+                (activity, indeterminate) -> new io.github.abdurazaaqmohammed.util.io.ProgressManager(activity, indeterminate),
+                new io.github.abdurazaaqmohammed.util.io.ProgressPorts.Controls() {
+                    @Override public void togglePauseActive() { io.github.abdurazaaqmohammed.util.io.ProgressManager.togglePauseActive(); }
+                    @Override public void togglePause(int notificationId) { io.github.abdurazaaqmohammed.util.io.ProgressManager.togglePause(notificationId); }
+                    @Override public void cancel(int notificationId) { io.github.abdurazaaqmohammed.util.io.ProgressManager.cancel(notificationId); }
+                    @Override public void cancelActive() { io.github.abdurazaaqmohammed.util.io.ProgressManager.cancelActive(); }
+                });
+        io.github.abdurazaaqmohammed.plugins.packs.PackManager.bindSidebar(() -> {
+            io.github.abdurazaaqmohammed.ui.main.MainActivity activity =
+                    io.github.abdurazaaqmohammed.ui.main.MainActivity.current();
+            if (activity != null) {
+                activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+            }
+        });
+
         io.github.abdurazaaqmohammed.ui.common.util.UtilPortBindings.bind();
         EditorNavigationHolder.bind(new DefaultEditorNavigation());
         bindMinimizedEditorsHost();

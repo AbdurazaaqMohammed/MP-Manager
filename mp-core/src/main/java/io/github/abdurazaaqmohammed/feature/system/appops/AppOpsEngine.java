@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
-import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.spi.PrivilegeBackend;
 
 import static io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsChannelRules.CommandKind;
@@ -87,9 +87,9 @@ public class AppOpsEngine {
             // an app uid, so it is skipped for them instead of failing every
             // call with a SecurityException. ROOT beats SHIZUKU when both
             // qualify; NONE reports the reason verbatim through lastError.
-            boolean rootEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT);
-            boolean dhizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU);
-            boolean shizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU);
+            boolean rootEnabled = pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.ROOT);
+            boolean dhizukuEnabled = pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.DHIZUKU);
+            boolean shizukuEnabled = pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.SHIZUKU);
             boolean rootAvailable = rootEnabled && PrivilegeManager.Root.isRootAvailable(context);
             boolean dhizukuGranted = dhizukuEnabled
                     && PrivilegeManager.Dhizuku.isPermissionGranted(context);
@@ -139,7 +139,7 @@ public class AppOpsEngine {
     private static ShellSession shellViaDhizuku() {
         try {
             PrivilegeBackend backend = io.github.abdurazaaqmohammed.privilege.internal.Registry
-                    .forCapability(io.github.ratul.topactivity.App.getInstance(),
+                    .forCapability(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get(),
                             io.github.abdurazaaqmohammed.privilege.spi.ShellCap.class);
             if (backend instanceof io.github.abdurazaaqmohammed.privilege.spi.ShellCap
                     && "dhizuku".equals(backend.id())) {
@@ -154,14 +154,14 @@ public class AppOpsEngine {
     /** True when any enabled channel can run shell commands (root or Shizuku). */
     public static boolean hasElevatedBackend(Context context) {
         return channelSupportsKind(CommandKind.SHELL,
-                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT),
-                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT)
+                pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.ROOT),
+                pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.ROOT)
                         && PrivilegeManager.Root.isRootAvailable(context),
-                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU),
-                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU)
+                pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.DHIZUKU),
+                pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.DHIZUKU)
                         && PrivilegeManager.Dhizuku.isPermissionGranted(context),
-                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU),
-                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU)
+                pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.SHIZUKU),
+                pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.SHIZUKU)
                         && PrivilegeManager.Shizuku.ready());
     }
 
@@ -172,9 +172,9 @@ public class AppOpsEngine {
      */
     public static List<String> channelStatusLines(Context context) {
         List<String> lines = new ArrayList<>();
-        boolean rootEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT);
-        boolean shizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU);
-        boolean dhizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU);
+        boolean rootEnabled = pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.ROOT);
+        boolean shizukuEnabled = pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.SHIZUKU);
+        boolean dhizukuEnabled = pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.DHIZUKU);
         // Root
         if (!rootEnabled) {
             lines.add(texts.get().statusRootDisabled());

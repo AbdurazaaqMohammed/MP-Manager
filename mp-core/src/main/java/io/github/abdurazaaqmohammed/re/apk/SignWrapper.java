@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
@@ -360,12 +360,12 @@ public class SignWrapper {
     }
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4,
-                        ProgressManager pm) throws Exception {
+                        ProgressPort pm) throws Exception {
         signApk(inputApk, output, v1, v2, v3, v4, pm, 0, 100);
     }
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4,
-                        ProgressManager pm, int startPct, int endPct) throws Exception {
+                        ProgressPort pm, int startPct, int endPct) throws Exception {
         signApkInternal(inputApk, output, v1, v2, v3, v4, pm, startPct, endPct, zipalign);
     }
 
@@ -374,13 +374,13 @@ public class SignWrapper {
         signApkInternal(inputApk, output, v1, v2, v3, v4, null, 0, 100, false);
     }
 
-    public void signApkPreAligned(File inputApk, File output, ProgressManager pm,
+    public void signApkPreAligned(File inputApk, File output, ProgressPort pm,
                                   int startPct, int endPct) throws Exception {
         signApkInternal(inputApk, output, v1, v2, v3, v4, pm, startPct, endPct, false);
     }
 
     private void signApkInternal(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4,
-                                 ProgressManager pm, int startPct, int endPct, boolean doZipalign) throws Exception {
+                                 ProgressPort pm, int startPct, int endPct, boolean doZipalign) throws Exception {
         checkpoint();
         if (pm != null) pm.control().checkpoint();
         boolean inPlace = inputApk.equals(output);
@@ -442,7 +442,7 @@ public class SignWrapper {
 
     private void signWithApkSigner(File inputApk, File outputApk, File v4File,
                                    boolean v1, boolean v2, boolean v3, boolean v4,
-                                   ProgressManager pm, int startPct, int endPct) throws Exception {
+                                   ProgressPort pm, int startPct, int endPct) throws Exception {
         checkpoint();
         if (pm != null) pm.control().checkpoint();
         ApkSigner.Builder builder = new ApkSigner.Builder(Collections.singletonList(createSignerConfig()))
@@ -547,11 +547,11 @@ public class SignWrapper {
         signApk(inputApk, output, v1, v2, v3, v4, null, 0, 100);
     }
 
-    public void signApk(File inputApk, File output, ProgressManager pm) throws Exception {
+    public void signApk(File inputApk, File output, ProgressPort pm) throws Exception {
         signApk(inputApk, output, v1, v2, v3, v4, pm, 0, 100);
     }
 
-    public void signApk(File inputApk, File output, ProgressManager pm, int startPct, int endPct) throws Exception {
+    public void signApk(File inputApk, File output, ProgressPort pm, int startPct, int endPct) throws Exception {
         signApk(inputApk, output, v1, v2, v3, v4, pm, startPct, endPct);
     }
 
@@ -559,11 +559,11 @@ public class SignWrapper {
         signApk(inputApk, inputApk, v1, v2, v3, v4, null, 0, 100);
     }
 
-    public void signApk(File inputApk, ProgressManager pm) throws Exception {
+    public void signApk(File inputApk, ProgressPort pm) throws Exception {
         signApk(inputApk, inputApk, v1, v2, v3, v4, pm, 0, 100);
     }
 
-    public void signApk(File inputApk, ProgressManager pm, int startPct, int endPct) throws Exception {
+    public void signApk(File inputApk, ProgressPort pm, int startPct, int endPct) throws Exception {
         signApk(inputApk, inputApk, v1, v2, v3, v4, pm, startPct, endPct);
     }
 

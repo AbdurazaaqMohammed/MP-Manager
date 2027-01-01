@@ -221,7 +221,7 @@ public final class SystemImageEngine {
             Process p = null;
             try {
                 p = Runtime.getRuntime().exec(new String[]{
-                        PrivilegeManager.Root.suBinary(io.github.ratul.topactivity.App.getInstance()),
+                        PrivilegeManager.Root.suBinary(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get()),
                         "-c", "toybox head -c 36864 " + ShellQuote.escapeShellArg(imgFile.getAbsolutePath())
                                 + " || head -c 36864 " + ShellQuote.escapeShellArg(imgFile.getAbsolutePath())});
                 try (InputStream is = p.getInputStream()) {

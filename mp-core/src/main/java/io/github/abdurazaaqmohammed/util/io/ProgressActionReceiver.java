@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.util.io;
 
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 
 
 import android.content.BroadcastReceiver;
@@ -29,9 +29,9 @@ public class ProgressActionReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         int operationId = intent.getIntExtra("operation_id", -1);
         if (ACTION_TOGGLE_PAUSE.equals(action)) {
-            if (operationId >= 0) ProgressManager.togglePause(operationId); else ProgressManager.togglePauseActive();
+            if (operationId >= 0) ProgressPorts.togglePause(operationId); else ProgressPorts.togglePauseActive();
         } else if (ACTION_CANCEL.equals(action)) {
-            if (operationId >= 0) ProgressManager.cancel(operationId); else ProgressManager.cancelActive();
+            if (operationId >= 0) ProgressPorts.cancel(operationId); else ProgressPorts.cancelActive();
         }
     }
 }

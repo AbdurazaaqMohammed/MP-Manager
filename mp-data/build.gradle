@@ -5,4 +5,9 @@ android {
 }
 dependencies {
     api project(':mp-core')
+    implementation 'com.github.mwiede:jsch:2.28.8'   // sftp (same pin as :app)
+    implementation 'com.squareup.okhttp3:okhttp:5.5.0'   // s3/webdav clients (okio transitively)
+    implementation 'com.google.code.gson:gson:2.14.0'
+    implementation "androidx.preference:preference:1.2.1"
+    implementation 'net.lingala.zip4j:zip4j:2.11.6'   // apk extract/merge/inspect impls
 }

@@ -39,31 +39,33 @@ $classpath = @(
     (CachedJar 'com.github.mwiede/jsch' '2.28.8' 'jsch-2.28.8.jar')
     (CachedJar 'org.slf4j/slf4j-api' '2.0.17' 'slf4j-api-2.0.17.jar')
 ) -join [IO.Path]::PathSeparator
-$main = Join-Path $repo 'app/src/main/java/io/github/abdurazaaqmohammed'
+$mpCore = Join-Path $repo 'mp-core/src/main/java/io/github/abdurazaaqmohammed'
+$mpData = Join-Path $repo 'mp-data/src/main/java/io/github/abdurazaaqmohammed'
+$mpUi = Join-Path $repo 'mp-ui/src/main/java/io/github/abdurazaaqmohammed'
 $tests = Join-Path $repo 'app/src/test/java/io/github/abdurazaaqmohammed'
 $sources = @(
     "$repo/app/src/test/java/android/util/Log.java"
-    "$main/feature/files/network/RemoteClient.java"
-    "$main/feature/files/network/RemoteSpace.java"
-    "$main/feature/files/network/RemoteEntry.java"
-    "$main/feature/files/network/RemotePath.java"
-    "$main/feature/files/network/NetworkProtocol.java"
-    "$main/feature/files/network/NetworkProfile.java"
-    "$main/feature/files/network/NetworkProtocolRegistry.java"
-    "$main/feature/files/network/WebDavNetworkProtocol.java"
-    "$main/feature/files/network/WebDavClient.java"
-    "$main/feature/files/network/SmbNetworkProtocol.java"
-    "$main/feature/files/network/SmbClient.java"
-    "$main/feature/files/network/TimedSocketFactory.java"
-    "$main/feature/files/network/AnonymousNtlmAuthenticator.java"
-    "$main/feature/files/network/SftpNetworkProtocol.java"
-    "$main/feature/files/network/SftpClient.java"
-    "$main/feature/files/network/s3/S3NetworkProtocol.java"
-    "$main/feature/files/network/s3/S3Signer.java"
-    "$main/feature/files/network/s3/S3RemoteClient.java"
-    "$main/util/archive/ArchiveEntryCreation.java"
-    "$main/util/io/TransferControl.java"
-    "$main/util/io/TransferCancelledException.java"
+    "$mpCore/domain/network/common/RemoteClient.java"
+    "$mpCore/domain/network/common/RemoteSpace.java"
+    "$mpCore/domain/network/common/RemoteEntry.java"
+    "$mpCore/domain/network/common/RemotePath.java"
+    "$mpCore/feature/files/network/NetworkProtocol.java"
+    "$mpCore/feature/files/network/NetworkProfile.java"
+    "$mpCore/feature/files/network/NetworkProtocolRegistry.java"
+    "$mpCore/feature/files/network/WebDavNetworkProtocol.java"
+    "$mpData/data/network/webdav/WebDavClient.java"
+    "$mpCore/feature/files/network/SmbNetworkProtocol.java"
+    "$mpCore/feature/files/network/SmbClient.java"
+    "$mpCore/feature/files/network/TimedSocketFactory.java"
+    "$mpCore/feature/files/network/AnonymousNtlmAuthenticator.java"
+    "$mpCore/feature/files/network/SftpNetworkProtocol.java"
+    "$mpData/data/network/sftp/SftpClient.java"
+    "$mpCore/feature/files/network/s3/S3NetworkProtocol.java"
+    "$mpData/data/network/s3/S3Signer.java"
+    "$mpData/data/network/s3/S3RemoteClient.java"
+    "$mpCore/util/archive/ArchiveEntryCreation.java"
+    "$mpCore/util/io/TransferControl.java"
+    "$mpCore/util/io/TransferCancelledException.java"
     "$tests/feature/files/network/NetworkProtocolRegistryTest.java"
     "$tests/feature/files/network/s3/S3SignerTest.java"
     "$tests/feature/files/network/s3/S3RemoteClientTest.java"
@@ -114,9 +116,9 @@ public class StorageSourceParser {
 }
 '@)
 & java $parser `
-    "$main/ui/apk/ApkResultHandler.java" `
-    "$main/ui/main/FileOperationsHelper.java" `
-    "$main/ui/main/MainActivity.java" `
-    "$main/feature/files/network/NetworkConnectionsDialog.java" `
+    "$mpUi/ui/apk/ApkResultHandler.java" `
+    "$mpUi/ui/main/FileOperationsHelper.java" `
+    "$mpUi/ui/main/MainActivity.java" `
+    "$mpUi/ui/network/NetworkConnectionsDialog.java" `
     "$repo/app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/main/ArchiveEntryCreationInstrumentedTest.java"
 if ($LASTEXITCODE -ne 0) { throw "Android source parse failed: $LASTEXITCODE" }

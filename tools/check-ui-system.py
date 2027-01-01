@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RES_DIR = ROOT / "app" / "src" / "main" / "res"
-JAVA_DIR = ROOT / "app" / "src" / "main" / "java" / "io" / "github" / "abdurazaaqmohammed"
+RES_DIR = ROOT / "mp-ui" / "src" / "main" / "res"
+JAVA_DIR = ROOT / "mp-ui" / "src" / "main" / "java" / "io" / "github" / "abdurazaaqmohammed"
 
 VENDORED_MARKERS = (
     "modder/hub/dexeditor",
@@ -219,7 +219,7 @@ def collect_targets(args):
                     if args.include_vendored or not is_vendored_layout(p):
                         layout_files.append(p)
         if args.include_vendored:
-            java_root = ROOT / "app" / "src" / "main" / "java"
+            java_root = ROOT / "mp-ui" / "src" / "main" / "java"
             java_files = sorted(java_root.rglob("*.java"))
         else:
             java_files = [
@@ -229,7 +229,7 @@ def collect_targets(args):
 
 
 def adoption_metrics(include_vendored: bool):
-    root = ROOT / "app" / "src" / "main" / "java" if include_vendored else JAVA_DIR
+    root = ROOT / "mp-ui" / "src" / "main" / "java" if include_vendored else JAVA_DIR
     base_activities = 0
     scaffold_users = 0
     for p in root.rglob("*.java"):

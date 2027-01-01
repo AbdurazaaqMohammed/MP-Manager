@@ -16,7 +16,7 @@ public final class CompareDexExportSupport {
         try {
             return UiPortsCompare.compareDexExport();
         } catch (IllegalStateException notInitialized) {
-            // Pure JVM unit tests call these frozen helpers before App.onCreate binds ServiceLocator.
+            // Pure JVM unit tests call these frozen helpers before App.onCreate binds ServiceBridge.
             return new DexExportFallback();
         }
     }

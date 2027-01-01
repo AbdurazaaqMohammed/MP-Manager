@@ -78,7 +78,7 @@ public final class PartitionResolver {
                 + "  fi; "
                 + "done'";
         try {
-            android.content.Context app = io.github.ratul.topactivity.App.getInstance();
+            android.content.Context app = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
             if (app == null) return diffs;
             ShellSession.ShellResult res = PrivilegeManager.Root.execute(app, cmd);
             Set<String> seen = new HashSet<>();

@@ -19,7 +19,8 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
+import io.github.abdurazaaqmohammed.util.io.ProgressPorts;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -645,7 +646,7 @@ public class DexTools {
             }
             return;
         }
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), false)
                 .setOperation(texts.get().loading())
                 .setCancellable(true)
                 .setHideable(false)
@@ -726,7 +727,7 @@ public class DexTools {
     }
 
     private void repairDex(File dexFile, File zipFile) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), false)
                 .setOperation(texts.get().loading())
                 .setText(texts.get().loading())
                 .setCancellable(true)
@@ -784,7 +785,7 @@ public class DexTools {
     }
 
     private void showDexProperties(File dexFile) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), false)
                 .setOperation(texts.get().loading())
                 .setText(texts.get().loading())
                 .setCancellable(true)
@@ -856,7 +857,7 @@ public class DexTools {
         File base = zipFile != null ? zipFile.getParentFile() : dexFile.getParentFile();
         String dexBaseName = dexFile.getName().replaceFirst("\\.[^.]+$", "");
         File outZip = FileUtils.getUnusedFile(new File(base, dexBaseName + "_smali.zip"));
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), false)
                 .setOperation(texts.get().loading())
                 .setText(texts.get().loading())
                 .setCancellable(true)
@@ -1159,7 +1160,7 @@ public class DexTools {
     }
 
     private void mergeDexOption(File dexFile, File zipFile) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
+        ProgressPort pm = ProgressPorts.create((android.app.Activity) context.context(), true)
                 .setOperation(texts.get().loading())
                 .setText(texts.get().loading())
                 .setCancellable(true)

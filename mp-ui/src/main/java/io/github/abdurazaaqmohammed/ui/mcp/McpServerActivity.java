@@ -29,7 +29,7 @@ import com.google.gson.JsonParser;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.mcp.McpPathPolicy;
-import io.github.abdurazaaqmohammed.mcp.McpPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.mcp.McpServerService;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -116,14 +116,14 @@ public class McpServerActivity extends BaseActivity {
         AppFont.applyTo(authSwitch);
         AppFont.applyTo(autoStartSwitch);
 
-        portInput.setText(String.valueOf(McpPrefs.getPort(this)));
-        homeInput.setText(McpPrefs.getHome(this).getPath());
-        authSwitch.setChecked(McpPrefs.authEnabled(this));
-        autoStartSwitch.setChecked(McpPrefs.isAutoStartEnabled(this));
-        tokenView.setText(getString(R.string.mcp_token_value, McpPrefs.getToken(this)));
+        portInput.setText(String.valueOf(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getPort(this)));
+        homeInput.setText(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getHome(this).getPath());
+        authSwitch.setChecked(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().authEnabled(this));
+        autoStartSwitch.setChecked(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().isAutoStartEnabled(this));
+        tokenView.setText(getString(R.string.mcp_token_value, io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getToken(this)));
 
         url.setOnClickListener(v -> copy(url.getText().toString()));
-        tokenView.setOnClickListener(v -> copy(McpPrefs.getToken(this)));
+        tokenView.setOnClickListener(v -> copy(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getToken(this)));
 
         toggle.setOnClickListener(v -> {
             if (McpServerService.isRunning()) {
@@ -146,17 +146,17 @@ public class McpServerActivity extends BaseActivity {
         });
         addRule.setOnClickListener(v -> showAddRuleDialog());
         authSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            McpPrefs.setAuthEnabled(this, isChecked);
+            io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().setAuthEnabled(this, isChecked);
             tokenView.setVisibility(isChecked ? View.VISIBLE : View.GONE);
         });
         autoStartSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                McpPrefs.setAutoStartEnabled(this, isChecked));
-        tokenView.setVisibility(McpPrefs.authEnabled(this) ? View.VISIBLE : View.GONE);
+                io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().setAutoStartEnabled(this, isChecked));
+        tokenView.setVisibility(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().authEnabled(this) ? View.VISIBLE : View.GONE);
     }
 
     private boolean onMenuItem(MenuItem item) {
-        McpPrefs.regenerateToken(this);
-        tokenView.setText(getString(R.string.mcp_token_value, McpPrefs.getToken(this)));
+        io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().regenerateToken(this);
+        tokenView.setText(getString(R.string.mcp_token_value, io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getToken(this)));
         MpFeedback.show(this, getString(R.string.mcp_token_regenerated), null);
         return true;
     }
@@ -170,18 +170,18 @@ public class McpServerActivity extends BaseActivity {
         try {
             int port = Integer.parseInt(portInput.getText().toString().trim());
             if (port < 1024 || port > 65535) throw new NumberFormatException();
-            McpPrefs.setPort(this, port);
+            io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().setPort(this, port);
         } catch (NumberFormatException ignored) {
         }
         String home = homeInput.getText().toString().trim();
         if (!home.isEmpty()) {
-            McpPrefs.setHome(this, home);
+            io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().setHome(this, home);
         }
     }
 
     private void refreshStatus() {
         boolean running = McpServerService.isRunning();
-        int port = McpPrefs.getPort(this);
+        int port = io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getPort(this);
         status.setText(running ? getString(R.string.mcp_status_running) : getString(R.string.mcp_status_stopped));
         url.setText("http://" + (running ? McpServerService.currentUrl(this)
                 : "127.0.0.1:" + port + "/mcp"));
@@ -196,7 +196,7 @@ public class McpServerActivity extends BaseActivity {
         rulesContainer.removeAllViews();
         JsonArray rules;
         try {
-            rules = JsonParser.parseString(McpPrefs.getRulesJson(this)).getAsJsonArray();
+            rules = JsonParser.parseString(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getRulesJson(this)).getAsJsonArray();
         } catch (Exception e) {
             rules = new JsonArray();
         }
@@ -220,7 +220,7 @@ public class McpServerActivity extends BaseActivity {
             rulesContainer.addView(row);
         }
         TextView home = new TextView(this);
-        home.setText(getString(R.string.mcp_rule_home, McpPrefs.getHome(this).getPath()));
+        home.setText(getString(R.string.mcp_rule_home, io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getHome(this).getPath()));
         home.setMinimumHeight(dp(48));
         home.setGravity(Gravity.CENTER_VERTICAL);
         AppFont.applyTo(home);
@@ -267,12 +267,12 @@ public class McpServerActivity extends BaseActivity {
                 .setMessage(R.string.mcp_delete_rule_msg)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     try {
-                        JsonArray rules = JsonParser.parseString(McpPrefs.getRulesJson(this)).getAsJsonArray();
+                        JsonArray rules = JsonParser.parseString(io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getRulesJson(this)).getAsJsonArray();
                         JsonArray updated = new JsonArray();
                         for (int i = 0; i < rules.size(); i++) {
                             if (i != index) updated.add(rules.get(i));
                         }
-                        McpPrefs.setRulesJson(this, updated.toString());
+                        io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().setRulesJson(this, updated.toString());
                     } catch (Exception ignored) {
                     }
                     renderRules();
@@ -304,12 +304,12 @@ public class McpServerActivity extends BaseActivity {
                             .setItems(modes, (d2, w2) -> {
                                 try {
                                     JsonArray rules = JsonParser.parseString(
-                                            McpPrefs.getRulesJson(this)).getAsJsonArray();
+                                            io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().getRulesJson(this)).getAsJsonArray();
                                     JsonObject rule = new JsonObject();
                                     rule.addProperty("path", path);
                                     rule.addProperty("mode", modes[w2]);
                                     rules.add(rule);
-                                    McpPrefs.setRulesJson(this, rules.toString());
+                                    io.github.abdurazaaqmohammed.app.UiPortsPrefs.mcpPrefs().setRulesJson(this, rules.toString());
                                 } catch (Exception ignored) {
                                 }
                                 renderRules();

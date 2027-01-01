@@ -15,7 +15,7 @@ import androidx.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
 
-import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 
@@ -39,7 +39,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 public class PickFileActivity extends BaseActivity {
 
     /** Must match the authority declared for the provider in the manifest. */
-    public static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".documents";
+    public static final String AUTHORITY = io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.applicationId() + ".documents";
 
     public static final String EXTRA_INITIAL_DIRECTORY = "initial_directory";
     private static final String STATE_LOCATION = "picker_location";

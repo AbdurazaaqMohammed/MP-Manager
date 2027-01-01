@@ -170,7 +170,7 @@ object SymbolDrawerMigration {
         }
     }
 
-    internal fun ensureDefaultGroups(
+    fun ensureDefaultGroups(
         currentGroups: List<SymbolGroup>,
         createCustomGroup: () -> SymbolGroup = { SymbolDrawerDefaults.createCustomGroup() },
         createSymbolsGroup: () -> SymbolGroup = { SymbolDrawerDefaults.createSymbolsGroup() }

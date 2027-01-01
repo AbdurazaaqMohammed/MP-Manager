@@ -12,7 +12,6 @@ import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ext.ApkMoreAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.domain.files.MenuOrderRules;
 import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
@@ -92,9 +91,9 @@ public final class ApkMoreMenuOrder {
         } catch (Exception ignored) {}
 
         try {
-            for (ExternalActions.Entry e : ExternalActions.apkEntries(context)) {
-                if (e != null && e.id != null) {
-                    validIds.add(e.id);
+            for (io.github.abdurazaaqmohammed.feature.apk.ApkExternalActionsPort.Entry e : io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.apkExternalActions().apkEntries(context)) {
+                if (e != null && e.id() != null) {
+                    validIds.add(e.id());
                 }
             }
         } catch (Exception ignored) {}
@@ -167,9 +166,9 @@ public final class ApkMoreMenuOrder {
                         return ext.title() == null || ext.title().isEmpty() ? ext.id() : ext.title();
                     }
                 }
-                for (ExternalActions.Entry e : ExternalActions.apkEntries(context)) {
-                    if (e != null && id.equals(e.id)) {
-                        return e.title == null || e.title.isEmpty() ? e.id : e.title;
+                for (io.github.abdurazaaqmohammed.feature.apk.ApkExternalActionsPort.Entry e : io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.apkExternalActions().apkEntries(context)) {
+                    if (e != null && id.equals(e.id())) {
+                        return e.title() == null || e.title().isEmpty() ? e.id() : e.title();
                     }
                 }
                 return id;

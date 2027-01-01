@@ -328,6 +328,9 @@ dependencies {
     implementation project(':sdk')
     implementation project(':apkkit')
     implementation project(':zero-symbol-input-view-v2')
+    implementation project(':mp-data')
+    implementation project(':mp-core')
+    implementation project(':mp-ui')
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
     implementation 'androidx.startup:startup-runtime:1.2.0'
     implementation 'androidx.media:media:1.8.0'
@@ -339,7 +342,6 @@ dependencies {
     implementation 'com.github.albfernandez:juniversalchardet:2.0.4'
     // AOSP dx (com.android.dex, com.android.dx.merge) used by the ported
     // dpt-shell APK protection processor. Apache-2.0.
-    implementation files('libs/dx.jar')
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
     implementation files('libs/JCommand.jar')

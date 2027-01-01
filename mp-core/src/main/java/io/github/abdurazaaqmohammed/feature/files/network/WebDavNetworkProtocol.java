@@ -18,18 +18,33 @@ final class WebDavNetworkProtocol implements NetworkProtocol {
     }
 
     @Override
+    public String labelResName() {
+        return "webdav_client";
+    }
+
+    @Override
     public int labelRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "webdav_client");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", labelResName());
+    }
+
+    @Override
+    public String addressHintResName() {
+        return "network_webdav_address";
     }
 
     @Override
     public int addressHintRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_webdav_address");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", addressHintResName());
+    }
+
+    @Override
+    public String helpResName() {
+        return "network_webdav_help";
     }
 
     @Override
     public int helpRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_webdav_help");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", helpResName());
     }
 
     @Override

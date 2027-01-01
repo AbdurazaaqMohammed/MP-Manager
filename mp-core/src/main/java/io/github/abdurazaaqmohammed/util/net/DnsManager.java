@@ -26,7 +26,7 @@ import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.util.misc.CorePortsHolder;
 
 public class DnsManager {
@@ -209,7 +209,7 @@ public class DnsManager {
             } catch (Exception ignored) {
             }
             if (PrivilegeManager.Root.isRootAvailable(context)
-                    && pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT)) {
+                    && pcChannelPrefs().enabled(context, PrivilegeChannelPrefsPort.Channel.ROOT)) {
                 String mode = validDnsMode(profile.mode);
                 String host = validDnsHostname(profile.hostname);
                 if (mode == null || host == null) return false;

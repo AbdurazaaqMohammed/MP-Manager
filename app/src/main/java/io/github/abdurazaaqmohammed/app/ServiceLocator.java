@@ -37,7 +37,7 @@ import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
  * Features fetch repositories here instead of `new`-ing utils everywhere.
  * Backed by existing utils classes until data/repo/* facades land.
  */
-public final class ServiceLocator {
+public final class ServiceLocator implements io.github.abdurazaaqmohammed.app.AppServices {
 
     private static volatile ServiceLocator instance;
     private final Context appContext;
@@ -558,11 +558,10 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.data.prefs.SearchHistoryPrefsPortImpl(appContext);
     }
 
-    public io.github.abdurazaaqmohammed.domain.settings.main.WorkingModePrefsPort workingModePrefs() {
-        return new io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefsPortImpl(() -> io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager.Root.setWorkingMode(appContext, io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs.WorkingMode.ROOT));
+    public io.github.abdurazaaqmohammed.privilege.api.WorkingModePrefsPort workingModePrefs() { return new io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefsPortImpl(() -> io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager.Root.setWorkingMode(appContext, io.github.abdurazaaqmohammed.privilege.api.WorkingModePrefsPort.WorkingMode.ROOT));
     }
 
-    public io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort privilegeChannelPrefs() {
+    public io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort privilegeChannelPrefs() {
         return new io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefsPortImpl(appContext);
     }
 
@@ -708,6 +707,8 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.mcp.api.McpNotificationPort<android.app.Service> mcpNotificationPort() {
         return new io.github.abdurazaaqmohammed.ui.mcp.McpNotificationPortAdapter(appContext);
     }
+
+    public io.github.abdurazaaqmohammed.mcp.api.McpPrefsPort mcpPrefs() { return new io.github.abdurazaaqmohammed.data.prefs.McpPrefsPortImpl(); }
     public io.github.abdurazaaqmohammed.domain.tools.ocr.OcrModelsPort toolOcrModels() {
         return new io.github.abdurazaaqmohammed.feature.tools.ocr.OcrModelsPortImpl(appContext);
     }

@@ -75,7 +75,6 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import io.github.ratul.topactivity.App;
 import io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules;
 import io.github.abdurazaaqmohammed.domain.files.PathAccessRules;
 
@@ -2100,7 +2099,7 @@ boolean splitCandidate = IconCacheKeyRules.defaultInstance.isSplitArchiveName(na
 
     private static Bitmap loadImageThumbnailElevated(String path) {
         try {
-            Context app = App.getInstance();
+            Context app = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
             if (app == null) return null;
             PrivilegeManager.Backend backend = PrivilegeManager.active(app);
             if (backend == PrivilegeManager.Backend.NONE) return null;
@@ -2149,7 +2148,7 @@ boolean splitCandidate = IconCacheKeyRules.defaultInstance.isSplitArchiveName(na
 
     private static Bitmap decodeBitmapViaRootStream(String path) {
         try {
-            Context app = App.getInstance();
+            Context app = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
             if (app == null || !PrivilegeManager.Root.isRootMode(app)
                     || !PrivilegeManager.Root.isRootAvailable(app)) return null;
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -2171,7 +2170,7 @@ boolean splitCandidate = IconCacheKeyRules.defaultInstance.isSplitArchiveName(na
         try {
             if (!PrivilegeManager.Shizuku.ready()) return null;
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            PrivilegeManager.Shizuku.streamFrom(App.getInstance(), path, baos, 2 * 1024 * 1024); // Up to 2MB for thumbnail
+            PrivilegeManager.Shizuku.streamFrom(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get(), path, baos, 2 * 1024 * 1024); // Up to 2MB for thumbnail
             byte[] data = baos.toByteArray();
             if (data == null || data.length == 0) return null;
             return decodeBitmapFromBytes(path, data);
@@ -2216,7 +2215,7 @@ boolean splitCandidate = IconCacheKeyRules.defaultInstance.isSplitArchiveName(na
     private static Bitmap loadVideoThumbnailElevated(String path) {
         File staged = null;
         try {
-            Context app = App.getInstance();
+            Context app = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
             if (app == null || PrivilegeManager.active(app) == PrivilegeManager.Backend.NONE) {
                 return null;
             }

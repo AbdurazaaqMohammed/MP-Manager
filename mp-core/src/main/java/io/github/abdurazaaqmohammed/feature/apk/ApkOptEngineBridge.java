@@ -48,7 +48,7 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
     }
 
     static Context bridgeContext() {
-        Context app = io.github.ratul.topactivity.App.getInstance();
+        Context app = io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get();
         if (app != null && app.getApplicationContext() != null) {
             return app.getApplicationContext();
         }

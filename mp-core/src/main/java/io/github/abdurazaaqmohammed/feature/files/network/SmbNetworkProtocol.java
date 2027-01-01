@@ -21,18 +21,33 @@ final class SmbNetworkProtocol implements NetworkProtocol {
     }
 
     @Override
+    public String labelResName() {
+        return "network_smb_tab";
+    }
+
+    @Override
     public int labelRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_smb_tab");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", labelResName());
+    }
+
+    @Override
+    public String addressHintResName() {
+        return "network_smb_address";
     }
 
     @Override
     public int addressHintRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_smb_address");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", addressHintResName());
+    }
+
+    @Override
+    public String helpResName() {
+        return "network_smb_help";
     }
 
     @Override
     public int helpRes() {
-        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_smb_help");
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", helpResName());
     }
 
     @Override

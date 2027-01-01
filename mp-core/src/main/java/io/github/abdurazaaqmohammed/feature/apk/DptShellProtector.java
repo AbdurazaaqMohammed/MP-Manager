@@ -10,7 +10,7 @@ import com.luoye.dpt.config.Const;
 import com.luoye.dpt.util.FileUtils;
 import com.luoye.dpt.util.LogUtils;
 import com.luoye.dpt.util.ProgressListener;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 
 import java.io.File;
 import java.io.IOException;
@@ -51,7 +51,7 @@ public final class DptShellProtector {
         public int riskCheckFlags = 0;
         public SigningKey signWrapper;
         public ProgressListener progressListener;
-        public ProgressManager progressManager;
+        public ProgressPort progressManager;
     }
 
     public static File generateOutputFile(File input) {
@@ -89,7 +89,7 @@ public final class DptShellProtector {
 
             final SigningKey signWrapper = options.signWrapper;
             final boolean sign = options.sign;
-            final ProgressManager pm = options.progressManager;
+            final ProgressPort pm = options.progressManager;
             AndroidPackage.ApkSigner signer = sign
                     ? (unsignedApk, signedApk) -> {
                         if (pm != null) {

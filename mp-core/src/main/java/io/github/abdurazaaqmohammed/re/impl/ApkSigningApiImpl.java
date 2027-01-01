@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.re.impl;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.apk.KeystoreInspector;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 import androidx.annotation.Nullable;
@@ -96,7 +96,7 @@ final class ApkSigningApiImpl implements ApkSigningApi {
         }
 
         @Override
-        public void signApkPreAligned(File inputApk, File output, ProgressManager pm,
+        public void signApkPreAligned(File inputApk, File output, ProgressPort pm,
                                       int startPct, int endPct) throws Exception {
             wrapper.signApkPreAligned(inputApk, output, pm, startPct, endPct);
         }
@@ -107,7 +107,7 @@ final class ApkSigningApiImpl implements ApkSigningApi {
         }
 
         @Override
-        public void signApk(File inputApk, @Nullable ProgressManager pm) throws IOException {
+        public void signApk(File inputApk, @Nullable ProgressPort pm) throws IOException {
             try {
                 wrapper.signApk(inputApk, pm);
             } catch (IOException | RuntimeException e) {
@@ -118,7 +118,7 @@ final class ApkSigningApiImpl implements ApkSigningApi {
         }
 
         @Override
-        public void signApk(File inputApk, @Nullable ProgressManager pm,
+        public void signApk(File inputApk, @Nullable ProgressPort pm,
                             int startPct, int endPct) throws IOException {
             try {
                 wrapper.signApk(inputApk, pm, startPct, endPct);
@@ -130,7 +130,7 @@ final class ApkSigningApiImpl implements ApkSigningApi {
         }
 
         @Override
-        public void signApk(File inputApk, File outputApk, @Nullable ProgressManager pm,
+        public void signApk(File inputApk, File outputApk, @Nullable ProgressPort pm,
                             int startPct, int endPct) throws IOException {
             try {
                 wrapper.signApk(inputApk, outputApk, pm, startPct, endPct);
@@ -142,7 +142,7 @@ final class ApkSigningApiImpl implements ApkSigningApi {
         }
 
         @Override
-        public void signApk(File inputApk, File outputApk, @Nullable ProgressManager pm)
+        public void signApk(File inputApk, File outputApk, @Nullable ProgressPort pm)
                 throws IOException {
             try {
                 wrapper.signApk(inputApk, outputApk, pm);

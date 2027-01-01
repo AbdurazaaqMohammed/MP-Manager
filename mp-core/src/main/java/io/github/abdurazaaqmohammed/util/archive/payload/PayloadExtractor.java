@@ -12,7 +12,7 @@ import java.io.RandomAccessFile;
 
 import io.github.abdurazaaqmohammed.util.archive.MpZstdInputStream;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.ProgressPort;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
@@ -26,7 +26,7 @@ public final class PayloadExtractor {
 
     public static File extractPartition(File payloadFile, PayloadParser.PayloadInfo info,
                                         PayloadEntry entry, File outputDir,
-                                        ProgressManager pm) throws IOException {
+                                        ProgressPort pm) throws IOException {
         if (!outputDir.exists()) {
             outputDir.mkdirs();
         }
@@ -36,7 +36,7 @@ public final class PayloadExtractor {
 
     public static File extractPartitionToFile(File payloadFile, PayloadParser.PayloadInfo info,
                                               PayloadEntry entry, File outFile,
-                                              ProgressManager pm) throws IOException {
+                                              ProgressPort pm) throws IOException {
         File parent = outFile.getParentFile();
         if (parent != null && !parent.exists()) {
             parent.mkdirs();
@@ -57,7 +57,7 @@ public final class PayloadExtractor {
 
     public static File extractPartitionFromZip(File zipFile, String payloadZipEntryPath,
                                                PayloadParser.PayloadInfo info, PayloadEntry entry,
-                                               File outFile, ProgressManager pm) throws IOException {
+                                               File outFile, ProgressPort pm) throws IOException {
         File parent = outFile.getParentFile();
         if (parent != null && !parent.exists()) {
             parent.mkdirs();
@@ -101,7 +101,7 @@ public final class PayloadExtractor {
 
     private static void extractPartitionCore(RandomAccessFile src, RandomAccessFile dst,
                                              int blockSize, long dataOffsetBase,
-                                             PayloadEntry entry, ProgressManager pm) throws IOException {
+                                             PayloadEntry entry, ProgressPort pm) throws IOException {
         dst.setLength(0);
         if (blockSize <= 0) blockSize = 4096;
         long totalOps = entry.operations.size();
@@ -150,7 +150,7 @@ public final class PayloadExtractor {
 
     private static void extractPartitionFromZipStream(File zipFile, String cleanPath,
                                                       PayloadParser.PayloadInfo info, PayloadEntry entry,
-                                                      File outFile, ProgressManager pm) throws IOException {
+                                                      File outFile, ProgressPort pm) throws IOException {
         int blockSize = info.blockSize > 0 ? info.blockSize : 4096;
         long totalOps = entry.operations.size();
         long processedOps = 0;

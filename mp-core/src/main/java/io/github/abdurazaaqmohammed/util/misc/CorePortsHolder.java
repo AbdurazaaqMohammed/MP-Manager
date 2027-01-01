@@ -1,7 +1,9 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
+import io.github.abdurazaaqmohammed.feature.apk.ApkExternalActionsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
-import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.WorkingModePrefsPort;
 
 /**
  * Static binding point for core-side preference ports, mirroring the
@@ -11,6 +13,8 @@ import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPo
 public final class CorePortsHolder {
     private static volatile AppSettingsPrefsPort settings;
     private static volatile PrivilegeChannelPrefsPort privilegeChannel;
+    private static volatile WorkingModePrefsPort workingMode;
+    private static volatile ApkExternalActionsPort apkExternalActions;
     private static volatile int versionCode;
     private static volatile String applicationId;
     private static volatile boolean debugLogging;
@@ -29,6 +33,12 @@ public final class CorePortsHolder {
     /** Binds the privilege-channel port. Call again to replace it. */
     public static void bindPrivilegeChannel(PrivilegeChannelPrefsPort port) { privilegeChannel = port; }
 
+    /** Binds the working-mode port. Call again to replace it. */
+    public static void bindWorkingMode(WorkingModePrefsPort port) { workingMode = port; }
+
+    /** Binds the apk external-actions port. Call again to replace it. */
+    public static void bindApkExternalActions(ApkExternalActionsPort port) { apkExternalActions = port; }
+
     /** Binds app build constants. The composition root calls this once. */
     public static void bindConfig(int appVersionCode, String appPackage, boolean debug) {
         versionCode = appVersionCode;
@@ -36,10 +46,15 @@ public final class CorePortsHolder {
         debugLogging = debug;
     }
 
-    /** Clears both ports. Only tests should call this. */
+    /** Clears all bound ports and config. Only tests should call this. */
     public static void unbind() {
         settings = null;
         privilegeChannel = null;
+        workingMode = null;
+        apkExternalActions = null;
+        versionCode = 0;
+        applicationId = null;
+        debugLogging = false;
     }
 
     /** The bound settings port. Throws when the composition root has not run. */
@@ -53,6 +68,20 @@ public final class CorePortsHolder {
     public static PrivilegeChannelPrefsPort privilegeChannel() {
         PrivilegeChannelPrefsPort port = privilegeChannel;
         if (port == null) throw new IllegalStateException("ServiceLocator.init() not called");
+        return port;
+    }
+
+    /** The bound working-mode port. Throws when the composition root has not run. */
+    public static WorkingModePrefsPort workingMode() {
+        WorkingModePrefsPort port = workingMode;
+        if (port == null) throw new IllegalStateException("ServiceLocator.init() not called");
+        return port;
+    }
+
+    /** The bound apk external-actions port. Throws when the composition root has not run. */
+    public static ApkExternalActionsPort apkExternalActions() {
+        ApkExternalActionsPort port = apkExternalActions;
+        if (port == null) throw new IllegalStateException("not bound");
         return port;
     }
 
