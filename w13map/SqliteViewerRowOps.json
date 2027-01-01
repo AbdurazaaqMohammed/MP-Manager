@@ -1,63 +1,79 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerRowOps.java",
- "lines": 166,
+ "lines": 208,
  "members": [
   {
    "name": "SqliteViewerRowOps",
    "mods": "",
    "type": "private",
-   "start": 21,
-   "end": 22,
+   "start": 22,
+   "end": 23,
    "doc": ""
   },
   {
    "name": "showRowMenu",
    "mods": "static",
    "type": "void",
-   "start": 24,
-   "end": 57,
+   "start": 25,
+   "end": 58,
    "doc": ""
   },
   {
    "name": "duplicateRow",
    "mods": "static",
    "type": "void",
-   "start": 59,
-   "end": 82,
+   "start": 60,
+   "end": 83,
    "doc": ""
   },
   {
    "name": "confirmDeleteRow",
    "mods": "static",
    "type": "void",
-   "start": 84,
-   "end": 91,
+   "start": 85,
+   "end": 92,
    "doc": ""
   },
   {
    "name": "deleteRow",
    "mods": "static",
    "type": "void",
-   "start": 93,
-   "end": 116,
+   "start": 94,
+   "end": 117,
    "doc": ""
   },
   {
    "name": "insertRow",
    "mods": "static",
    "type": "void",
-   "start": 118,
-   "end": 141,
+   "start": 119,
+   "end": 142,
    "doc": ""
   },
   {
    "name": "updateRow",
    "mods": "static",
    "type": "void",
-   "start": 143,
-   "end": 165,
+   "start": 144,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "rowAsJson",
+   "mods": "static",
+   "type": "String",
+   "start": 167,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "rowAsInsert",
+   "mods": "static",
+   "type": "String",
+   "start": 185,
+   "end": 206,
    "doc": ""
   }
  ],
- "sha": "7bfc3dcb2975"
+ "sha": "82668faede8c"
 }

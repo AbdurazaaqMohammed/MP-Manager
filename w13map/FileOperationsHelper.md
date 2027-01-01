@@ -1,4 +1,4 @@
-# FileOperationsHelper — 1465L  (sha 6e0ec84599a3)
+# FileOperationsHelper — 1389L  (sha 7bd60cae3416)
 
 来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` · 成员 82 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
@@ -16,7 +16,7 @@
 | 99-99 | private | `final CopyMoveEntryHelper entryOps(...)` |  |
 | 100-100 | private | `final SafTransferHelper safTransfers(...)` |  |
 | 101-101 | private | `final ZipStageHelper zipStaging(...)` |  |
-| 102-102 | private | `final FileOperationProgressHelper progress(...)` |  |
+| 102-102 | package | `FileOperationProgressHelper progress(...)` |  |
 | 103-103 | package | `TransferMeasureHelper measure(...)` |  |
 | 106-134 | package | `public FileOperationsHelper(...)` |  |
 | 136-139 | package | `void feedback(...)` |  |
@@ -40,49 +40,49 @@
 | 197-199 | package | `void checkpointTransfer(...)` |  |
 | 201-203 | package | `TransferMeasureHelper.MeasureInfo measureInfo(...)` |  |
 | 206-208 | public | `void copyItemsAsync(...)` |  |
-| 211-214 | public | `void copyItemsToFolder(...)` |  |
-| 217-220 | public | `void moveItemsToFolder(...)` |  |
-| 222-225 | public | `void copyAsync(...)` |  |
-| 227-231 | public | `void moveAsync(...)` |  |
-| 233-239 | public | `void copy(...)` |  |
-| 241-247 | public | `void copyMultiple(...)` |  |
-| 249-273 | public | `void move(...)` |  |
-| 275-315 | public | `void moveZipEntryWithSigning(...)` |  |
-| 318-328 | private | `boolean confirmMoveSources(...)` |  |
-| 330-332 | private | `boolean moveToDestination(...)` |  |
-| 334-600 | private | `boolean moveToDestination(...)` |  |
-| 607-625 | private | `void clearReplacedDestination(...)` | Removes whatever already sits at the planned destination, so "replace" |
-| 628-630 | package | `File getUnusedDest(...)` |  |
-| 631-633 | package | `boolean dirHasEntry(...)` |  |
-| 634-636 | package | `void clearDirListingCache(...)` |  |
-| 638-651 | private | `void syncDirTimes(...)` |  |
-| 653-655 | package | `boolean copyToDestination(...)` |  |
-| 657-659 | package | `boolean copyToDestination(...)` |  |
-| 661-663 | package | `boolean isArchivePaneTarget(...)` |  |
-| 665-667 | package | `boolean transferIntoSafPane(...)` |  |
-| 669-671 | package | `boolean transferFromSafPane(...)` |  |
-| 673-833 | package | `boolean copyToRegularFolder(...)` |  |
-| 835-842 | private | `static long sizeOf(...)` |  |
-| 844-850 | private | `static long bytesOf(...)` |  |
-| 852-855 | package | `Map<Object, File> planCopies(...)` |  |
-| 856-859 | package | `Map<Object, File> planMoves(...)` |  |
-| 860-863 | package | `Map<Object, File> planTransfers(...)` |  |
-| 864-866 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
-| 868-870 | package | `UiPrefsPort uiPrefs(...)` |  |
-| 872-874 | public | `boolean copyToZip(...)` |  |
-| 876-1013 | private | `boolean copyToZip(...)` |  |
-| 1015-1023 | package | `boolean stageItemsIntoZipSession(...)` |  |
-| 1025-1035 | package | `void stagePlainItemRecursive(...)` |  |
-| 1037-1043 | package | `boolean shouldStageAdd(...)` |  |
-| 1046-1202 | private | `void performAddToZip(...)` |  |
-| 1205-1224 | private | `boolean shouldAdd(...)` |  |
-| 1226-1229 | private | `void markExistingForRemoval(...)` |  |
-| 1232-1234 | package | `boolean copyFromZip(...)` |  |
-| 1236-1238 | public | `void extractZipEntry(...)` |  |
-| 1240-1355 | public | `void extractZipEntry(...)` |  |
-| 1357-1359 | public | `void deleteZipEntry(...)` |  |
-| 1361-1363 | public | `void deleteZipEntry(...)` |  |
-| 1371-1414 | public | `void createArchiveEntry(...)` | Creates an empty file or folder inside the zip-family archive the pane is |
-| 1416-1418 | public | `void extractArchive(...)` |  |
-| 1421-1436 | package | `int archiveEntryCount(...)` |  |
-| 1444-1463 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |
+| 210-212 | public | `void copyItemsToFolder(...)` |  |
+| 214-216 | public | `void moveItemsToFolder(...)` |  |
+| 218-220 | public | `void copyAsync(...)` |  |
+| 222-224 | public | `void moveAsync(...)` |  |
+| 226-228 | public | `void copy(...)` |  |
+| 230-232 | public | `void copyMultiple(...)` |  |
+| 234-236 | public | `void move(...)` |  |
+| 238-240 | public | `void moveZipEntryWithSigning(...)` |  |
+| 242-252 | private | `boolean confirmMoveSources(...)` |  |
+| 254-256 | package | `boolean moveToDestination(...)` |  |
+| 258-524 | package | `boolean moveToDestination(...)` |  |
+| 531-549 | private | `void clearReplacedDestination(...)` | Removes whatever already sits at the planned destination, so "replace" |
+| 552-554 | package | `File getUnusedDest(...)` |  |
+| 555-557 | package | `boolean dirHasEntry(...)` |  |
+| 558-560 | package | `void clearDirListingCache(...)` |  |
+| 562-575 | private | `void syncDirTimes(...)` |  |
+| 577-579 | package | `boolean copyToDestination(...)` |  |
+| 581-583 | package | `boolean copyToDestination(...)` |  |
+| 585-587 | package | `boolean isArchivePaneTarget(...)` |  |
+| 589-591 | package | `boolean transferIntoSafPane(...)` |  |
+| 593-595 | package | `boolean transferFromSafPane(...)` |  |
+| 597-757 | package | `boolean copyToRegularFolder(...)` |  |
+| 759-766 | private | `static long sizeOf(...)` |  |
+| 768-774 | private | `static long bytesOf(...)` |  |
+| 776-779 | package | `Map<Object, File> planCopies(...)` |  |
+| 780-783 | package | `Map<Object, File> planMoves(...)` |  |
+| 784-787 | package | `Map<Object, File> planTransfers(...)` |  |
+| 788-790 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
+| 792-794 | package | `UiPrefsPort uiPrefs(...)` |  |
+| 796-798 | public | `boolean copyToZip(...)` |  |
+| 800-937 | private | `boolean copyToZip(...)` |  |
+| 939-947 | package | `boolean stageItemsIntoZipSession(...)` |  |
+| 949-959 | package | `void stagePlainItemRecursive(...)` |  |
+| 961-967 | package | `boolean shouldStageAdd(...)` |  |
+| 970-1126 | private | `void performAddToZip(...)` |  |
+| 1129-1148 | private | `boolean shouldAdd(...)` |  |
+| 1150-1153 | private | `void markExistingForRemoval(...)` |  |
+| 1156-1158 | package | `boolean copyFromZip(...)` |  |
+| 1160-1162 | public | `void extractZipEntry(...)` |  |
+| 1164-1279 | public | `void extractZipEntry(...)` |  |
+| 1281-1283 | public | `void deleteZipEntry(...)` |  |
+| 1285-1287 | public | `void deleteZipEntry(...)` |  |
+| 1295-1338 | public | `void createArchiveEntry(...)` | Creates an empty file or folder inside the zip-family archive the pane is |
+| 1340-1342 | public | `void extractArchive(...)` |  |
+| 1345-1360 | package | `int archiveEntryCount(...)` |  |
+| 1368-1387 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |

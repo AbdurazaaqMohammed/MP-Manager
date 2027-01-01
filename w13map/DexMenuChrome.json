@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexMenuChrome.java",
+ "lines": 513,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 150,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "updateToolbar",
+   "mods": "",
+   "type": "void",
+   "start": 153,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "setToolbarSubtitle",
+   "mods": "public",
+   "type": "void",
+   "start": 174,
+   "end": 182,
+   "doc": ""
+  },
+  {
+   "name": "setToolbarTitle",
+   "mods": "public",
+   "type": "void",
+   "start": 184,
+   "end": 187,
+   "doc": ""
+  },
+  {
+   "name": "toggleDrawer",
+   "mods": "public",
+   "type": "void",
+   "start": 189,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "onCreateOptionsMenu",
+   "mods": "public",
+   "type": "boolean",
+   "start": 195,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "tintMenuIcons",
+   "mods": "private",
+   "type": "void",
+   "start": 211,
+   "end": 219,
+   "doc": "The editor menu icons are white resources; on a light toolbar they were"
+  },
+  {
+   "name": "tintMenuItemAndSubmenu",
+   "mods": "private",
+   "type": "void",
+   "start": 221,
+   "end": 231,
+   "doc": ""
+  },
+  {
+   "name": "onPrepareOptionsMenu",
+   "mods": "public",
+   "type": "boolean",
+   "start": 233,
+   "end": 302,
+   "doc": ""
+  },
+  {
+   "name": "onOptionsItemSelected",
+   "mods": "public",
+   "type": "boolean",
+   "start": 304,
+   "end": 471,
+   "doc": ""
+  },
+  {
+   "name": "handleUndoRedo",
+   "mods": "public",
+   "type": "void",
+   "start": 473,
+   "end": 512,
+   "doc": ""
+  }
+ ],
+ "sha": "f1a8349315f9"
+}

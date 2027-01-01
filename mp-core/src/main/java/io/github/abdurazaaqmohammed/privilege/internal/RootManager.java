@@ -55,11 +55,13 @@ import io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules;
 public class RootManager {
 
     private static volatile RootManager instance;
-    private final Context context;
-    private volatile Boolean rootAvailable = null;
-    private final Object lock = new Object();
-    private final Object rootProbeLock = new Object();
-    private final PersistentRootShell queryShell;
+    final Context context;
+    volatile Boolean rootAvailable = null;
+    final Object lock = new Object();
+    final Object rootProbeLock = new Object();
+    final PersistentRootShell queryShell;
+    private final RootModeGates modeGates = new RootModeGates(this);
+    private final RootShellRunner shellRunner = new RootShellRunner(this);
 
     /** Shared with {@link ShizukuManager}, whose shell fallback parses the same output. */
     static final Pattern LS_LONG_LINE = Pattern.compile("^(\\S+)\\s+(?:\\d+\\s+)?\\S+\\s+\\S+\\s+(\\d+)\\s+((?:\\d{4}-\\d{2}-\\d{2}|\\d{2}-\\d{2}|[A-Z][a-z]{2}\\s+\\d{1,2})\\s+\\S+|\\d{2}-\\d{2}-\\d{4}|\\d{4}-\\d{2}-\\d{2})\\s+(.*)$");
@@ -89,185 +91,36 @@ public class RootManager {
         return instance;
     }
 
-    public WorkingModePrefsPort.WorkingMode getWorkingMode() {
-        return CorePortsHolder.workingMode().get(context);
-    }
-
-    public void setWorkingMode(WorkingModePrefsPort.WorkingMode mode) {
-        CorePortsHolder.workingMode().set(context, mode);
-        if (mode != WorkingModePrefsPort.WorkingMode.ROOT) {
-            NativeRootManager.resetServe();
-            rootAvailable = null;
-        }
-        PrivilegeManager.invalidateRouting();
-        notifyDocumentRootsChanged();
-    }
-
-    public boolean autoEnableRootIfAvailable() {
-        try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            if (!prefs.getBoolean("startup_request_root", false)) return false;
-            boolean modeTouched = prefs.contains("working_mode");
-            boolean opsTouched = prefs.contains("root_file_ops");
-            if (modeTouched && opsTouched) return false;
-            if (!isRootAvailable()) return false;
-            boolean changed = false;
-            if (!modeTouched) {
-                setWorkingMode(WorkingModePrefsPort.WorkingMode.ROOT);
-                changed = true;
-            }
-            if (!opsTouched) {
-                prefs.edit().putBoolean("root_file_ops", true).apply();
-                changed = true;
-            }
-            return changed;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    public boolean isRootMode() {
-        // Channel switches are authoritative; the derived mode is a legacy mirror.
-        return CorePortsHolder.privilegeChannel().enabled(context, Channel.ROOT);
-    }
-
-    /** True when configured for root and root access has been verified on this device. */
-    public boolean isRootUsable() {
-        return isRootMode() && isRootAvailable();
-    }
-
-    public boolean isShizukuMode() {
-        return CorePortsHolder.privilegeChannel().enabled(context, Channel.SHIZUKU);
-    }
-
-    public String suBinary() {
-        try {
-            String custom = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString("su_command", "");
-            if (custom != null) {
-                custom = custom.trim();
-                if (!custom.isEmpty() && custom.matches("^[A-Za-z0-9_./-]+$")) return custom;
-            }
-        } catch (Exception ignored) {
-        }
-        return "su";
-    }
-
-    /**
-     * Blocking boolean probe kept for existing callers: {@code false} on a
-     * transient failure (throw / timeout / interrupt) for this call only.
-     * A transient failure never poisons the cache — see
-     * {@link #probeRootAvailable()}.
-     */
-    public boolean isRootAvailable() {
-        return Boolean.TRUE.equals(probeRootAvailable());
-    }
-
-    /**
-     * Blocking tri-state probe for IO-thread callers (Settings probes):
-     * {@code TRUE}/{@code FALSE} only for a definitive result from a
-     * completed probe, {@code null} when the probe failed transiently
-     * (exception, 5s timeout, interrupt). Only definitive results are
-     * cached; a transient failure leaves the cache unknown so the next
-     * probe retries instead of replaying a poisoned {@code false}.
-     */
-    public Boolean probeRootAvailable() {
-        Boolean cached = rootAvailable;
-        if (cached != null) return cached;
-        Boolean probed;
-        synchronized (rootProbeLock) {
-            cached = rootAvailable;
-            if (cached != null) return cached;
-            probed = checkRoot();
-            if (probed == null) return null;
-            rootAvailable = probed;
-        }
-        notifyDocumentRootsChanged();
-        return probed;
-    }
-
-    /**
-     * Last definitive root status, or null if no probe has completed
-     * definitively yet. Never executes su.
-     */
-    public Boolean peekRootAvailable() {
-        return rootAvailable;
-    }
-
-    /** Availability already confirmed by the app; never starts su. */
-    public boolean isRootAvailableCached() {
-        return Boolean.TRUE.equals(rootAvailable);
-    }
-
-    private void notifyDocumentRootsChanged() {
-        context.getContentResolver().notifyChange(
-                android.provider.DocumentsContract.buildRootsUri(
-                        context.getPackageName() + ".documents"), null);
-    }
-
-    public void refreshRootCache() {
-        rootAvailable = null;
-        queryShell.reset();
-        NativeRootManager.resetServe();
-        PrivilegeManager.invalidateRouting();
-        notifyDocumentRootsChanged();
-    }
-
-    public boolean isSilentInstallEnabled() {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("silent_install", false) && isRootMode();
-    }
-
-    public boolean isRootFileOpsEnabled() {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        // Unset means on (matching AccessManager): picking Root mode in
-        // Settings enables root file ops by default; an explicit user "off"
-        // is respected. Users who never pick Root stay gated by isRootMode().
-        boolean enabled = prefs.getBoolean("root_file_ops", !prefs.contains("root_file_ops"));
-        return enabled && isRootMode();
-    }
-
-    public boolean isRootExtractorEnabled() {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("root_extractor", false) && isRootMode();
-    }
-
-    /**
-     * One su probe. Definitive {@code TRUE}/{@code FALSE} only when the
-     * probe completed (process exited and its output was read); {@code null}
-     * on throw, 5s timeout or interrupt so callers never cache a transient
-     * failure as "no root".
-     */
-    private Boolean checkRoot() {
-        Process process = null;
-        try {
-            process = Runtime.getRuntime().exec(new String[]{suBinary(), "-c", "id"});
-            // Process.waitFor(timeout, unit) is unavailable below Android 8.
-            // Wait before reading stdout so a pending su prompt cannot block
-            // the sidebar indefinitely either. The id response is very small.
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-            while (true) {
-                try {
-                    if (process.exitValue() != 0) return Boolean.FALSE;
-                    break;
-                } catch (IllegalThreadStateException running) {
-                    if (System.nanoTime() >= deadline) return null;
-                    Thread.sleep(25);
-                }
-            }
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                String line = reader.readLine();
-                return line != null && line.contains("uid=0") ? Boolean.TRUE : Boolean.FALSE;
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return null;
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (process != null) process.destroy();
-        }
-    }
+    public WorkingModePrefsPort.WorkingMode getWorkingMode() { return modeGates.getWorkingMode(); }
+    public void setWorkingMode(WorkingModePrefsPort.WorkingMode mode) { modeGates.setWorkingMode(mode); }
+    public boolean autoEnableRootIfAvailable() { return modeGates.autoEnableRootIfAvailable(); }
+    public boolean isRootMode() { return modeGates.isRootMode(); }
+    public boolean isRootUsable() { return modeGates.isRootUsable(); }
+    public boolean isShizukuMode() { return modeGates.isShizukuMode(); }
+    public String suBinary() { return modeGates.suBinary(); }
+    public boolean isRootAvailable() { return modeGates.isRootAvailable(); }
+    public Boolean probeRootAvailable() { return modeGates.probeRootAvailable(); }
+    public Boolean peekRootAvailable() { return modeGates.peekRootAvailable(); }
+    public boolean isRootAvailableCached() { return modeGates.isRootAvailableCached(); }
+    public void refreshRootCache() { modeGates.refreshRootCache(); }
+    public boolean isSilentInstallEnabled() { return modeGates.isSilentInstallEnabled(); }
+    public boolean isRootFileOpsEnabled() { return modeGates.isRootFileOpsEnabled(); }
+    public boolean isRootExtractorEnabled() { return modeGates.isRootExtractorEnabled(); }
+    public ShellResult execute(String command) { return shellRunner.execute(command); }
+    public ShellResult execute(String command, int timeoutSeconds) { return shellRunner.execute(command, timeoutSeconds); }
+    public ShellResult executeGlobalNs(String command, int timeoutSeconds) { return shellRunner.executeGlobalNs(command, timeoutSeconds); }
+    public ShellResult executeGlobalNs(String command, int timeoutSeconds, ShellProgress.Listener progress) { return shellRunner.executeGlobalNs(command, timeoutSeconds, progress); }
+    public ShellResult executeGlobalNs(String command, int timeoutSeconds, ShellProgress.Listener progress,
+                                       TransferControl control) { return shellRunner.executeGlobalNs(command, timeoutSeconds, progress, control); }
+    public void kickNsProbe() { shellRunner.kickNsProbe(); }
+    public boolean prefersGlobalNs() { return shellRunner.prefersGlobalNs(); }
+    public ShellResult executeFs(String command, int timeoutSeconds) { return shellRunner.executeFs(command, timeoutSeconds); }
+    public ShellResult executeFs(String command, int timeoutSeconds, ShellProgress.Listener progress) { return shellRunner.executeFs(command, timeoutSeconds, progress); }
+    public ShellResult executeFs(String command, int timeoutSeconds, ShellProgress.Listener progress,
+                                 TransferControl control) { return shellRunner.executeFs(command, timeoutSeconds, progress, control); }
+    public ShellResult executeWithInput(String command, String input) { return shellRunner.executeWithInput(command, input); }
+    public static String[] suCommandForFs(Context context, String shellCommand) { return RootShellRunner.suCommandForFs(context, shellCommand); }
+    static String[] suCommandForNs(Context context, String shellCommand, boolean global) { return RootShellRunner.suCommandForNs(context, shellCommand, global); }
 
     public static boolean isChmodModeValid(String mode) {
         return RootShellRules.defaultInstance.isChmodModeValid(mode);
@@ -282,338 +135,13 @@ public class RootManager {
     }
 
     
-    public ShellResult execute(String command) {
-        return execute(command, 30);
-    }
-
-    public ShellResult execute(String command, int timeoutSeconds) {
-        if (!isRootUsable()) {
-            return new ShellResult(-1, "", "Root mode is disabled");
-        }
-        return spawnSu(command, timeoutSeconds);
-    }
-
-    private ShellResult spawnSu(String command, int timeoutSeconds) {
-        return spawnSu(command, timeoutSeconds, null);
-    }
-
-    /**
-     * Runs {@code command} as root, forwarding {@link ShellProgress} markers from
-     * its stdout to {@code progress} as they arrive.
-     *
-     * <p>The drain thread is the only place that sees output while the process
-     * is alive, so it is also the only place that can turn a long batch into
-     * live numbers. Marker lines are consumed here and never reach the returned
-     * output, so callers that parse stdout (cat, ls, stat) are unaffected.
-     */
-    private ShellResult spawnSu(String command, int timeoutSeconds, ShellProgress.Listener progress) {
-        return spawnSu(command, timeoutSeconds, progress, null);
-    }
-
-    /**
-     * Runs a command, honouring a pause / cancel token while it runs.
-     *
-     * <p>The batch reports its own process id, and every signal is sent
-     * through a second privileged shell: the batch runs as root, so the app
-     * itself is not allowed to signal it. Pausing suspends the batch so it
-     * continues exactly where it stopped; cancelling kills it and everything
-     * it started, so no work continues in the background.
-     */
-    ShellResult spawnSu(String command, int timeoutSeconds, ShellProgress.Listener progress,
-                        TransferControl control) {
-        synchronized (lock) {
-            try {
-                Process process = Runtime.getRuntime().exec(new String[]{suBinary(), "-c", command});
-                ShellBatchControl batchControl = null;
-                ShellProgress.Listener drainListener = progress;
-                if (control != null) {
-                    batchControl = new ShellBatchControl(control, this::runSignalCommand);
-                    // The batch's own progress markers still reach the caller.
-                    drainListener = batchControl.wrap(progress);
-                }
-                // The batch reports its own pid first (ShellProgress.reportPid);
-                // capture it so a timeout can stop the root work, not just the
-                // su client this JVM spawned.
-                final long[] batchPid = {-1L};
-                ShellProgress.Listener delegate = drainListener;
-                drainListener = new ShellProgress.Listener() {
-                    @Override public void onProgress(int filesDone, long bytesDone) {
-                        if (delegate != null) delegate.onProgress(filesDone, bytesDone);
-                    }
-                    @Override public void onFailure() {
-                        if (delegate != null) delegate.onFailure();
-                    }
-                    @Override public void onPid(int pid) {
-                        batchPid[0] = pid;
-                        if (delegate != null) delegate.onPid(pid);
-                    }
-                };
-                final ShellProgress.Listener listener = drainListener;
-                try {
-                    BufferedReader stdout = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                    BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-
-                    StringBuilder output = new StringBuilder();
-                    StringBuilder error = new StringBuilder();
-                    Thread drainOut = new Thread(() -> {
-                        String line;
-                        try {
-                            while ((line = stdout.readLine()) != null) {
-                                if (ShellProgress.consume(line, listener)) continue;
-                                if (output.length() > 0) output.append("\n");
-                                output.append(line);
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    });
-                    Thread drainErr = new Thread(() -> {
-                        String line;
-                        try {
-                            while ((line = stderr.readLine()) != null) {
-                                if (error.length() > 0) error.append("\n");
-                                error.append(line);
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    });
-                    drainOut.start();
-                    drainErr.start();
-
-                    boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
-                    if (!finished) {
-                        process.destroyForcibly();
-                        // destroyForcibly only kills the su client; the root
-                        // child it spawned (cp/mv/rm of a long transfer) is
-                        // reparented to init and would keep streaming bytes in
-                        // the background — work the caller believes is dead.
-                        // The batch reported its own pid first, so the whole
-                        // tree can be signalled through the elevated backend.
-                        if (batchPid[0] > 0) {
-                            ShellProcess.kill(batchPid[0], this::runSignalCommand);
-                        }
-                    }
-                    try {
-                        drainOut.join(2000);
-                        drainErr.join(2000);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                    if (batchControl != null && batchControl.wasCancelled()) {
-                        throw new TransferCancelledException();
-                    }
-                    if (!finished) {
-                        return new ShellResult(-1, output.toString(), error.toString().isEmpty() ? "Command timed out" : error.toString());
-                    }
-                    return new ShellResult(process.exitValue(), output.toString(), error.toString());
-                } finally {
-                    if (batchControl != null) batchControl.detach();
-                }
-            } catch (TransferCancelledException e) {
-                throw e;
-            } catch (Exception e) {
-                return new ShellResult(-1, "", e.getMessage());
-            }
-        }
-    }
-
-    /**
-     * Runs a signal command with root rights.
-     *
-     * <p>It deliberately bypasses the shared lock: the batch that is being
-     * signalled still holds it, and waiting for it would defeat the purpose.
-     */
-    private void runSignalCommand(String command) {
-        try {
-            Process signal = Runtime.getRuntime().exec(new String[]{suBinary(), "-c", command});
-            signal.waitFor(10, TimeUnit.SECONDS);
-            signal.destroyForcibly();
-        } catch (Throwable ignored) {
-            // Signalling is best effort.
-        }
-    }
-
-    public static String[] suCommandForFs(Context context, String shellCommand) {
-        boolean global = false;
-        try {
-            global = getInstance(context).prefersGlobalNs();
-        } catch (Exception ignored) {
-        }
-        return suCommandForNs(context, shellCommand, global);
-    }
-
-    static String[] suCommandForNs(Context context, String shellCommand, boolean global) {
-        String su = getInstance(context).suBinary();
-        if (global) {
-            return new String[]{su, "-c",
-                    "nsenter --mount=/proc/1/ns/mnt -- /system/bin/sh -c " + ShellQuote.quoteForSh(shellCommand)};
-        }
-        return new String[]{su, "-c", shellCommand};
-    }
 
     private String[] suCommandForFs(String shellCommand) {
         return suCommandForFs(context, shellCommand);
     }
 
-    public ShellResult executeGlobalNs(String command, int timeoutSeconds) {
-        return executeGlobalNs(command, timeoutSeconds, null);
-    }
-
-    public ShellResult executeGlobalNs(String command, int timeoutSeconds, ShellProgress.Listener progress) {
-        return executeGlobalNs(command, timeoutSeconds, progress, null);
-    }
-
-    /**
-     * Runs a command in the global mount namespace with a pause / cancel token.
-     */
-    public ShellResult executeGlobalNs(String command, int timeoutSeconds, ShellProgress.Listener progress,
-                                        TransferControl control) {
-        if (!isRootUsable()) {
-            return new ShellResult(-1, "", "Root mode is disabled");
-        }
-        if (progress == null && control == null) {
-            return queryShell.exec(command, timeoutSeconds, true);
-        }
-        String wrapped = "nsenter --mount=/proc/1/ns/mnt -- /system/bin/sh -c " + ShellQuote.quoteForSh(command);
-        return spawnSu(wrapped, timeoutSeconds, progress, control);
-    }
-
-    private volatile int nsWinner;
-    private volatile boolean nsProbing;
-
-    public void kickNsProbe() {
-        boolean start = false;
-        synchronized (this) {
-            if (nsWinner == 0 && !nsProbing) {
-                nsProbing = true;
-                start = true;
-            }
-        }
-        if (!start) return;
-        AppExecutors.io().execute(() -> {
-            boolean global = false;
-            try {
-                global = probeNamespaces();
-            } catch (Exception ignored) {
-            }
-            synchronized (RootManager.this) {
-                nsWinner = global ? 2 : 1;
-                nsProbing = false;
-            }
-        });
-    }
-
-    public boolean prefersGlobalNs() {
-        if (!isRootMode()) return false;
-        if (nsWinner == 2) return true;
-        kickNsProbe();
-        return false;
-    }
-
-    private boolean probeNamespaces() {
-        try {
-            ShellResult plain = spawnSu("ls -1A -- /data/data 2>/dev/null | wc -l", 10);
-            int plainCount = ShellMarkerOps.parseCount(plain);
-            ShellResult global = spawnSu("nsenter --mount=/proc/1/ns/mnt -- /system/bin/sh -c " + ShellQuote.quoteForSh("ls -1A -- /data/data 2>/dev/null | wc -l"), 10);
-            int globalCount = ShellMarkerOps.parseCount(global);
-            if (globalCount > plainCount && globalCount > 1) return true;
-        } catch (Exception ignored) {
-        }
-        return false;
-    }
-
-    public ShellResult executeFs(String command, int timeoutSeconds) {
-        return executeFs(command, timeoutSeconds, null);
-    }
-
-    public ShellResult executeFs(String command, int timeoutSeconds, ShellProgress.Listener progress) {
-        return executeFs(command, timeoutSeconds, progress, null);
-    }
-
-    /**
-     * Runs a command with a pause / cancel token attached.
-     */
-    public ShellResult executeFs(String command, int timeoutSeconds, ShellProgress.Listener progress,
-                                 TransferControl control) {
-        if (!isRootUsable()) {
-            return new ShellResult(-1, "", "Root mode is disabled");
-        }
-        boolean global = false;
-        try {
-            global = prefersGlobalNs();
-        } catch (Exception ignored) {
-        }
-        if (progress == null && control == null) {
-            return queryShell.exec(command, timeoutSeconds, global);
-        }
-        if (global) return executeGlobalNs(command, timeoutSeconds, progress, control);
-        return spawnSu(command, timeoutSeconds, progress, control);
-    }
-
-    public ShellResult executeWithInput(String command, String input) {
-        if (!isRootUsable()) {
-            return new ShellResult(-1, "", "Root mode is disabled");
-        }
-        synchronized (lock) {
-            try {
-                Process process = Runtime.getRuntime().exec(new String[]{suBinary()});
-                DataOutputStream stdin = new DataOutputStream(process.getOutputStream());
-                // writeBytes only keeps the low 8 bits of each char, which turns
-                // non-ASCII paths (e.g. Chinese APK names) into garbage before
-                // they reach su. The UTF-8 bytes must be written directly.
-                stdin.write((command + "\n").getBytes(StandardCharsets.UTF_8));
-                if (input != null) {
-                    stdin.write((input + "\n").getBytes(StandardCharsets.UTF_8));
-                }
-                stdin.write("exit\n".getBytes(StandardCharsets.UTF_8));
-                stdin.flush();
-
-                BufferedReader stdout = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                BufferedReader stderrReader = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-                StringBuilder output = new StringBuilder();
-                StringBuilder error = new StringBuilder();
-                Thread drainOut = new Thread(() -> {
-                    String line;
-                    try {
-                        while ((line = stdout.readLine()) != null) {
-                            if (output.length() > 0) output.append("\n");
-                            output.append(line);
-                        }
-                    } catch (Exception ignored) {
-                    }
-                });
-                Thread drainErr = new Thread(() -> {
-                    String line;
-                    try {
-                        while ((line = stderrReader.readLine()) != null) {
-                            if (error.length() > 0) error.append("\n");
-                            error.append(line);
-                        }
-                    } catch (Exception ignored) {
-                    }
-                });
-                drainOut.start();
-                drainErr.start();
-
-                boolean finished = process.waitFor(30, TimeUnit.SECONDS);
-                if (!finished) {
-                    process.destroyForcibly();
-                }
-                try {
-                    drainOut.join(2000);
-                    drainErr.join(2000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                if (!finished) {
-                    return new ShellResult(-1, output.toString(), error.toString().isEmpty() ? "Command timed out" : error.toString());
-                }
-                return new ShellResult(process.exitValue(), output.toString(), error.toString());
-            } catch (Exception e) {
-                return new ShellResult(-1, "", e.getMessage());
-            }
-        }
-    }
-
+    volatile int nsWinner;
+    volatile boolean nsProbing;
     
     public List<String> listFiles(String path) throws IOException {
         ShellResult result = executeFs("ls -1 " + ShellQuote.escapeShellArg(path), 30);

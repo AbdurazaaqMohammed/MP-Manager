@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorOverlayScreens.java",
- "lines": 634,
+ "lines": 456,
  "members": [
   {
    "name": "PREF_GOTO_HISTORY",
@@ -190,82 +190,26 @@
    "name": "openFileMarksScreen",
    "mods": "",
    "type": "void",
-   "start": 407,
-   "end": 537,
-   "doc": ""
-  },
-  {
-   "name": "kind",
-   "mods": "",
-   "type": "final String",
-   "start": 540,
-   "end": 540,
-   "doc": ""
-  },
-  {
-   "name": "kindLabel",
-   "mods": "",
-   "type": "final String",
-   "start": 541,
-   "end": 541,
-   "doc": ""
-  },
-  {
-   "name": "va",
-   "mods": "",
-   "type": "final long",
-   "start": 542,
-   "end": 542,
-   "doc": ""
-  },
-  {
-   "name": "label",
-   "mods": "",
-   "type": "final String",
-   "start": 543,
-   "end": 543,
-   "doc": ""
-  },
-  {
-   "name": "FileMarkItem",
-   "mods": "",
-   "type": "",
-   "start": 544,
-   "end": 549,
-   "doc": ""
-  },
-  {
-   "name": "loadFileMarks",
-   "mods": "",
-   "type": "List<FileMarkItem>",
-   "start": 552,
-   "end": 579,
-   "doc": ""
-  },
-  {
-   "name": "findFunctionName",
-   "mods": "",
-   "type": "String",
-   "start": 581,
-   "end": 586,
+   "start": 408,
+   "end": 408,
    "doc": ""
   },
   {
    "name": "openChangesScreen",
    "mods": "",
    "type": "void",
-   "start": 588,
-   "end": 592,
+   "start": 410,
+   "end": 414,
    "doc": ""
   },
   {
    "name": "renderChangesList",
    "mods": "",
    "type": "void",
-   "start": 594,
-   "end": 632,
+   "start": 416,
+   "end": 454,
    "doc": ""
   }
  ],
- "sha": "32f40738f72b"
+ "sha": "22e83aeaec66"
 }

@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsAppearanceOps.java",
+ "lines": 466,
+ "members": [
+  {
+   "name": "SettingsAppearanceOps",
+   "mods": "",
+   "type": "private",
+   "start": 134,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "DATE_PRESETS",
+   "mods": "private",
+   "type": "static final String[]",
+   "start": 137,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "ICON_STYLE_CLASSIC",
+   "mods": "private",
+   "type": "static final String",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "ICON_STYLE_MODERN",
+   "mods": "private",
+   "type": "static final String",
+   "start": 145,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "ICON_STYLE_3D",
+   "mods": "private",
+   "type": "static final String",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "dropdownAdapter",
+   "mods": "static",
+   "type": "ArrayAdapter<String>",
+   "start": 147,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "dropdownAdapter",
+   "mods": "static",
+   "type": "ArrayAdapter<String>",
+   "start": 151,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "previewSampleDrawable",
+   "mods": "static",
+   "type": "android.graphics.drawable.Drawable",
+   "start": 155,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "setupAppearanceSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 165,
+   "end": 464,
+   "doc": ""
+  }
+ ],
+ "sha": "a8308482495f"
+}

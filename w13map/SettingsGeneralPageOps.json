@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsGeneralPageOps.java",
+ "lines": 412,
+ "members": [
+  {
+   "name": "SettingsGeneralPageOps",
+   "mods": "",
+   "type": "private",
+   "start": 134,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "bindFilesPage",
+   "mods": "static",
+   "type": "void",
+   "start": 137,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "bindRootPage",
+   "mods": "static",
+   "type": "void",
+   "start": 146,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "GENERAL_FOLD_KEY",
+   "mods": "private",
+   "type": "static final String",
+   "start": 150,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "attachGeneralSection",
+   "mods": "static",
+   "type": "MpFields.SettingsSection",
+   "start": 158,
+   "end": 176,
+   "doc": "Attaches one general-page section include, restores the stable section"
+  },
+  {
+   "name": "moveToSection",
+   "mods": "private",
+   "type": "static void",
+   "start": 179,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "selectRowOf",
+   "mods": "private",
+   "type": "static MpFields.SettingsSelectRow",
+   "start": 189,
+   "end": 194,
+   "doc": "Resolves one code-attached single-line select row by its stable root"
+  },
+  {
+   "name": "wireGeneralSelect",
+   "mods": "static",
+   "type": "void",
+   "start": 202,
+   "end": 215,
+   "doc": "Wires one general-page single-line select row. The value line shows"
+  },
+  {
+   "name": "showDatePatternDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 222,
+   "end": 229,
+   "doc": "Opens the custom date pattern dialog. The presets list covers the"
+  },
+  {
+   "name": "bindGeneralPage",
+   "mods": "static",
+   "type": "void",
+   "start": 230,
+   "end": 409,
+   "doc": ""
+  }
+ ],
+ "sha": "bccce914a992"
+}

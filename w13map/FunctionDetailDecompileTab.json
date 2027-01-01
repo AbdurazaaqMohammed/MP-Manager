@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDecompileTab.java",
+ "lines": 159,
+ "members": [
+  {
+   "name": "renderDecompileTab",
+   "mods": "",
+   "type": "void",
+   "start": 38,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "displayDecompiledResult",
+   "mods": "",
+   "type": "void",
+   "start": 93,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "highlightCode",
+   "mods": "private",
+   "type": "static CharSequence",
+   "start": 136,
+   "end": 158,
+   "doc": ""
+  }
+ ],
+ "sha": "c0aec5bcd79b"
+}

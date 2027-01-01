@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java",
- "lines": 1410,
+ "lines": 651,
  "members": [
   {
    "name": "EXTRA_DB_PATH",
@@ -116,23 +116,23 @@
   },
   {
    "name": "WORK_DIR",
-   "mods": "private",
-   "type": "static final String",
+   "mods": "static",
+   "type": "final String",
    "start": 114,
    "end": 114,
    "doc": ""
   },
   {
    "name": "STALE_COPY_MS",
-   "mods": "private",
-   "type": "static final long",
+   "mods": "static",
+   "type": "final long",
    "start": 115,
    "end": 115,
    "doc": ""
   },
   {
    "name": "dbPath",
-   "mods": "private",
+   "mods": "",
    "type": "String",
    "start": 117,
    "end": 117,
@@ -196,7 +196,7 @@
   },
   {
    "name": "hintedEncrypted",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 125,
    "end": 125,
@@ -252,7 +252,7 @@
   },
   {
    "name": "tabLayout",
-   "mods": "private",
+   "mods": "",
    "type": "TabLayout",
    "start": 132,
    "end": 132,
@@ -292,7 +292,7 @@
   },
   {
    "name": "infoBody",
-   "mods": "private",
+   "mods": "",
    "type": "LinearLayout",
    "start": 137,
    "end": 137,
@@ -348,7 +348,7 @@
   },
   {
    "name": "loadToken",
-   "mods": "private",
+   "mods": "",
    "type": "long",
    "start": 144,
    "end": 144,
@@ -428,7 +428,7 @@
   },
   {
    "name": "toolbar",
-   "mods": "private",
+   "mods": "",
    "type": "MaterialToolbar",
    "start": 156,
    "end": 156,
@@ -476,7 +476,7 @@
   },
   {
    "name": "saveButton",
-   "mods": "private",
+   "mods": "",
    "type": "MaterialButton",
    "start": 162,
    "end": 162,
@@ -484,7 +484,7 @@
   },
   {
    "name": "previousButton",
-   "mods": "private",
+   "mods": "",
    "type": "MaterialButton",
    "start": 163,
    "end": 163,
@@ -492,7 +492,7 @@
   },
   {
    "name": "nextButton",
-   "mods": "private",
+   "mods": "",
    "type": "MaterialButton",
    "start": 164,
    "end": 164,
@@ -500,7 +500,7 @@
   },
   {
    "name": "searchLayout",
-   "mods": "private",
+   "mods": "",
    "type": "TextInputLayout",
    "start": 165,
    "end": 165,
@@ -524,7 +524,7 @@
   },
   {
    "name": "readonlyView",
-   "mods": "private",
+   "mods": "",
    "type": "TextView",
    "start": 168,
    "end": 168,
@@ -667,581 +667,397 @@
    "doc": ""
   },
   {
-   "name": "buildUi",
-   "mods": "private",
-   "type": "View",
-   "start": 260,
-   "end": 534,
-   "doc": ""
-  },
-  {
-   "name": "applyFontToTabTexts",
-   "mods": "private",
-   "type": "static void",
-   "start": 536,
-   "end": 542,
-   "doc": ""
-  },
-  {
-   "name": "showDialog",
-   "mods": "",
-   "type": "AlertDialog",
-   "start": 544,
-   "end": 546,
-   "doc": ""
-  },
-  {
    "name": "showTab",
    "mods": "private",
    "type": "void",
-   "start": 549,
-   "end": 557,
-   "doc": ""
-  },
-  {
-   "name": "buildStructurePage",
-   "mods": "private",
-   "type": "ScrollView",
-   "start": 559,
-   "end": 566,
-   "doc": ""
-  },
-  {
-   "name": "buildInfoPage",
-   "mods": "private",
-   "type": "ScrollView",
-   "start": 568,
-   "end": 575,
+   "start": 260,
+   "end": 268,
    "doc": ""
   },
   {
    "name": "renderStructure",
    "mods": "",
    "type": "void",
-   "start": 579,
-   "end": 581,
-   "doc": ""
-  },
-  {
-   "name": "renderInfo",
-   "mods": "",
-   "type": "void",
-   "start": 583,
-   "end": 624,
+   "start": 273,
+   "end": 275,
    "doc": ""
   },
   {
    "name": "infoToken",
    "mods": "private",
    "type": "long",
-   "start": 626,
-   "end": 626,
+   "start": 277,
+   "end": 277,
    "doc": ""
   },
   {
    "name": "tableCount",
    "mods": "",
    "type": "int",
-   "start": 627,
-   "end": 627,
-   "doc": ""
-  },
-  {
-   "name": "addInfoRow",
-   "mods": "private",
-   "type": "void",
-   "start": 629,
-   "end": 650,
+   "start": 278,
+   "end": 278,
    "doc": ""
   },
   {
    "name": "emptyNote",
    "mods": "",
    "type": "TextView",
-   "start": 652,
-   "end": 660,
+   "start": 280,
+   "end": 288,
    "doc": ""
   },
   {
    "name": "cellHeader",
    "mods": "",
    "type": "TextView",
-   "start": 662,
-   "end": 672,
+   "start": 290,
+   "end": 300,
    "doc": ""
   },
   {
    "name": "cellValue",
    "mods": "",
    "type": "TextView",
-   "start": 674,
-   "end": 683,
+   "start": 302,
+   "end": 311,
    "doc": ""
   },
   {
    "name": "highlightSql",
    "mods": "static",
    "type": "CharSequence",
-   "start": 686,
-   "end": 710,
+   "start": 314,
+   "end": 338,
    "doc": ""
   },
   {
    "name": "copySql",
    "mods": "",
    "type": "void",
-   "start": 712,
-   "end": 715,
-   "doc": ""
-  },
-  {
-   "name": "shortFingerprint",
-   "mods": "private",
-   "type": "static String",
-   "start": 717,
-   "end": 721,
-   "doc": ""
-  },
-  {
-   "name": "wireScrollSync",
-   "mods": "private",
-   "type": "void",
-   "start": 723,
-   "end": 736,
-   "doc": ""
-  },
-  {
-   "name": "openDatabase",
-   "mods": "",
-   "type": "void",
-   "start": 740,
-   "end": 803,
-   "doc": ""
-  },
-  {
-   "name": "promptPassphrase",
-   "mods": "private",
-   "type": "void",
-   "start": 806,
-   "end": 837,
-   "doc": ""
-  },
-  {
-   "name": "showOpenFailure",
-   "mods": "private",
-   "type": "void",
-   "start": 839,
-   "end": 848,
-   "doc": ""
-  },
-  {
-   "name": "showDependencyFailure",
-   "mods": "private",
-   "type": "void",
-   "start": 850,
-   "end": 861,
-   "doc": ""
-  },
-  {
-   "name": "causeOf",
-   "mods": "private",
-   "type": "static Throwable",
-   "start": 863,
-   "end": 870,
+   "start": 340,
+   "end": 343,
    "doc": ""
   },
   {
    "name": "dependencyProgressLock",
    "mods": "private",
    "type": "final Object",
-   "start": 874,
-   "end": 874,
+   "start": 345,
+   "end": 345,
    "doc": ""
   },
   {
    "name": "dependencyProgressPm",
    "mods": "private",
    "type": "volatile ProgressManager",
-   "start": 875,
-   "end": 875,
+   "start": 346,
+   "end": 346,
    "doc": ""
   },
   {
    "name": "activeCipherControl",
-   "mods": "private",
+   "mods": "",
    "type": "volatile TransferControl",
-   "start": 876,
-   "end": 876,
+   "start": 347,
+   "end": 347,
    "doc": ""
   },
   {
    "name": "dependencyProgress",
    "mods": "private",
    "type": "SqlCipherLibraries.Progress",
-   "start": 882,
-   "end": 896,
+   "start": 353,
+   "end": 367,
    "doc": "Progress sink for the SQLCipher download. Callbacks arrive on the"
   },
   {
    "name": "ensureDependencyProgress",
    "mods": "private",
    "type": "ProgressManager",
-   "start": 898,
-   "end": 913,
+   "start": 369,
+   "end": 384,
    "doc": ""
   },
   {
    "name": "hideDependencyProgress",
    "mods": "private",
    "type": "void",
-   "start": 915,
-   "end": 925,
-   "doc": ""
-  },
-  {
-   "name": "prepareWorkingCopy",
-   "mods": "private",
-   "type": "File",
-   "start": 927,
-   "end": 960,
-   "doc": ""
-  },
-  {
-   "name": "stageSidecar",
-   "mods": "private",
-   "type": "void",
-   "start": 962,
-   "end": 995,
-   "doc": ""
-  },
-  {
-   "name": "workDir",
-   "mods": "private",
-   "type": "File",
-   "start": 997,
-   "end": 1003,
-   "doc": ""
-  },
-  {
-   "name": "cleanupStaleCopies",
-   "mods": "private",
-   "type": "void",
-   "start": 1005,
-   "end": 1018,
-   "doc": ""
-  },
-  {
-   "name": "onDatabaseReady",
-   "mods": "",
-   "type": "void",
-   "start": 1020,
-   "end": 1022,
-   "doc": ""
-  },
-  {
-   "name": "onDatabaseReady",
-   "mods": "",
-   "type": "void",
-   "start": 1024,
-   "end": 1084,
-   "doc": ""
-  },
-  {
-   "name": "loadPage",
-   "mods": "",
-   "type": "void",
-   "start": 1086,
-   "end": 1114,
+   "start": 386,
+   "end": 396,
    "doc": ""
   },
   {
    "name": "showBlobDialog",
    "mods": "",
    "type": "void",
-   "start": 1116,
-   "end": 1170,
+   "start": 398,
+   "end": 452,
    "doc": ""
   },
   {
    "name": "showRowForm",
    "mods": "",
    "type": "void",
-   "start": 1174,
-   "end": 1177,
+   "start": 456,
+   "end": 459,
    "doc": ""
   },
   {
    "name": "onSchemaResult",
    "mods": "private",
    "type": "void",
-   "start": 1181,
-   "end": 1186,
+   "start": 463,
+   "end": 468,
    "doc": ""
   },
   {
    "name": "onConsoleResult",
    "mods": "private",
    "type": "void",
-   "start": 1190,
-   "end": 1196,
+   "start": 472,
+   "end": 478,
    "doc": ""
   },
   {
    "name": "attemptFinish",
    "mods": "private",
    "type": "void",
-   "start": 1200,
-   "end": 1203,
+   "start": 482,
+   "end": 485,
    "doc": ""
   },
   {
    "name": "updateSaveState",
    "mods": "",
    "type": "void",
-   "start": 1205,
-   "end": 1212,
+   "start": 487,
+   "end": 494,
    "doc": ""
   },
   {
    "name": "setBusy",
    "mods": "",
    "type": "void",
-   "start": 1214,
-   "end": 1231,
+   "start": 496,
+   "end": 513,
    "doc": ""
   },
   {
    "name": "scheduleSearch",
    "mods": "private",
    "type": "void",
-   "start": 1235,
-   "end": 1246,
+   "start": 517,
+   "end": 528,
    "doc": ""
   },
   {
    "name": "field",
    "mods": "",
    "type": "Field",
-   "start": 1248,
-   "end": 1257,
-   "doc": ""
-  },
-  {
-   "name": "rowAsJson",
-   "mods": "",
-   "type": "String",
-   "start": 1259,
-   "end": 1275,
-   "doc": ""
-  },
-  {
-   "name": "rowAsInsert",
-   "mods": "",
-   "type": "String",
-   "start": 1277,
-   "end": 1298,
+   "start": 530,
+   "end": 539,
    "doc": ""
   },
   {
    "name": "copyToClipboard",
    "mods": "",
    "type": "void",
-   "start": 1300,
-   "end": 1305,
+   "start": 541,
+   "end": 546,
    "doc": ""
   },
   {
    "name": "safeName",
    "mods": "",
    "type": "String",
-   "start": 1307,
-   "end": 1312,
+   "start": 548,
+   "end": 553,
    "doc": ""
   },
   {
    "name": "parentPath",
-   "mods": "private",
+   "mods": "",
    "type": "String",
-   "start": 1314,
-   "end": 1319,
+   "start": 555,
+   "end": 560,
    "doc": ""
   },
   {
    "name": "safeFileName",
-   "mods": "private",
-   "type": "static String",
-   "start": 1321,
-   "end": 1323,
+   "mods": "static",
+   "type": "String",
+   "start": 562,
+   "end": 564,
    "doc": ""
   },
   {
    "name": "color",
    "mods": "",
    "type": "int",
-   "start": 1325,
-   "end": 1327,
+   "start": 566,
+   "end": 568,
    "doc": ""
   },
   {
    "name": "dp",
    "mods": "",
    "type": "int",
-   "start": 1329,
-   "end": 1331,
+   "start": 570,
+   "end": 572,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 1333,
-   "end": 1335,
+   "start": 574,
+   "end": 576,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 1337,
-   "end": 1339,
+   "start": 578,
+   "end": 580,
    "doc": ""
   },
   {
    "name": "match",
    "mods": "",
    "type": "int",
-   "start": 1341,
-   "end": 1343,
+   "start": 582,
+   "end": 584,
    "doc": ""
   },
   {
    "name": "wrap",
    "mods": "",
    "type": "int",
-   "start": 1345,
-   "end": 1347,
+   "start": 586,
+   "end": 588,
    "doc": ""
   },
   {
    "name": "matchWrap",
    "mods": "",
    "type": "LinearLayout.LayoutParams",
-   "start": 1349,
-   "end": 1351,
+   "start": 590,
+   "end": 592,
    "doc": ""
   },
   {
    "name": "wrapWrap",
    "mods": "private",
    "type": "LinearLayout.LayoutParams",
-   "start": 1353,
-   "end": 1355,
+   "start": 594,
+   "end": 596,
    "doc": ""
   },
   {
    "name": "matchMatch",
    "mods": "private",
    "type": "FrameLayout.LayoutParams",
-   "start": 1357,
-   "end": 1359,
+   "start": 598,
+   "end": 600,
    "doc": ""
   },
   {
    "name": "layout",
    "mods": "",
    "type": "TextInputLayout",
-   "start": 1362,
-   "end": 1362,
+   "start": 603,
+   "end": 603,
    "doc": ""
   },
   {
    "name": "input",
    "mods": "",
    "type": "TextInputEditText",
-   "start": 1363,
-   "end": 1363,
+   "start": 604,
+   "end": 604,
    "doc": ""
   },
   {
    "name": "column",
    "mods": "",
    "type": "final SqliteEditor.Column",
-   "start": 1367,
-   "end": 1367,
+   "start": 608,
+   "end": 608,
    "doc": ""
   },
   {
    "name": "field",
    "mods": "",
    "type": "final Field",
-   "start": 1368,
-   "end": 1368,
+   "start": 609,
+   "end": 609,
    "doc": ""
   },
   {
    "name": "nullBox",
    "mods": "",
    "type": "final MaterialCheckBox",
-   "start": 1369,
-   "end": 1369,
+   "start": 610,
+   "end": 610,
    "doc": ""
   },
   {
    "name": "blob",
    "mods": "",
    "type": "final boolean",
-   "start": 1370,
-   "end": 1370,
+   "start": 611,
+   "end": 611,
    "doc": ""
   },
   {
    "name": "FormField",
    "mods": "",
    "type": "",
-   "start": 1372,
-   "end": 1377,
+   "start": 613,
+   "end": 618,
    "doc": ""
   },
   {
    "name": "key",
    "mods": "",
    "type": "final SqliteEditor.RowKey",
-   "start": 1381,
-   "end": 1381,
+   "start": 622,
+   "end": 622,
    "doc": ""
   },
   {
    "name": "cells",
    "mods": "",
    "type": "final Cell[]",
-   "start": 1382,
-   "end": 1382,
+   "start": 623,
+   "end": 623,
    "doc": ""
   },
   {
    "name": "names",
    "mods": "",
    "type": "final List<String>",
-   "start": 1383,
-   "end": 1383,
+   "start": 624,
+   "end": 624,
    "doc": ""
   },
   {
    "name": "RowKeyRef",
    "mods": "",
    "type": "",
-   "start": 1385,
-   "end": 1389,
+   "start": 626,
+   "end": 630,
    "doc": ""
   },
   {
    "name": "onDestroy",
    "mods": "protected",
    "type": "void",
-   "start": 1392,
-   "end": 1409,
+   "start": 633,
+   "end": 650,
    "doc": ""
   }
  ],
- "sha": "41fc3c9747ee"
+ "sha": "e9a6e9cf93ca"
 }

@@ -1,0 +1,175 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/PaneLoadOps.java",
+ "lines": 468,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 39,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 45,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneUnchecked",
+   "mods": "",
+   "type": "void",
+   "start": 55,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "isDirectLocalPath",
+   "mods": "",
+   "type": "boolean",
+   "start": 98,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "openSafTree",
+   "mods": "public",
+   "type": "void",
+   "start": 128,
+   "end": 151,
+   "doc": "Opens a granted SAF tree in pane 1. Used by the Documents providers"
+  },
+  {
+   "name": "loadSafFolderInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 159,
+   "end": 161,
+   "doc": "Lists a provider-backed folder (a granted SAF tree or an exported"
+  },
+  {
+   "name": "loadSafFolderInPaneUnchecked",
+   "mods": "",
+   "type": "void",
+   "start": 163,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "bindSafFolder",
+   "mods": "",
+   "type": "void",
+   "start": 191,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "loadRemoteFolder",
+   "mods": "",
+   "type": "void",
+   "start": 220,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "loadRemoteFolderUnchecked",
+   "mods": "",
+   "type": "void",
+   "start": 224,
+   "end": 269,
+   "doc": ""
+  },
+  {
+   "name": "beginNetworkPaneLoad",
+   "mods": "public",
+   "type": "long",
+   "start": 271,
+   "end": 275,
+   "doc": ""
+  },
+  {
+   "name": "isNetworkPaneLoadCurrent",
+   "mods": "public",
+   "type": "boolean",
+   "start": 277,
+   "end": 279,
+   "doc": ""
+  },
+  {
+   "name": "bindFtpFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 281,
+   "end": 297,
+   "doc": ""
+  },
+  {
+   "name": "bindListedFolder",
+   "mods": "",
+   "type": "void",
+   "start": 298,
+   "end": 355,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 356,
+   "end": 358,
+   "doc": ""
+  },
+  {
+   "name": "invalidatePaneLoad",
+   "mods": "",
+   "type": "void",
+   "start": 361,
+   "end": 364,
+   "doc": ""
+  },
+  {
+   "name": "cancelPaneIconLoader",
+   "mods": "",
+   "type": "void",
+   "start": 366,
+   "end": 371,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 380,
+   "end": 382,
+   "doc": "Cold-start / non-interactive plain-folder load: listing, filtering and"
+  },
+  {
+   "name": "loadFolderInPaneAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 384,
+   "end": 386,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 392,
+   "end": 401,
+   "doc": "adapter is bound (e.g. scroll restore). Null to skip."
+  },
+  {
+   "name": "loadFolderInPaneAsyncUnchecked",
+   "mods": "",
+   "type": "void",
+   "start": 403,
+   "end": 467,
+   "doc": ""
+  }
+ ],
+ "sha": "a7da1289ac26"
+}

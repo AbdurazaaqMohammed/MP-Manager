@@ -1,6 +1,6 @@
-# FunctionDetailActivity — 1871L  (sha 91932dc69845)
+# FunctionDetailActivity — 1207L  (sha 091f7fac11b8)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java` · 成员 161 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java` · 成员 151 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -41,127 +41,117 @@
 | 139-139 | package | `FunctionDetailXrefsSheet xrefsSheet(...)` |  |
 | 140-140 | package | `FunctionDetailEditDialog editDialog(...)` |  |
 | 141-141 | package | `FunctionDetailDisasmTab disasmTab(...)` |  |
-| 143-143 | package | `String soPath(...)` |  |
-| 144-144 | private | `String originalPath(...)` |  |
-| 145-145 | package | `long functionVa(...)` |  |
-| 146-146 | private | `String functionName(...)` |  |
-| 147-147 | private | `String functionRawName(...)` |  |
-| 148-148 | package | `long functionSize(...)` |  |
-| 149-149 | package | `long functionOffset(...)` |  |
-| 150-150 | private | `String functionBind(...)` |  |
-| 151-151 | package | `String functionLibrary(...)` |  |
-| 152-152 | private | `boolean functionArm32(...)` |  |
-| 153-153 | private | `boolean functionThumb(...)` |  |
-| 154-154 | private | `boolean functionHasSymbol(...)` |  |
-| 155-155 | package | `boolean functionIsDart(...)` |  |
-| 156-156 | private | `boolean pendingOpenXrefs(...)` |  |
-| 157-157 | package | `long selectedInstructionVa(...)` |  |
-| 158-158 | private | `final Map<Long, DecompileResult> decompileCache(...)` |  |
-| 159-161 | private | `static final Map<String, List<Map<Long, String>>> DART_CACHE(...)` |  |
-| 162-162 | package | `volatile Map<Long, String> dartPoolNotes(...)` |  |
-| 163-163 | package | `volatile Map<Long, String> dartFuncNames(...)` |  |
-| 166-166 | private | `final Deque<Long> backwardHistory(...)` |  |
-| 167-167 | private | `final Deque<Long> forwardHistory(...)` |  |
-| 170-170 | package | `List<ArmFunction> allFunctions(...)` |  |
-| 171-171 | package | `Map<Long, ArmFunction> functionByVa(...)` |  |
-| 172-172 | package | `ArmFunction currentFunction(...)` |  |
-| 173-173 | package | `List<ArmInstruction> instructions(...)` |  |
-| 174-174 | private | `final List<DisasmLine> insnModel(...)` |  |
-| 175-175 | private | `CfgSnapshot currentCfg(...)` |  |
-| 177-177 | private | `CfgGraph widgetCfg(...)` |  |
-| 178-178 | package | `boolean isArm64(...)` |  |
-| 179-179 | package | `boolean supportedElf(...)` |  |
-| 180-180 | private | `boolean analyzing(...)` |  |
-| 181-181 | private | `boolean analysisFailed(...)` |  |
-| 182-182 | private | `String analysisError(...)` |  |
-| 183-183 | package | `boolean instructionsLoading(...)` |  |
-| 184-184 | package | `String loadError(...)` |  |
-| 185-185 | package | `int loadedBytes(...)` |  |
-| 186-186 | private | `int loadToken(...)` |  |
-| 187-187 | package | `int visibleInstructionCount(...)` |  |
-| 190-190 | private | `int currentTab(...)` |  |
-| 191-191 | private | `final Map<Integer, TextView> tabLabels(...)` |  |
-| 192-192 | private | `final Map<Integer, View> tabUnderlines(...)` |  |
-| 193-193 | package | `Map<Long, View> renderedInstructionRows(...)` |  |
-| 194-194 | package | `long pendingScrollVa(...)` |  |
-| 197-197 | private | `TextView backwardBtn(...)` |  |
-| 198-198 | private | `TextView forwardBtn(...)` |  |
-| 199-199 | private | `TextView ctxBtn(...)` |  |
-| 200-200 | private | `TextView xrefsBtn(...)` |  |
-| 201-201 | private | `TextView indexBtn(...)` |  |
-| 202-202 | private | `ImageButton saveBtn(...)` |  |
-| 203-203 | private | `ImageButton overflowBtn(...)` |  |
-| 206-206 | package | `ElfPatchQueue patchQueue(...)` |  |
-| 207-207 | package | `Deque<SOEditorShared.PatchUndoOp> patchUndoStack(...)` |  |
-| 208-208 | package | `Deque<SOEditorShared.PatchUndoOp> patchRedoStack(...)` |  |
-| 209-209 | private | `boolean savingPatches(...)` |  |
-| 212-212 | private | `View overlayScreenView(...)` |  |
-| 213-213 | package | `LinearLayout changesListContainer(...)` |  |
-| 214-214 | private | `TextView changesEmptyView(...)` |  |
-| 215-215 | private | `ImageButton overlaySaveBtn(...)` |  |
-| 219-262 | protected | `void onCreate(...)` |  |
-| 265-279 | protected | `void onSaveInstanceState(...)` |  |
-| 281-445 | private | `void buildUi(...)` |  |
-| 447-485 | private | `void addTabButton(...)` |  |
-| 487-494 | private | `void switchTab(...)` |  |
-| 496-516 | private | `void refreshTabStrip(...)` |  |
-| 520-539 | private | `TextView bottomActionButton(...)` |  |
-| 541-548 | private | `View dividerView(...)` |  |
-| 550-581 | package | `void updateBottomBar(...)` |  |
-| 583-591 | private | `void onContextAction(...)` |  |
-| 593-601 | private | `void showCfgDialog(...)` |  |
-| 603-633 | private | `void showIndexMenu(...)` |  |
-| 637-650 | package | `void navigateToFunction(...)` |  |
-| 652-686 | package | `void navigateToAddress(...)` |  |
-| 688-706 | private | `void scrollToInstruction(...)` |  |
-| 708-718 | private | `void navigateBackward(...)` |  |
-| 720-730 | private | `void navigateForward(...)` |  |
-| 732-747 | private | `ArmFunction popValidFunction(...)` |  |
-| 749-757 | private | `void updateToolbarSubtitle(...)` |  |
-| 761-763 | package | `NativeInspectPort port(...)` |  |
-| 765-891 | private | `void startAnalysis(...)` |  |
-| 893-903 | private | `ArmFunction buildFallbackFunction(...)` |  |
-| 905-965 | private | `void loadFunctionCode(...)` |  |
-| 967-1029 | package | `void loadMoreCode(...)` |  |
-| 1031-1045 | private | `void applyFunction(...)` |  |
-| 1048-1054 | private | `static CfgGraph toWidgetCfg(...)` |  |
-| 1056-1063 | private | `ArmFunction findFunction(...)` |  |
-| 1065-1071 | package | `int findInstructionIndex(...)` |  |
-| 1073-1079 | package | `String getDisplayName(...)` |  |
-| 1083-1117 | private | `void renderCurrentTab(...)` |  |
-| 1119-1172 | private | `void renderDecompileTab(...)` |  |
-| 1174-1215 | private | `void displayDecompiledResult(...)` |  |
-| 1217-1239 | private | `static CharSequence highlightCode(...)` |  |
-| 1241-1247 | package | `void applySpan(...)` |  |
-| 1249-1258 | package | `void renderPlaceholderTab(...)` |  |
-| 1260-1260 | private | `void renderHexTab(...)` |  |
-| 1263-1263 | private | `void renderDisassemblyTab(...)` |  |
-| 1264-1264 | package | `RowPalette currentPalette(...)` |  |
-| 1265-1265 | package | `SpannableStringBuilder highlightAsmSyntax(...)` |  |
-| 1270-1272 | package | `String formatDartStyleAsm(...)` |  |
-| 1275-1371 | private | `void renderControlFlowList(...)` |  |
-| 1374-1445 | package | `String dartSemanticAnnotation(...)` |  |
-| 1447-1594 | private | `LinearLayout makeBlockCard(...)` |  |
-| 1596-1600 | private | `String instMnemonic(...)` |  |
-| 1604-1604 | private | `void showXrefsSheet(...)` |  |
-| 1605-1605 | package | `void copyToClipboard(...)` |  |
-| 1610-1610 | package | `void showEditInstructionsDialog(...)` |  |
-| 1611-1611 | package | `void showEditInstructionsDialog(...)` |  |
-| 1614-1624 | private | `void undoLastPatchChange(...)` |  |
-| 1626-1636 | private | `void redoLastPatchChange(...)` |  |
-| 1638-1640 | package | `void updateSaveButtonState(...)` |  |
-| 1642-1644 | package | `void updateOverlaySaveButton(...)` |  |
-| 1646-1672 | private | `void showDetailOverflowMenu(...)` |  |
-| 1674-1694 | private | `void showChangesOverflowMenu(...)` |  |
-| 1698-1713 | private | `LinearLayout createOverlayScaffold(...)` |  |
-| 1715-1724 | private | `void closeOverlayScreen(...)` |  |
-| 1726-1731 | private | `void openChangesScreen(...)` |  |
-| 1733-1770 | package | `void renderChangesList(...)` |  |
-| 1774-1777 | private | `void confirmApplyPatches(...)` |  |
-| 1779-1826 | private | `void applyPatches(...)` |  |
-| 1828-1841 | private | `static void verifyPatchesOnDisk(...)` |  |
-| 1845-1851 | public | `void onBackPressed(...)` |  |
-| 1853-1855 | package | `String describeInstructionSemantics(...)` |  |
-| 1859-1861 | package | `String formatHex(...)` |  |
-| 1864-1866 | package | `int withAlpha(...)` |  |
-| 1867-1870 | package | `int dp(...)` |  |
+| 142-142 | package | `FunctionDetailCfgTab cfgTab(...)` |  |
+| 143-143 | package | `FunctionDetailDecompileTab decompileTab(...)` |  |
+| 144-144 | package | `FunctionDetailPatchOps patchOps(...)` |  |
+| 146-146 | package | `String soPath(...)` |  |
+| 147-147 | package | `String originalPath(...)` |  |
+| 148-148 | package | `long functionVa(...)` |  |
+| 149-149 | private | `String functionName(...)` |  |
+| 150-150 | package | `String functionRawName(...)` |  |
+| 151-151 | package | `long functionSize(...)` |  |
+| 152-152 | package | `long functionOffset(...)` |  |
+| 153-153 | private | `String functionBind(...)` |  |
+| 154-154 | package | `String functionLibrary(...)` |  |
+| 155-155 | private | `boolean functionArm32(...)` |  |
+| 156-156 | package | `boolean functionThumb(...)` |  |
+| 157-157 | private | `boolean functionHasSymbol(...)` |  |
+| 158-158 | package | `boolean functionIsDart(...)` |  |
+| 159-159 | private | `boolean pendingOpenXrefs(...)` |  |
+| 160-160 | package | `long selectedInstructionVa(...)` |  |
+| 161-161 | package | `Map<Long, DecompileResult> decompileCache(...)` |  |
+| 162-164 | private | `static final Map<String, List<Map<Long, String>>> DART_CACHE(...)` |  |
+| 165-165 | package | `volatile Map<Long, String> dartPoolNotes(...)` |  |
+| 166-166 | package | `volatile Map<Long, String> dartFuncNames(...)` |  |
+| 169-169 | private | `final Deque<Long> backwardHistory(...)` |  |
+| 170-170 | private | `final Deque<Long> forwardHistory(...)` |  |
+| 173-173 | package | `List<ArmFunction> allFunctions(...)` |  |
+| 174-174 | package | `Map<Long, ArmFunction> functionByVa(...)` |  |
+| 175-175 | package | `ArmFunction currentFunction(...)` |  |
+| 176-176 | package | `List<ArmInstruction> instructions(...)` |  |
+| 177-177 | package | `List<DisasmLine> insnModel(...)` |  |
+| 178-178 | package | `CfgSnapshot currentCfg(...)` |  |
+| 180-180 | package | `CfgGraph widgetCfg(...)` |  |
+| 181-181 | package | `boolean isArm64(...)` |  |
+| 182-182 | package | `boolean supportedElf(...)` |  |
+| 183-183 | private | `boolean analyzing(...)` |  |
+| 184-184 | private | `boolean analysisFailed(...)` |  |
+| 185-185 | private | `String analysisError(...)` |  |
+| 186-186 | package | `boolean instructionsLoading(...)` |  |
+| 187-187 | package | `String loadError(...)` |  |
+| 188-188 | package | `int loadedBytes(...)` |  |
+| 189-189 | private | `int loadToken(...)` |  |
+| 190-190 | package | `int visibleInstructionCount(...)` |  |
+| 193-193 | package | `int currentTab(...)` |  |
+| 194-194 | private | `final Map<Integer, TextView> tabLabels(...)` |  |
+| 195-195 | private | `final Map<Integer, View> tabUnderlines(...)` |  |
+| 196-196 | package | `Map<Long, View> renderedInstructionRows(...)` |  |
+| 197-197 | package | `long pendingScrollVa(...)` |  |
+| 200-200 | private | `TextView backwardBtn(...)` |  |
+| 201-201 | private | `TextView forwardBtn(...)` |  |
+| 202-202 | private | `TextView ctxBtn(...)` |  |
+| 203-203 | private | `TextView xrefsBtn(...)` |  |
+| 204-204 | private | `TextView indexBtn(...)` |  |
+| 205-205 | package | `ImageButton saveBtn(...)` |  |
+| 206-206 | private | `ImageButton overflowBtn(...)` |  |
+| 209-209 | package | `ElfPatchQueue patchQueue(...)` |  |
+| 210-210 | package | `Deque<SOEditorShared.PatchUndoOp> patchUndoStack(...)` |  |
+| 211-211 | package | `Deque<SOEditorShared.PatchUndoOp> patchRedoStack(...)` |  |
+| 212-212 | package | `boolean savingPatches(...)` |  |
+| 215-215 | package | `View overlayScreenView(...)` |  |
+| 216-216 | package | `LinearLayout changesListContainer(...)` |  |
+| 217-217 | package | `TextView changesEmptyView(...)` |  |
+| 218-218 | package | `ImageButton overlaySaveBtn(...)` |  |
+| 222-265 | protected | `void onCreate(...)` |  |
+| 268-282 | protected | `void onSaveInstanceState(...)` |  |
+| 284-448 | private | `void buildUi(...)` |  |
+| 450-488 | private | `void addTabButton(...)` |  |
+| 490-497 | private | `void switchTab(...)` |  |
+| 499-519 | private | `void refreshTabStrip(...)` |  |
+| 523-542 | private | `TextView bottomActionButton(...)` |  |
+| 544-551 | private | `View dividerView(...)` |  |
+| 553-584 | package | `void updateBottomBar(...)` |  |
+| 586-594 | private | `void onContextAction(...)` |  |
+| 596-604 | package | `void showCfgDialog(...)` |  |
+| 606-636 | private | `void showIndexMenu(...)` |  |
+| 640-653 | package | `void navigateToFunction(...)` |  |
+| 655-689 | package | `void navigateToAddress(...)` |  |
+| 691-709 | package | `void scrollToInstruction(...)` |  |
+| 711-721 | private | `void navigateBackward(...)` |  |
+| 723-733 | private | `void navigateForward(...)` |  |
+| 735-750 | private | `ArmFunction popValidFunction(...)` |  |
+| 752-760 | private | `void updateToolbarSubtitle(...)` |  |
+| 764-766 | package | `NativeInspectPort port(...)` |  |
+| 768-894 | package | `void startAnalysis(...)` |  |
+| 896-906 | private | `ArmFunction buildFallbackFunction(...)` |  |
+| 908-968 | package | `void loadFunctionCode(...)` |  |
+| 970-1032 | package | `void loadMoreCode(...)` |  |
+| 1034-1048 | private | `void applyFunction(...)` |  |
+| 1051-1057 | private | `static CfgGraph toWidgetCfg(...)` |  |
+| 1059-1066 | private | `ArmFunction findFunction(...)` |  |
+| 1068-1074 | package | `int findInstructionIndex(...)` |  |
+| 1076-1082 | package | `String getDisplayName(...)` |  |
+| 1086-1120 | private | `void renderCurrentTab(...)` |  |
+| 1123-1129 | package | `void applySpan(...)` |  |
+| 1131-1140 | package | `void renderPlaceholderTab(...)` |  |
+| 1142-1142 | private | `void renderHexTab(...)` |  |
+| 1145-1145 | private | `void renderDisassemblyTab(...)` |  |
+| 1146-1146 | package | `RowPalette currentPalette(...)` |  |
+| 1147-1147 | package | `SpannableStringBuilder highlightAsmSyntax(...)` |  |
+| 1148-1148 | private | `void renderControlFlowList(...)` |  |
+| 1149-1149 | private | `void renderDecompileTab(...)` |  |
+| 1150-1150 | package | `String dartSemanticAnnotation(...)` |  |
+| 1155-1157 | package | `String formatDartStyleAsm(...)` |  |
+| 1164-1164 | private | `void showXrefsSheet(...)` |  |
+| 1165-1165 | package | `void copyToClipboard(...)` |  |
+| 1170-1170 | package | `void showEditInstructionsDialog(...)` |  |
+| 1171-1171 | package | `void showEditInstructionsDialog(...)` |  |
+| 1175-1175 | private | `void confirmApplyPatches(...)` |  |
+| 1176-1176 | package | `void showDetailOverflowMenu(...)` |  |
+| 1177-1177 | package | `void updateSaveButtonState(...)` |  |
+| 1178-1178 | private | `void closeOverlayScreen(...)` |  |
+| 1181-1187 | public | `void onBackPressed(...)` |  |
+| 1189-1191 | package | `String describeInstructionSemantics(...)` |  |
+| 1195-1197 | package | `String formatHex(...)` |  |
+| 1200-1202 | package | `int withAlpha(...)` |  |
+| 1203-1206 | package | `int dp(...)` |  |

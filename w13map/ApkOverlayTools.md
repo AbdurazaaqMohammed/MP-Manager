@@ -1,6 +1,6 @@
-# ApkOverlayTools — 1595L  (sha 13d638b461de)
+# ApkOverlayTools — 1052L  (sha 5c290a42361f)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java` · 成员 93 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java` · 成员 83 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -20,80 +20,70 @@
 | 117-119 | package | `int dp(...)` |  |
 | 121-124 | package | `void feedback(...)` |  |
 | 126-126 | package | `void feedback(...)` |  |
-| 128-128 | private | `ImageView overlayImagePreviewView(...)` |  |
-| 129-129 | private | `String overlayImageBase64(...)` |  |
-| 130-130 | private | `String overlayVideoPath(...)` |  |
-| 131-131 | private | `String overlayAudioPath(...)` |  |
-| 132-132 | private | `android.media.MediaPlayer audioPreviewPlayer(...)` |  |
-| 133-133 | private | `OverlayForm activeOverlayForm(...)` |  |
-| 134-134 | private | `Runnable activeAdvRender(...)` |  |
-| 135-135 | package | `OverlayOptions.AdvWidget styleClipboard(...)` |  |
-| 137-137 | private | `final ApkOverlayFontOps fontOps(...)` |  |
-| 139-139 | private | `final ApkOverlayFormatOps formatOps(...)` |  |
-| 141-141 | private | `final ApkOverlayStyleOps styleOps(...)` |  |
-| 143-145 | package | `void renderAdvSafe(...)` |  |
-| 147-150 | package | `int imagePlaceholderColor(...)` |  |
-| 153-153 | package | `void onImage(...)` |  |
-| 156-156 | private | `ImagePicked pendingImagePick(...)` |  |
-| 158-168 | package | `void pickImage(...)` |  |
-| 170-176 | private | `void loadOverlayImageV2(...)` |  |
-| 178-202 | private | `void decodePickedImage(...)` |  |
-| 203-212 | private | `void loadOverlayImage(...)` |  |
-| 214-227 | private | `Bitmap decodeSampledBitmap(...)` |  |
-| 229-266 | public | `void showAddToastDialog(...)` |  |
-| 268-270 | package | `String textOf(...)` |  |
-| 272-276 | private | `boolean isActionOpenUrl(...)` |  |
-| 278-304 | private | `OverlayOptions.ToastOptions collectToast(...)` |  |
-| 306-308 | private | `String selectedHookMethod(...)` |  |
-| 310-319 | private | `void applyBehaviorToOptions(...)` |  |
-| 321-405 | private | `OverlayOptions.DialogOptions collectDialog(...)` |  |
-| 407-453 | private | `OverlayOptions.DialogOptions collectAdvanced(...)` |  |
-| 455-479 | private | `void collectStyle(...)` |  |
-| 481-496 | private | `void applyAdvanced(...)` |  |
-| 498-500 | private | `static void setText(...)` |  |
-| 502-504 | private | `static void applyProtectionUi(...)` |  |
-| 506-508 | private | `OverlayForm fillForm(...)` |  |
-| 510-522 | private | `void applyToast(...)` |  |
-| 524-591 | private | `void applyDialog(...)` |  |
-| 593-606 | private | `void setupButtonBox(...)` |  |
-| 608-617 | private | `void refreshProfiles(...)` |  |
-| 620-622 | package | `void attachFormatMenu(...)` |  |
-| 624-629 | private | `String formatVideoSummary(...)` |  |
-| 631-656 | private | `void syncMediaUi(...)` |  |
-| 658-663 | private | `String formatAudioSummary(...)` |  |
-| 665-684 | private | `void stopAudioPreview(...)` |  |
-| 686-739 | private | `void toggleAudioPreview(...)` |  |
-| 741-785 | private | `void syncAudioUi(...)` |  |
-| 787-817 | private | `void updatePreviewImage(...)` |  |
-| 819-821 | private | `void setupStyleControls(...)` |  |
-| 823-825 | private | `void refreshStyleLabels(...)` |  |
-| 827-829 | private | `void updateStylePreview(...)` |  |
-| 831-834 | package | `GradientDrawable buildButtonDrawable(...)` |  |
-| 836-838 | package | `String shortHex(...)` |  |
-| 840-842 | package | `float parseFloatSafe(...)` |  |
-| 844-846 | package | `int parseIntSafe(...)` |  |
-| 848-850 | package | `CharSequence displayText(...)` |  |
-| 852-855 | package | `int[] snapWidget(...)` |  |
-| 857-857 | private | `void refreshFontLabels(...)` |  |
-| 859-859 | private | `void refreshAdvFontLabels(...)` |  |
-| 861-861 | private | `static Typeface loadTypeface(...)` |  |
-| 863-863 | package | `String widgetFontLabel(...)` |  |
-| 865-868 | private | `void showFontPickerDialog(...)` |  |
-| 870-870 | package | `void showFontPicker(...)` |  |
-| 872-872 | private | `void pickAudioFile(...)` |  |
-| 874-874 | private | `void pickVideoFile(...)` |  |
-| 876-876 | package | `void applyWidgetTypeface(...)` |  |
-| 878-1397 | private | `void showToastMessageDialog(...)` |  |
-| 1399-1403 | private | `void syncUrlBox(...)` |  |
-| 1405-1410 | private | `void syncUrlBoxes(...)` |  |
-| 1412-1419 | private | `void bindUrlVisibility(...)` |  |
-| 1421-1435 | private | `String actionUrl(...)` |  |
-| 1437-1439 | package | `void addFormatRow(...)` |  |
-| 1441-1443 | package | `void showColorWheel(...)` |  |
-| 1445-1447 | package | `void showColorWheelDialog(...)` |  |
-| 1449-1451 | private | `static int clampOffset(...)` |  |
-| 1453-1457 | private | `void runAddToast(...)` |  |
-| 1459-1511 | private | `void runAddOverlay(...)` |  |
-| 1513-1541 | public | `void showRemoveAllToastsDialog(...)` |  |
-| 1543-1591 | private | `void runRemoveAllToasts(...)` |  |
-| 1592-1594 | public | `String getPackageNameFromApk(...)` |  |
+| 128-128 | package | `ImageView overlayImagePreviewView(...)` |  |
+| 129-129 | package | `String overlayImageBase64(...)` |  |
+| 130-130 | package | `String overlayVideoPath(...)` |  |
+| 131-131 | package | `String overlayAudioPath(...)` |  |
+| 132-132 | package | `OverlayForm activeOverlayForm(...)` |  |
+| 133-133 | private | `Runnable activeAdvRender(...)` |  |
+| 134-134 | package | `OverlayOptions.AdvWidget styleClipboard(...)` |  |
+| 136-136 | private | `final ApkOverlayFontOps fontOps(...)` |  |
+| 138-138 | package | `ApkOverlayFormatOps formatOps(...)` |  |
+| 140-140 | private | `final ApkOverlayStyleOps styleOps(...)` |  |
+| 142-142 | private | `final ApkOverlayImageOps imageOps(...)` |  |
+| 144-144 | private | `final ApkOverlayMediaOps mediaOps(...)` |  |
+| 146-146 | private | `final ApkOverlayOptionsOps optionsOps(...)` |  |
+| 148-150 | package | `void renderAdvSafe(...)` |  |
+| 152-155 | package | `int imagePlaceholderColor(...)` |  |
+| 157-194 | public | `void showAddToastDialog(...)` |  |
+| 196-198 | package | `String textOf(...)` |  |
+| 202-204 | private | `OverlayOptions.DialogOptions collectDialog(...)` |  |
+| 206-209 | private | `OverlayOptions.DialogOptions collectAdvanced(...)` |  |
+| 211-213 | private | `boolean isActionOpenUrl(...)` |  |
+| 215-217 | private | `OverlayOptions.ToastOptions collectToast(...)` |  |
+| 219-222 | private | `void applyAdvanced(...)` |  |
+| 224-226 | private | `void applyToast(...)` |  |
+| 228-230 | private | `void applyDialog(...)` |  |
+| 232-234 | private | `void refreshProfiles(...)` |  |
+| 236-238 | private | `static void setText(...)` |  |
+| 240-242 | package | `void applyProtectionUi(...)` |  |
+| 244-246 | private | `OverlayForm fillForm(...)` |  |
+| 248-250 | package | `void attachFormatMenu(...)` |  |
+| 252-254 | package | `void syncMediaUi(...)` |  |
+| 256-258 | package | `void syncAudioUi(...)` |  |
+| 260-262 | package | `void stopAudioPreview(...)` |  |
+| 264-266 | package | `void toggleAudioPreview(...)` |  |
+| 268-270 | package | `void updatePreviewImage(...)` |  |
+| 272-274 | private | `void setupStyleControls(...)` |  |
+| 276-278 | package | `void refreshStyleLabels(...)` |  |
+| 280-282 | private | `void updateStylePreview(...)` |  |
+| 284-287 | package | `GradientDrawable buildButtonDrawable(...)` |  |
+| 289-291 | package | `String shortHex(...)` |  |
+| 293-295 | package | `float parseFloatSafe(...)` |  |
+| 297-299 | package | `int parseIntSafe(...)` |  |
+| 301-303 | package | `CharSequence displayText(...)` |  |
+| 305-308 | package | `int[] snapWidget(...)` |  |
+| 310-312 | package | `void pickImage(...)` |  |
+| 314-314 | package | `void refreshFontLabels(...)` |  |
+| 316-316 | package | `void refreshAdvFontLabels(...)` |  |
+| 318-318 | private | `static Typeface loadTypeface(...)` |  |
+| 320-320 | package | `String widgetFontLabel(...)` |  |
+| 322-325 | private | `void showFontPickerDialog(...)` |  |
+| 327-327 | package | `void showFontPicker(...)` |  |
+| 329-329 | private | `void pickAudioFile(...)` |  |
+| 331-331 | private | `void pickVideoFile(...)` |  |
+| 333-333 | package | `void applyWidgetTypeface(...)` |  |
+| 335-854 | private | `void showToastMessageDialog(...)` |  |
+| 856-860 | private | `void syncUrlBox(...)` |  |
+| 862-867 | package | `void syncUrlBoxes(...)` |  |
+| 869-876 | private | `void bindUrlVisibility(...)` |  |
+| 878-892 | package | `String actionUrl(...)` |  |
+| 894-896 | package | `void addFormatRow(...)` |  |
+| 898-900 | package | `void showColorWheel(...)` |  |
+| 902-904 | package | `void showColorWheelDialog(...)` |  |
+| 906-908 | package | `int clampOffset(...)` |  |
+| 910-914 | private | `void runAddToast(...)` |  |
+| 916-968 | private | `void runAddOverlay(...)` |  |
+| 970-998 | public | `void showRemoveAllToastsDialog(...)` |  |
+| 1000-1048 | private | `void runRemoveAllToasts(...)` |  |
+| 1049-1051 | public | `String getPackageNameFromApk(...)` |  |

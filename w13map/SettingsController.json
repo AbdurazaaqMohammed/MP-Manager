@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsController.java",
- "lines": 3261,
+ "lines": 1594,
  "members": [
   {
    "name": "findViewById",
@@ -20,8 +20,8 @@
   },
   {
    "name": "host",
-   "mods": "private",
-   "type": "final SettingsHost",
+   "mods": "final",
+   "type": "SettingsHost",
    "start": 141,
    "end": 141,
    "doc": ""
@@ -59,885 +59,477 @@
    "doc": ""
   },
   {
-   "name": "DATE_PRESETS",
-   "mods": "private",
-   "type": "static final String[]",
-   "start": 147,
-   "end": 153,
-   "doc": ""
-  },
-  {
-   "name": "ICON_STYLE_CLASSIC",
-   "mods": "private",
-   "type": "static final String",
-   "start": 154,
-   "end": 154,
-   "doc": ""
-  },
-  {
-   "name": "ICON_STYLE_MODERN",
-   "mods": "private",
-   "type": "static final String",
-   "start": 155,
-   "end": 155,
-   "doc": ""
-  },
-  {
-   "name": "ICON_STYLE_3D",
-   "mods": "private",
-   "type": "static final String",
-   "start": 156,
-   "end": 156,
-   "doc": ""
-  },
-  {
    "name": "RESULT_OK",
    "mods": "static",
    "type": "final int",
-   "start": 158,
-   "end": 158,
+   "start": 148,
+   "end": 148,
    "doc": ""
   },
   {
    "name": "autoBackupPathText",
    "mods": "private",
    "type": "TextView",
-   "start": 159,
+   "start": 149,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "SettingsController",
+   "mods": "",
+   "type": "public",
+   "start": 150,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "SettingsController",
+   "mods": "",
+   "type": "public",
+   "start": 154,
    "end": 159,
    "doc": ""
   },
   {
-   "name": "SettingsController",
-   "mods": "",
-   "type": "public",
-   "start": 160,
-   "end": 162,
-   "doc": ""
-  },
-  {
-   "name": "SettingsController",
-   "mods": "",
-   "type": "public",
-   "start": 164,
-   "end": 169,
-   "doc": ""
-  },
-  {
    "name": "refreshTheme",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 171,
-   "end": 173,
+   "start": 161,
+   "end": 163,
    "doc": ""
   },
   {
    "name": "appPrefs",
-   "mods": "private",
+   "mods": "",
    "type": "AppSettingsPrefsPort",
-   "start": 175,
-   "end": 177,
+   "start": 165,
+   "end": 167,
    "doc": ""
   },
   {
    "name": "themeEditorLauncherIcons",
    "mods": "private",
    "type": "static LauncherIconChoices",
-   "start": 180,
-   "end": 182,
+   "start": 170,
+   "end": 172,
    "doc": ""
   },
   {
    "name": "updateInstalledThemeButton",
    "mods": "private",
    "type": "void",
-   "start": 184,
-   "end": 186,
+   "start": 174,
+   "end": 176,
    "doc": ""
   },
   {
    "name": "showInstalledThemes",
    "mods": "private",
    "type": "void",
-   "start": 188,
-   "end": 190,
+   "start": 178,
+   "end": 180,
    "doc": ""
   },
   {
    "name": "setupClearCache",
    "mods": "private",
    "type": "void",
-   "start": 192,
-   "end": 194,
+   "start": 182,
+   "end": 184,
    "doc": ""
   },
   {
    "name": "performClearCache",
    "mods": "private",
    "type": "void",
-   "start": 196,
-   "end": 198,
+   "start": 186,
+   "end": 188,
    "doc": ""
   },
   {
    "name": "setupPacksSection",
    "mods": "private",
    "type": "void",
-   "start": 200,
-   "end": 202,
+   "start": 190,
+   "end": 192,
    "doc": ""
   },
   {
    "name": "renderPacksList",
    "mods": "private",
    "type": "void",
-   "start": 204,
-   "end": 206,
+   "start": 194,
+   "end": 196,
    "doc": ""
   },
   {
    "name": "buildPackHeaderView",
    "mods": "private",
    "type": "View",
-   "start": 208,
-   "end": 210,
+   "start": 198,
+   "end": 200,
    "doc": ""
   },
   {
    "name": "buildPackRowView",
    "mods": "private",
    "type": "View",
-   "start": 212,
-   "end": 214,
+   "start": 202,
+   "end": 204,
    "doc": ""
   },
   {
    "name": "confirmDeletePack",
    "mods": "private",
    "type": "void",
-   "start": 216,
-   "end": 218,
+   "start": 206,
+   "end": 208,
    "doc": ""
   },
   {
    "name": "showPackDeleted",
    "mods": "private",
    "type": "void",
-   "start": 220,
-   "end": 222,
+   "start": 210,
+   "end": 212,
    "doc": ""
   },
   {
    "name": "setupPluginSettings",
    "mods": "private",
    "type": "void",
-   "start": 224,
-   "end": 226,
+   "start": 214,
+   "end": 216,
    "doc": ""
   },
   {
    "name": "openExternalSetting",
    "mods": "private",
    "type": "void",
-   "start": 228,
-   "end": 230,
+   "start": 218,
+   "end": 220,
    "doc": ""
   },
   {
    "name": "renderPluginSettingsCard",
    "mods": "private",
    "type": "void",
-   "start": 232,
-   "end": 235,
+   "start": 222,
+   "end": 225,
    "doc": ""
   },
   {
    "name": "wireSingleSelect",
    "mods": "private",
    "type": "static void",
-   "start": 237,
-   "end": 241,
+   "start": 227,
+   "end": 231,
    "doc": ""
   },
   {
    "name": "attach",
    "mods": "public",
    "type": "void",
-   "start": 243,
-   "end": 247,
+   "start": 233,
+   "end": 237,
    "doc": ""
   },
   {
    "name": "attachPage",
    "mods": "public",
    "type": "void",
-   "start": 249,
-   "end": 259,
-   "doc": ""
-  },
-  {
-   "name": "bindFilesPage",
-   "mods": "private",
-   "type": "void",
-   "start": 261,
-   "end": 268,
-   "doc": ""
-  },
-  {
-   "name": "bindRootPage",
-   "mods": "private",
-   "type": "void",
-   "start": 270,
-   "end": 272,
-   "doc": ""
-  },
-  {
-   "name": "bindGeneralPage",
-   "mods": "private",
-   "type": "void",
-   "start": 274,
-   "end": 453,
-   "doc": ""
-  },
-  {
-   "name": "GENERAL_FOLD_KEY",
-   "mods": "private",
-   "type": "static final String",
-   "start": 456,
-   "end": 456,
-   "doc": ""
-  },
-  {
-   "name": "attachGeneralSection",
-   "mods": "private",
-   "type": "MpFields.SettingsSection",
-   "start": 464,
-   "end": 482,
-   "doc": "Attaches one general-page section include, restores the stable section"
-  },
-  {
-   "name": "moveToSection",
-   "mods": "private",
-   "type": "static void",
-   "start": 485,
-   "end": 489,
-   "doc": ""
-  },
-  {
-   "name": "selectRowOf",
-   "mods": "private",
-   "type": "static MpFields.SettingsSelectRow",
-   "start": 495,
-   "end": 500,
-   "doc": "Resolves one code-attached single-line select row by its stable root"
-  },
-  {
-   "name": "wireGeneralSelect",
-   "mods": "private",
-   "type": "void",
-   "start": 508,
-   "end": 521,
-   "doc": "Wires one general-page single-line select row. The value line shows"
-  },
-  {
-   "name": "showDatePatternDialog",
-   "mods": "private",
-   "type": "void",
-   "start": 528,
-   "end": 535,
-   "doc": "Opens the custom date pattern dialog. The presets list covers the"
-  },
-  {
-   "name": "bindBehaviorPage",
-   "mods": "private",
-   "type": "void",
-   "start": 537,
-   "end": 633,
-   "doc": ""
-  },
-  {
-   "name": "PREF_BEHAVIOR_FOLD",
-   "mods": "private",
-   "type": "static final String",
-   "start": 640,
-   "end": 640,
-   "doc": "Fold persistence for the behavior page sections. Bit i follows the"
-  },
-  {
-   "name": "wireBehaviorRows",
-   "mods": "private",
-   "type": "void",
-   "start": 652,
-   "end": 760,
-   "doc": "Builds the behavior page on the section-container architecture. Each"
-  },
-  {
-   "name": "attachBehaviorSection",
-   "mods": "private",
-   "type": "MpFields.SettingsSection",
-   "start": 769,
-   "end": 788,
-   "doc": "Attaches one behavior-page section include and restores its stable"
-  },
-  {
-   "name": "inflateRow",
-   "mods": "private",
-   "type": "MpFields.SettingsRow",
-   "start": 796,
-   "end": 805,
-   "doc": "Inflates one settings row into a section content group and restores"
-  },
-  {
-   "name": "wireSwitchRow",
-   "mods": "private",
-   "type": "void",
-   "start": 812,
-   "end": 819,
-   "doc": "Wires one inline switch row. An infoId of 0 means the row has no"
-  },
-  {
-   "name": "wireSelectRow",
-   "mods": "private",
-   "type": "void",
-   "start": 827,
-   "end": 847,
-   "doc": "Wires one single-line select row. The value text shows the current"
-  },
-  {
-   "name": "detachFromParent",
-   "mods": "private",
-   "type": "static void",
-   "start": 850,
-   "end": 854,
+   "start": 239,
+   "end": 249,
    "doc": ""
   },
   {
    "name": "PREF_FOLD_OTHER",
    "mods": "private",
    "type": "static final String",
-   "start": 860,
-   "end": 860,
-   "doc": "Fold persistence for the Other page sections. Bit i follows the"
+   "start": 251,
+   "end": 251,
+   "doc": ""
   },
   {
    "name": "OTHER_SECTION_IDS",
    "mods": "private",
    "type": "static final int[]",
-   "start": 861,
-   "end": 864,
+   "start": 252,
+   "end": 255,
    "doc": ""
   },
   {
    "name": "OTHER_SECTION_TITLES",
    "mods": "private",
    "type": "static final int[]",
-   "start": 865,
-   "end": 868,
+   "start": 256,
+   "end": 259,
    "doc": ""
   },
   {
    "name": "attachOtherSections",
    "mods": "private",
    "type": "void",
-   "start": 876,
-   "end": 906,
+   "start": 267,
+   "end": 297,
    "doc": "Attaches the seven collapsible Other page sections and moves each"
   },
   {
    "name": "bindOtherPage",
    "mods": "private",
    "type": "void",
-   "start": 908,
-   "end": 984,
+   "start": 299,
+   "end": 375,
    "doc": ""
   },
   {
    "name": "setupBottomAndSelectionBarSettings",
    "mods": "private",
    "type": "void",
-   "start": 986,
-   "end": 1029,
+   "start": 377,
+   "end": 420,
    "doc": ""
   },
   {
    "name": "bindConfigurableBarCard",
    "mods": "private",
    "type": "Runnable",
-   "start": 1031,
-   "end": 1149,
+   "start": 422,
+   "end": 540,
    "doc": ""
   },
   {
    "name": "setupOverflowModeSettings",
    "mods": "private",
    "type": "Runnable",
-   "start": 1151,
-   "end": 1180,
+   "start": 542,
+   "end": 571,
    "doc": ""
   },
   {
    "name": "moveBarButton",
    "mods": "private",
    "type": "void",
-   "start": 1183,
-   "end": 1193,
+   "start": 574,
+   "end": 584,
    "doc": ""
   },
   {
    "name": "setRowControlActive",
    "mods": "private",
    "type": "static void",
-   "start": 1195,
-   "end": 1200,
+   "start": 586,
+   "end": 591,
    "doc": ""
   },
   {
    "name": "persist",
    "mods": "public",
    "type": "void",
-   "start": 1202,
-   "end": 1207,
+   "start": 593,
+   "end": 598,
    "doc": ""
   },
   {
    "name": "setupHaptics",
-   "mods": "private",
-   "type": "void",
-   "start": 1209,
-   "end": 1225,
-   "doc": ""
-  },
-  {
-   "name": "setupLanguageSettings",
-   "mods": "private",
-   "type": "void",
-   "start": 1227,
-   "end": 1261,
-   "doc": ""
-  },
-  {
-   "name": "handleLanguageTagChoice",
-   "mods": "private",
-   "type": "void",
-   "start": 1264,
-   "end": 1281,
-   "doc": ""
-  },
-  {
-   "name": "updateImportedPackControls",
-   "mods": "private",
-   "type": "void",
-   "start": 1283,
-   "end": 1289,
-   "doc": ""
-  },
-  {
-   "name": "pickLanguagePack",
-   "mods": "private",
-   "type": "void",
-   "start": 1291,
-   "end": 1305,
-   "doc": ""
-  },
-  {
-   "name": "importLanguagePack",
-   "mods": "private",
-   "type": "void",
-   "start": 1307,
-   "end": 1330,
-   "doc": ""
-  },
-  {
-   "name": "confirmRemoveImportedPack",
-   "mods": "private",
-   "type": "void",
-   "start": 1332,
-   "end": 1355,
-   "doc": ""
-  },
-  {
-   "name": "downloadLanguagePackAndApply",
-   "mods": "private",
-   "type": "void",
-   "start": 1357,
-   "end": 1376,
-   "doc": ""
-  },
-  {
-   "name": "applyLanguageChoice",
-   "mods": "private",
-   "type": "void",
-   "start": 1378,
-   "end": 1406,
-   "doc": ""
-  },
-  {
-   "name": "resolveSystemLocale",
-   "mods": "private",
-   "type": "static Locale",
-   "start": 1408,
-   "end": 1416,
-   "doc": ""
-  },
-  {
-   "name": "matchLocaleTagIndex",
-   "mods": "private",
-   "type": "static int",
-   "start": 1418,
-   "end": 1420,
-   "doc": ""
-  },
-  {
-   "name": "dropdownAdapter",
-   "mods": "private",
-   "type": "ArrayAdapter<String>",
-   "start": 1429,
-   "end": 1431,
-   "doc": "Exposed-dropdown adapter that never filters. A plain"
-  },
-  {
-   "name": "dropdownAdapter",
-   "mods": "private",
-   "type": "ArrayAdapter<String>",
-   "start": 1433,
-   "end": 1435,
-   "doc": ""
-  },
-  {
-   "name": "previewSampleDrawable",
-   "mods": "private",
-   "type": "android.graphics.drawable.Drawable",
-   "start": 1437,
-   "end": 1445,
-   "doc": ""
-  },
-  {
-   "name": "setupAppearanceSettings",
-   "mods": "private",
-   "type": "void",
-   "start": 1447,
-   "end": 1746,
-   "doc": ""
-  },
-  {
-   "name": "setupPaneHighlightSettings",
-   "mods": "private",
-   "type": "void",
-   "start": 1748,
-   "end": 1785,
-   "doc": ""
-  },
-  {
-   "name": "setupFontSettings",
-   "mods": "private",
-   "type": "void",
-   "start": 1787,
-   "end": 1847,
-   "doc": ""
-  },
-  {
-   "name": "setFontRowValue",
-   "mods": "private",
-   "type": "void",
-   "start": 1850,
-   "end": 1857,
-   "doc": ""
-  },
-  {
-   "name": "pickCustomFont",
-   "mods": "private",
-   "type": "void",
-   "start": 1859,
-   "end": 1887,
-   "doc": ""
-  },
-  {
-   "name": "saveDateFormat",
-   "mods": "private",
-   "type": "void",
-   "start": 1890,
-   "end": 1899,
-   "doc": ""
-  },
-  {
-   "name": "saveSearchHistoryLimit",
-   "mods": "private",
-   "type": "void",
-   "start": 1901,
-   "end": 1913,
-   "doc": ""
-  },
-  {
-   "name": "FILES_FOLD_KEY",
-   "mods": "private",
-   "type": "static final String",
-   "start": 1916,
-   "end": 1916,
-   "doc": ""
-  },
-  {
-   "name": "attachFilesSection",
-   "mods": "private",
-   "type": "MpFields.SettingsSection",
-   "start": 1923,
-   "end": 1941,
-   "doc": "Attaches one files-page section include, restores the stable section"
-  },
-  {
-   "name": "ROOT_FOLD_KEY",
-   "mods": "private",
-   "type": "static final String",
-   "start": 1944,
-   "end": 1944,
-   "doc": ""
-  },
-  {
-   "name": "attachRootSection",
-   "mods": "private",
-   "type": "MpFields.SettingsSection",
-   "start": 1951,
-   "end": 1968,
-   "doc": "Attaches one root-page section include, restores the stable section"
-  },
-  {
-   "name": "setupFolderSettings",
-   "mods": "private",
-   "type": "void",
-   "start": 1970,
-   "end": 2060,
-   "doc": ""
-  },
-  {
-   "name": "alignStartupDropdownPopup",
-   "mods": "private",
-   "type": "void",
-   "start": 2068,
-   "end": 2093,
-   "doc": "Aligns the startup-folder dropdown popup with the field text and the"
-  },
-  {
-   "name": "refreshStartupOptions",
-   "mods": "private",
-   "type": "void",
-   "start": 2101,
-   "end": 2113,
-   "doc": "Rebuilds the startup-folder dropdown of one pane. Option 0 shows the"
-  },
-  {
-   "name": "onPicked",
    "mods": "",
    "type": "void",
-   "start": 2116,
-   "end": 2116,
-   "doc": ""
-  },
-  {
-   "name": "pickDirInto",
-   "mods": "private",
-   "type": "void",
-   "start": 2119,
-   "end": 2134,
-   "doc": ""
-  },
-  {
-   "name": "setupFileOpsSettings",
-   "mods": "private",
-   "type": "void",
-   "start": 2136,
-   "end": 2283,
+   "start": 600,
+   "end": 616,
    "doc": ""
   },
   {
    "name": "setupAccessSettings",
    "mods": "private",
    "type": "void",
-   "start": 2285,
-   "end": 2727,
+   "start": 618,
+   "end": 1060,
    "doc": ""
   },
   {
    "name": "setupDeadManProtectionCard",
    "mods": "private",
    "type": "void",
-   "start": 2729,
-   "end": 2836,
+   "start": 1062,
+   "end": 1169,
    "doc": ""
   },
   {
    "name": "requestShizukuPerm",
    "mods": "private",
    "type": "void",
-   "start": 2838,
-   "end": 2865,
+   "start": 1171,
+   "end": 1198,
    "doc": ""
   },
   {
    "name": "requestDhizukuPerm",
    "mods": "private",
    "type": "void",
-   "start": 2867,
-   "end": 2888,
+   "start": 1200,
+   "end": 1221,
    "doc": ""
   },
   {
    "name": "saveSuCommand",
    "mods": "private",
    "type": "void",
-   "start": 2890,
-   "end": 2903,
+   "start": 1223,
+   "end": 1236,
    "doc": ""
   },
   {
    "name": "refreshFileLists",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2905,
-   "end": 2911,
+   "start": 1238,
+   "end": 1244,
    "doc": ""
   },
   {
    "name": "refreshSidebar",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2913,
-   "end": 2919,
+   "start": 1246,
+   "end": 1252,
    "doc": ""
   },
   {
    "name": "refreshRightMenu",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2921,
-   "end": 2927,
+   "start": 1254,
+   "end": 1260,
    "doc": ""
   },
   {
    "name": "applySystemThemeFlag",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2929,
-   "end": 2931,
+   "start": 1262,
+   "end": 1264,
    "doc": ""
   },
   {
    "name": "isLogEnabled",
    "mods": "private",
    "type": "boolean",
-   "start": 2933,
-   "end": 2936,
+   "start": 1266,
+   "end": 1269,
    "doc": ""
   },
   {
    "name": "setLogEnabled",
    "mods": "private",
    "type": "void",
-   "start": 2938,
-   "end": 2944,
+   "start": 1271,
+   "end": 1277,
    "doc": ""
   },
   {
    "name": "isCheckForUpdates",
    "mods": "private",
    "type": "boolean",
-   "start": 2946,
-   "end": 2949,
+   "start": 1279,
+   "end": 1282,
    "doc": ""
   },
   {
    "name": "setCheckForUpdates",
    "mods": "private",
    "type": "void",
-   "start": 2951,
-   "end": 2957,
+   "start": 1284,
+   "end": 1290,
    "doc": ""
   },
   {
    "name": "homeDirPath",
-   "mods": "private",
+   "mods": "",
    "type": "String",
-   "start": 2959,
-   "end": 2967,
+   "start": 1292,
+   "end": 1300,
    "doc": ""
   },
   {
    "name": "showRebootDialog",
    "mods": "private",
    "type": "void",
-   "start": 2969,
-   "end": 3014,
+   "start": 1302,
+   "end": 1347,
    "doc": ""
   },
   {
    "name": "performCloudBackupNow",
    "mods": "private",
    "type": "void",
-   "start": 3016,
-   "end": 3035,
+   "start": 1349,
+   "end": 1368,
    "doc": ""
   },
   {
    "name": "showRemoteCloudProfilePicker",
    "mods": "private",
    "type": "void",
-   "start": 3037,
-   "end": 3060,
+   "start": 1370,
+   "end": 1393,
    "doc": ""
   },
   {
    "name": "startRemoteCloudBackup",
    "mods": "private",
    "type": "void",
-   "start": 3062,
-   "end": 3103,
+   "start": 1395,
+   "end": 1436,
    "doc": ""
   },
   {
    "name": "performBmgrCloudBackupNow",
    "mods": "private",
    "type": "void",
-   "start": 3105,
-   "end": 3156,
+   "start": 1438,
+   "end": 1489,
    "doc": ""
   },
   {
    "name": "showCloudBackupSettingsPrompt",
    "mods": "private",
    "type": "void",
-   "start": 3158,
-   "end": 3164,
+   "start": 1491,
+   "end": 1497,
    "doc": ""
   },
   {
    "name": "openSystemBackupSettings",
    "mods": "private",
    "type": "void",
-   "start": 3166,
-   "end": 3179,
+   "start": 1499,
+   "end": 1512,
    "doc": ""
   },
   {
    "name": "updateAutoBackupPathText",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 3181,
-   "end": 3185,
+   "start": 1514,
+   "end": 1518,
    "doc": ""
   },
   {
    "name": "performExportSettings",
    "mods": "private",
    "type": "void",
-   "start": 3187,
-   "end": 3218,
+   "start": 1520,
+   "end": 1551,
    "doc": ""
   },
   {
    "name": "performImportSettings",
    "mods": "private",
    "type": "void",
-   "start": 3220,
-   "end": 3260,
+   "start": 1553,
+   "end": 1593,
    "doc": ""
   }
  ],
- "sha": "6122b8f0e114"
+ "sha": "b0689c9b957d"
 }

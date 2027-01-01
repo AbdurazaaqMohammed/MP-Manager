@@ -1,6 +1,6 @@
-# SOEditorOverlayScreens — 634L  (sha 32f40738f72b)
+# SOEditorOverlayScreens — 456L  (sha 22e83aeaec66)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorOverlayScreens.java` · 成员 33 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorOverlayScreens.java` · 成员 26 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -27,13 +27,6 @@
 | 355-364 | package | `List<String> loadGotoHistory(...)` |  |
 | 366-380 | package | `void saveGotoHistory(...)` |  |
 | 382-405 | package | `void jumpToVa(...)` |  |
-| 407-537 | package | `void openFileMarksScreen(...)` |  |
-| 540-540 | package | `final String kind(...)` |  |
-| 541-541 | package | `final String kindLabel(...)` |  |
-| 542-542 | package | `final long va(...)` |  |
-| 543-543 | package | `final String label(...)` |  |
-| 544-549 | package | ` FileMarkItem(...)` |  |
-| 552-579 | package | `List<FileMarkItem> loadFileMarks(...)` |  |
-| 581-586 | package | `String findFunctionName(...)` |  |
-| 588-592 | package | `void openChangesScreen(...)` |  |
-| 594-632 | package | `void renderChangesList(...)` |  |
+| 408-408 | package | `void openFileMarksScreen(...)` |  |
+| 410-414 | package | `void openChangesScreen(...)` |  |
+| 416-454 | package | `void renderChangesList(...)` |  |

@@ -1,0 +1,111 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailPatchOps.java",
+ "lines": 260,
+ "members": [
+  {
+   "name": "undoLastPatchChange",
+   "mods": "static",
+   "type": "void",
+   "start": 32,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "redoLastPatchChange",
+   "mods": "static",
+   "type": "void",
+   "start": 44,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "updateSaveButtonState",
+   "mods": "static",
+   "type": "void",
+   "start": 56,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "updateOverlaySaveButton",
+   "mods": "static",
+   "type": "void",
+   "start": 60,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "showDetailOverflowMenu",
+   "mods": "static",
+   "type": "void",
+   "start": 64,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "showChangesOverflowMenu",
+   "mods": "static",
+   "type": "void",
+   "start": 92,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "createOverlayScaffold",
+   "mods": "static",
+   "type": "LinearLayout",
+   "start": 116,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "closeOverlayScreen",
+   "mods": "static",
+   "type": "void",
+   "start": 133,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "openChangesScreen",
+   "mods": "static",
+   "type": "void",
+   "start": 144,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "renderChangesList",
+   "mods": "static",
+   "type": "void",
+   "start": 151,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "confirmApplyPatches",
+   "mods": "static",
+   "type": "void",
+   "start": 192,
+   "end": 195,
+   "doc": ""
+  },
+  {
+   "name": "applyPatches",
+   "mods": "static",
+   "type": "void",
+   "start": 197,
+   "end": 244,
+   "doc": ""
+  },
+  {
+   "name": "verifyPatchesOnDisk",
+   "mods": "static",
+   "type": "void",
+   "start": 246,
+   "end": 259,
+   "doc": ""
+  }
+ ],
+ "sha": "a87bc006291e"
+}

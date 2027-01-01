@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainActivity.java",
- "lines": 3762,
+ "lines": 3352,
  "members": [
   {
    "name": "uiPrefs",
@@ -836,7 +836,7 @@
   },
   {
    "name": "paneLoadGen1",
-   "mods": "private",
+   "mods": "",
    "type": "volatile long",
    "start": 410,
    "end": 410,
@@ -844,7 +844,7 @@
   },
   {
    "name": "paneLoadGen2",
-   "mods": "private",
+   "mods": "",
    "type": "volatile long",
    "start": 411,
    "end": 411,
@@ -956,7 +956,7 @@
   },
   {
    "name": "markInitialPaneLoaded",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 428,
    "end": 431,
@@ -1868,7 +1868,7 @@
   },
   {
    "name": "updateNavigationButtons",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 1380,
    "end": 1383,
@@ -1876,7 +1876,7 @@
   },
   {
    "name": "pushNavigationHistory",
-   "mods": "private",
+   "mods": "",
    "type": "void",
    "start": 1385,
    "end": 1387,
@@ -1963,1421 +1963,1373 @@
    "doc": ""
   },
   {
+   "name": "paneLoadOps",
+   "mods": "private",
+   "type": "final PaneLoadOps",
+   "start": 1462,
+   "end": 1462,
+   "doc": ""
+  },
+  {
    "name": "loadFolderInPane",
    "mods": "public",
    "type": "void",
-   "start": 1462,
-   "end": 1470,
+   "start": 1464,
+   "end": 1464,
    "doc": ""
   },
   {
-   "name": "loadFolderInPaneUnchecked",
-   "mods": "private",
+   "name": "loadFolderInPane",
+   "mods": "public",
    "type": "void",
-   "start": 1472,
-   "end": 1513,
+   "start": 1465,
+   "end": 1465,
    "doc": ""
   },
   {
-   "name": "isDirectLocalPath",
+   "name": "loadFolderInPaneAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 1466,
+   "end": 1466,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 1467,
+   "end": 1467,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 1468,
+   "end": 1468,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneAsyncUnchecked",
    "mods": "",
-   "type": "boolean",
-   "start": 1515,
-   "end": 1538,
-   "doc": ""
-  },
-  {
-   "name": "openSafTree",
-   "mods": "public",
    "type": "void",
-   "start": 1545,
-   "end": 1568,
-   "doc": "Opens a granted SAF tree in pane 1. Used by the Documents providers"
-  },
-  {
-   "name": "loadSafFolderInPane",
-   "mods": "public",
-   "type": "void",
-   "start": 1576,
-   "end": 1578,
-   "doc": "Lists a provider-backed folder (a granted SAF tree or an exported"
-  },
-  {
-   "name": "loadSafFolderInPaneUnchecked",
-   "mods": "private",
-   "type": "void",
-   "start": 1580,
-   "end": 1606,
-   "doc": ""
-  },
-  {
-   "name": "bindSafFolder",
-   "mods": "private",
-   "type": "void",
-   "start": 1608,
-   "end": 1636,
-   "doc": ""
-  },
-  {
-   "name": "loadRemoteFolder",
-   "mods": "private",
-   "type": "void",
-   "start": 1639,
-   "end": 1641,
-   "doc": ""
-  },
-  {
-   "name": "loadRemoteFolderUnchecked",
-   "mods": "private",
-   "type": "void",
-   "start": 1643,
-   "end": 1688,
+   "start": 1469,
+   "end": 1469,
    "doc": ""
   },
   {
    "name": "beginNetworkPaneLoad",
    "mods": "public",
    "type": "long",
-   "start": 1690,
-   "end": 1694,
+   "start": 1470,
+   "end": 1470,
    "doc": ""
   },
   {
-   "name": "isNetworkPaneLoadCurrent",
+   "name": "openSafTree",
    "mods": "public",
-   "type": "boolean",
-   "start": 1696,
-   "end": 1698,
+   "type": "void",
+   "start": 1471,
+   "end": 1471,
+   "doc": ""
+  },
+  {
+   "name": "loadSafFolderInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 1472,
+   "end": 1472,
    "doc": ""
   },
   {
    "name": "bindFtpFolder",
    "mods": "public",
    "type": "void",
-   "start": 1700,
-   "end": 1716,
+   "start": 1473,
+   "end": 1473,
+   "doc": ""
+  },
+  {
+   "name": "isNetworkPaneLoadCurrent",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1474,
+   "end": 1474,
+   "doc": ""
+  },
+  {
+   "name": "invalidatePaneLoad",
+   "mods": "",
+   "type": "void",
+   "start": 1475,
+   "end": 1475,
+   "doc": ""
+  },
+  {
+   "name": "isDirectLocalPath",
+   "mods": "",
+   "type": "boolean",
+   "start": 1476,
+   "end": 1476,
    "doc": ""
   },
   {
    "name": "samePlainFolderShown",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
-   "start": 1719,
-   "end": 1719,
+   "start": 1479,
+   "end": 1479,
    "doc": ""
   },
   {
    "name": "filterNotHidden",
    "mods": "private",
    "type": "File[]",
-   "start": 1729,
-   "end": 1729,
+   "start": 1489,
+   "end": 1489,
    "doc": "Background-safe first half of a plain-folder load: storage listing plus"
   },
   {
    "name": "folderStillExists",
    "mods": "private",
    "type": "boolean",
-   "start": 1731,
-   "end": 1731,
+   "start": 1491,
+   "end": 1491,
    "doc": ""
   },
   {
    "name": "findNearestExistingParent",
    "mods": "private",
    "type": "File",
-   "start": 1733,
-   "end": 1733,
+   "start": 1493,
+   "end": 1493,
    "doc": ""
   },
   {
    "name": "listPlainFolder",
-   "mods": "private",
+   "mods": "",
    "type": "File[]",
-   "start": 1735,
-   "end": 1735,
+   "start": 1495,
+   "end": 1495,
    "doc": ""
-  },
-  {
-   "name": "bindListedFolder",
-   "mods": "private",
-   "type": "void",
-   "start": 1742,
-   "end": 1799,
-   "doc": "Main-thread second half of a plain-folder load: everything after the"
   },
   {
    "name": "setPaneBuildType",
    "mods": "",
    "type": "void",
-   "start": 1801,
-   "end": 1801,
-   "doc": ""
+   "start": 1503,
+   "end": 1503,
+   "doc": "Main-thread second half of a plain-folder load: everything after the"
   },
   {
    "name": "updateBuildButtons",
    "mods": "",
    "type": "void",
-   "start": 1803,
-   "end": 1803,
+   "start": 1505,
+   "end": 1505,
    "doc": ""
   },
   {
    "name": "ensureArchiveSaveButtonViews",
    "mods": "",
    "type": "void",
-   "start": 1805,
-   "end": 1805,
+   "start": 1507,
+   "end": 1507,
    "doc": ""
   },
   {
    "name": "updateArchiveSaveButtons",
    "mods": "public",
    "type": "void",
-   "start": 1807,
-   "end": 1807,
+   "start": 1509,
+   "end": 1509,
    "doc": ""
   },
   {
    "name": "formatStagedOpLabel",
    "mods": "",
    "type": "String",
-   "start": 1809,
-   "end": 1809,
+   "start": 1511,
+   "end": 1511,
    "doc": ""
   },
   {
    "name": "persistDirtyPaneState",
    "mods": "",
    "type": "void",
-   "start": 1811,
-   "end": 1811,
+   "start": 1513,
+   "end": 1513,
    "doc": ""
   },
   {
    "name": "guardAppExit",
    "mods": "private",
    "type": "void",
-   "start": 1813,
-   "end": 1813,
+   "start": 1515,
+   "end": 1515,
    "doc": ""
   },
   {
    "name": "refreshPanesViewingArchive",
    "mods": "public",
    "type": "void",
-   "start": 1815,
-   "end": 1815,
+   "start": 1517,
+   "end": 1517,
    "doc": ""
   },
   {
    "name": "guardPaneArchiveExit",
    "mods": "public",
    "type": "void",
-   "start": 1817,
-   "end": 1817,
+   "start": 1519,
+   "end": 1519,
    "doc": ""
   },
   {
    "name": "showBuildApkDialog",
    "mods": "public",
    "type": "void",
-   "start": 1822,
-   "end": 1825,
+   "start": 1524,
+   "end": 1527,
    "doc": "Shows the Build Options dialog for a decompiled APK folder and builds/signs the output APK."
   },
   {
    "name": "compileResourceFolder",
    "mods": "public",
    "type": "void",
-   "start": 1828,
-   "end": 1831,
+   "start": 1530,
+   "end": 1533,
    "doc": ""
   },
   {
    "name": "compileSmaliFolder",
    "mods": "public",
    "type": "void",
-   "start": 1834,
-   "end": 1836,
+   "start": 1536,
+   "end": 1538,
    "doc": ""
   },
   {
    "name": "loadZipFolderInPane",
    "mods": "public",
    "type": "void",
-   "start": 1838,
-   "end": 1840,
+   "start": 1540,
+   "end": 1542,
    "doc": ""
   },
   {
    "name": "loadZipFolderInPane",
    "mods": "public",
    "type": "void",
-   "start": 1846,
-   "end": 1849,
+   "start": 1548,
+   "end": 1551,
    "doc": "adapter is bound (e.g. scroll restore). Null to skip."
   },
   {
    "name": "loadZipFolderInPaneUnchecked",
    "mods": "",
    "type": "void",
-   "start": 1851,
-   "end": 1991,
+   "start": 1553,
+   "end": 1693,
    "doc": ""
   },
   {
    "name": "sameZipFolderShown",
    "mods": "private",
    "type": "boolean",
-   "start": 1994,
-   "end": 1994,
+   "start": 1696,
+   "end": 1696,
    "doc": ""
   },
   {
    "name": "readZipFolder",
    "mods": "private",
    "type": "ZipRead",
-   "start": 2001,
-   "end": 2001,
+   "start": 1703,
+   "end": 1703,
    "doc": "Background-safe half of an archive listing: entry scan + filter. Works"
   },
   {
    "name": "bindZipFolder",
    "mods": "private",
    "type": "void",
-   "start": 2005,
-   "end": 2043,
+   "start": 1707,
+   "end": 1745,
    "doc": ""
   },
   {
    "name": "clearArchivePasswordNotice",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2045,
-   "end": 2055,
+   "start": 1747,
+   "end": 1757,
    "doc": ""
   },
   {
    "name": "maybeShowArchivePasswordNotice",
    "mods": "private",
    "type": "void",
-   "start": 2057,
-   "end": 2100,
+   "start": 1759,
+   "end": 1802,
    "doc": ""
   },
   {
    "name": "updatePaneEmptyState",
-   "mods": "private",
-   "type": "void",
-   "start": 2102,
-   "end": 2107,
-   "doc": ""
-  },
-  {
-   "name": "loadFolderInPane",
-   "mods": "public",
-   "type": "void",
-   "start": 2109,
-   "end": 2111,
-   "doc": ""
-  },
-  {
-   "name": "invalidatePaneLoad",
-   "mods": "private",
-   "type": "void",
-   "start": 2114,
-   "end": 2117,
-   "doc": ""
-  },
-  {
-   "name": "cancelPaneIconLoader",
-   "mods": "private",
-   "type": "void",
-   "start": 2119,
-   "end": 2124,
-   "doc": ""
-  },
-  {
-   "name": "loadFolderInPaneAsync",
-   "mods": "public",
-   "type": "void",
-   "start": 2133,
-   "end": 2135,
-   "doc": "Cold-start / non-interactive plain-folder load: listing, filtering and"
-  },
-  {
-   "name": "loadFolderInPaneAsync",
-   "mods": "public",
-   "type": "void",
-   "start": 2137,
-   "end": 2139,
-   "doc": ""
-  },
-  {
-   "name": "loadFolderInPaneAsync",
-   "mods": "public",
-   "type": "void",
-   "start": 2145,
-   "end": 2154,
-   "doc": "adapter is bound (e.g. scroll restore). Null to skip."
-  },
-  {
-   "name": "loadFolderInPaneAsyncUnchecked",
    "mods": "",
    "type": "void",
-   "start": 2156,
-   "end": 2220,
+   "start": 1804,
+   "end": 1809,
    "doc": ""
   },
   {
    "name": "runWhenIdle",
    "mods": "",
    "type": "void",
-   "start": 2228,
-   "end": 2228,
+   "start": 1818,
+   "end": 1818,
    "doc": "Runs {@code r} on the main thread once the message queue goes idle"
   },
   {
    "name": "runWhenIdle",
    "mods": "",
    "type": "void",
-   "start": 2230,
-   "end": 2230,
+   "start": 1820,
+   "end": 1820,
    "doc": ""
   },
   {
    "name": "canListViaRoot",
    "mods": "private",
    "type": "boolean",
-   "start": 2232,
-   "end": 2232,
+   "start": 1822,
+   "end": 1822,
    "doc": ""
   },
   {
    "name": "canWriteNormally",
    "mods": "static",
    "type": "boolean",
-   "start": 2239,
-   "end": 2239,
+   "start": 1829,
+   "end": 1829,
    "doc": "True when the app uid itself can write to this directory. Read-only corners such as"
   },
   {
    "name": "createLocalEntry",
    "mods": "",
    "type": "void",
-   "start": 2241,
-   "end": 2241,
+   "start": 1831,
+   "end": 1831,
    "doc": ""
   },
   {
    "name": "mkdirViaRoot",
    "mods": "private",
    "type": "boolean",
-   "start": 2243,
-   "end": 2243,
+   "start": 1833,
+   "end": 1833,
    "doc": ""
   },
   {
    "name": "touchViaRoot",
    "mods": "private",
    "type": "boolean",
-   "start": 2245,
-   "end": 2245,
+   "start": 1835,
+   "end": 1835,
    "doc": ""
   },
   {
    "name": "showShizukuGuideOnce",
    "mods": "",
    "type": "void",
-   "start": 2248,
-   "end": 2248,
+   "start": 1838,
+   "end": 1838,
    "doc": ""
   },
   {
    "name": "pluginToolbarButton",
    "mods": "private",
    "type": "ImageView",
-   "start": 2253,
-   "end": 2253,
+   "start": 1843,
+   "end": 1843,
    "doc": ""
   },
   {
    "name": "setupPluginToolbarButton",
    "mods": "private",
    "type": "void",
-   "start": 2255,
-   "end": 2257,
+   "start": 1845,
+   "end": 1847,
    "doc": ""
   },
   {
    "name": "refreshPluginToolbarButton",
    "mods": "public",
    "type": "void",
-   "start": 2259,
-   "end": 2261,
+   "start": 1849,
+   "end": 1851,
    "doc": ""
   },
   {
    "name": "presentToolbarActionsMenu",
    "mods": "private",
    "type": "void",
-   "start": 2263,
-   "end": 2265,
+   "start": 1853,
+   "end": 1855,
    "doc": ""
   },
   {
    "name": "reloadCurrentFolder",
    "mods": "public",
    "type": "void",
-   "start": 2268,
-   "end": 2275,
+   "start": 1858,
+   "end": 1865,
    "doc": ""
   },
   {
    "name": "setupPullToRefresh",
    "mods": "private",
    "type": "void",
-   "start": 2277,
-   "end": 2280,
+   "start": 1867,
+   "end": 1870,
    "doc": ""
   },
   {
    "name": "refreshPane",
    "mods": "public",
    "type": "void",
-   "start": 2286,
-   "end": 2311,
+   "start": 1876,
+   "end": 1901,
    "doc": "Refreshes the given pane and automatically refreshes the other pane so both stay in sync."
   },
   {
    "name": "refreshGen1",
    "mods": "private",
    "type": "long",
-   "start": 2313,
-   "end": 2313,
+   "start": 1903,
+   "end": 1903,
    "doc": ""
   },
   {
    "name": "refreshGen2",
    "mods": "private",
    "type": "long",
-   "start": 2314,
-   "end": 2314,
+   "start": 1904,
+   "end": 1904,
    "doc": ""
   },
   {
    "name": "refreshFade1",
    "mods": "private",
    "type": "boolean",
-   "start": 2315,
-   "end": 2315,
+   "start": 1905,
+   "end": 1905,
    "doc": ""
   },
   {
    "name": "refreshFade2",
    "mods": "private",
    "type": "boolean",
-   "start": 2316,
-   "end": 2316,
+   "start": 1906,
+   "end": 1906,
    "doc": ""
   },
   {
    "name": "markRefreshLoad",
    "mods": "private",
    "type": "void",
-   "start": 2319,
-   "end": 2327,
+   "start": 1909,
+   "end": 1917,
    "doc": ""
   },
   {
    "name": "shownLocation1",
    "mods": "private",
    "type": "String",
-   "start": 2329,
-   "end": 2329,
+   "start": 1919,
+   "end": 1919,
    "doc": ""
   },
   {
    "name": "shownLocation2",
    "mods": "private",
    "type": "String",
-   "start": 2330,
-   "end": 2330,
+   "start": 1920,
+   "end": 1920,
    "doc": ""
   },
   {
    "name": "shownEntries1",
    "mods": "private",
    "type": "Set<String>",
-   "start": 2331,
-   "end": 2331,
+   "start": 1921,
+   "end": 1921,
    "doc": ""
   },
   {
    "name": "shownEntries2",
    "mods": "private",
    "type": "Set<String>",
-   "start": 2332,
-   "end": 2332,
+   "start": 1922,
+   "end": 1922,
    "doc": ""
   },
   {
    "name": "updateShownListing",
    "mods": "private",
    "type": "boolean",
-   "start": 2334,
-   "end": 2359,
+   "start": 1924,
+   "end": 1949,
    "doc": ""
   },
   {
    "name": "playPaneTransition",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2361,
-   "end": 2392,
+   "start": 1951,
+   "end": 1982,
    "doc": ""
   },
   {
    "name": "reloadPane",
    "mods": "public",
    "type": "void",
-   "start": 2394,
-   "end": 2396,
+   "start": 1984,
+   "end": 1986,
    "doc": ""
   },
   {
    "name": "reloadPane",
    "mods": "public",
    "type": "void",
-   "start": 2402,
-   "end": 2405,
+   "start": 1992,
+   "end": 1995,
    "doc": "Reloads a pane and automatically reloads the other pane too,"
   },
   {
    "name": "isSyncingOpposite",
    "mods": "private",
    "type": "boolean",
-   "start": 2407,
-   "end": 2407,
+   "start": 1997,
+   "end": 1997,
    "doc": ""
   },
   {
    "name": "syncOppositePaneIfSame",
    "mods": "private",
    "type": "void",
-   "start": 2409,
-   "end": 2426,
+   "start": 1999,
+   "end": 2016,
    "doc": ""
   },
   {
    "name": "unwrapLocalFolder",
    "mods": "private",
    "type": "File",
-   "start": 2428,
-   "end": 2438,
+   "start": 2018,
+   "end": 2028,
    "doc": ""
   },
   {
    "name": "reloadOnePane",
    "mods": "private",
    "type": "void",
-   "start": 2440,
-   "end": 2463,
+   "start": 2030,
+   "end": 2053,
    "doc": ""
   },
   {
    "name": "capturePaneScroll",
    "mods": "",
    "type": "int[]",
-   "start": 2466,
-   "end": 2479,
+   "start": 2056,
+   "end": 2069,
    "doc": ""
   },
   {
    "name": "restorePaneScroll",
    "mods": "",
    "type": "void",
-   "start": 2481,
-   "end": 2502,
+   "start": 2071,
+   "end": 2092,
    "doc": ""
   },
   {
    "name": "isSameLocationInPanes",
    "mods": "public",
    "type": "boolean",
-   "start": 2504,
-   "end": 2520,
+   "start": 2094,
+   "end": 2110,
    "doc": ""
   },
   {
    "name": "arePanesInSameFolder",
    "mods": "public",
    "type": "boolean",
-   "start": 2527,
-   "end": 2535,
+   "start": 2117,
+   "end": 2125,
    "doc": "Whether both panes sit in the same folder, resolving symlinks so that"
   },
   {
    "name": "folderScrollPositions1",
    "mods": "private",
    "type": "final Map<String, int[]>",
-   "start": 2537,
-   "end": 2537,
+   "start": 2127,
+   "end": 2127,
    "doc": ""
   },
   {
    "name": "folderScrollPositions2",
    "mods": "private",
    "type": "final Map<String, int[]>",
-   "start": 2538,
-   "end": 2538,
+   "start": 2128,
+   "end": 2128,
    "doc": ""
   },
   {
    "name": "saveCurrentPaneScroll",
    "mods": "public",
    "type": "void",
-   "start": 2540,
-   "end": 2563,
+   "start": 2130,
+   "end": 2153,
    "doc": ""
   },
   {
    "name": "getSavedScrollForLocation",
    "mods": "public",
    "type": "int[]",
-   "start": 2565,
-   "end": 2572,
+   "start": 2155,
+   "end": 2162,
    "doc": ""
   },
   {
    "name": "highlightAndFocusItems",
    "mods": "public",
    "type": "void",
-   "start": 2574,
-   "end": 2590,
+   "start": 2164,
+   "end": 2180,
    "doc": ""
   },
   {
    "name": "highlightAndFocusItem",
    "mods": "public",
    "type": "void",
-   "start": 2592,
-   "end": 2594,
+   "start": 2182,
+   "end": 2184,
    "doc": ""
   },
   {
    "name": "focusFirstItem",
    "mods": "private",
    "type": "void",
-   "start": 2596,
-   "end": 2617,
+   "start": 2186,
+   "end": 2207,
    "doc": ""
   },
   {
    "name": "refreshPaneAfterChange",
    "mods": "public",
    "type": "void",
-   "start": 2619,
-   "end": 2625,
+   "start": 2209,
+   "end": 2215,
    "doc": ""
   },
   {
    "name": "flashPaneItem",
    "mods": "public",
    "type": "void",
-   "start": 2627,
-   "end": 2631,
+   "start": 2217,
+   "end": 2221,
    "doc": ""
   },
   {
    "name": "locateFileInPane",
    "mods": "public",
    "type": "boolean",
-   "start": 2634,
-   "end": 2652,
+   "start": 2224,
+   "end": 2242,
    "doc": ""
   },
   {
    "name": "locateZipEntryInPane",
    "mods": "public",
    "type": "boolean",
-   "start": 2655,
-   "end": 2679,
+   "start": 2245,
+   "end": 2269,
    "doc": ""
   },
   {
    "name": "highlightLocatedItemAfterBind",
    "mods": "private",
    "type": "void",
-   "start": 2681,
-   "end": 2700,
+   "start": 2271,
+   "end": 2290,
    "doc": ""
   },
   {
    "name": "greenNames1",
    "mods": "private",
    "type": "final Set<String>",
-   "start": 2702,
-   "end": 2702,
+   "start": 2292,
+   "end": 2292,
    "doc": ""
   },
   {
    "name": "greenNames2",
    "mods": "private",
    "type": "final Set<String>",
-   "start": 2703,
-   "end": 2703,
+   "start": 2293,
+   "end": 2293,
    "doc": ""
   },
   {
    "name": "COLOR_DIFF_ADDED",
    "mods": "public",
    "type": "static final int",
-   "start": 2705,
-   "end": 2709,
+   "start": 2295,
+   "end": 2299,
    "doc": ""
   },
   {
    "name": "setDiffColorsPane2",
    "mods": "public",
    "type": "void",
-   "start": 2711,
-   "end": 2716,
+   "start": 2301,
+   "end": 2306,
    "doc": ""
   },
   {
    "name": "getDiffColor",
    "mods": "public",
    "type": "Integer",
-   "start": 2718,
-   "end": 2721,
+   "start": 2308,
+   "end": 2311,
    "doc": ""
   },
   {
    "name": "clearDiffColors",
    "mods": "public",
    "type": "void",
-   "start": 2723,
-   "end": 2729,
+   "start": 2313,
+   "end": 2319,
    "doc": ""
   },
   {
    "name": "performFolderCompare",
    "mods": "public",
    "type": "void",
-   "start": 2731,
-   "end": 2785,
+   "start": 2321,
+   "end": 2375,
    "doc": ""
   },
   {
    "name": "markGreen",
    "mods": "public",
    "type": "void",
-   "start": 2787,
-   "end": 2793,
+   "start": 2377,
+   "end": 2383,
    "doc": ""
   },
   {
    "name": "unmarkGreen",
    "mods": "public",
    "type": "void",
-   "start": 2795,
-   "end": 2801,
+   "start": 2385,
+   "end": 2391,
    "doc": ""
   },
   {
    "name": "focusAndBlinkItem",
    "mods": "public",
    "type": "void",
-   "start": 2803,
-   "end": 2829,
+   "start": 2393,
+   "end": 2419,
    "doc": ""
   },
   {
    "name": "focusAndBlinkItemTwice",
    "mods": "public",
    "type": "void",
-   "start": 2831,
-   "end": 2833,
+   "start": 2421,
+   "end": 2423,
    "doc": ""
   },
   {
    "name": "isGreen",
    "mods": "public",
    "type": "boolean",
-   "start": 2835,
-   "end": 2842,
+   "start": 2425,
+   "end": 2432,
    "doc": ""
   },
   {
    "name": "clearGreen",
    "mods": "public",
    "type": "void",
-   "start": 2844,
-   "end": 2853,
+   "start": 2434,
+   "end": 2443,
    "doc": ""
   },
   {
    "name": "archiveParents",
    "mods": "private",
    "type": "final Map<String, ArchiveParent>",
-   "start": 2855,
-   "end": 2855,
+   "start": 2445,
+   "end": 2445,
    "doc": ""
   },
   {
    "name": "noteArchiveParent",
    "mods": "public",
    "type": "void",
-   "start": 2856,
-   "end": 2862,
+   "start": 2446,
+   "end": 2452,
    "doc": ""
   },
   {
    "name": "archiveParentOf",
    "mods": "public",
    "type": "ArchiveParent",
-   "start": 2864,
-   "end": 2871,
+   "start": 2454,
+   "end": 2461,
    "doc": ""
   },
   {
    "name": "context",
    "mods": "public",
    "type": "android.content.Context",
-   "start": 2879,
-   "end": 2881,
+   "start": 2469,
+   "end": 2471,
    "doc": ""
   },
   {
    "name": "isDrawableXmlEntry",
    "mods": "public",
    "type": "boolean",
-   "start": 2884,
-   "end": 2886,
+   "start": 2474,
+   "end": 2476,
    "doc": ""
   },
   {
    "name": "dexCompareIntentForFile",
    "mods": "public",
    "type": "android.content.Intent",
-   "start": 2889,
-   "end": 2891,
+   "start": 2479,
+   "end": 2481,
    "doc": ""
   },
   {
    "name": "nativeReIntentForFile",
    "mods": "public",
    "type": "android.content.Intent",
-   "start": 2894,
-   "end": 2897,
+   "start": 2484,
+   "end": 2487,
    "doc": ""
   },
   {
    "name": "showDrawablePreviewDialog",
    "mods": "public",
    "type": "void",
-   "start": 2900,
-   "end": 2902,
+   "start": 2490,
+   "end": 2492,
    "doc": ""
   },
   {
    "name": "showFlutterToolsDialog",
    "mods": "public",
    "type": "void",
-   "start": 2905,
-   "end": 2907,
+   "start": 2495,
+   "end": 2497,
    "doc": ""
   },
   {
    "name": "resolvePermissionShortComment",
    "mods": "public",
    "type": "String",
-   "start": 2910,
-   "end": 2913,
+   "start": 2500,
+   "end": 2503,
    "doc": ""
   },
   {
    "name": "showNativeCfgDialog",
    "mods": "public",
    "type": "void",
-   "start": 2916,
-   "end": 2918,
+   "start": 2506,
+   "end": 2508,
    "doc": ""
   },
   {
    "name": "soEditorIntentForFile",
    "mods": "public",
    "type": "android.content.Intent",
-   "start": 2921,
-   "end": 2936,
+   "start": 2511,
+   "end": 2526,
    "doc": ""
   },
   {
    "name": "arscEditorIntentForFile",
    "mods": "public",
    "type": "android.content.Intent",
-   "start": 2939,
-   "end": 2957,
+   "start": 2529,
+   "end": 2547,
    "doc": ""
   },
   {
    "name": "promptDecompileAction",
    "mods": "public",
    "type": "void",
-   "start": 2960,
-   "end": 2962,
+   "start": 2550,
+   "end": 2552,
    "doc": ""
   },
   {
    "name": "ensureFridaBundle",
    "mods": "public",
    "type": "void",
-   "start": 2965,
-   "end": 2967,
+   "start": 2555,
+   "end": 2557,
    "doc": ""
   },
   {
    "name": "ensureFridaInject",
    "mods": "public",
    "type": "void",
-   "start": 2970,
-   "end": 2972,
+   "start": 2560,
+   "end": 2562,
    "doc": ""
   },
   {
    "name": "uiHandler",
    "mods": "public",
    "type": "android.os.Handler",
-   "start": 2975,
-   "end": 2977,
+   "start": 2565,
+   "end": 2567,
    "doc": ""
   },
   {
    "name": "theme",
    "mods": "public",
    "type": "int",
-   "start": 2980,
-   "end": 2982,
+   "start": 2570,
+   "end": 2572,
    "doc": ""
   },
   {
    "name": "paneFolder",
    "mods": "public",
    "type": "File",
-   "start": 2985,
-   "end": 2987,
+   "start": 2575,
+   "end": 2577,
    "doc": ""
   },
   {
    "name": "isStagedArchive",
    "mods": "",
    "type": "boolean",
-   "start": 2989,
-   "end": 2989,
+   "start": 2579,
+   "end": 2579,
    "doc": ""
   },
   {
    "name": "leaveArchive",
    "mods": "public",
    "type": "void",
-   "start": 2991,
-   "end": 2991,
+   "start": 2581,
+   "end": 2581,
    "doc": ""
   },
   {
    "name": "leaveArchive",
    "mods": "public",
    "type": "void",
-   "start": 2999,
-   "end": 2999,
+   "start": 2589,
+   "end": 2589,
    "doc": "Steps out of an archive that is currently open at its root. Nested archives"
   },
   {
    "name": "leaveArchiveUnchecked",
    "mods": "private",
    "type": "void",
-   "start": 3001,
-   "end": 3001,
+   "start": 2591,
+   "end": 2591,
    "doc": ""
   },
   {
    "name": "getCurrentFilesAdapter",
    "mods": "public",
    "type": "MainFilesArrayAdapter",
-   "start": 3003,
-   "end": 3005,
+   "start": 2593,
+   "end": 2595,
    "doc": ""
   },
   {
    "name": "paneView",
    "mods": "public",
    "type": "RecyclerView",
-   "start": 3007,
-   "end": 3009,
+   "start": 2597,
+   "end": 2599,
    "doc": ""
   },
   {
    "name": "paneFilesAdapter",
    "mods": "public",
    "type": "MainFilesArrayAdapter",
-   "start": 3011,
-   "end": 3015,
+   "start": 2601,
+   "end": 2605,
    "doc": ""
   },
   {
    "name": "startSamePanePaste",
    "mods": "public",
    "type": "void",
-   "start": 3018,
-   "end": 3021,
+   "start": 2608,
+   "end": 2611,
    "doc": ""
   },
   {
    "name": "panesShowSameFolder",
    "mods": "public",
    "type": "boolean",
-   "start": 3024,
-   "end": 3033,
+   "start": 2614,
+   "end": 2623,
    "doc": ""
   },
   {
    "name": "refreshAllPanes",
    "mods": "public",
    "type": "void",
-   "start": 3035,
-   "end": 3044,
+   "start": 2625,
+   "end": 2634,
    "doc": ""
   },
   {
    "name": "reloadPaneAsync",
    "mods": "private",
    "type": "void",
-   "start": 3052,
-   "end": 3091,
+   "start": 2642,
+   "end": 2681,
    "doc": "onResume/programmatic refresh without main-thread I/O: plain folders"
   },
   {
    "name": "setCurrentFolder",
    "mods": "public",
    "type": "void",
-   "start": 3093,
-   "end": 3133,
+   "start": 2683,
+   "end": 2723,
    "doc": ""
   },
   {
    "name": "updateFolderCount",
    "mods": "private",
    "type": "void",
-   "start": 3135,
-   "end": 3149,
+   "start": 2725,
+   "end": 2739,
    "doc": ""
   },
   {
    "name": "setCurrentPane",
    "mods": "public",
    "type": "void",
-   "start": 3152,
-   "end": 3186,
+   "start": 2742,
+   "end": 2776,
    "doc": ""
   },
   {
    "name": "setSelectedPane",
    "mods": "public",
    "type": "void",
-   "start": 3188,
-   "end": 3193,
+   "start": 2778,
+   "end": 2783,
    "doc": ""
   },
   {
    "name": "setCurrentArchiveFolder",
    "mods": "public",
    "type": "void",
-   "start": 3196,
-   "end": 3199,
+   "start": 2786,
+   "end": 2789,
    "doc": ""
   },
   {
    "name": "setCurrentFolder",
    "mods": "public",
    "type": "void",
-   "start": 3201,
-   "end": 3224,
+   "start": 2791,
+   "end": 2814,
    "doc": ""
   },
   {
    "name": "setCurrentFolderFromSelected",
    "mods": "public",
    "type": "void",
-   "start": 3226,
-   "end": 3237,
+   "start": 2816,
+   "end": 2827,
    "doc": ""
   },
   {
    "name": "checkPendingEditorResult",
    "mods": "private",
    "type": "void",
-   "start": 3239,
-   "end": 3270,
+   "start": 2829,
+   "end": 2860,
    "doc": ""
   },
   {
    "name": "onNewIntent",
    "mods": "protected",
    "type": "void",
-   "start": 3273,
-   "end": 3286,
+   "start": 2863,
+   "end": 2876,
    "doc": ""
   },
   {
    "name": "onResume",
    "mods": "protected",
    "type": "void",
-   "start": 3289,
-   "end": 3482,
+   "start": 2879,
+   "end": 3072,
    "doc": ""
   },
   {
    "name": "isDirectlyReadableFile",
    "mods": "private",
    "type": "static boolean",
-   "start": 3484,
-   "end": 3484,
+   "start": 3074,
+   "end": 3074,
    "doc": ""
   },
   {
    "name": "ensurePaneNotBlank",
    "mods": "",
    "type": "void",
-   "start": 3486,
-   "end": 3486,
+   "start": 3076,
+   "end": 3076,
    "doc": ""
   },
   {
    "name": "openSharedArchiveInPane1",
    "mods": "private",
    "type": "void",
-   "start": 3488,
-   "end": 3488,
+   "start": 3078,
+   "end": 3078,
    "doc": ""
   },
   {
    "name": "openBookmarkShortcut",
    "mods": "private",
    "type": "void",
-   "start": 3490,
-   "end": 3490,
+   "start": 3080,
+   "end": 3080,
    "doc": ""
   },
   {
    "name": "onDestroy",
    "mods": "protected",
    "type": "void",
-   "start": 3492,
-   "end": 3536,
+   "start": 3082,
+   "end": 3126,
    "doc": ""
   },
   {
    "name": "showSearchDialog",
    "mods": "public",
    "type": "void",
-   "start": 3538,
-   "end": 3540,
+   "start": 3128,
+   "end": 3130,
    "doc": ""
   },
   {
    "name": "exitApp",
    "mods": "public",
    "type": "void",
-   "start": 3548,
-   "end": 3551,
+   "start": 3138,
+   "end": 3141,
    "doc": "Fully stops the app: aborts long-running work, stops every service it"
   },
   {
    "name": "performExitApp",
    "mods": "private",
    "type": "void",
-   "start": 3553,
-   "end": 3603,
+   "start": 3143,
+   "end": 3193,
    "doc": ""
   },
   {
    "name": "showRecycleBinDialog",
    "mods": "private",
    "type": "void",
-   "start": 3605,
-   "end": 3605,
+   "start": 3195,
+   "end": 3195,
    "doc": ""
   },
   {
    "name": "showFindInFilesDialog",
    "mods": "public",
    "type": "void",
-   "start": 3607,
-   "end": 3609,
+   "start": 3197,
+   "end": 3199,
    "doc": ""
   },
   {
    "name": "showSettingsDialog",
    "mods": "public",
    "type": "void",
-   "start": 3611,
-   "end": 3613,
+   "start": 3201,
+   "end": 3203,
    "doc": ""
   },
   {
    "name": "refreshVisibleFileLists",
    "mods": "public",
    "type": "void",
-   "start": 3616,
-   "end": 3631,
+   "start": 3206,
+   "end": 3221,
    "doc": ""
   },
   {
    "name": "refreshBottomBar",
    "mods": "public",
    "type": "void",
-   "start": 3633,
-   "end": 3635,
+   "start": 3223,
+   "end": 3225,
    "doc": ""
   },
   {
    "name": "maybePromptLegacyBottomBarReset",
    "mods": "private",
    "type": "void",
-   "start": 3637,
-   "end": 3655,
+   "start": 3227,
+   "end": 3245,
    "doc": ""
   },
   {
    "name": "reloadPaneHighlight",
    "mods": "public",
    "type": "void",
-   "start": 3657,
-   "end": 3662,
+   "start": 3247,
+   "end": 3252,
    "doc": ""
   },
   {
    "name": "isNotHidden",
    "mods": "public",
    "type": "boolean",
-   "start": 3663,
-   "end": 3666,
+   "start": 3253,
+   "end": 3256,
    "doc": ""
   },
   {
    "name": "isNotHidden",
    "mods": "",
    "type": "boolean",
-   "start": 3667,
-   "end": 3669,
+   "start": 3257,
+   "end": 3259,
    "doc": ""
   },
   {
    "name": "showSortDialog",
    "mods": "public",
    "type": "void",
-   "start": 3670,
-   "end": 3672,
+   "start": 3260,
+   "end": 3262,
    "doc": ""
   },
   {
    "name": "showEditHiddenFilesDialog",
    "mods": "private",
    "type": "void",
-   "start": 3673,
-   "end": 3675,
+   "start": 3263,
+   "end": 3265,
    "doc": ""
   },
   {
    "name": "refreshRightMenuDrawer",
    "mods": "public",
    "type": "void",
-   "start": 3677,
-   "end": 3679,
+   "start": 3267,
+   "end": 3269,
    "doc": ""
   },
   {
    "name": "refreshMinimizedProcessesUi",
    "mods": "public",
    "type": "void",
-   "start": 3681,
-   "end": 3684,
+   "start": 3271,
+   "end": 3274,
    "doc": ""
   },
   {
    "name": "showHiddenFilesMenu",
    "mods": "public",
    "type": "void",
-   "start": 3685,
-   "end": 3736,
+   "start": 3275,
+   "end": 3326,
    "doc": ""
   },
   {
    "name": "sortFiles",
    "mods": "public",
    "type": "void",
-   "start": 3737,
-   "end": 3739,
+   "start": 3327,
+   "end": 3329,
    "doc": ""
   },
   {
    "name": "sortZipEntries",
    "mods": "private",
    "type": "void",
-   "start": 3740,
-   "end": 3742,
+   "start": 3330,
+   "end": 3332,
    "doc": ""
   },
   {
    "name": "onImagePicked",
    "mods": "",
    "type": "void",
-   "start": 3744,
-   "end": 3744,
+   "start": 3334,
+   "end": 3334,
    "doc": ""
   },
   {
    "name": "overlayImageCallback",
    "mods": "public",
    "type": "static ImagePickCallback",
-   "start": 3746,
-   "end": 3746,
+   "start": 3336,
+   "end": 3336,
    "doc": ""
   },
   {
    "name": "showFtpServerDialog",
    "mods": "public",
    "type": "void",
-   "start": 3747,
-   "end": 3749,
+   "start": 3337,
+   "end": 3339,
    "doc": ""
   },
   {
    "name": "showFtpClientDialog",
    "mods": "public",
    "type": "void",
-   "start": 3750,
-   "end": 3752,
+   "start": 3340,
+   "end": 3342,
    "doc": ""
   },
   {
    "name": "fetchFtpDirAndLoad",
    "mods": "public",
    "type": "void",
-   "start": 3753,
-   "end": 3755,
+   "start": 3343,
+   "end": 3345,
    "doc": ""
   },
   {
    "name": "loadFtpFolderInPane",
    "mods": "private",
    "type": "void",
-   "start": 3756,
-   "end": 3761,
+   "start": 3346,
+   "end": 3351,
    "doc": ""
   }
  ],
- "sha": "29a21d9dcb5d"
+ "sha": "c0ec4e529aa1"
 }
