@@ -2,6 +2,7 @@
 
 The review covers DEX class export, compression choices, merge compression, and Smali syntax colors.
 The source head was `d58f3abcb2a392300c220d37598f79be3dc1878a`.
+The review also integrated member-reference coloring from `92ba33c75`.
 
 ## Repairs
 
@@ -43,6 +44,9 @@ The tests verified saved bytes, dirty state, overwrite cancellation, confirmed o
 Initial test fixtures needed older Java APIs and first-use dialog handling.
 The API 24 run exposed submenu touch forwarding before the final repair.
 Local logs use the `pr380-` prefix in the Windows temporary directory.
+
+The final gate command also included `--tests '*SmaliTokenTest'`.
+It returned zero with 46 passing tests after the final submenu repair.
 
 ## Limits
 
