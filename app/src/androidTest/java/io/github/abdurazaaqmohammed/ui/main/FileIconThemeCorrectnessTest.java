@@ -83,7 +83,7 @@ public class FileIconThemeCorrectnessTest {
         app = (Application) instrumentation.getTargetContext().getApplicationContext();
         preferences = PreferenceManager.getDefaultSharedPreferences(app);
         for (String key : new String[]{"working_mode", "su_command", "startup_request_root",
-                "root_file_ops", "shizuku_file_ops", UiPrefs.USE_3D_ICONS_KEY}) {
+                "root_file_ops", "shizuku_file_ops", UiPrefs.FILE_ICON_STYLE_KEY, UiPrefs.USE_3D_ICONS_KEY}) {
             original.put(key, preferences.getAll().get(key));
         }
         // Non-root mode: no backend shell can interfere and no su prompt can
@@ -92,7 +92,7 @@ public class FileIconThemeCorrectnessTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false).putBoolean("root_file_ops", false)
                 .putBoolean("shizuku_file_ops", false)
-                .putBoolean(UiPrefs.USE_3D_ICONS_KEY, false).commit();
+                .remove(UiPrefs.FILE_ICON_STYLE_KEY).putBoolean(UiPrefs.USE_3D_ICONS_KEY, false).commit();
         // Prevent the app's all-files-access Settings screen from obscuring the
         // activity between tests. This affects only the isolated test package.
         String permissionCommand = Build.VERSION.SDK_INT >= 30
@@ -261,8 +261,11 @@ public class FileIconThemeCorrectnessTest {
         // fresh entry on rebind (no over-invalidation).
         FileIconLoader loader3 = newLoader();
         ImageView icon3 = bindFile(loader3, magicFile);
-        assertSame("same-theme rebind must hit the still-valid cache entry",
-                fresh, currentDrawable(icon3));
+        Drawable rebound = awaitIcon(icon3, d -> d instanceof BitmapDrawable,
+                "Same-theme bitmap icon appears");
+        assertNotSame("Each view receives its own drawable", fresh, rebound);
+        assertSame("Same-theme rebind reuses the cached bitmap",
+                ((BitmapDrawable) fresh).getBitmap(), ((BitmapDrawable) rebound).getBitmap());
     }
 
     // ---------- helpers ----------

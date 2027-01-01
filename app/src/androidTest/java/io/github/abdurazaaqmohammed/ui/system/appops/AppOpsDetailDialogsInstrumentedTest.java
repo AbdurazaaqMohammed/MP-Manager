@@ -362,8 +362,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
         getModeColor.setAccessible(true);
         assertEquals("Default mode badge uses secondary token",
                 expected, ((Integer) getModeColor.invoke(host, "default")).intValue());
-        assertEquals("Allow mode keeps its semantic green",
-                Color.parseColor("#4CAF50"),
+        assertEquals("Allow mode uses the primary token",
+                MaterialColors.getColor(host, com.google.android.material.R.attr.colorPrimary, Color.GREEN),
                 ((Integer) getModeColor.invoke(host, "allow")).intValue());
     }
 

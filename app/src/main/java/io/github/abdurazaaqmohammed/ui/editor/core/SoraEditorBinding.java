@@ -30,6 +30,7 @@ public final class SoraEditorBinding implements ContentListener {
 
     private final CodeEditor editor;
     private final EditorSession session;
+    private Runnable onCommitted;
     private final ContentEventCoalescer coalescer = new ContentEventCoalescer();
 
     /** The one Content object this binding currently listens to. */
@@ -55,6 +56,11 @@ public final class SoraEditorBinding implements ContentListener {
         editor.setUndoEnabled(false);
         binding.attachTo(editor.getText());
         return binding;
+    }
+
+    /** Sets the callback for completed business edits. Call it on the UI thread. */
+    public void setOnCommitted(Runnable callback) {
+        onCommitted = callback;
     }
 
     /**
@@ -200,6 +206,7 @@ public final class SoraEditorBinding implements ContentListener {
             // view stays ahead of the document; upgrade when a view repair
             // flow lands
         }
+        if (onCommitted != null) onCommitted.run();
         // A refused apply also leaves the view ahead of the document. Do
         // not write the view content here; the next projection repairs it.
     }

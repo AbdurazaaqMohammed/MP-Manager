@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -324,7 +325,7 @@ public class PrivacyAuditDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> {
             try {
                 Method displayDialog = PrivacyAuditDialog.class.getDeclaredMethod(
-                        "displayDialog", MainActivity.class, File.class,
+                        "displayDialog", ReHost.class, File.class,
                         PrivacyAuditReport.class);
                 displayDialog.setAccessible(true);
                 displayDialog.invoke(null, host, fixtureApk, report);

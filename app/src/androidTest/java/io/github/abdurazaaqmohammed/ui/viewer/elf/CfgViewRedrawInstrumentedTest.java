@@ -21,11 +21,12 @@ import io.github.abdurazaaqmohammed.re.ui.CfgView;
 public class CfgViewRedrawInstrumentedTest {
     @Test public void redrawSelectionAndClearNeverLeakNodePaint() {
         INSTRUMENTATION.runOnMainSync(() -> {
-            CfgView view = new CfgView(INSTRUMENTATION.getTargetContext());
+            CfgView view = new CfgView(new androidx.appcompat.view.ContextThemeWrapper(
+                    INSTRUMENTATION.getTargetContext(), io.github.abdurazaaqmohammed.MPManager.R.style.Theme_MyApp_Light));
             float density = view.getResources().getDisplayMetrics().density;
             view.layout(0, 0, (int) (500 * density), (int) (400 * density));
             CfgGraph graph = CfgGraph.fromInstructions(0x1000, Arrays.asList(
-                    new DisasmInsn(0x1000, 4, "ret"), new DisasmInsn(0x1004, 4, "ret")));
+                    new DisasmInsn(0x1000, 4, "b #0x1004"), new DisasmInsn(0x1004, 4, "ret")));
             assertEquals(2, graph.nodes.size());
             view.setGraph(graph);
             int base = MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurface,
@@ -76,8 +77,8 @@ public class CfgViewRedrawInstrumentedTest {
         assertNotNull(box);
         float scale = (Float) field(view, "scale");
         float density = view.getResources().getDisplayMetrics().density;
-        int x = Math.round((Float) field(view, "offsetX") + (box.right - 10 * density) * scale);
-        int y = Math.round((Float) field(view, "offsetY") + (box.top + 8 * density) * scale);
+        int x = Math.round((Float) field(view, "offsetX") + (box.left + box.width() * 0.6f) * scale);
+        int y = Math.round((Float) field(view, "offsetY") + (box.top + box.height() * 0.6f) * scale);
         return image.getPixel(x, y);
     }
 }

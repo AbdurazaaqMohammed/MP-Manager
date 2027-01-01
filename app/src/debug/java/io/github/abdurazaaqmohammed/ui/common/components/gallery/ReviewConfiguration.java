@@ -53,6 +53,16 @@ final class ReviewConfiguration {
         return review == null ? base : base.createConfigurationContext(review);
     }
 
+    static void applyTo(Configuration target) {
+        Configuration review = scoped;
+        if (review == null || target == null) return;
+        if (review.fontScale > 0) target.fontScale = review.fontScale;
+        if (!review.getLocales().isEmpty()) {
+            target.setLocales(review.getLocales());
+            target.setLayoutDirection(review.getLocales().get(0));
+        }
+    }
+
     static int layoutDirection() {
         Configuration review = scoped;
         return review == null ? View.LAYOUT_DIRECTION_INHERIT : review.getLayoutDirection();

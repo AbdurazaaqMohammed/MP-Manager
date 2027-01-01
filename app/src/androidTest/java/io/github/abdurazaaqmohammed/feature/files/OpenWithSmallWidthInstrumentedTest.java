@@ -247,14 +247,17 @@ public class OpenWithSmallWidthInstrumentedTest {
     }
 
     private View pollHideButton(View customizer, long timeoutMs) throws InterruptedException {
-        String hide = context.getString(R.string.hide);
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
             AtomicReference<View> found = new AtomicReference<>();
-            instrumentation.runOnMainSync(() -> found.set(
-                    findByContentDescription(customizer, hide)));
+            instrumentation.runOnMainSync(() -> {
+                RecyclerView list = findRecycler(customizer);
+                if (list == null) return;
+                RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(0);
+                if (row != null && row.itemView.isShown() && row.itemView.isClickable()) found.set(row.itemView);
+            });
             if (found.get() != null) return found.get();
-            Thread.sleep(200);
+            Thread.sleep(50);
         }
         return null;
     }

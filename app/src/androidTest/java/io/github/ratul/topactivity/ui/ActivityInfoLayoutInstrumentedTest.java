@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
+import com.google.android.material.color.MaterialColors;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,12 +27,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGaller
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
-/**
- * Activity-info overlay F6 triage (§8.66-adjacent, §8.113): the floating
- * overlay popup's text stays intentional white in light and dark — it draws
- * over arbitrary third-party screens with a code-drawn black outline
- * ({@link OutlinedTextView}), so a theme token must not replace it.
- */
+/** Checks the recording panel text against the applied theme roles. */
 public class ActivityInfoLayoutInstrumentedTest {
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
@@ -55,12 +50,12 @@ public class ActivityInfoLayoutInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    @Test public void overlayTextStaysIntentionalWhiteInLightAndDark() throws Exception {
-        assertWhiteIn(BuiltInThemes.LIGHT_ID);
-        assertWhiteIn(BuiltInThemes.DARK_ID);
+    @Test public void overlayTextUsesThemeRolesInLightAndDark() throws Exception {
+        assertRolesIn(BuiltInThemes.LIGHT_ID);
+        assertRolesIn(BuiltInThemes.DARK_ID);
     }
 
-    private void assertWhiteIn(String theme) throws Exception {
+    private void assertRolesIn(String theme) throws Exception {
         // Theme first, then a fresh host (setCurrentId recreates the
         // foreground activity; §8.109).
         finishHost();
@@ -76,20 +71,24 @@ public class ActivityInfoLayoutInstrumentedTest {
                     .inflate(R.layout.layout_activity_info, null);
             List<TextView> texts = new ArrayList<>();
             collect(inflated, texts);
-            if (texts.size() != 5) {
-                failure.set("expected 5 overlay texts, found " + texts.size());
+            if (texts.size() != 9) {
+                failure.set("expected 9 overlay texts, found " + texts.size());
                 return;
             }
             for (TextView text : texts) {
-                if (text.getCurrentTextColor() != Color.WHITE) {
+                int color = text.getCurrentTextColor();
+                int primary = MaterialColors.getColor(text, com.google.android.material.R.attr.colorPrimary);
+                int onSurface = MaterialColors.getColor(text, com.google.android.material.R.attr.colorOnSurface);
+                int secondary = MaterialColors.getColor(text, com.google.android.material.R.attr.colorOnSurfaceVariant);
+                if (color != primary && color != onSurface && color != secondary) {
                     failure.set("text " + text.getText() + " is "
                             + Integer.toHexString(text.getCurrentTextColor())
-                            + ", expected intentional white ffffffff");
+                            + ", expected a theme text role");
                     return;
                 }
             }
         });
-        assertTrue("Overlay texts white in " + theme + ": " + failure.get(),
+        assertTrue("Overlay theme roles in " + theme + ": " + failure.get(),
                 failure.get() == null);
     }
 

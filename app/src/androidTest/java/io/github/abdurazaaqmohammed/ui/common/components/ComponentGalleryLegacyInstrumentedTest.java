@@ -76,8 +76,11 @@ public class ComponentGalleryLegacyInstrumentedTest {
                         com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
                 int expectedPrimary = android.os.Build.VERSION.SDK_INT < 30
                         ? (customAccent ? 0xFF00897B : 0xFFC62828)
-                        : MaterialColors.getColorRoles(activity,
-                                customAccent ? 0xFF00695C : 0xFFC62828).getAccent();
+                        : new com.google.android.material.color.utilities.MaterialDynamicColors().primary().getArgb(
+                                new com.google.android.material.color.utilities.SchemeTonalSpot(
+                                        com.google.android.material.color.utilities.Hct.fromInt(
+                                                customAccent ? 0xFF00695C : 0xFFB3261E),
+                                        ThemeRegistry.isDarkTheme(activity), 0.0));
                 assertEquals("User accent reaches the gallery through the platform's palette path",
                         expectedPrimary, primary);
                 assertEquals("Field inherits the accent", primary, MaterialColors.getColor(

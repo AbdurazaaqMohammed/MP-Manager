@@ -221,7 +221,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Dialog",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> com.google.android.material.bottomsheet.BottomSheetDialog",

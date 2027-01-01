@@ -71,7 +71,7 @@ public class PluginThemeEditorInstrumentedTest {
             editor.getText().insert(1, 0, "UNSAVED buffer\n");
             editor.setSelectionRegion(1, 0, 1, 7);
             assertEquals(unsaved, editor.getText().toString());
-            assertTrue(editor.canUndo());
+            assertTrue(fragment().canUndoFromBusiness());
             content.set(editor.getText());
             ThemeRegistry.setCurrentId(activity, BuiltInThemes.DARK_ID);
             ThemeRegistry.reload(activity);
@@ -87,8 +87,13 @@ public class PluginThemeEditorInstrumentedTest {
             assertEquals(0, editor.getCursor().getLeftColumn());
             assertEquals(1, editor.getCursor().getRightLine());
             assertEquals(7, editor.getCursor().getRightColumn());
-            assertTrue("Undo history must survive the theme", editor.canUndo());
+            assertTrue("Undo history must survive the theme", fragment().canUndoFromBusiness());
         });
+    }
+
+    private UnifiedEditorFragment fragment() {
+        return (UnifiedEditorFragment) activity.getSupportFragmentManager()
+                .findFragmentById(io.github.abdurazaaqmohammed.MPManager.R.id.editor_container);
     }
 
     @Test

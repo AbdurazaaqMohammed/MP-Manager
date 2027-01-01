@@ -85,7 +85,15 @@ public class NativeReWritebackInstrumentedTest {
         SafFile safFile = SafFs.statWrap(safPath);
         assertTrue("Provider returned file metadata", safFile.isFile());
         FileOpener opener = opener();
-        inspector = launchInspector(() -> opener.openWithForFile(safFile, safFile.getName()));
+        inspector = launchInspector(() -> {
+            opener.openWithForFile(safFile, safFile.getName());
+        }, () -> {
+            androidx.test.uiautomator.UiDevice device = androidx.test.uiautomator.UiDevice.getInstance(INSTRUMENTATION);
+            androidx.test.uiautomator.UiObject2 nativeTool = device.wait(
+                    androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.text("Native")), 30_000);
+            assertNotNull("ELF chooser exposes the Native tool", nativeTool);
+            nativeTool.click();
+        });
         awaitLoaded();
         providerStage = (File) field(inspector, "workFile");
         assertNotEquals(original.getAbsolutePath(), providerStage.getAbsolutePath());
@@ -356,13 +364,22 @@ public class NativeReWritebackInstrumentedTest {
     }
 
     private NativeReActivity launchInspector(Runnable launch) {
-        return (NativeReActivity) launchChild(NativeReActivity.class, launch);
+        return launchInspector(launch, () -> { });
+    }
+
+    private NativeReActivity launchInspector(Runnable launch, Runnable afterLaunch) {
+        return (NativeReActivity) launchChild(NativeReActivity.class, launch, afterLaunch);
     }
 
     private Activity launchChild(Class<? extends Activity> type, Runnable launch) {
+        return launchChild(type, launch, () -> { });
+    }
+
+    private Activity launchChild(Class<? extends Activity> type, Runnable launch, Runnable afterLaunch) {
         Instrumentation.ActivityMonitor monitor = INSTRUMENTATION.addMonitor(type.getName(), null, false);
         try {
             INSTRUMENTATION.runOnMainSync(launch);
+            afterLaunch.run();
             Activity activity = monitor.waitForActivityWithTimeout(30_000);
             assertNotNull("Launched " + type.getSimpleName(), activity);
             activities.add(activity);

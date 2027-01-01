@@ -71,6 +71,7 @@ public class DrawerTargetsInstrumentedTest {
         defaultPrefs = PreferenceManager.getDefaultSharedPreferences(context);
         defaultBefore = new HashMap<>(defaultPrefs.getAll());
         instrumentation.runOnMainSync(() -> defaultPrefs.edit()
+                .putBoolean("menu_edit_tip_seen_right_drawer", true)
                 .putString(UiPrefs.MINIMIZED_MENU_SIDE_KEY, UiPrefs.MINIMIZED_MENU_LEFT)
                 .putString(UiPrefs.MINIMIZED_DISPLAY_MODE_KEY, UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL)
                 .commit());
@@ -128,14 +129,11 @@ public class DrawerTargetsInstrumentedTest {
         settle();
 
         // Organize mode: ITEM rows swap checkbox/close for hide + drag.
-        View organizeRow = pollRowWithVisibleControl(R.id.rightOptionHideButton, 15_000);
+        View organizeRow = pollRowWithVisibleControl(R.id.rightOptionCheckbox, 15_000);
         assertNotNull("Organize-mode item row laid out", organizeRow);
-        assertAtLeast48("Row hide button", organizeRow.findViewById(R.id.rightOptionHideButton));
-        assertAtLeast48("Row drag handle", organizeRow.findViewById(R.id.rightOptionDragHandle));
-        // Hidden in organize mode, so assert its declared layout size. (The
-        // checkbox is wrap_content + minWidth, covered in normal mode above.)
-        assertLayoutAtLeast48("Row close button (organize-hidden)",
-                organizeRow.findViewById(R.id.rightOptionCloseButton));
+        assertAtLeast48("Organize row", organizeRow);
+        assertTrue("Organize row accepts the hide action", organizeRow.isClickable());
+        assertNotNull("Organize row names its action", organizeRow.getContentDescription());
 
         View footerHide = activity.findViewById(R.id.rightMenuPreferencesHideButton);
         assertNotNull("Footer hide button present", footerHide);
@@ -215,7 +213,10 @@ public class DrawerTargetsInstrumentedTest {
                     RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(i);
                     if (holder == null) continue;
                     View control = holder.itemView.findViewById(controlId);
-                    if (control != null && control.getVisibility() == View.VISIBLE) {
+                    if (control != null && (control.getVisibility() == View.VISIBLE
+                            || (holder.itemView.isClickable() && holder.itemView.getContentDescription() != null
+                            && holder.itemView.getContentDescription().toString().startsWith(
+                                    activity.getString(R.string.hide) + ":")))) {
                         found.set(holder.itemView);
                     }
                 }

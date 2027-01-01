@@ -99,7 +99,7 @@ public class GraphFragmentPopupInstrumentedTest {
         navPrefs = context.getSharedPreferences("smali_nav_menu_prefs", Context.MODE_PRIVATE);
         navPrefs.edit().clear().commit();
 
-        fontFile = new File(context.getCacheDir(), "nav-font.ttf");
+        fontFile = new File(context.getFilesDir(), "nav-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -108,7 +108,7 @@ public class GraphFragmentPopupInstrumentedTest {
                 .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
         AppFont.invalidate();
 
-        dexFile = File.createTempFile("nav-list-dialog-", ".dex", context.getCacheDir());
+        dexFile = File.createTempFile("nav-list-dialog-", ".dex", context.getFilesDir());
         FileDataStore store = new FileDataStore(dexFile);
         try {
             DexPool pool = new DexPool(Opcodes.getDefault());
@@ -264,7 +264,7 @@ public class GraphFragmentPopupInstrumentedTest {
                     }
                     android.widget.ListView list =
                             (android.widget.ListView) row.getParent();
-                    int index = list.indexOfChild(row);
+                    int index = list.getPositionForView(row);
                     assertTrue("Popup item click handled: " + text,
                             list.performItemClick(row, index,
                                     list.getAdapter().getItemId(index)));

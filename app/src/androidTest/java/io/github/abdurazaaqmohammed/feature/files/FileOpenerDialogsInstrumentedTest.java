@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 
 /**
  * FileOpener dialog cluster migration (Wave C): all six raw
@@ -107,16 +108,8 @@ public class FileOpenerDialogsInstrumentedTest {
     }
 
     @Test public void unsparseConfirmShowsAndCancels() throws Exception {
-        Method prompt = FileOpener.class.getDeclaredMethod(
-                "promptUnsparseImage", File.class, String.class);
-        prompt.setAccessible(true);
-        instrumentation.runOnMainSync(() -> {
-            try {
-                prompt.invoke(opener, probeFile, "probe.bin");
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        });
+        instrumentation.runOnMainSync(() -> SystemImageMountManager.promptUnsparseImage(
+                host, probeFile, "probe.bin", null, null));
         View dialog = pollByTitle(context.getString(R.string.unsparse_image_title), 15_000);
         assertNotNull("Unsparse confirm shown", dialog);
         View cancel = dialog.findViewById(android.R.id.button2);

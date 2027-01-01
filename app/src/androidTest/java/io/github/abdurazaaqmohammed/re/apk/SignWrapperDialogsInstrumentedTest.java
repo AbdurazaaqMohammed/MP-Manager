@@ -112,7 +112,7 @@ public class SignWrapperDialogsInstrumentedTest {
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
-    @Test public void passwordDialogEmptyOkRunsAbandoned() throws Exception {
+    @Test public void passwordDialogEmptyOkKeepsValidationOpen() throws Exception {
         AtomicBoolean abandoned = new AtomicBoolean(false);
         AtomicBoolean authenticated = new AtomicBoolean(false);
         showPasswordDialog(abandoned, authenticated);
@@ -121,8 +121,13 @@ public class SignWrapperDialogsInstrumentedTest {
         View ok = dialog.findViewById(android.R.id.button1);
         assertNotNull("OK button present", ok);
         instrumentation.runOnMainSync(ok::performClick);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue("Empty password keeps the dialog open", dialog.isAttachedToWindow());
+            assertTrue("Empty password does not abandon authentication", !abandoned.get());
+            dialog.findViewById(android.R.id.button2).performClick();
+        });
         awaitDetached(dialog);
-        assertTrue("Abandoned callback ran on empty password", abandoned.get());
+        assertTrue("Cancel abandons authentication", abandoned.get());
         assertTrue("Not authenticated on empty password", !authenticated.get());
     }
 

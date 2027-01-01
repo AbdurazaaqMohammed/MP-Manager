@@ -20,7 +20,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer;
+import io.github.abdurazaaqmohammed.domain.compare.elf.ElfDiff;
+import io.github.abdurazaaqmohammed.domain.compare.elf.ElfFieldChange;
 
 import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.*;
 import static org.junit.Assert.*;
@@ -86,10 +87,10 @@ public class ElfCompareThreadInstrumentedTest {
             assertTrue("Saw both analysis progress updates: " + updates,
                     updates.stream().filter(analyzing::equals).count() >= 2);
             assertTrue("Saw comparison progress: " + updates, updates.contains(comparing));
-            ElfComparer.Diff diff = (ElfComparer.Diff) field(activity, "diff");
+            ElfDiff diff = (ElfDiff) field(activity, "diff");
             assertNotNull("Comparison failed: " + updates, diff);
             assertTrue("Real fixture entry-point difference is reported",
-                    diff.summary.stream().anyMatch(ElfComparer.FieldChange::changed));
+                    diff.summary.stream().anyMatch(ElfFieldChange::changed));
             ProgressBar progress = (ProgressBar) field(activity, "progress");
             assertEquals(View.GONE, progress.getVisibility());
             NativeReRowAdapter adapter = (NativeReRowAdapter) field(activity, "adapter");

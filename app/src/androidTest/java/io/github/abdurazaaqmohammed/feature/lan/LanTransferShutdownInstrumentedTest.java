@@ -190,7 +190,7 @@ public final class LanTransferShutdownInstrumentedTest {
                     return () -> {};
                 }
             };
-            activity.receiverFactory = (directory, name, pin, requestedPort) -> {
+            LanTransferTestPort.install(activity, (directory, name, pin, requestedPort) -> {
                 creations.incrementAndGet();
                 receiver = new LanTransferServer(root, name, pin, requestedPort, (target, source) -> {
                     // Hold the production commit monitor at the forced-copy boundary.
@@ -205,7 +205,7 @@ public final class LanTransferShutdownInstrumentedTest {
                     throw new UnsupportedOperationException("Force actual exclusive-copy fallback");
                 });
                 return receiver;
-            };
+            });
             ((TextInputEditText) activity.findViewById(R.id.lanPortInput)).setText(String.valueOf(port));
         });
         instrumentation.waitForIdleSync();
