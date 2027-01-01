@@ -57,32 +57,30 @@ public final class CorePortsHolder {
         debugLogging = false;
     }
 
+    /** The bound port. Throws with the message when the composition root has not run. */
+    static <T> T require(T port, String message) {
+        if (port == null) throw new IllegalStateException(message);
+        return port;
+    }
+
     /** The bound settings port. Throws when the composition root has not run. */
     public static AppSettingsPrefsPort settings() {
-        AppSettingsPrefsPort port = settings;
-        if (port == null) throw new IllegalStateException("ServiceLocator.init() not called");
-        return port;
+        return require(settings, "ServiceLocator.init() not called");
     }
 
     /** The bound privilege-channel port. Throws when the composition root has not run. */
     public static PrivilegeChannelPrefsPort privilegeChannel() {
-        PrivilegeChannelPrefsPort port = privilegeChannel;
-        if (port == null) throw new IllegalStateException("ServiceLocator.init() not called");
-        return port;
+        return require(privilegeChannel, "ServiceLocator.init() not called");
     }
 
     /** The bound working-mode port. Throws when the composition root has not run. */
     public static WorkingModePrefsPort workingMode() {
-        WorkingModePrefsPort port = workingMode;
-        if (port == null) throw new IllegalStateException("ServiceLocator.init() not called");
-        return port;
+        return require(workingMode, "ServiceLocator.init() not called");
     }
 
     /** The bound apk external-actions port. Throws when the composition root has not run. */
     public static ApkExternalActionsPort apkExternalActions() {
-        ApkExternalActionsPort port = apkExternalActions;
-        if (port == null) throw new IllegalStateException("not bound");
-        return port;
+        return require(apkExternalActions, "not bound");
     }
 
     /** The app version code. Zero before the composition root runs. */

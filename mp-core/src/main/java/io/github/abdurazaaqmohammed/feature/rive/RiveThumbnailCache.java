@@ -32,17 +32,20 @@ public final class RiveThumbnailCache {
     private RiveThumbnailCache() {
     }
 
-    public static File cacheFile(Context context, File source) {
+    /** One cache file under the rive-thumbs dir, or null without context/source. */
+    private static File cachePath(Context context, File source, String ext) {
         if (context == null || source == null) return null;
         File dir = new File(context.getApplicationContext().getCacheDir(), DIR_NAME);
-        return new File(dir, cacheKey(source) + ".png");
+        return new File(dir, cacheKey(source) + ext);
+    }
+
+    public static File cacheFile(Context context, File source) {
+        return cachePath(context, source, ".png");
     }
 
     /** Negative-cache marker for a source whose render already failed. */
     public static File failureFile(Context context, File source) {
-        if (context == null || source == null) return null;
-        File dir = new File(context.getApplicationContext().getCacheDir(), DIR_NAME);
-        return new File(dir, cacheKey(source) + ".fail");
+        return cachePath(context, source, ".fail");
     }
 
     /**

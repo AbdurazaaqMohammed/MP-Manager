@@ -17,6 +17,7 @@ import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
+import java.io.Closeable;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FilterInputStream;
@@ -590,20 +591,8 @@ public final class ZipCompat {
         return total;
     }
 
-    private static void closeQuietly(ZipFile zf) {
-        if (zf == null) return;
-        try {
-            zf.close();
-        } catch (IOException ignored) {
-        }
-    }
-
-    private static void closeQuietly(RandomAccessFile raf) {
-        if (raf == null) return;
-        try {
-            raf.close();
-        } catch (IOException ignored) {
-        }
+    private static void closeQuietly(Closeable c) {
+        ArchiveBrowseUtil.closeQuietly(c);
     }
 
     private static Entry findEntry(List<Entry> entries, String name) throws IOException {

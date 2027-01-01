@@ -92,17 +92,7 @@ public final class McpApkTools {
     }
 
     private File resolvePath(String path, boolean write) throws McpJson.McpToolException {
-        File file = ctx.policy.resolve(McpPathPolicy.normalizePath(path, ctx.policy.getHome()));
-        String canonical;
-        try {
-            canonical = file.getCanonicalPath();
-        } catch (IOException e) {
-            canonical = file.getAbsolutePath();
-        }
-        if (write ? !ctx.policy.canWrite(canonical) : !ctx.policy.canRead(canonical)) {
-            throw new McpJson.McpToolException((write ? "Write" : "Read") + " access denied for " + canonical);
-        }
-        return file;
+        return McpPathPolicy.resolveChecked(ctx.policy, path, write);
     }
 
     // ------------------------------------------------------------------

@@ -73,34 +73,39 @@ public final class EditorSessionImpl implements EditorSession {
         }
     }
 
-    @Override
-    public boolean undo() {
+    /** Steps history in one direction while holding the document monitor. */
+    private boolean stepThrough(Deque<Entry> from, Deque<Entry> to, boolean forward) {
         synchronized (document) {
             requireOpen();
-            return step(history.undoStack, history.redoStack, false);
+            return step(from, to, forward);
         }
+    }
+
+    /** True when one direction still has recorded history. */
+    private boolean canStep(Deque<Entry> stack) {
+        synchronized (document) {
+            return !closed && !stack.isEmpty();
+        }
+    }
+
+    @Override
+    public boolean undo() {
+        return stepThrough(history.undoStack, history.redoStack, false);
     }
 
     @Override
     public boolean redo() {
-        synchronized (document) {
-            requireOpen();
-            return step(history.redoStack, history.undoStack, true);
-        }
+        return stepThrough(history.redoStack, history.undoStack, true);
     }
 
     @Override
     public boolean canUndo() {
-        synchronized (document) {
-            return !closed && !history.undoStack.isEmpty();
-        }
+        return canStep(history.undoStack);
     }
 
     @Override
     public boolean canRedo() {
-        synchronized (document) {
-            return !closed && !history.redoStack.isEmpty();
-        }
+        return canStep(history.redoStack);
     }
 
     @Override

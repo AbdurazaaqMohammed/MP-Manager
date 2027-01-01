@@ -25,35 +25,30 @@ public final class ToolIconPorts {
         ToolIconPorts.subtitleRes = subtitleRes;
     }
 
-    /** Resolves a semantic icon key to a drawable resource id, or 0 when absent. */
-    public static int res(String key) {
-        Map<String, Integer> m = iconRes;
+    /** Resolves a key against one bound map, or 0 when the map or entry is absent. */
+    private static int resolve(Map<String, Integer> m, String key) {
         if (m == null) return 0;
         Integer value = m.get(key);
         return value == null ? 0 : value;
+    }
+
+    /** Resolves a semantic icon key to a drawable resource id, or 0 when absent. */
+    public static int res(String key) {
+        return resolve(iconRes, key);
     }
 
     /** Resolves a semantic category key to a string resource id, or 0 when absent. */
     public static int category(String key) {
-        Map<String, Integer> m = categoryRes;
-        if (m == null) return 0;
-        Integer value = m.get(key);
-        return value == null ? 0 : value;
+        return resolve(categoryRes, key);
     }
 
     /** Resolves a semantic title key to a string resource id, or 0 when absent. */
     public static int title(String key) {
-        Map<String, Integer> m = titleRes;
-        if (m == null) return 0;
-        Integer value = m.get(key);
-        return value == null ? 0 : value;
+        return resolve(titleRes, key);
     }
 
     /** Resolves a semantic subtitle key to a string resource id, or 0 when absent. */
     public static int subtitle(String key) {
-        Map<String, Integer> m = subtitleRes;
-        if (m == null) return 0;
-        Integer value = m.get(key);
-        return value == null ? 0 : value;
+        return resolve(subtitleRes, key);
     }
 }

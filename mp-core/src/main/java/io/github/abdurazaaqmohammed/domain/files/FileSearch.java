@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Function;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
@@ -62,6 +63,17 @@ public final class FileSearch {
         InputStream open(File file) throws IOException;
     }
 
+    /** Maps a stored key to one keyed enum constant, or the fallback when unknown. */
+    static <E extends Enum<E>> E fromKey(String key, E[] values,
+            Function<E, String> keyOf, E fallback) {
+        if (key != null) {
+            for (E value : values) {
+                if (keyOf.apply(value).equals(key)) return value;
+            }
+        }
+        return fallback;
+    }
+
     /** Six MT Manager file-name matching modes. */
     public enum NameMatchMode {
         CONTAINS("contains"),
@@ -78,12 +90,7 @@ public final class FileSearch {
         }
 
         public static NameMatchMode fromKey(String key) {
-            if (key != null) {
-                for (NameMatchMode mode : values()) {
-                    if (mode.key.equals(key)) return mode;
-                }
-            }
-            return CONTAINS;
+            return FileSearch.fromKey(key, values(), mode -> mode.key, CONTAINS);
         }
     }
 
@@ -112,12 +119,7 @@ public final class FileSearch {
         }
 
         public static SizePreset fromKey(String key) {
-            if (key != null) {
-                for (SizePreset preset : values()) {
-                    if (preset.key.equals(key)) return preset;
-                }
-            }
-            return ANY;
+            return FileSearch.fromKey(key, values(), preset -> preset.key, ANY);
         }
     }
 
@@ -140,12 +142,7 @@ public final class FileSearch {
         }
 
         public static TimePreset fromKey(String key) {
-            if (key != null) {
-                for (TimePreset preset : values()) {
-                    if (preset.key.equals(key)) return preset;
-                }
-            }
-            return ANY;
+            return FileSearch.fromKey(key, values(), preset -> preset.key, ANY);
         }
     }
 

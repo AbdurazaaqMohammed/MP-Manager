@@ -255,9 +255,7 @@ public class ErrorUtil {
 
     /** The bound dialog port. Throws before the composition root runs. */
     private static DialogPort dialogPort() {
-        DialogPort port = dialogPort;
-        if (port == null) throw new IllegalStateException("ErrorDialogPort not bound");
-        return port;
+        return CorePortsHolder.require(dialogPort, "ErrorDialogPort not bound");
     }
 
     private String buildTechnicalDetails(Throwable e) {
@@ -528,56 +526,41 @@ public class ErrorUtil {
         return null;
     }
 
+    /** True when the lowercase message contains any of the needle fragments. */
+    private static boolean containsAny(String lower, String... needles) {
+        for (String needle : needles) {
+            if (lower.contains(needle)) return true;
+        }
+        return false;
+    }
+
     private static boolean isPermissionMessage(String lower) {
-        return lower.contains("permission denied")
-                || lower.contains("operation not permitted")
-                || lower.contains("access denied")
-                || lower.contains("read-only file system")
-                || lower.contains("eacces")
-                || lower.contains("eperm")
-                || lower.contains("erofs");
+        return containsAny(lower, "permission denied", "operation not permitted",
+                "access denied", "read-only file system", "eacces", "eperm", "erofs");
     }
 
     private static boolean isNoSpaceMessage(String lower) {
-        return lower.contains("no space left")
-                || lower.contains("enospc")
-                || lower.contains("disk quota exceeded")
-                || lower.contains("not enough space");
+        return containsAny(lower, "no space left", "enospc",
+                "disk quota exceeded", "not enough space");
     }
 
     private static boolean isNetworkMessage(String lower) {
-        return lower.contains("timed out")
-                || lower.contains("connection refused")
-                || lower.contains("connection reset")
-                || lower.contains("unable to resolve host")
-                || lower.contains("authentication failed")
-                || lower.contains("auth fail")
-                || lower.contains("login failed");
+        return containsAny(lower, "timed out", "connection refused", "connection reset",
+                "unable to resolve host", "authentication failed", "auth fail", "login failed");
     }
 
     private static boolean isArchiveMessage(String lower) {
-        return lower.contains("wrong password")
-                || lower.contains("bad decrypt")
-                || lower.contains("not a zip")
-                || lower.contains("unexpected end of zlib")
-                || lower.contains("invalid cen")
-                || lower.contains("invalid loc")
-                || lower.contains("corrupt");
+        return containsAny(lower, "wrong password", "bad decrypt", "not a zip",
+                "unexpected end of zlib", "invalid cen", "invalid loc", "corrupt");
     }
 
     private static boolean isPathIssueMessage(String lower) {
-        return lower.contains("too many levels of symbolic links")
-                || lower.contains("eloop")
-                || lower.contains("file name too long")
-                || lower.contains("directory not empty")
-                || lower.contains("device or resource busy")
-                || lower.contains("is a directory")
-                || lower.contains("not a directory");
+        return containsAny(lower, "too many levels of symbolic links", "eloop",
+                "file name too long", "directory not empty", "device or resource busy",
+                "is a directory", "not a directory");
     }
 
     private static boolean isNotFoundMessage(String lower) {
-        return lower.contains("no such file")
-                || lower.contains("enoent")
-                || lower.contains("does not exist");
+        return containsAny(lower, "no such file", "enoent", "does not exist");
     }
 }

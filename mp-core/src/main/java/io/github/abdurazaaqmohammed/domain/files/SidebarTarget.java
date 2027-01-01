@@ -24,9 +24,6 @@ public enum SidebarTarget {
 
     /** Maps a raw tool id; unknown or null ids map to null. */
     public static SidebarTarget fromKey(String id) {
-        for (SidebarTarget target : values()) {
-            if (target.key.equals(id)) return target;
-        }
-        return null;
+        return FileSearch.fromKey(id, values(), target -> target.key, null);
     }
 }

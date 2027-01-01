@@ -56,12 +56,17 @@ final class NativeInspectMapper {
                 f.bindName, f.isExported, f.isArm32, f.isThumb, f.hasSymbol, f.isPltStub);
     }
 
-    static List<ArmFunction> toArmFunctionList(List<Arm64Function> list) {
-        List<ArmFunction> out = new ArrayList<>(list == null ? 0 : list.size());
+    /** Maps one source list to one target list; null maps to an empty list. */
+    private static <S, T> List<T> toList(List<S> list, java.util.function.Function<S, T> mapper) {
+        List<T> out = new ArrayList<>(list == null ? 0 : list.size());
         if (list != null) {
-            for (Arm64Function f : list) out.add(toArmFunction(f));
+            for (S item : list) out.add(mapper.apply(item));
         }
         return out;
+    }
+
+    static List<ArmFunction> toArmFunctionList(List<Arm64Function> list) {
+        return toList(list, NativeInspectMapper::toArmFunction);
     }
 
     static Arm64Function toEngineFunction(ArmFunction f) {
@@ -99,11 +104,7 @@ final class NativeInspectMapper {
     }
 
     static List<ArmInstruction> toArmInstructionList(List<Arm64Instruction> list) {
-        List<ArmInstruction> out = new ArrayList<>(list == null ? 0 : list.size());
-        if (list != null) {
-            for (Arm64Instruction inst : list) out.add(toArmInstruction(inst));
-        }
-        return out;
+        return toList(list, NativeInspectMapper::toArmInstruction);
     }
 
     static Arm64Instruction toEngineInstruction(ArmInstruction inst) {

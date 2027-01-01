@@ -27,31 +27,29 @@ public final class HttpStreamUtils {
         }
     }
 
-    /** Parsed from feature/httpserv/FileHttpServer.java:891-902. */
-    public static void copyLimited(InputStream input, OutputStream output, long bytes)
-            throws IOException {
+    /** Shared copy loop; the EOF failure raises the caller's exact exception, built lazily. */
+    private static void copyExact(InputStream input, OutputStream output, long bytes,
+            java.util.function.Supplier<? extends IOException> onEof) throws IOException {
         byte[] buffer = new byte[COPY_BUFFER_BYTES];
         long remaining = bytes;
         while (remaining > 0) {
             int requested = (int) Math.min(buffer.length, remaining);
             int read = input.read(buffer, 0, requested);
-            if (read == -1) throw new IOException("Unexpected end of file");
+            if (read == -1) throw onEof.get();
             output.write(buffer, 0, read);
             remaining -= read;
         }
     }
 
+    /** Parsed from feature/httpserv/FileHttpServer.java:891-902. */
+    public static void copyLimited(InputStream input, OutputStream output, long bytes)
+            throws IOException {
+        copyExact(input, output, bytes, () -> new IOException("Unexpected end of file"));
+    }
+
     /** Parsed from feature/httpserv/FileHttpServer.java:904-915. */
     public static void copyRequired(InputStream input, OutputStream output, long bytes)
             throws IOException {
-        byte[] buffer = new byte[COPY_BUFFER_BYTES];
-        long remaining = bytes;
-        while (remaining > 0) {
-            int requested = (int) Math.min(buffer.length, remaining);
-            int read = input.read(buffer, 0, requested);
-            if (read == -1) throw new EOFException("Body ended before Content-Length");
-            output.write(buffer, 0, read);
-            remaining -= read;
-        }
+        copyExact(input, output, bytes, () -> new EOFException("Body ended before Content-Length"));
     }
 }

@@ -6,6 +6,8 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import java.util.function.Function;
+
 /** Small JSON helpers shared by the MCP protocol and tool implementations. */
 public final class McpJson {
 
@@ -61,13 +63,19 @@ public final class McpJson {
         return response;
     }
 
-    public static String str(JsonObject obj, String key, String fallback) {
+    /** Guarded scalar read: falls back when absent, null, or the wrong type. */
+    private static <T> T getAs(JsonObject obj, String key, T fallback,
+            Function<JsonElement, T> reader) {
         if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return fallback;
         try {
-            return obj.get(key).getAsString();
+            return reader.apply(obj.get(key));
         } catch (Exception e) {
             return fallback;
         }
+    }
+
+    public static String str(JsonObject obj, String key, String fallback) {
+        return getAs(obj, key, fallback, JsonElement::getAsString);
     }
 
     public static String reqStr(JsonObject obj, String key) throws McpToolException {
@@ -79,30 +87,15 @@ public final class McpJson {
     }
 
     public static boolean bool(JsonObject obj, String key, boolean fallback) {
-        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return fallback;
-        try {
-            return obj.get(key).getAsBoolean();
-        } catch (Exception e) {
-            return fallback;
-        }
+        return getAs(obj, key, fallback, JsonElement::getAsBoolean);
     }
 
     public static int intVal(JsonObject obj, String key, int fallback) {
-        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return fallback;
-        try {
-            return obj.get(key).getAsInt();
-        } catch (Exception e) {
-            return fallback;
-        }
+        return getAs(obj, key, fallback, JsonElement::getAsInt);
     }
 
     public static long longVal(JsonObject obj, String key, long fallback) {
-        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return fallback;
-        try {
-            return obj.get(key).getAsLong();
-        } catch (Exception e) {
-            return fallback;
-        }
+        return getAs(obj, key, fallback, JsonElement::getAsLong);
     }
 
     public static JsonArray array(JsonObject obj, String key) {

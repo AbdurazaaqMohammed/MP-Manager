@@ -292,12 +292,7 @@ final class PptxLoader {
 
     /** Attribute by local name (namespaced or not). */
     private static String attr(XmlPullParser parser, String name) {
-        String direct = parser.getAttributeValue(null, name);
-        if (direct != null) return direct;
-        for (int i = 0; i < parser.getAttributeCount(); i++) {
-            if (TextBookEngine.local(parser, i).equals(name)) return parser.getAttributeValue(i);
-        }
-        return null;
+        return XlsxLoader.attr(parser, name);
     }
 
     /** Long attribute with fallback. */

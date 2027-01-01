@@ -404,16 +404,13 @@ public final class BookMetadataParser {
 
     // ---- DOCX / ODT core properties ----
 
-    /**
-     * Moved from ReaderMetadata.java:181-189 (fromDocx); row 17. Body verbatim;
-     * Info record replaces the BookInfo parameter, per row 3.
-     */
-    public static Info parseDocx(File file) throws Exception {
+    /** Shared DOCX/ODT core-properties reader over one zip entry. */
+    private static Info parseOfficeCore(File file, String entry) throws Exception {
         Info info = new Info();
         ZipFile zip = new ZipFile(file);
         try {
-            byte[] core = readZipEntry(zip, "docProps/core.xml", 256 * 1024);
-            if (core != null) readCoreProperties(core, info);
+            byte[] data = readZipEntry(zip, entry, 256 * 1024);
+            if (data != null) readCoreProperties(data, info);
         } finally {
             zip.close();
         }
@@ -421,19 +418,19 @@ public final class BookMetadataParser {
     }
 
     /**
+     * Moved from ReaderMetadata.java:181-189 (fromDocx); row 17. Body verbatim;
+     * Info record replaces the BookInfo parameter, per row 3.
+     */
+    public static Info parseDocx(File file) throws Exception {
+        return parseOfficeCore(file, "docProps/core.xml");
+    }
+
+    /**
      * Moved from ReaderMetadata.java:191-199 (fromOdt); row 18. Body verbatim;
      * Info record replaces the BookInfo parameter, per row 3.
      */
     public static Info parseOdt(File file) throws Exception {
-        Info info = new Info();
-        ZipFile zip = new ZipFile(file);
-        try {
-            byte[] meta = readZipEntry(zip, "meta.xml", 256 * 1024);
-            if (meta != null) readCoreProperties(meta, info);
-        } finally {
-            zip.close();
-        }
-        return info;
+        return parseOfficeCore(file, "meta.xml");
     }
 
     /** Moved from ReaderMetadata.java:201-225 (readCoreProperties); row 19. */

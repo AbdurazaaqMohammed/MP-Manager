@@ -648,29 +648,25 @@ public final class DexCompareEngine {
         if (!Objects.equals(a.getSourceFile(), b.getSourceFile())) return false;
         if (!listEquals(a.getInterfaces(), b.getInterfaces())) return false;
         if (!annotationsEqual(a.getAnnotations(), b.getAnnotations())) return false;
-        if (!fieldsEqual(staticFields(a), staticFields(b))) return false;
-        if (!fieldsEqual(instanceFields(a), instanceFields(b))) return false;
-        if (!methodsEqual(directMethods(a), directMethods(b))) return false;
-        if (!methodsEqual(virtualMethods(a), virtualMethods(b))) return false;
+        if (!fieldsEqual(fields(a, true), fields(b, false))) return false;
+        if (!methodsEqual(methods(a, true), methods(b, false))) return false;
         return true;
     }
 
     // The renderer walks the dex-file-ordered member lists including duplicates
     // (skipDuplicates=false); mirror that instead of the interface defaults.
-    private static Iterable<? extends Field> staticFields(ClassDef def) {
-        return def instanceof DexBackedClassDef d ? d.getStaticFields(false) : def.getStaticFields();
+    private static Iterable<? extends Field> fields(ClassDef def, boolean statics) {
+        if (def instanceof DexBackedClassDef d) {
+            return statics ? d.getStaticFields(false) : d.getInstanceFields(false);
+        }
+        return statics ? def.getStaticFields() : def.getInstanceFields();
     }
 
-    private static Iterable<? extends Field> instanceFields(ClassDef def) {
-        return def instanceof DexBackedClassDef d ? d.getInstanceFields(false) : def.getInstanceFields();
-    }
-
-    private static Iterable<? extends Method> directMethods(ClassDef def) {
-        return def instanceof DexBackedClassDef d ? d.getDirectMethods(false) : def.getDirectMethods();
-    }
-
-    private static Iterable<? extends Method> virtualMethods(ClassDef def) {
-        return def instanceof DexBackedClassDef d ? d.getVirtualMethods(false) : def.getVirtualMethods();
+    private static Iterable<? extends Method> methods(ClassDef def, boolean direct) {
+        if (def instanceof DexBackedClassDef d) {
+            return direct ? d.getDirectMethods(false) : d.getVirtualMethods(false);
+        }
+        return direct ? def.getDirectMethods() : def.getVirtualMethods();
     }
 
     private static boolean fieldsEqual(Iterable<? extends Field> a, Iterable<? extends Field> b) throws Exception {

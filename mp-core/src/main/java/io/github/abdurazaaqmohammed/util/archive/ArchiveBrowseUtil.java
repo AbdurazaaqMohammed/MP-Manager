@@ -1319,7 +1319,7 @@ public final class ArchiveBrowseUtil {
         };
     }
 
-    private static void closeQuietly(Closeable c) {
+    static void closeQuietly(Closeable c) {
         if (c == null) return;
         try {
             c.close();
