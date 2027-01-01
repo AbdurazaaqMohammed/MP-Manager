@@ -155,7 +155,9 @@ public class MainSettingsThemeInstrumentedTest {
                     assertEquals("No unused footer below navigation", root.bottom, bounds(nav()).bottom);
                     assertSinglePageScroll(2);
                     if (BuiltInThemes.BLACK_ID.equals(theme)) {
-                        assertEquals("Black keeps its rendered page surface", Color.BLACK,
+                        assertEquals("Black keeps its rendered page surface; "
+                                        + surfaceDetails(activity.getWindow().getDecorView(),
+                                        bounds(pager()).left + 2, bounds(pager()).top + 2), Color.BLACK,
                                 pixelAt(screenshot, pager(), 2, 2));
                     }
                 });
@@ -516,6 +518,8 @@ public class MainSettingsThemeInstrumentedTest {
     }
 
     private Bitmap capture(String theme) throws Exception {
+        instrumentation.runOnMainSync(() -> android.util.Log.i("SettingsSurface", theme + " focus=" + activity.hasWindowFocus()
+                + " " + surfaceDetails(activity.getWindow().getDecorView(), 2, bounds(toolbar()).bottom + 2)));
         Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
         assertNotNull(bitmap);
         File directory = new File(context.getExternalFilesDir(null), "main_settings");
@@ -524,6 +528,25 @@ public class MainSettingsThemeInstrumentedTest {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
         }
         return bitmap;
+    }
+
+    private String surfaceDetails(View view, int x, int y) {
+        if (!bounds(view).contains(x, y) || !view.isShown()) return "";
+        StringBuilder detail = new StringBuilder(view.getClass().getSimpleName());
+        detail.append(" id=").append(view.getId()).append(" context=")
+                .append(view.getContext().getClass().getSimpleName()).append(" surface=")
+                .append(Integer.toHexString(MaterialColors.getColor(view.getContext(),
+                        com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT)));
+        android.graphics.drawable.Drawable background = view.getBackground();
+        detail.append(" background=").append(background instanceof android.graphics.drawable.ColorDrawable color
+                ? Integer.toHexString(color.getColor()) : background);
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                String child = surfaceDetails(group.getChildAt(i), x, y);
+                if (!child.isEmpty()) detail.append(" / ").append(child);
+            }
+        }
+        return detail.toString();
     }
 
     private MaterialToolbar toolbar() { return activity.findViewById(R.id.settingsToolbar); }

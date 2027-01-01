@@ -1124,3 +1124,73 @@ These mappings do not establish identical assertions or equivalent environments.
 The provisioned selected replay later passed all seven plugin tests.
 Keep those passes separate from the complete run's missing-plugin failures.
 Mapping: `build/pr362-original-failures-api36-mapping.json`.
+
+
+## Completed API 37 run and settings diagnostics
+
+PR #403 merged the private boot fixture repair at `1ddbe92da` after CI run `53204944648` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr403-post-merge-compliance.log`.
+The active API 36 full run predates this fixture repair.
+
+The earlier API 37 full run completed all 1,207 protocol records.
+It recorded 883 passes, 312 failures, and twelve assumption skips.
+The parser confirmed complete records and returned one.
+The run used source `9691280c8` before the locale repair and later grouped repairs.
+It retained Ukrainian application locales after the language-pack fixture.
+It also lacked staged OCR models and reliable DNS.
+These conditions prevent complete application acceptance.
+The terminal failure summary truncates, but every method has a complete protocol record.
+Log: `build/pr362-api37-updated-full-final.log`.
+Report: `build/pr362-api37-updated-full-final-result.json`.
+
+The repeated API 36 Black settings failure still requires a confirmed cause.
+The screenshot shows a gray body with black toolbar and navigation surfaces.
+The diagnostic selected replay completed 211 methods in 1,778.057 seconds.
+It recorded 207 passes, four assumption skips, and zero failures.
+The parser confirmed complete records and returned zero.
+Its method order matches the first 211 methods in the active full run exactly.
+Log: `build/pr362-settings-diag-first211-final.log`.
+
+The settings class passed four tests at 1080 by 2400 pixels in 68.4 seconds.
+It also passed four tests with system night mode disabled in 73.172 seconds.
+Eight separate rendered-chrome repetitions each passed their single method.
+The eighth repetition took 20.279 seconds.
+Logs: `build/pr362-settings-diag-tall.log`, `build/pr362-settings-diag-day.log`, and `build/pr362-settings-repeat-1.log` through `-8.log`.
+These selected passes do not resolve the repeated full-run failure.
+A separate full-discovery diagnostic run now records view contexts, surface colors, and backgrounds.
+No production theme change follows from the current evidence.
+
+
+The API 37 settings probe returned `Process crashed` before reporting any test start after a cold boot.
+The startup log records an application startup ANR and a System UI ANR.
+The emulator also repeatedly restarted NFC and UWB system services.
+No test result establishes a settings defect from this probe.
+Logs: `build/pr362-settings-api37-coldboot.log` and `build/pr362-api37-coldboot-logcat.txt`.
+The spare API 37 emulator is now closed.
+
+
+The full-discovery diagnostic run passed all four settings methods on the spare API 36 emulator.
+Its captured Black body pixel is `#000000`, matching the resolved surface and window background.
+Both API 36 devices use the same app APK hash recorded above.
+Logs: `build/pr362-settings-full-surfaces.log` and `build/pr362-settings-diag-full-live.log`.
+Image: `build/pr362-settings-full-images/myapp_black.png`.
+The same diagnostic run failed the stale-root-preference status assertion later.
+That failure remains separate from the settings rendering investigation.
+The main API 36 full run still retains its repeated gray-body failure.
+
+The diagnostic change preserves every assertion and adds view details to the Black pixel failure.
+The architecture, design, and line-count command returned zero with forty-four cached passing tests.
+Log: `build/pr362-settings-diagnostics-host.log`.
+The UI audit returned zero with zero violations across one Java file.
+The STE100 check and `git diff --check` returned zero.
+Design review: reuse the existing screenshot test and theme resolution without adding production behavior or dependencies.
+
+Executed checks:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/MainSettingsThemeInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_REPAIR_RESULTS.md docs/PR_362_FOLLOW_UP_FIXES.md
+git diff --check
+```
