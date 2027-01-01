@@ -90,19 +90,28 @@ public class FileOperationsHelper implements FileOpsPort {
     public static final int UPDATE_MODE_SKIP_ALL = 2;
 
     final MainActivity context;
-    private final DialogUtil dialogUtil;
+    final DialogUtil dialogUtil;
     final MainFilesArrayAdapter adapter;
     private final io.github.abdurazaaqmohammed.re.api.DexToolsFacade dex;
     /** Folder path -> entry names, so planning checks cost one listing per folder. */
-    private final Map<String, String[]> dirListingCache = new HashMap<>();
-    private volatile ProgressManager activeProgress;
+    private final DirEntryHelper dirEntries;
+    private final TransferPlanHelper plans;
+    private final CopyMoveEntryHelper entryOps;
+    private final SafTransferHelper safTransfers;
+    private final ZipStageHelper zipStaging;
+    private final FileOperationProgressHelper progress;
+    final TransferMeasureHelper measure;
 
-    private interface IoOperation {
-        void run() throws Exception;
-    }
 
     public FileOperationsHelper(MainActivity context, DialogUtil dialogUtil, MainFilesArrayAdapter adapter) {
         this.context = context;
+        this.measure = new TransferMeasureHelper(this);
+        this.progress = new FileOperationProgressHelper(this);
+        this.dirEntries = new DirEntryHelper(this);
+        this.plans = new TransferPlanHelper(this);
+        this.entryOps = new CopyMoveEntryHelper(this);
+        this.safTransfers = new SafTransferHelper(this);
+        this.zipStaging = new ZipStageHelper(this);
         this.dialogUtil = dialogUtil;
         this.adapter = adapter;
         this.dex = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
@@ -129,7 +138,7 @@ public class FileOperationsHelper implements FileOpsPort {
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
+    void feedback(@androidx.annotation.StringRes int resId) {
         feedback(context.getString(resId));
     }
 
@@ -142,309 +151,71 @@ public class FileOperationsHelper implements FileOpsPort {
         dex.handleZipEntryClick(zipEntry);
     }
 
-    private void showActiveProgress(String text) {
-        showActiveProgress(text, 0);
+    void showActiveProgress(String text) {
+        progress.showActiveProgress(text);
+    }
+    void showActiveProgress(String text, int operationRes) {
+        progress.showActiveProgress(text, operationRes);
+    }
+    void applyMeasure(FileUtils.Measure measure) {
+        progress.applyMeasure(measure);
+    }
+    void dismissActiveProgress() {
+        progress.dismissActiveProgress();
+    }
+    void advanceActiveProgress(int done, int total) {
+        progress.advanceActiveProgress(done, total);
+    }
+    void completeActiveProgress(int totalFiles, long totalBytes) {
+        progress.completeActiveProgress(totalFiles, totalBytes);
+    }
+    void runWithProgress(String text, FileOperationProgressHelper.IoOperation op) {
+        progress.runWithProgress(text, op);
+    }
+    void runWithProgress(String text, List<?> items, FileOperationProgressHelper.IoOperation op) {
+        progress.runWithProgress(text, items, op);
+    }
+    void runWithProgress(String text, List<?> items, int operationRes, FileOperationProgressHelper.IoOperation op) {
+        progress.runWithProgress(text, items, operationRes, op);
+    }
+    void finishActiveProgress() {
+        progress.finishActiveProgress();
+    }
+    ShellProgress.Listener shellProgress(List<CopyOp> ops, int totalFiles, long totalBytes,
+            DestSizePoller poller) {
+        return progress.shellProgress(ops, totalFiles, totalBytes, poller);
+    }
+    DestSizePoller newPoller(long totalBytes) {
+        return progress.newPoller(totalBytes);
+    }
+    FileUtils.TransferListener transferListener() {
+        return progress.transferListener();
+    }
+    TransferControl transferControl() {
+        return progress.transferControl();
+    }
+    void checkpointTransfer() throws TransferCancelledException {
+        progress.checkpointTransfer();
     }
 
-    /**
-     * Opens the dialog immediately as a spinner. The totals are filled in a
-     * moment later by {@link #applyMeasure} on the worker thread, because
-     * measuring a root-only tree needs a shell round trip and must never run on
-     * the UI thread.
-     */
-    private void showActiveProgress(String text, int operationRes) {
-        dismissActiveProgress();
-        ProgressManager pm = new ProgressManager(context, true);
-        pm.setText(text);
-        if (operationRes != 0) pm.setOperation(operationRes);
-        if (operationRes == R.string.op_copying
-                || operationRes == R.string.op_moving
-                || operationRes == R.string.op_extracting) {
-            pm.setDualProgress(true);
-            pm.setShowItemCounterInTitle(true);
-            pm.setIncrementItemsOnFile(true);
-        }
-        // Copy, move and delete all honour the token, so the dialog offers
-        // the pause and cancel buttons.
-        pm.setControllable(true);
-        activeProgress = pm;
-        pm.show();
+    TransferMeasureHelper.MeasureInfo measureInfo(List<?> items) {
+        return measure.measureInfo(items);
     }
 
-    /** Pushes measured totals into the live dialog. Safe from any thread. */
-    private void applyMeasure(FileUtils.Measure measure) {
-        ProgressManager pm = activeProgress;
-        if (pm == null || measure == null || measure.files <= 0) return;
-        pm.setProgress(0, measure.files);
-        pm.setBytes(0L, measure.bytes);
-    }
-
-    private void dismissActiveProgress() {
-        ProgressManager pm = activeProgress;
-        if (pm != null) pm.dismiss();
-    }
-
-    private void advanceActiveProgress(int done, int total) {
-        ProgressManager pm = activeProgress;
-        if (pm != null && total > 0) pm.setItemsAtLeast(Math.min(done, total), total);
-    }
-
-    /** Snaps the dialog to 100% right before it closes, so it never stops short. */
-    private void completeActiveProgress(int totalFiles, long totalBytes) {
-        ProgressManager pm = activeProgress;
-        if (pm == null) return;
-        if (totalFiles > 0) pm.setProgress(totalFiles, totalFiles);
-        if (totalBytes > 0) pm.setBytes(totalBytes, totalBytes);
-    }
-
-    private void runWithProgress(String text, IoOperation op) {
-        showActiveProgress(text, 0);
-        ProgressManager pm = activeProgress;
-        Future<?> future = AppExecutors.io().submit(() -> {
-            try {
-                op.run();
-            } catch (Exception e) {
-                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    new ErrorUtil(context).showError(e);
-                }
-            } finally {
-                //activeProgress = null;
-                finishActiveProgress();
-            }
-        });
-        if (pm != null) pm.bindFuture(future);
-    }
-
-    private void runWithProgress(String text, List<?> items, IoOperation op) {
-        runWithProgress(text, items, 0, op);
-    }
-
-    /**
-     * @param operationRes caption shown above the title ({@code COPY}, {@code MOVE}, …);
-     *                     0 leaves it off
-     */
-    private void runWithProgress(String text, List<?> items, int operationRes, IoOperation op) {
-        showActiveProgress(text, operationRes);
-        ProgressManager pm = activeProgress;
-        Future<?> future = AppExecutors.io().submit(() -> {
-            try {
-                // Measuring happens here, not on the UI thread: an elevated tree
-                // needs a shell round trip to count.
-                applyMeasure(measureInfo(items).total);
-                op.run();
-            } catch (Exception e) {
-                if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    new ErrorUtil(context).showError(e);
-                }
-            } finally {
-                //activeProgress = null;
-                finishActiveProgress();
-            }
-        });
-        if (pm != null) pm.bindFuture(future);
-    }
-
-    /**
-     * Closes the dialog once the worker has stopped for good.
-     *
-     * <p>After a cancel the dialog stays up until the work really stopped, so
-     * the user is never told "cancelled" while something is still running.
-     */
-    private void finishActiveProgress() {
-        ProgressManager pm = activeProgress;
-        if (pm != null) pm.onFinished();
-        dismissActiveProgress();
-    }
-
-    private static final int PROGRESS_COUNT_CAP = 20000;
-
-    /** Totals for the whole selection plus each item's own share of them. */
-    private static final class MeasureInfo {
-        final FileUtils.Measure total;
-        final Map<String, FileUtils.Measure> byPath;
-
-        MeasureInfo(FileUtils.Measure total, Map<String, FileUtils.Measure> byPath) {
-            this.total = total;
-            this.byPath = byPath;
-        }
-
-        FileUtils.Measure of(File f) {
-            FileUtils.Measure m = f == null ? null : byPath.get(f.getAbsolutePath());
-            return m != null ? m : new FileUtils.Measure(1, 0L);
-        }
-    }
-
-    private volatile List<?> measuredItems;
-    private volatile MeasureInfo measuredInfo;
-
-    private FileUtils.Measure measureItems(List<?> items) {
-        return measureInfo(items).total;
-    }
-
-    /** Cached totals only — never measures, so it is safe on the UI thread. */
-    private FileUtils.Measure cachedMeasure(List<?> items) {
-        MeasureInfo info = measuredInfo;
-        if (info == null) return null;
-        if (items != null && items != measuredItems) return null;
-        return info.total;
-    }
-
-    /**
-     * File and byte totals for {@code items}, computed at most once per list
-     * instance.
-     *
-     * <p>A plain walk returns nothing for root-only paths — {@code listFiles()}
-     * simply fails — which is why elevated transfers used to show a bar that
-     * never moved. When the walk comes back blind and an elevated backend is
-     * active, the same numbers are asked for over the shell instead.
-     */
-    private MeasureInfo measureInfo(List<?> items) {
-        if (items != null && items == measuredItems && measuredInfo != null) return measuredInfo;
-        MeasureInfo info = computeMeasure(items);
-        measuredItems = items;
-        measuredInfo = info;
-        return info;
-    }
-
-    private MeasureInfo computeMeasure(List<?> items) {
-        List<File> roots = new ArrayList<>();
-        List<String> paths = new ArrayList<>();
-        if (items != null) {
-            for (Object item : items) {
-                if (item instanceof File f) {
-                    roots.add(f);
-                    paths.add(f.getAbsolutePath());
-                }
-            }
-        }
-
-        Map<String, FileUtils.Measure> byPath = new HashMap<>();
-        if (!paths.isEmpty() && PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT) {
-            FileUtils.MeasureSet nativeTotals = PrivilegeManager.Native.scan(context, paths);
-            if (nativeTotals != null) {
-                for (int i = 0; i < paths.size(); i++) byPath.put(paths.get(i), nativeTotals.each.get(i));
-                return new MeasureInfo(nativeTotals.total, byPath);
-            }
-        }
-        int files = 0;
-        long bytes = 0L;
-        boolean blind = false;
-        for (File root : roots) {
-            FileUtils.Measure m = FileUtils.measure(root, PROGRESS_COUNT_CAP);
-            byPath.put(root.getAbsolutePath(), m);
-            files += m.files;
-            bytes += m.bytes;
-            if (!root.canRead()) blind = true;
-        }
-        FileUtils.Measure local = new FileUtils.Measure(Math.max(1, files), bytes);
-
-        if ((blind || local.bytes == 0) && PrivilegeManager.Files.fileOpsOn(context)) {
-            FileUtils.MeasureSet elevated = PrivilegeManager.Files.measureSetElevated(context, paths);
-            if (elevated != null && elevated.total.files > 0
-                    && (elevated.total.files > local.files || elevated.total.bytes > local.bytes)) {
-                Map<String, FileUtils.Measure> mapped = new HashMap<>();
-                for (int i = 0; i < paths.size(); i++) {
-                    FileUtils.Measure m = i < elevated.each.size() ? elevated.each.get(i) : null;
-                    mapped.put(paths.get(i), m != null ? m : new FileUtils.Measure(1, 0L));
-                }
-                return new MeasureInfo(elevated.total, mapped);
-            }
-        }
-        return new MeasureInfo(local, byPath);
-    }
-
-    /**
-     * Bridges {@link ShellProgress} counters from a single elevated shell process
-     * into the dialog. Select the current op by completed files rather than
-     * treating every byte update from mpio as an item-completion marker.
-     *
-     * @param ops    ordered exactly as the shell will run them
-     * @param poller optional sampler that fills in the bytes of the item in
-     *               flight, between markers
-     */
-    private ShellProgress.Listener shellProgress(List<CopyOp> ops,
-                                                 int totalFiles, long totalBytes,
-                                                 DestSizePoller poller) {
-        ProgressManager pm = activeProgress;
-        if (pm == null) return null;
-        // The shell counts from zero for its own ops; anything already handled
-        // before the batch (the plain-rename fast path of a move) has to be
-        // added on top, or the bar would jump backwards.
-        int batchFiles = 0;
-        long batchBytes = 0L;
-        if (ops != null) {
-            for (CopyOp op : ops) {
-                batchFiles += Math.max(0, op.files);
-                batchBytes += Math.max(0L, op.bytes);
-            }
-        }
-        final int fileOffset = Math.max(0, totalFiles - batchFiles);
-        final long byteOffset = Math.max(0L, totalBytes - batchBytes);
-        return new ShellProgress.Listener() {
-            private int current = -1;
-
-            @Override
-            public void onProgress(int filesDone, long bytesDone) {
-                onProgress(filesDone, bytesDone, null);
-            }
-
-            @Override
-            public void onProgress(int filesDone, long bytesDone, String currentItem) {
-                if (totalFiles > 0) pm.setProgress(Math.min(fileOffset + filesDone, totalFiles), totalFiles);
-                if (totalBytes > 0) pm.setBytes(Math.min(byteOffset + bytesDone, totalBytes), totalBytes);
-                if (currentItem != null && !currentItem.isEmpty()) {
-                    pm.setFile(new File(currentItem));
-                }
-                if (ops == null || ops.isEmpty()) return;
-                int show = 0;
-                long boundary = Math.max(1, ops.get(0).files);
-                while (show < ops.size() - 1 && filesDone >= boundary) {
-                    show++;
-                    boundary += Math.max(1, ops.get(show).files);
-                }
-                if (show == current) return;
-                current = show;
-                CopyOp op = ops.get(show);
-                pm.setPaths(op.src, op.dest);
-                if (currentItem == null || currentItem.isEmpty()) {
-                    pm.setFile(new File(op.dest));
-                }
-                if (poller != null) {
-                    long before = 0L;
-                    for (int i = 0; i < show; i++) before += Math.max(0L, ops.get(i).bytes);
-                    poller.watch(new File(op.dest), before);
-                }
-            }
-        };
-    }
-
-    /**
-     * Starts a sampler for the item currently being written, so one large file
-     * or folder still advances the bar instead of jumping at the end.
-     */
-    private DestSizePoller newPoller(long totalBytes) {
-        if (totalBytes <= 0) return null;
-        DestSizePoller poller = new DestSizePoller(absolute -> {
-            ProgressManager pm = activeProgress;
-            if (pm != null) pm.setBytes(Math.min(absolute, totalBytes), totalBytes);
-        });
-        poller.start();
-        return poller;
-    }
 
     public void copyItemsAsync(List<Object> items) {
-        runWithProgress(context.rss.getString(R.string.copying, summarizeItems(items)), items, R.string.op_copying, () -> copyMultiple(items));
+        runWithProgress(context.rss.getString(R.string.copying, CopyMoveEntryHelper.summarizeItems(this, items)), items, R.string.op_copying, () -> copyMultiple(items));
     }
 
     /** Copies the selection into an explicitly chosen folder (same-pane paste). */
     public void copyItemsToFolder(List<Object> items, File destinationFolder) {
-        runWithProgress(context.rss.getString(R.string.copying, summarizeItems(items)), items, R.string.op_copying,
+        runWithProgress(context.rss.getString(R.string.copying, CopyMoveEntryHelper.summarizeItems(this, items)), items, R.string.op_copying,
                 () -> copyToDestination(items, destinationFolder));
     }
 
     /** Moves the selection into an explicitly chosen folder (same-pane paste). */
     public void moveItemsToFolder(List<Object> items, File destinationFolder) {
-        runWithProgress(context.rss.getString(R.string.moving_f, summarizeItems(items)), items, R.string.op_moving,
+        runWithProgress(context.rss.getString(R.string.moving_f, CopyMoveEntryHelper.summarizeItems(this, items)), items, R.string.op_moving,
                 () -> moveToDestination(items, destinationFolder));
     }
 
@@ -456,7 +227,7 @@ public class FileOperationsHelper implements FileOpsPort {
     public void moveAsync(Object item) {
         List<Object> items = (adapter.isMultiSelectMode() && !adapter.getSelectedFiles().isEmpty())
                 ? adapter.getSelectedFiles() : Collections.singletonList(item);
-        runWithProgress(context.rss.getString(R.string.moving_f, summarizeItems(items)), items, R.string.op_moving, () -> move(item));
+        runWithProgress(context.rss.getString(R.string.moving_f, CopyMoveEntryHelper.summarizeItems(this, items)), items, R.string.op_moving, () -> move(item));
     }
 
     public void copy(Object item) throws IOException {
@@ -508,7 +279,7 @@ public class FileOperationsHelper implements FileOpsPort {
         if (items.isEmpty()) return;
 
         final boolean deferStage = ArchiveStagingStore.shouldStage(context, zipFile);
-        runWithProgress(context.rss.getString(R.string.moving_f, summarizeItems(items)), items, R.string.op_moving, () -> {
+        runWithProgress(context.rss.getString(R.string.moving_f, CopyMoveEntryHelper.summarizeItems(this, items)), items, R.string.op_moving, () -> {
             if (!deferStage && zipFile != null && uiPrefs().genBackup()) {
                 FileUtils.backupOnce(zipFile);
             }
@@ -522,7 +293,7 @@ public class FileOperationsHelper implements FileOpsPort {
             }
             context.handler.post(adapter::clearSelection);
             if (!deferStage && autoSign && sw != null && zipFile != null) {
-                ProgressManager pm = activeProgress;
+                ProgressManager pm = progress.activeProgress();
                 try {
                     if (pm != null) {
                         pm.setBytes(0L, 0L);
@@ -543,20 +314,6 @@ public class FileOperationsHelper implements FileOpsPort {
         });
     }
 
-    private static List<String> collectPlanTargets(Map<Object, File> plan, boolean includeSources) {
-        List<String> targets = new ArrayList<>();
-        for (Map.Entry<Object, File> entry : plan.entrySet()) {
-            File destination = entry.getValue();
-            if (destination == null) continue;
-            if (entry.getKey() instanceof File source
-                    && io.github.abdurazaaqmohammed.util.io.RenameUtil.sameFile(source, destination)) continue;
-            if (includeSources && entry.getKey() instanceof File src) {
-                targets.add(src.getAbsolutePath());
-            }
-            targets.add(destination.getAbsolutePath());
-        }
-        return targets;
-    }
 
     private boolean confirmMoveSources(List<Object> items) {
         List<String> targets = new ArrayList<>();
@@ -611,7 +368,7 @@ public class FileOperationsHelper implements FileOpsPort {
 
         boolean useElevated = PrivilegeManager.Files.fileOpsOn(context);
         int done = 0;
-        final MeasureInfo info = measureInfo(items);
+        final TransferMeasureHelper.MeasureInfo info = measureInfo(items);
         final int totalFiles = info.total.files;
         final long totalBytes = info.total.bytes;
         final FileUtils.TransferListener listener = transferListener();
@@ -622,7 +379,7 @@ public class FileOperationsHelper implements FileOpsPort {
         if (plan == null) return true;
         if (!DeadManWarningDialog.awaitConfirmFileOp(context,
                 DeadManProtectionManager.OperationType.RENAME_OR_MOVE,
-                collectPlanTargets(plan, true), useElevated)) {
+                TransferPlanHelper.collectPlanTargets(plan, true), useElevated)) {
             return true;
         }
 
@@ -802,10 +559,10 @@ public class FileOperationsHelper implements FileOpsPort {
                     FileUtils.copyFile(f, dest, listener);
                     PrivilegeManager.Files.preserveTime(context, f.getAbsolutePath(), dest.getAbsolutePath());
                 }
-                if (!dest.exists() || copySize(f) != copySize(dest)) {
+                if (!dest.exists() || CopyMoveCoreHelper.copySize(f) != CopyMoveCoreHelper.copySize(dest)) {
                     throw new IOException("Move failed, copy mismatch: " + f.getName());
                 }
-                deleteRecursive(f);
+                CopyMoveCoreHelper.deleteRecursive(f);
                 done += itemTotal;
                 advanceActiveProgress(done, totalFiles);
             } else if (item instanceof ZipEntryInfo z) {
@@ -860,99 +617,22 @@ public class FileOperationsHelper implements FileOpsPort {
                 return;
             }
             if (!dest.exists()) return;
-            if (dest.isDirectory()) deleteRecursive(dest);
+            if (dest.isDirectory()) CopyMoveCoreHelper.deleteRecursive(dest);
             else //noinspection ResultOfMethodCallIgnored
                 dest.delete();
         } catch (Exception ignored) {
         }
     }
 
-    private static long copySize(File f) {
-        if (f.isFile()) return f.length();
-        long total = 0;
-        File[] kids = f.listFiles();
-        if (kids != null) for (File k : kids) total += copySize(k);
-        return total;
-    }
 
-    private static void deleteRecursive(File f) throws IOException {
-        if (f.isDirectory()) {
-            File[] kids = f.listFiles();
-            if (kids != null) for (File k : kids) deleteRecursive(k);
-        }
-        if (f.exists() && !f.delete()) throw new IOException("Cannot delete " + f.getName());
+    File getUnusedDest(File destDir, String name, boolean useElevated) {
+        return dirEntries.getUnusedDest(destDir, name, useElevated);
     }
-
-    private File getUnusedDest(File destDir, String name, boolean useElevated) {
-        File first = FileUtils.getUnusedFile(destDir, name);
-        if (!useElevated) return first;
-        try {
-            if (!dirHasEntry(destDir, name)) return first;
-            String base = FilenameUtils.getBaseName(name);
-            String ext = FilenameUtils.getExtension(name);
-            String unique = FileUtils.getUnusedName(name, conflictStyle(), candidate -> {
-                try {
-                    return dirHasEntry(destDir, candidate);
-                } catch (Exception ignored) {
-                    return new java.io.File(destDir, candidate).exists();
-                }
-            });
-            return new File(destDir, unique);
-        } catch (Exception ignored) {
-        }
-        return first;
+    boolean dirHasEntry(File dir, String name) {
+        return dirEntries.dirHasEntry(dir, name);
     }
-
-    /**
-     * Existence test inside one folder, backed by a single directory listing.
-     * Asking the elevated backend per name costs one shell round trip each, which
-     * dominated the runtime of every multi-selection copy.
-     */
-    private boolean dirHasEntry(File dir, String name) {
-        if (dir == null || name == null) return false;
-        try {
-            if (new File(dir, name).exists()) return true;
-        } catch (Exception ignored) {
-        }
-        // Shell copies of Android/data paths need the same answer as elevated
-        // ones: with the file-ops toggle off the shell still does the copy, so
-        // an existing directory destination must be detected before cp runs.
-        final boolean elevated = PrivilegeManager.Files.fileOpsOn(context)
-                || PrivilegeManager.Files.shellCopyOn(context);
-        if (!elevated) return false;
-        // When the app can list the folder itself, a missing name really is
-        // missing: no su/Shizuku round trip needed. Only folders the uid
-        // cannot read (/data/data, Android/data on 11+) go to the backend.
-        try {
-            String[] own = dir.list();
-            if (own != null) {
-                for (String n : own) if (n.equals(name)) return true;
-                return false;
-            }
-        } catch (Exception ignored) {
-        }
-        String key = dir.getAbsolutePath();
-        String[] names = dirListingCache.get(key);
-        if (names == null) {
-            try {
-                File[] listed = PrivilegeManager.Files.listWithStat(context, key);
-                if (listed != null) {
-                    names = new String[listed.length];
-                    for (int i = 0; i < listed.length; i++) names[i] = listed[i].getName();
-                    dirListingCache.put(key, names);
-                    for (String n : names) if (n.equals(name)) return true;
-                    return false;
-                }
-            } catch (Exception ignored) {
-            }
-            return PrivilegeManager.Files.exists(context, new File(dir, name).getAbsolutePath());
-        }
-        for (String n : names) if (n.equals(name)) return true;
-        return false;
-    }
-
-    private void clearDirListingCache() {
-        dirListingCache.clear();
+    void clearDirListingCache() {
+        dirEntries.clearDirListingCache();
     }
 
     private void syncDirTimes(File srcDir, File dstDir) {
@@ -970,227 +650,27 @@ public class FileOperationsHelper implements FileOpsPort {
         }
     }
 
-    private boolean copyToDestination(List<Object> items) throws IOException {
-        return copyToDestination(items, context.paneFolder(!adapter.pane1));
+    boolean copyToDestination(List<Object> items) throws IOException {
+        return entryOps.copyToDestination(items);
     }
 
-    private boolean copyToDestination(List<Object> items, File destinationFolder) throws IOException {
-        if (destinationFolder instanceof RemoteFile remote) {
-            context.getNetwork().transferInto(items, remote, false, transferListener());
-            return true;
-        }
-        if (transferFromSafPane(items, false)) return true;
-        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.paneView(!adapter.pane1)).getAdapter();
-        if (rvAdapter instanceof FtpFilesArrayAdapter) {
-            ((FtpFilesArrayAdapter) rvAdapter).uploadFiles(items);
-            return true;
-        }
-        if (destinationFolder instanceof SafFile) {
-            return transferIntoSafPane(items, destinationFolder, false);
-        }
-        MainFilesArrayAdapter otherPaneAdapter = (MainFilesArrayAdapter) rvAdapter;
-        boolean destIsZip = isArchivePaneTarget(otherPaneAdapter, destinationFolder);
-        if (destIsZip && !ArchiveBrowseUtil.isZipLike(destinationFolder)) {
-            // Browsing a 7z/rar/tar: entries cannot be written back into it.
-            feedback(R.string.archive_not_editable);
-            return true;
-        }
-        if (destIsZip) {
-            return copyToZip(items, destinationFolder, otherPaneAdapter.currentZipPath);
-        } else {
-            return copyToRegularFolder(items, destinationFolder);
-        }
+    boolean copyToDestination(List<Object> items, File destinationFolder) throws IOException {
+        return entryOps.copyToDestination(items, destinationFolder);
     }
 
-    /**
-     * True when {@code destinationFolder} is the archive the other pane is
-     * browsing. A same-pane paste passes an explicit folder while the other
-     * pane may still sit inside a zip; that folder is not the zip, so the
-     * paste must stay on the regular-folder path instead of being routed
-     * into the archive.
-     */
-    private boolean isArchivePaneTarget(MainFilesArrayAdapter otherPaneAdapter, File destinationFolder) {
-        if (otherPaneAdapter == null || !otherPaneAdapter.isInZip) return false;
-        File otherPaneFolder = context.paneFolder(!adapter.pane1);
-        if (otherPaneFolder == null || destinationFolder == null) return false;
-        return io.github.abdurazaaqmohammed.util.io.RenameUtil.sameFile(
-                destinationFolder, otherPaneFolder);
+    boolean isArchivePaneTarget(MainFilesArrayAdapter otherPaneAdapter, File destinationFolder) {
+        return entryOps.isArchivePaneTarget(otherPaneAdapter, destinationFolder);
     }
 
-    /**
-     * Copies (or moves) the selection into a provider-backed pane.
-     *
-     * <p>The on-disk path cannot be used here: a {@code SafFile} has no
-     * readable path, so the bytes go through the provider's own streams via
-     * {@link SafFs}. Sources may themselves be provider documents (when the
-     * other pane is the provider location), in which case the two providers
-     * stream to each other.</p>
-     *
-     * @return true when the transfer was handled here
-     */
-    private boolean transferIntoSafPane(List<Object> items, File destinationFolder, boolean move) {
-        if (!(destinationFolder instanceof SafFile)) return false;
-        final SafFile dest = (SafFile) destinationFolder;
-        final boolean destPane1 = !adapter.pane1;
-        final MeasureInfo info = measureInfo(items);
-        final int totalFiles = info.total.files;
-        final FileUtils.TransferListener listener = transferListener();
-        int done = 0;
-        int skipped = 0;
-        for (Object item : items) {
-            if (!(item instanceof File) || item instanceof FTPFileWrapper) {
-                skipped++;
-                continue;
-            }
-            File f = (File) item;
-            try {
-                if (f instanceof SafFile) {
-                    // Provider -> provider: every byte streams from one
-                    // ContentResolver to the other.
-                    if (listener != null) listener.onFile(f, new File(dest.getPath(), f.getName()));
-                    SafFs.copySafToSaf((SafFile) f, dest, listener);
-                } else {
-                    if (listener != null) listener.onFile(f, new File(dest.getPath(), f.getName()));
-                    if (f.isDirectory()) {
-                        // Whole subtrees stream in document by document; the
-                        // provider assigns every id, so folders are created
-                        // through createDocument on the way down.
-                        SafFs.copyFromRecursive(f, dest, listener);
-                    } else {
-                        SafFs.copyFrom(f, dest, null, listener);
-                    }
-                }
-                if (move) {
-                    if (f instanceof SafFile) SafFs.delete((SafFile) f);
-                    else FileUtils.deleteTree(f, null);
-                }
-                FileUtils.Measure im = info.of(f);
-                done += im.files;
-                advanceActiveProgress(done, totalFiles);
-                if (listener != null) listener.onBytes(im.bytes);
-            } catch (Exception e) {
-                // A cancelled transfer must not be reported as a failure.
-                if (TransferCancelledException.isCancellation(e)) throw new TransferCancelledException();
-                feedback(Exceptions.briefMessage(e));
-            }
-        }
-        if (skipped > 0) feedback(R.string.saf_transfer_unsupported);
-        context.handler.post(() -> context.loadFolderInPane(dest, destPane1, false));
-        return true;
+    boolean transferIntoSafPane(List<Object> items, File destinationFolder, boolean move) {
+        return safTransfers.transferIntoSafPane(items, destinationFolder, move);
     }
 
-    /**
-     * Copies (or moves) provider documents out to the other pane. The plain
-     * {@code java.io.File} copy machinery cannot read a {@code SafFile} by
-     * path, so every byte goes through {@link SafFs} streams; the destination
-     * can be a folder on disk, another provider location or an FTP server.
-     *
-     * @return true when any source was a provider document and the transfer
-     *         was handled here
-     */
-    private boolean transferFromSafPane(List<Object> items, boolean move) throws IOException {
-        boolean anySaf = false;
-        for (Object item : items) {
-            if (item instanceof SafFile) {
-                anySaf = true;
-                break;
-            }
-        }
-        if (!anySaf) return false;
-
-        File destinationFolder = context.paneFolder(!adapter.pane1);
-        RecyclerView.Adapter rvAdapter = ((RecyclerView) context.paneView(!adapter.pane1)).getAdapter();
-        final MeasureInfo info = measureInfo(items);
-        final int totalFiles = info.total.files;
-        final FileUtils.TransferListener listener = transferListener();
-        int done = 0;
-        int skipped = 0;
-        try {
-            if (rvAdapter instanceof FtpFilesArrayAdapter) {
-                // The FTP uploader reads real files: stage each document into
-                // the cache and hand the copies over. The upload reads the
-                // staged copy, so a move can delete the source right away.
-                List<Object> toUpload = new ArrayList<>();
-                for (Object item : items) {
-                    if (!(item instanceof SafFile)) {
-                        skipped++;
-                        continue;
-                    }
-                    try {
-                        toUpload.add(PrivilegeManager.Staging.stageForRead(context, ((SafFile) item).getPath()));
-                    } catch (Exception e) {
-                        feedback(Exceptions.briefMessage(e));
-                    }
-                }
-                if (toUpload.isEmpty()) return true;
-                ((FtpFilesArrayAdapter) rvAdapter).uploadFiles(toUpload);
-                if (move) for (Object item : items) {
-                    if (item instanceof SafFile) SafFs.delete((SafFile) item);
-                }
-            } else if (destinationFolder instanceof SafFile) {
-                for (Object item : items) {
-                    if (!(item instanceof SafFile)) {
-                        skipped++;
-                        continue;
-                    }
-                    SafFile s = (SafFile) item;
-                    try {
-                        if (listener != null) listener.onFile(new File(s.getPath()), new File(destinationFolder.getPath(), s.getName()));
-                        SafFs.copySafToSaf(s, (SafFile) destinationFolder, listener);
-                        if (move) SafFs.delete(s);
-                        FileUtils.Measure im = info.of(s);
-                        done += im.files;
-                        advanceActiveProgress(done, totalFiles);
-                        if (listener != null) listener.onBytes(im.bytes);
-                    } catch (Exception e) {
-                        // A cancelled transfer must not be reported as a failure.
-                        if (TransferCancelledException.isCancellation(e)) throw e;
-                        feedback(Exceptions.briefMessage(e));
-                    }
-                }
-            } else {
-                if (destinationFolder == null) {
-                    feedback(R.string.docs_copy_in_hint);
-                    return true;
-                }
-                // Same replace / skip / keep-both planning as a regular copy;
-                // it only consults the destination through the File API.
-                Map<Object, File> plan = planTransfers(items, destinationFolder, false, move);
-                if (plan == null) return true;
-                for (Map.Entry<Object, File> planned : plan.entrySet()) {
-                    Object item = planned.getKey();
-                    File dest = planned.getValue();
-                    if (!(item instanceof SafFile)) continue;
-                    SafFile s = (SafFile) item;
-                    if (dest == null || dest.equals(s)) continue;
-                    try {
-                        SafFs.copyToRecursive(s, dest, listener);
-                        if (move) SafFs.delete(s);
-                        FileUtils.Measure im = info.of(s);
-                        done += im.files;
-                        advanceActiveProgress(done, totalFiles);
-                        if (listener != null) listener.onBytes(im.bytes);
-                    } catch (Exception e) {
-                        // A cancelled transfer must not be reported as a failure.
-                        if (TransferCancelledException.isCancellation(e)) throw e;
-                        feedback(Exceptions.briefMessage(e));
-                    }
-                }
-            }
-        } finally {
-            if (skipped > 0) feedback(R.string.saf_transfer_unsupported);
-            File sourcePane = context.paneFolder(adapter.pane1);
-            if (move && sourcePane instanceof SafFile) {
-                context.handler.post(() -> context.loadFolderInPane(sourcePane, adapter.pane1, false));
-            }
-            if (destinationFolder instanceof SafFile) {
-                context.handler.post(() -> context.loadFolderInPane(destinationFolder, !adapter.pane1, false));
-            }
-        }
-        return true;
+    boolean transferFromSafPane(List<Object> items, boolean move) throws IOException {
+        return safTransfers.transferFromSafPane(items, move);
     }
 
-    private boolean copyToRegularFolder(List<Object> items, File destinationFolder) throws IOException {
+    boolean copyToRegularFolder(List<Object> items, File destinationFolder) throws IOException {
         boolean useElevated = PrivilegeManager.Files.fileOpsOn(context);
         // Android/data is only reachable as the shell user. With the file-ops
         // toggle off those items used to fall through to a Java copy that staged
@@ -1202,12 +682,12 @@ public class FileOperationsHelper implements FileOpsPort {
         if (plan == null) return true;
         if (!DeadManWarningDialog.awaitConfirmFileOp(context,
                 DeadManProtectionManager.OperationType.WRITE_OR_MODIFY,
-                collectPlanTargets(plan, false), useElevated || shellBatch)) {
+                TransferPlanHelper.collectPlanTargets(plan, false), useElevated || shellBatch)) {
             return true;
         }
 
         int done = 0;
-        final MeasureInfo info = measureInfo(items);
+        final TransferMeasureHelper.MeasureInfo info = measureInfo(items);
         final int totalFiles = info.total.files;
         final long totalBytes = info.total.bytes;
         final FileUtils.TransferListener listener = transferListener();
@@ -1352,35 +832,10 @@ public class FileOperationsHelper implements FileOpsPort {
         return true;
     }
 
-    /** Byte-reporting adapter for the dialog that owns the current transfer. */
-    private FileUtils.TransferListener transferListener() {
-        ProgressManager pm = activeProgress;
-        return pm == null ? null : pm.listener();
-    }
-
-    /**
-     * The pause / cancel token of the live dialog, or null when there is no
-     * dialog. The elevated backends need it to signal the shell they started.
-     */
-    private TransferControl transferControl() {
-        ProgressManager pm = activeProgress;
-        return pm == null ? null : pm.control();
-    }
-
-    /**
-     * Safe point between two items of the plain (non-batch) loops. Without it a
-     * cancel or pause is only noticed when the copy helpers happen to run,
-     * which is never on a pure-rename path.
-     */
-    private void checkpointTransfer() throws TransferCancelledException {
-        TransferControl control = transferControl();
-        if (control != null) control.checkpoint();
-    }
-
     private static long sizeOf(File f) {
         if (f == null) return 0L;
         try {
-            return f.isFile() ? f.length() : copySize(f);
+            return f.isFile() ? f.length() : CopyMoveCoreHelper.copySize(f);
         } catch (Exception e) {
             return 0L;
         }
@@ -1394,212 +849,23 @@ public class FileOperationsHelper implements FileOpsPort {
         return total;
     }
 
-    /**
-     * Works out where every item should land before anything is written, so all
-     * name conflicts in a multi-item copy can be shown in one dialog with a
-     * choice that applies to all of them.
-     *
-     * @return source -> destination (null value means "skip"), or null when the
-     *         user aborted the whole copy.
-     */
-    private Map<Object, File> planCopies(List<Object> items, File destinationFolder, boolean useElevated)
+    Map<Object, File> planCopies(List<Object> items, File destinationFolder, boolean useElevated)
             throws IOException {
-        return planTransfers(items, destinationFolder, useElevated, false);
+        return plans.planCopies(items, destinationFolder, useElevated);
     }
-
-    /**
-     * Same conflict handling as {@link #planCopies} for moves, so a move offers
-     * the identical replace / skip / keep-both choices a copy does.
-     */
-    private Map<Object, File> planMoves(List<Object> items, File destinationFolder, boolean useElevated)
+    Map<Object, File> planMoves(List<Object> items, File destinationFolder, boolean useElevated)
             throws IOException {
-        return planTransfers(items, destinationFolder, useElevated, true);
+        return plans.planMoves(items, destinationFolder, useElevated);
     }
-
-    private Map<Object, File> planTransfers(List<Object> items, File destinationFolder,
+    Map<Object, File> planTransfers(List<Object> items, File destinationFolder,
                                            boolean useElevated, boolean isMove) throws IOException {
-        int singleTitle = isMove ? R.string.move_conflict_title : R.string.copy_conflict_title;
-        int allTitle = isMove ? R.string.move_conflict_title_all : R.string.copy_conflict_title_all;
-        Map<Object, File> plan = new LinkedHashMap<>();
-        List<CopyConflictDialog.Conflict> conflicts = new ArrayList<>();
-        for (Object item : items) {
-            if (item instanceof File f) {
-                plan.put(f, null);
-                File existing = new File(destinationFolder, f.getName());
-                if (existsAt(destinationFolder, f, existing, useElevated)) {
-                    conflicts.add(describeConflict(f, existing, destinationFolder, useElevated));
-                } else {
-                    plan.put(f, getUnusedDest(destinationFolder, f.getName(), useElevated));
-                }
-            } else if (item instanceof ZipEntryInfo z) {
-                plan.put(z, null);
-                File existing = new File(destinationFolder, z.getName());
-                if (candidateExists(destinationFolder, z.getName(), existing, useElevated)) {
-                    conflicts.add(describeZipConflict(z, existing, destinationFolder, useElevated));
-                } else {
-                    plan.put(z, getUnusedDest(destinationFolder, z.getName(), useElevated));
-                }
-            }
-        }
-        if (conflicts.isEmpty()) return plan;
-
-        int bulkAction = -1;
-        for (int i = 0; i < conflicts.size(); i++) {
-            CopyConflictDialog.Conflict c = conflicts.get(i);
-            int action;
-            if (bulkAction >= 0) {
-                action = bulkAction;
-            } else {
-                dismissActiveProgress();
-                List<CopyConflictDialog.Conflict> remaining = conflicts.subList(i, conflicts.size());
-                CopyConflictDialog.Decision decision = CopyConflictDialog.askConflict(
-                        context, dialogUtil, singleTitle, allTitle, remaining,
-                        () -> {
-                            showActiveProgress(transferLabel(isMove, summarizeItems(items)),
-                                    isMove ? R.string.op_moving : R.string.op_copying);
-                            // Cached by the worker before planning; measuring a
-                            // root-only tree here would block the UI thread.
-                            applyMeasure(cachedMeasure(items));
-                        });
-                if (decision == null || decision.action == CopyConflictDialog.ACTION_CANCEL) return null;
-                action = decision.action;
-                if (decision.applyToAll) {
-                    bulkAction = action;
-                }
-            }
-            plan.put(c.source, resolveDestination(c, destinationFolder, action, useElevated));
-        }
-        return plan;
+        return plans.planTransfers(items, destinationFolder, useElevated, isMove);
+    }
+    FileUtils.ConflictStyle conflictStyle() {
+        return plans.conflictStyle();
     }
 
-    private String transferLabel(boolean isMove, String items) {
-        return isMove ? context.rss.getString(R.string.moving_f, items)
-                : context.rss.getString(R.string.copying, items);
-    }
-
-    private File resolveDestination(CopyConflictDialog.Conflict c, File destinationFolder,
-                                    int action, boolean useElevated) {
-        switch (action) {
-            case CopyConflictDialog.ACTION_SKIP:
-                return null;
-            case CopyConflictDialog.ACTION_KEEP_BOTH:
-                // Recompute so two conflicts in the same batch cannot both claim
-                // the same numbered name.
-                return new File(destinationFolder,
-                        getDuplicateName(c.sourceName, destinationFolder, useElevated));
-            case CopyConflictDialog.ACTION_REPLACE:
-            default:
-                return new File(destinationFolder, c.sourceName);
-        }
-    }
-
-    private CopyConflictDialog.Conflict describeConflict(File source, File existing,
-                                                         File destinationFolder, boolean useElevated) {
-        long sourceSize = -1, sourceTime = 0;
-        try {
-            sourceSize = source.length();
-        } catch (Exception ignored) {
-        }
-        try {
-            sourceTime = source.lastModified();
-        } catch (Exception ignored) {
-        }
-        long existingSize = -1, existingTime = 0;
-        try {
-            existingSize = existing.length();
-        } catch (Exception ignored) {
-        }
-        try {
-            existingTime = existing.lastModified();
-        } catch (Exception ignored) {
-        }
-        return new CopyConflictDialog.Conflict(source, source.getName(), sourceSize, sourceTime,
-                existing.getName(), existingSize, existingTime,
-                getDuplicateName(source.getName(), destinationFolder, useElevated));
-    }
-
-    private CopyConflictDialog.Conflict describeZipConflict(ZipEntryInfo source, File existing,
-                                                             File destinationFolder, boolean useElevated) {
-        long sourceSize = -1, sourceTime = 0;
-        try {
-            sourceSize = source.getSize();
-        } catch (Exception ignored) {
-        }
-        try {
-            sourceTime = source.getLastModified();
-        } catch (Exception ignored) {
-        }
-        long existingSize = -1, existingTime = 0;
-        try {
-            existingSize = existing.length();
-        } catch (Exception ignored) {
-        }
-        try {
-            existingTime = existing.lastModified();
-        } catch (Exception ignored) {
-        }
-        return new CopyConflictDialog.Conflict(source, source.getName(), sourceSize, sourceTime,
-                existing.getName(), existingSize, existingTime,
-                getDuplicateName(source.getName(), destinationFolder, useElevated));
-    }
-
-    private boolean candidateExists(File destinationFolder, String name, File candidate, boolean useElevated) {
-        try {
-            if (candidate.exists()) return true;
-        } catch (Exception ignored) {
-        }
-        if (useElevated) {
-            try {
-                return dirHasEntry(destinationFolder, name);
-            } catch (Exception ignored) {
-            }
-        }
-        return false;
-    }
-
-    /** True when the natural destination name is already taken (or is the source itself). */
-    private boolean existsAt(File destinationFolder, File source, File candidate, boolean useElevated) {
-        if (isSameDirectory(source, destinationFolder)) return true;
-        return candidateExists(destinationFolder, source.getName(), candidate, useElevated);
-    }
-
-    private boolean isSameDirectory(File file, File destinationFolder) {
-        File parent = file.getParentFile();
-        if (parent == null || destinationFolder == null) return false;
-        try {
-            return parent.getCanonicalPath().equals(destinationFolder.getCanonicalPath());
-        } catch (IOException e) {
-            return parent.getAbsolutePath().equals(destinationFolder.getAbsolutePath());
-        }
-    }
-
-    private String getDuplicateName(String fileName, File destinationFolder) {
-        return getDuplicateName(fileName, destinationFolder, PrivilegeManager.Files.fileOpsOn(context));
-    }
-
-    private String getDuplicateName(String fileName, File destinationFolder, boolean useElevated) {
-        String unique = FileUtils.getUnusedName(fileName, conflictStyle(), candidate -> {
-            if (useElevated) {
-                try {
-                    return dirHasEntry(destinationFolder, candidate);
-                } catch (Exception ignored) {
-                    // fall through to the plain test
-                }
-            }
-            return new File(destinationFolder, candidate).exists();
-        });
-        return unique;
-    }
-
-    /** Reads the files-settings naming style for duplicate operations. */
-    private FileUtils.ConflictStyle conflictStyle() {
-        String saved = uiPrefs().conflictNamingStyle();
-        if (UiPrefsPort.CONFLICT_NAMING_PAREN.equals(saved)) return FileUtils.ConflictStyle.PAREN;
-        if (UiPrefsPort.CONFLICT_NAMING_TIMESTAMP.equals(saved)) return FileUtils.ConflictStyle.TIMESTAMP;
-        return FileUtils.ConflictStyle.UNDERSCORE;
-    }
-
-    private static UiPrefsPort uiPrefs() {
+    static UiPrefsPort uiPrefs() {
         return UiPortsPrefs.uiPrefs();
     }
 
@@ -1625,7 +891,7 @@ public class FileOperationsHelper implements FileOpsPort {
                 return;
             }
             LinearLayout ll = (LinearLayout) LayoutInflater.from(context).inflate(R.layout.dialog_add_to_zip, null);
-            ll.<TextView>findViewById(R.id.addToZipText).setText(context.rss.getString(R.string.confirm_add_to_zip_f, summarizeItems(items), zipFile.getName()));
+            ll.<TextView>findViewById(R.id.addToZipText).setText(context.rss.getString(R.string.confirm_add_to_zip_f, CopyMoveEntryHelper.summarizeItems(this, items), zipFile.getName()));
 
             AutoCompleteTextView compressLevelInput = ll.findViewById(R.id.compress_level);
             List<String> compressionLevels = new ArrayList<>();
@@ -1702,18 +968,18 @@ public class FileOperationsHelper implements FileOpsPort {
 
         // Authorize before editing so abandoning APK signing cancels creation
         // without leaving an unsigned change in the original archive.
-        SigningKey signer = isApk && autosign[0] ? requireZipSigner() : null;
+        SigningKey signer = isApk && autosign[0] ? ZipSignerHelper.requireZipSigner(this) : null;
         try {
             ArchivePasswordPrompt.runWithPassword(context, zipFile, true, this::dismissActiveProgress, password -> {
                 // Adding a new encrypted entry does not read old payloads.
                 // Verify first; otherwise even a wrong cached password can
                 // silently create an entry encrypted under a different key.
                 ArchiveBrowseUtil.verifyPassword(zipFile, password);
-                showActiveProgress(context.rss.getString(R.string.adding_to, summarizeItems(items), zipFile.getName()));
+                showActiveProgress(context.rss.getString(R.string.adding_to, CopyMoveEntryHelper.summarizeItems(this, items), zipFile.getName()));
                 ArchiveEntryCreation.Edit edit = working -> {
                     performAddToZip(items, working, currentPath, compressionLevel[0], updateMode[0], password, createOnly);
                     if (signer != null) {
-                        ProgressManager pm = activeProgress;
+                        ProgressManager pm = progress.activeProgress();
                         if (pm != null) {
                             pm.setBytes(0L, 0L);
                             pm.setProgress(0, 100);
@@ -1746,186 +1012,17 @@ public class FileOperationsHelper implements FileOpsPort {
         return true;
     }
 
-    private boolean stageItemsIntoZipSession(
+    boolean stageItemsIntoZipSession(
             List<?> items,
             File zipFile,
             String currentPath,
             CompressionLevel compressionLevel,
             int updateMode,
             boolean createOnly) throws IOException {
-        ArchiveParent parent = context.archiveParentOf(zipFile.getAbsolutePath());
-        ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
-                context.getCacheDir(),
-                zipFile,
-                parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
-                parent != null ? parent.entryPath() : null);
-
-        List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
-                zipFile, ArchiveBrowseUtil.getCachedPassword(zipFile));
-        List<ArchiveBrowseUtil.RawEntry> overlay = ArchiveStagingStore.applyOverlay(session, baseEntries);
-        Map<String, Long> existingEntries = new LinkedHashMap<>();
-        Set<String> baseFileSet = new HashSet<>();
-        for (ArchiveBrowseUtil.RawEntry re : baseEntries) {
-            if (!re.isDirectory()) {
-                baseFileSet.add(ArchiveStagingSession.normalizePath(re.path(), false));
-            }
-        }
-        for (ArchiveBrowseUtil.RawEntry re : overlay) {
-            existingEntries.put(normalizeEntryPath(re.path()), re.lastModified());
-        }
-
-        String targetDir = TextUtils.isEmpty(currentPath) ? ""
-                : currentPath.replace('\\', '/').replaceAll("/+$", "") + "/";
-        Boolean storeOverride = compressionLevel == CompressionLevel.NO_COMPRESSION
-                ? Boolean.TRUE : Boolean.FALSE;
-
-        if (items == null || items.isEmpty()) return true;
-
-        File tempFileDir = null;
-        try {
-            showActiveProgress(context.rss.getString(R.string.adding_to, summarizeItems(items), zipFile.getName()));
-            TransferControl control = transferControl();
-            if (items.get(0) instanceof File) {
-                for (Object itemObj : items) {
-                    if (control != null) control.checkpoint();
-                    File f = (File) itemObj;
-                    String entryName = targetDir.isEmpty() ? f.getName() : targetDir + f.getName();
-                    if (createOnly && f.isDirectory()) {
-                        session.stageMkdir(entryName + "/");
-                        continue;
-                    }
-                    stagePlainItemRecursive(session, f, entryName, baseFileSet, existingEntries,
-                            updateMode, storeOverride, control);
-                }
-            } else {
-                tempFileDir = new File(context.getCacheDir(), "stage_zip_copy_" + UUID.randomUUID());
-                //noinspection ResultOfMethodCallIgnored
-                tempFileDir.mkdirs();
-                int counter = 0;
-                Map<String, List<ArchiveBrowseUtil.RawEntry>> rawByArchive = new HashMap<>();
-                for (Object itemObj : items) {
-                    if (control != null) control.checkpoint();
-                    ZipEntryInfo zipEntry = (ZipEntryInfo) itemObj;
-                    File srcArchive = zipEntry.getZipFile();
-                    String fullPath = zipEntry.getFullPath();
-                    if (srcArchive == null || fullPath == null || "..".equals(zipEntry.getName())) continue;
-                    String archiveKey = srcArchive.getAbsolutePath();
-                    List<ArchiveBrowseUtil.RawEntry> baseSrc = rawByArchive.get(archiveKey);
-                    if (baseSrc == null) {
-                        baseSrc = ArchiveBrowseUtil.listEntries(srcArchive, ArchiveBrowseUtil.getCachedPassword(srcArchive));
-                        rawByArchive.put(archiveKey, baseSrc);
-                    }
-                    ArchiveStagingSession srcSession = ArchiveStagingStore.getSession(srcArchive);
-                    List<ArchiveBrowseUtil.RawEntry> sourceEntries = srcSession != null
-                            ? ArchiveStagingStore.applyOverlay(srcSession, baseSrc) : baseSrc;
-
-                    String dirPath = normalizeEntryPath(fullPath);
-                    boolean isDir = zipEntry.isDirectory()
-                            || fullPath.endsWith("/")
-                            || hasRawDescendant(sourceEntries, dirPath);
-                    if (isDir) {
-                        if (dirPath.isEmpty()) continue;
-                        String dirEntryName = targetDir + zipEntry.getName();
-                        Map<String, File> batchTargets = new LinkedHashMap<>();
-                        Map<File, String> stagedToEntry = new LinkedHashMap<>();
-                        List<Object[]> directCopies = new ArrayList<>();
-                        boolean anyChild = false;
-                        for (ArchiveBrowseUtil.RawEntry child : sourceEntries) {
-                            String childNorm = normalizeEntryPath(child.path());
-                            if (!childNorm.startsWith(dirPath + "/")) continue;
-                            anyChild = true;
-                            String rel = childNorm.substring(dirPath.length() + 1);
-                            String destEntry = dirEntryName + "/" + rel;
-                            if (child.isDirectory()) {
-                                if (!hasRawDescendant(sourceEntries, childNorm)) {
-                                    session.stageMkdir(destEntry + "/");
-                                }
-                                continue;
-                            }
-                            if (!shouldStageAdd(destEntry, child.lastModified(), existingEntries, updateMode)) {
-                                continue;
-                            }
-                            ArchiveStagingSession.ResolvedEntry resolved = srcSession != null
-                                    ? ArchiveStagingStore.resolveEntry(srcSession, baseSrc, child.path()) : null;
-                            if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
-                                directCopies.add(new Object[]{resolved.stagedPayloadFile(), destEntry});
-                            } else {
-                                String basePath = resolved != null && resolved.originBasePath() != null
-                                        ? resolved.originBasePath() : child.path();
-                                File tmp = new File(tempFileDir, "entry_" + (counter++));
-                                batchTargets.put(basePath, tmp);
-                                stagedToEntry.put(tmp, destEntry);
-                            }
-                        }
-                        if (!anyChild) {
-                            session.stageMkdir(dirEntryName + "/");
-                        } else {
-                            if (!batchTargets.isEmpty()) {
-                                ArchivePasswordPrompt.extractEntries(context, srcArchive, batchTargets, transferListener());
-                                for (Map.Entry<File, String> e : stagedToEntry.entrySet()) {
-                                    if (control != null) control.checkpoint();
-                                    String dest = e.getValue();
-                                    session.stageUpsertFile(dest, e.getKey(),
-                                            baseFileSet.contains(ArchiveStagingSession.normalizePath(dest, false)),
-                                            storeOverride);
-                                    existingEntries.put(dest, e.getKey().lastModified());
-                                }
-                            }
-                            for (Object[] dc : directCopies) {
-                                if (control != null) control.checkpoint();
-                                File payload = (File) dc[0];
-                                String dest = (String) dc[1];
-                                session.stageUpsertFile(dest, payload,
-                                        baseFileSet.contains(ArchiveStagingSession.normalizePath(dest, false)),
-                                        storeOverride);
-                                existingEntries.put(dest, payload.lastModified());
-                            }
-                        }
-                    } else {
-                        String entryName = targetDir + zipEntry.getName();
-                        long srcMtime = zipEntry.getLastModified();
-                        for (ArchiveBrowseUtil.RawEntry re : sourceEntries) {
-                            if (normalizeEntryPath(re.path()).equals(dirPath)) {
-                                srcMtime = re.lastModified();
-                                break;
-                            }
-                        }
-                        if (!shouldStageAdd(entryName, srcMtime, existingEntries, updateMode)) continue;
-                        ArchiveStagingSession.ResolvedEntry resolved = srcSession != null
-                                ? ArchiveStagingStore.resolveEntry(srcSession, baseSrc, fullPath) : null;
-                        if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
-                            session.stageUpsertFile(entryName, resolved.stagedPayloadFile(),
-                                    baseFileSet.contains(ArchiveStagingSession.normalizePath(entryName, false)),
-                                    storeOverride);
-                        } else {
-                            String basePath = resolved != null && resolved.originBasePath() != null
-                                    ? resolved.originBasePath() : fullPath;
-                            File tmp = new File(tempFileDir, "entry_" + (counter++));
-                            ArchivePasswordPrompt.extractEntry(context, srcArchive, basePath, tmp);
-                            session.stageUpsertFile(entryName, tmp,
-                                    baseFileSet.contains(ArchiveStagingSession.normalizePath(entryName, false)),
-                                    storeOverride);
-                        }
-                        existingEntries.put(entryName, srcMtime);
-                    }
-                }
-            }
-        } finally {
-            finishActiveProgress();
-            if (tempFileDir != null) Util.deleteDir(tempFileDir);
-        }
-
-        final int pending = session.pendingCount();
-        context.handler.post(() -> {
-            context.refreshPanesViewingArchive(zipFile);
-            if (pending > 0) {
-                feedback(context.getString(R.string.archive_staged_notice, pending));
-            }
-        });
-        return true;
+        return zipStaging.stageItemsIntoZipSession(items, zipFile, currentPath, compressionLevel, updateMode, createOnly);
     }
 
-    private void stagePlainItemRecursive(
+    void stagePlainItemRecursive(
             ArchiveStagingSession session,
             File item,
             String entryPath,
@@ -1934,69 +1031,17 @@ public class FileOperationsHelper implements FileOpsPort {
             int updateMode,
             Boolean storeOverride,
             TransferControl control) throws IOException {
-        if (control != null) control.checkpoint();
-        if (item.isDirectory()) {
-            File[] children = item.listFiles();
-            if (children == null || children.length == 0) {
-                session.stageMkdir(entryPath + "/");
-                return;
-            }
-            for (File child : children) {
-                stagePlainItemRecursive(session, child, entryPath + "/" + child.getName(),
-                        baseFileSet, existingEntries, updateMode, storeOverride, control);
-            }
-            return;
-        }
-        if (!shouldStageAdd(entryPath, item.lastModified(), existingEntries, updateMode)) return;
-        session.stageUpsertFile(
-                entryPath,
-                item,
-                baseFileSet.contains(ArchiveStagingSession.normalizePath(entryPath, false)),
-                storeOverride);
-        existingEntries.put(entryPath, item.lastModified());
+        zipStaging.stagePlainItemRecursive(session, item, entryPath, baseFileSet, existingEntries, updateMode, storeOverride, control);
     }
 
-    private boolean shouldStageAdd(
+    boolean shouldStageAdd(
             String targetName,
             long sourceModified,
             Map<String, Long> existingEntries,
             int updateMode) {
-        Long existingTime = null;
-        for (Map.Entry<String, Long> e : existingEntries.entrySet()) {
-            if (e.getKey().equals(targetName) || e.getKey().startsWith(targetName + "/")) {
-                existingTime = e.getValue();
-                break;
-            }
-        }
-        if (updateMode == UPDATE_MODE_SKIP_ALL) return existingTime == null;
-        if (updateMode == UPDATE_MODE_UPDATE_AND_REPLACE) {
-            return existingTime == null || sourceModified > existingTime;
-        }
-        return true;
+        return zipStaging.shouldStageAdd(targetName, sourceModified, existingEntries, updateMode);
     }
 
-    private SigningKey requireZipSigner() throws IOException {
-        SigningKey[] signer = new SigningKey[1];
-        CountDownLatch ready = new CountDownLatch(1);
-        context.handler.post(() -> {
-            if (context.isFinishing() || context.isDestroyed()) {
-                ready.countDown();
-                return;
-            }
-            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
-                signer[0] = sw;
-                ready.countDown();
-            }, ready::countDown);
-        });
-        try {
-            ready.await();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new TransferCancelledException();
-        }
-        if (signer[0] == null) throw new TransferCancelledException();
-        return signer[0];
-    }
 
     private void performAddToZip(List items, File zipFile, String currentPath, CompressionLevel compressionLevel,
                                   int updateMode, char[] destPassword, boolean createOnly) throws IOException {
@@ -2079,10 +1124,10 @@ public class FileOperationsHelper implements FileOpsPort {
                         sourceEntries = ArchiveBrowseUtil.listEntries(srcArchive);
                         entriesByArchive.put(archiveKey, sourceEntries);
                     }
-                    String dirPath = normalizeEntryPath(fullPath);
+                    String dirPath = ZipEntryPathUtils.normalizeEntryPath(fullPath);
                     boolean isDir = zipEntry.isDirectory()
                             || fullPath.endsWith("/")
-                            || hasRawDescendant(sourceEntries, dirPath);
+                            || ZipEntryPathUtils.hasRawDescendant(sourceEntries, dirPath);
                     if (isDir) {
                         if (dirPath.isEmpty()) continue;
                         String dirEntryName = targetDir + zipEntry.getName();
@@ -2090,7 +1135,7 @@ public class FileOperationsHelper implements FileOpsPort {
                         List<Object[]> pendingBatchAdds = new ArrayList<>();
                         for (ArchiveBrowseUtil.RawEntry child : sourceEntries) {
                             if (child.isDirectory()) continue;
-                            String childName = normalizeEntryPath(child.path());
+                            String childName = ZipEntryPathUtils.normalizeEntryPath(child.path());
                             if (!childName.startsWith(dirPath + "/")) continue;
                             String entryName = dirEntryName + "/" + childName.substring(dirPath.length() + 1);
                             if (!shouldAdd(entryName, child.lastModified(), existingEntries, updateMode, toRemove))
@@ -2108,7 +1153,7 @@ public class FileOperationsHelper implements FileOpsPort {
                     } else {
                         long srcMtime = zipEntry.getLastModified();
                         for (ArchiveBrowseUtil.RawEntry re : sourceEntries) {
-                            if (normalizeEntryPath(re.path()).equals(dirPath)) {
+                            if (ZipEntryPathUtils.normalizeEntryPath(re.path()).equals(dirPath)) {
                                 srcMtime = re.lastModified();
                                 break;
                             }
@@ -2149,54 +1194,13 @@ public class FileOperationsHelper implements FileOpsPort {
                     sourceZip.addFile(f, params);
                 }
             }
-            addEmptyFolders(tempFileDir != null ? tempFileDir : context.getCacheDir(), sourceZip, emptyFolders);
+            ZipEntryPathUtils.addEmptyFolders(tempFileDir != null ? tempFileDir : context.getCacheDir(), sourceZip, emptyFolders);
         } finally {
             if (zipControl != null) zipControl.detach();
             if (tempFileDir != null) Util.deleteDir(tempFileDir);
         }
     }
 
-    /** True when at least one stored entry lives under {@code dirPath + "/"}. */
-    private static boolean hasRawDescendant(List<ArchiveBrowseUtil.RawEntry> entries, String dirPath) {
-        if (dirPath.isEmpty()) return false;
-        for (ArchiveBrowseUtil.RawEntry re : entries) {
-            if (re.isDirectory()) continue;
-            if (normalizeEntryPath(re.path()).startsWith(dirPath + "/")) return true;
-        }
-        return false;
-    }
-
-    private static String normalizeEntryPath(String entryPath) {
-        if (entryPath == null) return "";
-        String name = entryPath.replace('\\', '/');
-        while (name.endsWith("/")) name = name.substring(0, name.length() - 1);
-        return name;
-    }
-
-    /** Keeps genuinely empty folders copied out of an archive visible in the target. */
-    private static void addEmptyFolders(File tempDir, ZipFile zip, List<String> folderPaths) {
-        if (folderPaths.isEmpty() || tempDir == null) return;
-        int n = 0;
-        for (String path : folderPaths) {
-            String clean = normalizeEntryPath(path);
-            if (clean.isEmpty()) continue;
-            int cut = clean.lastIndexOf('/');
-            String leaf = cut >= 0 ? clean.substring(cut + 1) : clean;
-            if (leaf.isEmpty()) continue;
-            try {
-                // zip4j can only add a directory it can see on disk, so a scratch
-                // one is created with the wanted leaf name under its wanted parent.
-                File container = new File(tempDir, "empty_" + (n++));
-                if (!container.mkdirs()) continue;
-                File scratch = new File(container, leaf);
-                if (!scratch.mkdirs()) continue;
-                ZipParameters params = new ZipParameters();
-                if (cut > 0) params.setRootFolderNameInZip(clean.substring(0, cut));
-                zip.addFolder(scratch, params);
-            } catch (Exception ignored) {
-            }
-        }
-    }
 
     private boolean shouldAdd(String targetName, long sourceModified, Map<String, Long> existingEntries, int updateMode, Set<String> toRemove) {
         Long existingTime = null;
@@ -2224,49 +1228,9 @@ public class FileOperationsHelper implements FileOpsPort {
             if (name.equals(targetName) || name.startsWith(targetName + "/")) toRemove.add(name);
     }
 
-    private String summarizeItems(List<?> items) {
-        StringBuilder sb = new StringBuilder();
-        int limit = Math.min(items.size(), 3);
-        for (int i = 0; i < limit; i++) {
-            Object o = items.get(i);
-            sb.append(o instanceof File ? ((File) o).getName() : ((ZipEntryInfo) o).getName());
-            if (i < limit - 1) sb.append(", ");
-        }
-        if (items.size() > limit) sb.append(" ").append(context.rss.getString(R.string.plus_n_more, items.size() - limit));
-        return sb.toString();
-    }
 
-    private boolean copyFromZip(List<Object> items) throws IOException {
-        File destinationFolder = context.paneFolder(!adapter.pane1);
-        if (destinationFolder instanceof RemoteFile) {
-            feedback(R.string.network_extract_first);
-            // Move callers delete archive sources only when this returns true.
-            return false;
-        }
-        RecyclerView.Adapter destAdapter = ((RecyclerView) context
-                .paneView(!adapter.pane1)).getAdapter();
-        if (SafFs.isSaf(destinationFolder)) {
-            // Entries have to be extracted before they can be streamed into a
-            // provider folder, which this path does not do yet.
-            feedback(R.string.saf_transfer_unsupported);
-            return true;
-        }
-        if (!(destAdapter instanceof MainFilesArrayAdapter)) {
-            feedback(R.string.saf_transfer_unsupported);
-            return true;
-        }
-        MainFilesArrayAdapter otherPaneAdapter = (MainFilesArrayAdapter) destAdapter;
-        boolean destIsZip = otherPaneAdapter != null && otherPaneAdapter.isInZip;
-        if (destIsZip && !ArchiveBrowseUtil.isZipLike(destinationFolder)) {
-            // Browsing a 7z/rar/tar: entries cannot be written back into it.
-            feedback(R.string.archive_not_editable);
-            return true;
-        }
-        if (destIsZip) {
-            return copyToZip(items, destinationFolder, otherPaneAdapter.currentZipPath);
-        } else {
-            return copyToRegularFolder(items, destinationFolder);
-        }
+    boolean copyFromZip(List<Object> items) throws IOException {
+        return entryOps.copyFromZip(items);
     }
 
     public void extractZipEntry(ZipEntryInfo zipEntry, File destinationFolder) throws IOException {
@@ -2296,7 +1260,7 @@ public class FileOperationsHelper implements FileOpsPort {
                     String rel = name.substring(prefix.length());
                     if (rel.isEmpty()) continue;
                     if (re.isDirectory()) {
-                        if (!hasRawDescendant(overlay, normalizeEntryPath(name))) {
+                        if (!ZipEntryPathUtils.hasRawDescendant(overlay, ZipEntryPathUtils.normalizeEntryPath(name))) {
                             emptyFoldersToCreate.add(new File(destinationFolder, entryName + "/" + rel));
                         }
                         continue;
