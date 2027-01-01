@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.files;
-import io.github.abdurazaaqmohammed.ui.files.FileSearchController.XmlFileGroup;
+import io.github.abdurazaaqmohammed.ui.files.XmlSearchDialogs.XmlFileGroup;
 
 import io.github.abdurazaaqmohammed.domain.files.ContentHit;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
