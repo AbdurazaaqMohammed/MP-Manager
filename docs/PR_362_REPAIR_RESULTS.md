@@ -12,6 +12,7 @@ The changes retain preference keys, storage formats, delete confirmations, and b
 The changes reuse the shared controls and execution helpers.
 No dependency changed.
 
+
 The pinned native runtime still exports the earlier Java package names.
 The bridge declarations restore those names without changing downloads, pins, consent, or certificate checks.
 The service now promotes itself during creation before an idle stop can complete.
@@ -466,4 +467,57 @@ The earlier full gallery class passed four methods and timed out during the syst
 A later replay lost ADB output and failed screenshot capture and cleanup after the automation connection dropped.
 The device-side log above preserves the final passing result.
 Design review: retain production behavior and use the existing frame-wait helper.
+No dependency changed.
+
+
+## Signing profile probe timing
+
+The profile click applies the saved alias before an asynchronous probe updates it.
+The fixture now checks the temporary alias inside the same UI callback.
+The fixture retains the final alias, preference, adapter, and helper assertions.
+Seven cases cover JKS, BKS, PKCS12, debug keys, and extension-based probe selection.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+$methods = 'savedProfileAppliesToMultiAliasKeystore','debugProfileWithEmptyPassphraseProbesSoleAlias','pkcs12ProfileAppliesToMultiAliasKeystore','bksProfileAppliesToMultiAliasKeystore','extensionlessProfileAppliesThroughCandidateProbe','extensionlessPkcs12ProfileAppliesThroughCandidateProbe','keystoreSuffixProfileAppliesThroughCandidateProbe'
+$selectors = ($methods | ForEach-Object { 'io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#' + $_ }) -join ','
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class $selectors io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+All seven tests passed on API 37.
+Logs: `build/pr362-signing-transient-build.log` and `build/pr362-signing-transient-final.log`.
+The earlier shared-process run failed after the probe replaced the temporary alias before the polling assertion.
+Design review: preserve production behavior and retain assertions for both the initial and final states.
+No dependency changed.
+
+## Media tutorial and healthy automation replay
+
+PR #391 merged at `4ebabb59d` after CI run `53155648851` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr391-post-merge-compliance.log`.
+
+The media window dump identified `ImmersiveModeConfirmation` as the focused window.
+The hierarchy showed the system tutorial title and its confirmation button above the player dialog.
+The fixture now confirms that tutorial and waits for dialog focus before sending Back.
+The fixture retains actual Back input, dismissal, font, theme, persistence, and recreation assertions.
+Earlier direct-dispatch and focus-only experiments failed and remain in the local logs.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.ViewerFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#signingDialogUnderPackDynamicRtlAndLargeFont io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-tutorial-final.log 2>&1'
+adb -s emulator-5560 pull /sdcard/pr362-media-tutorial-final.log build/pr362-media-tutorial-final.log
+```
+
+All commands returned zero.
+All nine tests passed on API 37 in 179 seconds.
+The reader feedback and two signing methods required no source change for this replay.
+Logs: `build/pr362-media-tutorial-build.log` and `build/pr362-media-tutorial-final.log`.
+Design review: preserve production behavior, use the existing UI Automator dependency, and retain actual cancellation input.
 No dependency changed.

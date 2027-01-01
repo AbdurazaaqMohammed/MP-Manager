@@ -130,7 +130,7 @@ public class MediaPlayerDialogsInstrumentedTest {
                 TextView last = (TextView) list.getChildAt(list.getChildCount() - 1);
                 assertEquals(host.getString(R.string.close_player), last.getText().toString());
             });
-            pressBack();
+            pressBack(dialog);
             awaitDetached(dialog);
             closeHost();
         }
@@ -202,7 +202,7 @@ public class MediaPlayerDialogsInstrumentedTest {
         // The picker callback dismisses and reopens subtitle settings.
         View reopened = pollByTitle(host.getString(R.string.subtitle_settings), 30_000);
         assertNotNull("Subtitle settings reopened after delay change", reopened);
-        pressBack();
+        pressBack(reopened);
         awaitDetached(reopened);
         closeHost();
     }
@@ -294,7 +294,18 @@ public class MediaPlayerDialogsInstrumentedTest {
         });
     }
 
-    private void pressBack() {
+    private void pressBack(View dialog) throws Exception {
+        androidx.test.uiautomator.UiDevice device =
+                androidx.test.uiautomator.UiDevice.getInstance(instrumentation);
+        androidx.test.uiautomator.UiObject2 tutorial = device.findObject(
+                androidx.test.uiautomator.By.res("com.android.systemui", "immersive_cling_title"));
+        if (tutorial != null) {
+            androidx.test.uiautomator.UiObject2 confirm = device.findObject(
+                    androidx.test.uiautomator.By.res("com.android.systemui", "ok"));
+            assertNotNull("Immersive tutorial confirmation present", confirm);
+            confirm.click();
+        }
+        pollUntil(dialog::hasWindowFocus, "Dialog owns the focused window");
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         instrumentation.waitForIdleSync();
     }

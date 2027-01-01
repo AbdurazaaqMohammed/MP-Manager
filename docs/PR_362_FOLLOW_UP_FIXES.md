@@ -338,6 +338,11 @@ Do not repeat a completed repair only because its original finding remains in th
 PR #386 merged AAPT2 support at `ee4fdc332` after CI run `53146419148` passed.
 PR #389 merged font and ARSC feedback fixture repairs at `f1b62b292` after CI run `53150667632` passed.
 PR #390 merged SQLite picker cancellation at `f19c8cdf9` after CI run `53151724299` passed.
+PR #391 merged gallery frame waits at `4ebabb59d` after CI run `53155648851` passed.
+The signing profile fixture now observes the temporary alias before asynchronous probing can replace it.
+Seven profile tests passed on API 37.
+The media fixture now confirms the immersive tutorial before sending Back to the focused dialog.
+The media, reader feedback, and signing replay passed nine tests on API 37.
 Each post-merge compliance command returned zero.
 The latest two commands reused six cached passing tests.
 Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for exact commands, counts, failures, and scope limits.
