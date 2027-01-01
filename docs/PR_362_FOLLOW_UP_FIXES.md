@@ -287,7 +287,7 @@ The baseline contains incomplete classes and does not establish complete applica
 
 PR #380 merged at `8d07aafbf`.
 Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for the follow-up repair evidence.
-The repair branch contains these production changes:
+PR #382 merged these production changes at `423bd8bc5`:
 
 | Commit | Repair |
 | --- | --- |
@@ -308,7 +308,9 @@ The API 31 full-suite replay completed 819 methods before an input timeout.
 It recorded 799 passes, 13 failures, and seven assumption skips.
 The later API 31 merge-dialog and native-writeback replay passed all eight methods.
 The API 37 device confirms 16 KiB pages.
-AAPT2 and DjVu still fail ELF alignment checks on that device.
+AAPT2 still fails ELF alignment checks on that device.
+The later DjVu repair passes normal consent, verified download, and rendering on both page sizes.
+Read [DJVU_PACK.md](DJVU_PACK.md) for the source and build record.
 Do not close F01 through F10 from these focused results.
 The original API 37 and 16 KiB matrix remains separate.
 
@@ -323,8 +325,8 @@ Use the inventory in section 4 to retain coverage of every original failing clas
 Priority: first.
 Classification: observed crash on both revisions; writeback acceptance remains incomplete.
 
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java:27–53`.
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java:1702–1715`.
+Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java:27â€“53`.
+Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java:1702â€“1715`.
 The service crash reports `ForegroundServiceDidNotStartInTimeException`.
 The service starts and stops through independent progress paths.
 Source comparison does not establish the precise race.
