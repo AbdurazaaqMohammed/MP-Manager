@@ -186,4 +186,117 @@ final class CopyMoveEntryHelper {
             return host.copyToRegularFolder(items, destinationFolder);
         }
     }
+
+    public void copyItemsAsync(List<Object> items) {
+        host.runWithProgress(host.context.rss.getString(R.string.copying, CopyMoveEntryHelper.summarizeItems(host, items)), items, R.string.op_copying, () -> copyMultiple(items));
+    }
+
+    /** Copies the selection into an explicitly chosen folder (same-pane paste). */
+    public void copyItemsToFolder(List<Object> items, File destinationFolder) {
+        host.runWithProgress(host.context.rss.getString(R.string.copying, CopyMoveEntryHelper.summarizeItems(host, items)), items, R.string.op_copying,
+                () -> host.copyToDestination(items, destinationFolder));
+    }
+
+    /** Moves the selection into an explicitly chosen folder (same-pane paste). */
+    public void moveItemsToFolder(List<Object> items, File destinationFolder) {
+        host.runWithProgress(host.context.rss.getString(R.string.moving_f, CopyMoveEntryHelper.summarizeItems(host, items)), items, R.string.op_moving,
+                () -> host.moveToDestination(items, destinationFolder));
+    }
+
+    public void copyAsync(Object item) {
+        if (host.adapter.isMultiSelectMode() && !host.adapter.getSelectedFiles().isEmpty()) copyItemsAsync(host.adapter.getSelectedFiles());
+        else copyItemsAsync(Collections.singletonList(item));
+    }
+
+    public void moveAsync(Object item) {
+        List<Object> items = (host.adapter.isMultiSelectMode() && !host.adapter.getSelectedFiles().isEmpty())
+                ? host.adapter.getSelectedFiles() : Collections.singletonList(item);
+        host.runWithProgress(host.context.rss.getString(R.string.moving_f, CopyMoveEntryHelper.summarizeItems(host, items)), items, R.string.op_moving, () -> move(item));
+    }
+
+    public void copy(Object item) throws IOException {
+        if (host.adapter.isMultiSelectMode() && !host.adapter.getSelectedFiles().isEmpty()) {
+            copyMultiple(host.adapter.getSelectedFiles());
+        } else {
+            copyMultiple(Collections.singletonList(item));
+        }
+    }
+
+    public void copyMultiple(List<Object> items) throws IOException {
+        if (host.adapter.isInZip) {
+            host.copyFromZip(items);
+        } else {
+            host.copyToDestination(items);
+        }
+    }
+
+    public void move(Object item) throws IOException {
+        if (host.adapter.isMultiSelectMode() && !host.adapter.getSelectedFiles().isEmpty()) {
+            List<Object> itemsToMove = host.adapter.getSelectedFiles();
+            if (host.adapter.isInZip) {
+                if (!host.copyFromZip(itemsToMove)) return;
+                List<ZipEntryInfo> toDelete = new ArrayList<>();
+                for (Object o : itemsToMove) {
+                    if (o instanceof ZipEntryInfo ze) toDelete.add(ze);
+                }
+                if (!toDelete.isEmpty()) host.deleteZipEntry(toDelete.toArray(new ZipEntryInfo[0]));
+                host.context.handler.post(host.adapter::clearSelection);
+            } else {
+                host.moveToDestination(itemsToMove);
+            }
+        } else if (host.adapter.isInZip) {
+            if (!host.copyToDestination(Collections.singletonList(item))) return;
+            // Degrades to a copy when the source archive cannot be rewritten
+            // (7z/rar/tar): the data is already out, nothing more to do.
+            if (ArchiveBrowseUtil.isZipLike(((ZipEntryInfo) item).getZipFile()))
+                host.deleteZipEntry((ZipEntryInfo) item);
+            host.context.handler.post(host.adapter::clearSelection);
+        } else {
+            host.moveToDestination(Collections.singletonList(item));
+        }
+    }
+
+    public void moveZipEntryWithSigning(Object item, File zipFile, boolean autoSign, SigningKey sw) {
+        List<Object> items = (host.adapter.isMultiSelectMode() && !host.adapter.getSelectedFiles().isEmpty())
+                ? new ArrayList<>(host.adapter.getSelectedFiles())
+                : (item != null ? Collections.singletonList(item) : Collections.emptyList());
+        if (items.isEmpty()) return;
+
+        final boolean deferStage = ArchiveStagingStore.shouldStage(host.context, zipFile);
+        host.runWithProgress(host.context.rss.getString(R.string.moving_f, CopyMoveEntryHelper.summarizeItems(host, items)), items, R.string.op_moving, () -> {
+            if (!deferStage && zipFile != null && host.uiPrefs().genBackup()) {
+                FileUtils.backupOnce(zipFile);
+            }
+            if (!host.copyFromZip(items)) return;
+            List<ZipEntryInfo> toDelete = new ArrayList<>();
+            for (Object o : items) {
+                if (o instanceof ZipEntryInfo) toDelete.add((ZipEntryInfo) o);
+            }
+            if (!toDelete.isEmpty()) {
+                host.deleteZipEntry(toDelete.toArray(new ZipEntryInfo[0]));
+            }
+            host.context.handler.post(host.adapter::clearSelection);
+            if (!deferStage && autoSign && sw != null && zipFile != null) {
+                ProgressManager pm = host.progress.activeProgress();
+                try {
+                    if (pm != null) {
+                        pm.setBytes(0L, 0L);
+                        pm.setProgress(0, 100);
+                        pm.setText(host.context.rss.getString(R.string.signing, zipFile.getName()));
+                    }
+                    sw.signApk(zipFile, pm, 0, 100);
+                } catch (Exception e) {
+                    if (TransferCancelledException.isCancellation(e)) {
+                        throw e instanceof RuntimeException re ? re : new TransferCancelledException();
+                    }
+                    new ErrorUtil(host.context).showError(e);
+                }
+            }
+            if (!deferStage && zipFile != null) {
+                host.context.offerOuterUpdate(zipFile, host.adapter.pane1);
+            }
+        });
+    }
+
+
 }
