@@ -779,3 +779,61 @@ Design review: reuse existing polling and lifecycle APIs, preserve production be
 The API 37 full run continues with its original APK and failure record.
 The API 33-and-later locale cleanup passed on API 36.
 This slice does not establish older-platform locale cleanup or complete device acceptance.
+
+
+## Merged locale repair and later diagnostics
+
+PR #397 merged at `1ad40f717` after CI run `53175486682` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr397-post-merge-compliance.log`.
+The ordered locale and tools replay passed eleven tests in 139 seconds.
+The ordered locale, MultiDex, password-manager, accessibility, and gallery replay passed eight tests in 331 seconds.
+These groups include the repaired Ukrainian fixture before the affected classes.
+Logs: `build/pr362-locale-tools-group.log` and `build/pr362-locale-gallery-group.log`.
+
+Executed commands:
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-tools-group.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.ui.apk.MultiDexPickerInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ArchivePasswordsManagerInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryAccessibilityInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryLegacyInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-gallery-group.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-api36-merged-full.log 2>&1'
+```
+
+All three instrumentation shell commands started successfully.
+The first two commands returned zero with complete passing protocol records.
+The third command continues with the test APK from `0c1fd615a`.
+Merge `1ad40f717` contains the same source changes.
+The API 36 run has working Wi-Fi, pinned OCR models, Samba, and disposable public storage.
+The disposable volume is `6BBC-1522`.
+The API 37 run continues separately with its earlier APK and leaked locale.
+Do not combine either full-run record with focused replay results.
+
+The new API 36 run failed AAPT2 linking after successful resource compilation.
+Later fixtures removed its temporary compiler log.
+The AAPT2 fixture now includes compiler output in compile and link assertion messages.
+The assertions still require zero exit status.
+The diagnostic build returned zero.
+Log: `build/pr362-aapt2-diagnostics-build.log`.
+
+The spare API 31 AAPT2 replay failed all eleven methods during GitHub DNS lookup.
+Log: `build/pr362-aapt2-diagnostic-api31.log`.
+A separate replay used the existing binary after its pinned SHA-256 check.
+That replay passed all eleven methods in 4.287 seconds.
+Log: `build/pr362-aapt2-staged-api31.log`.
+This replay does not establish normal download behavior.
+The standalone binary also compiled and linked against a copy of the API 36 framework on API 31.
+These results do not resolve the ordered API 36 JNI link failure.
+
+Executed diagnostic commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-staged-api31.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain
+```
+
+Design review: retain all behavioral assertions, expose existing compiler diagnostics, and add no dependencies.
+
+The diagnostic host command returned zero and reused forty-four passing architecture, design, and line-count tests.
+Log: `build/pr362-aapt2-diagnostics-host.log`.
+The UI audit, STE100 check, and diff check returned zero.

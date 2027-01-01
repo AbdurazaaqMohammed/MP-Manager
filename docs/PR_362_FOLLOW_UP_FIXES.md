@@ -361,6 +361,11 @@ A broader replay completed fifty-two tests with one translation feedback observe
 The later focused MCP and translation group passed all seven tests.
 The MCP fixture now waits for the named seeded rule before deletion.
 Keep the ordered translation failure separate from its focused pass.
+PR #397 merged the locale and MCP repairs at `1ad40f717` after CI passed.
+Later ordered locale groups passed eleven tools tests and eight picker, password-manager, accessibility, and gallery tests.
+A fresh API 36 full run uses these merged repairs and the provisioned prerequisites.
+That run found an AAPT2 JNI link failure; compiler diagnostics now appear in assertion messages.
+The API 37 full run retains its earlier source and locale leak.
 The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.
