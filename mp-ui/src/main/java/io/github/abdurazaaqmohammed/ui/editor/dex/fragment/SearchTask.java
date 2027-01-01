@@ -70,7 +70,7 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules;
 class SearchTask {
     DexEditorActivity editorActivity;
 
-    private final WeakReference<SearchFragment> fragmentRef;
+    final WeakReference<SearchFragment> fragmentRef;
     final String query, path, type, highlightQuery;
     final boolean searchSubfolders, matchCase, isRegex, exactlyMatch, finalIsNumberValid;
     // Hoisted out of the per-class worker loop: these are constant for the whole search.
@@ -81,15 +81,15 @@ class SearchTask {
     private final String[] excludeArray;
     final Pattern compiledPattern;
     private final long finalTargetValue;
-    private final AtomicInteger foundCount = new AtomicInteger(0), processedCount = new AtomicInteger(0);
-    private final Handler mainHandler = AppExecutors.mainHandler();
+    final AtomicInteger foundCount = new AtomicInteger(0), processedCount = new AtomicInteger(0);
+    final Handler mainHandler = AppExecutors.mainHandler();
     final Map<String, String> openEditorsContent = new HashMap<>();
-    private ProgressManager progressDialog;
+    ProgressManager progressDialog;
     volatile boolean isStopped = false, warningShown = false, hasConfirmedLargeSearch = false;
     private final AtomicBoolean isFinalized = new AtomicBoolean(false);
     // Written by every worker thread and read by every worker thread -> must be atomic.
-    private final AtomicLong lastProgressUpdateTime = new AtomicLong(0);
-    private volatile ExecutorService executor;
+    final AtomicLong lastProgressUpdateTime = new AtomicLong(0);
+    volatile ExecutorService executor;
     private Map<DexBackedDexFile, Set<String>> dexMatchedStrings = Collections.emptyMap();
     private final boolean queryCouldMatchHeader;
 
@@ -180,7 +180,7 @@ class SearchTask {
                 ExecutorService ex = executor;
                 if (ex != null) ex.shutdownNow();
                 // On cancel/back press, show what was found so far
-                AppExecutors.io().execute(() -> finalizeResults(results));
+                AppExecutors.io().execute(() -> SearchTaskUiOps.finalizeResults(this, results));
             }
         });
         progressDialog.show();
@@ -204,7 +204,7 @@ class SearchTask {
 
         Runnable searchWorker = () -> {
             if (editorActivity.classTree == null) {
-                mainHandler.post(() -> onPostExecute(new ArrayList<>()));
+                mainHandler.post(() -> SearchTaskUiOps.onPostExecute(this, new ArrayList<>()));
                 return;
             }
 
@@ -255,12 +255,12 @@ class SearchTask {
                             final ClassDef classDef = classesToSearch.get(idx);
 
                             if (typeIsInteger && !finalIsNumberValid) {
-                                updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                 continue;
                             }
 
                             if (foundCount.get() >= 250000) {
-                                stopSearchWithLimit(activity);
+                                SearchTaskUiOps.stopSearchWithLimit(this, activity);
                                 return;
                             }
 
@@ -269,7 +269,7 @@ class SearchTask {
                                     if (!hasConfirmedLargeSearch) {
                                         if (!warningShown) {
                                             warningShown = true;
-                                            mainHandler.post(this::showWarningDialog);
+                                            mainHandler.post(() -> SearchTaskUiOps.showWarningDialog(this));
                                         }
                                         while (warningShown && !isStopped) {
                                             try {
@@ -296,7 +296,7 @@ class SearchTask {
                                     }
                                 }
                                 if (excluded) {
-                                    updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                    SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                     continue;
                                 }
                             }
@@ -310,7 +310,7 @@ class SearchTask {
                                     inPath = parentPath.equals(filterPath);
                                 }
                                 if (!inPath) {
-                                    updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                    SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                     continue;
                                 }
                             }
@@ -326,12 +326,12 @@ class SearchTask {
                                 }
                                 if (matchCls) {
                                     if (foundCount.incrementAndGet() >= 250000) {
-                                        stopSearchWithLimit(activity);
+                                        SearchTaskUiOps.stopSearchWithLimit(this, activity);
                                         return;
                                     }
                                     results.add(new TreeNode(clsNamePart, className, 0, false));
                                 }
-                                updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                 continue;
                             }
 
@@ -358,17 +358,17 @@ class SearchTask {
                                                     Set<String> matched = dexMatchedStrings.get(dex);
                                                     if (matched != null && matched != DexPoolPrefilter.SKIP_REF_FILTER
                                                             && (matched.isEmpty() || !DexReferenceScan.classReferencesAnyString(classDef, matched))) {
-                                                        updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                        SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                                         continue;
                                                     }
                                                 } else if (!DexPoolPrefilter.checkDexPool(dex, query, matchCase)) {
-                                                    updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                    SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                                     continue;
                                                 }
                                             }
                                             String rawSmali = SharedSmaliUtils.disassembleClassRaw(classDef);
                                             if (!isRegex && !queryHasNewline && !SmaliSyntaxCorpus.hasWhitespace(query) && !queryCouldMatchHeader && !SearchTaskOps.checkMatch(this, rawSmali)) {
-                                                updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                                 continue;
                                             }
                                             smali = SearchTaskOps.generateSmaliUnpooled(this, classDef, rawSmali);
@@ -376,7 +376,7 @@ class SearchTask {
 
                                         if (!isRegex && !queryHasNewline) {
                                             if (!SearchTaskOps.checkMatch(this, smali)) {
-                                                updateProgress(processedCount.incrementAndGet(), finalTotal);
+                                                SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                                                 continue;
                                             }
                                         }
@@ -392,12 +392,12 @@ class SearchTask {
                                                 try {
                                                     found = matcher.find();
                                                 } catch (StackOverflowError | OutOfMemoryError e) {
-                                                    stopSearchWithLimit(activity);
+                                                    SearchTaskUiOps.stopSearchWithLimit(this, activity);
                                                     return;
                                                 }
                                                 if (!found) break;
                                                 if (foundCount.incrementAndGet() >= 250000) {
-                                                    stopSearchWithLimit(activity);
+                                                    SearchTaskUiOps.stopSearchWithLimit(this, activity);
                                                     return;
                                                 }
                                                 int startPos = matcher.start();
@@ -420,7 +420,7 @@ class SearchTask {
                                             while ((end = smali.indexOf('\n', start)) != -1) {
                                                 if (SearchTaskOps.checkMatchInRange(this, smali, start, end)) {
                                                     if (foundCount.incrementAndGet() >= 250000) {
-                                                        stopSearchWithLimit(activity);
+                                                        SearchTaskUiOps.stopSearchWithLimit(this, activity);
                                                         return;
                                                     }
                                                     String lineText = smali.substring(start, end);
@@ -435,7 +435,7 @@ class SearchTask {
                                             }
                                             if (start < smali.length() && SearchTaskOps.checkMatchInRange(this, smali, start, smali.length())) {
                                                 if (foundCount.incrementAndGet() >= 250000) {
-                                                    stopSearchWithLimit(activity);
+                                                    SearchTaskUiOps.stopSearchWithLimit(this, activity);
                                                     return;
                                                 }
                                                 String lineText = smali.substring(start);
@@ -452,7 +452,7 @@ class SearchTask {
                                 case "Field name":
                                     for (Field field : classDef.getFields()) {
                                         if (SearchTaskOps.checkMatch(this, field.getName())) {
-                                            if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
+                                            if (foundCount.incrementAndGet() >= 250000) { SearchTaskUiOps.stopSearchWithLimit(this, activity); return; }
                                             if (smali == null) smali = SearchTaskOps.generateSmaliSafe(this, classDef);
                                             String snippetText = ".field " + AccessFlags.formatAccessFlagsForField(field.getAccessFlags()) + " " + field.getName() + ":" + field.getType();
                                             int lineIdx = SmaliSearchText.declarationLine(smali, ".field", field.getName() + ":" + field.getType());
@@ -468,7 +468,7 @@ class SearchTask {
                                 case "Method name":
                                     for (Method method : classDef.getMethods()) {
                                         if (SearchTaskOps.checkMatch(this, method.getName())) {
-                                            if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
+                                            if (foundCount.incrementAndGet() >= 250000) { SearchTaskUiOps.stopSearchWithLimit(this, activity); return; }
                                             if (smali == null) smali = SearchTaskOps.generateSmaliSafe(this, classDef);
                                             StringBuilder desc = new StringBuilder("(");
                                             for (MethodParameter param : method.getParameters()) desc.append(param.getType());
@@ -492,7 +492,7 @@ class SearchTask {
                                         for (SmaliSearchText.Literal literal : SmaliSearchText.literals(smali)) {
                                             if (isStopped || Thread.currentThread().isInterrupted()) return;
                                             if (!SearchTaskOps.checkMatch(this, literal.value())) continue;
-                                            if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
+                                            if (foundCount.incrementAndGet() >= 250000) { SearchTaskUiOps.stopSearchWithLimit(this, activity); return; }
                                             TreeNode snippet = new TreeNode(literal.source(), className, 0, false);
                                             snippet.setSnippet(true);
                                             snippet.setLineNumber(literal.line());
@@ -548,7 +548,7 @@ class SearchTask {
                                                     if (Character.isLetterOrDigit(next))
                                                         continue;
                                                     if (foundCount.incrementAndGet() >= 250000) {
-                                                        stopSearchWithLimit(activity);
+                                                        SearchTaskUiOps.stopSearchWithLimit(this, activity);
                                                         return;
                                                     }
                                                     TreeNode snippet = new TreeNode(line.trim(), className, 0, false);
@@ -573,7 +573,7 @@ class SearchTask {
                                 }
                                 results.add(classNode);
                             }
-                            updateProgress(processedCount.incrementAndGet(), finalTotal);
+                            SearchTaskUiOps.updateProgress(this, processedCount.incrementAndGet(), finalTotal);
                         }
                     }
                 });
@@ -586,102 +586,11 @@ class SearchTask {
             }
 
             if (isFinalized.compareAndSet(false, true)) {
-                finalizeResults(results);
+                SearchTaskUiOps.finalizeResults(this, results);
             }
         };
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(searchWorker);
         progressDialog.bindFuture(future);
-    }
-
-    private void finalizeResults(List<TreeNode> results) {
-        List<TreeNode> tree;
-        if (results.isEmpty()) {
-            tree = new ArrayList<>();
-        } else {
-            List<TreeNode> snapshot;
-            synchronized (results) {
-                snapshot = new ArrayList<>(results);
-            }
-            
-            snapshot.sort(Comparator.comparing(TreeNode::getFullName));
-
-            tree = SearchFragment.buildSearchTreeStructure(snapshot);
-            tree.sort((n1, n2) -> {
-                if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
-                return n1.getName().compareTo(n2.getName());
-            });
-        }
-
-        mainHandler.post(() -> onPostExecute(tree));
-    }
-
-    private void stopSearchWithLimit(final DexEditorActivity activity) {
-        if (!isStopped) {
-            isStopped = true;
-            ExecutorService ex = executor;
-            if (ex != null) ex.shutdownNow();
-            if (progressDialog != null) {
-                progressDialog.onFinished();
-                progressDialog.dismiss();
-            }
-            mainHandler.post(() ->
-                    MpFeedback.show(activity, activity.getString(R.string.search_exceed), null));
-        }
-    }
-
-    private void updateProgress(int processed, int total) {
-        long now = System.currentTimeMillis();
-        long last = lastProgressUpdateTime.get();
-        // The final update (processed == total) is always delivered so the dialog reaches 100%.
-        boolean isFinalUpdate = processed >= total;
-        if (!isFinalUpdate) {
-            // Rate limit: at most one UI post per interval, and only one worker wins the window.
-            // Previously `isStopped` forced a post for every remaining class, flooding the main thread.
-            if (now - last <= SearchFragment.PROGRESS_UPDATE_INTERVAL_MS) return;
-            if (!lastProgressUpdateTime.compareAndSet(last, now)) return;
-        } else {
-            lastProgressUpdateTime.set(now);
-        }
-        if (progressDialog != null) {
-            progressDialog.setProgress(processed, total);
-            progressDialog.setText("Found: " + foundCount.get());
-        }
-    }
-
-    private void showWarningDialog() {
-        SearchFragment fragment = fragmentRef.get();
-        if (fragment == null) return;
-        DialogUtil.showStyled(BaseDialog.builder(fragment.requireContext())
-                .setTitle(R.string.warning)
-                .setMessage(R.string.kres)
-                .setPositiveButton(R.string.cont, (dialog, which) -> {
-                    synchronized (this) {
-                        hasConfirmedLargeSearch = true;
-                        warningShown = false;
-                        this.notifyAll();
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
-                    isStopped = true;
-                    synchronized (this) {
-                        warningShown = false;
-                        this.notifyAll();
-                    }
-                })
-                .setCancelable(false));
-    }
-
-    private void onPostExecute(final List<TreeNode> tree) {
-        if (progressDialog != null) {
-            progressDialog.onFinished(); progressDialog.dismiss();
-        }
-        SearchFragment fragment = fragmentRef.get(); if (fragment == null) return; fragment.currentQuery = query; final DexEditorActivity activity = (DexEditorActivity) fragment.getActivity();
-        if (activity != null) {
-            activity.searchNodes.clear(); activity.searchNodes.addAll(tree); fragment.updateSearchInfoBar(); fragment.updateUIState();
-            if (fragment.adapter != null) {
-                fragment.adapter.setSearchList(true, highlightQuery); fragment.adapter.refreshVisibleNodes(); fragment.adapter.notifyDataSetChanged();
-            }
-        }
     }
 
 }
