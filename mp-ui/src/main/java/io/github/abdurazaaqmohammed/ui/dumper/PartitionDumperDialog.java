@@ -389,7 +389,7 @@ public final class PartitionDumperDialog {
                 TextView title = new TextView(dialogContext);
                 title.setId(android.R.id.text1);
                 title.setTextSize(15f);
-                title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                AppFont.monoBold(title, true);
                 title.setTextColor(onSurface);
                 title.setMaxLines(1);
                 title.setEllipsize(TextUtils.TruncateAt.END);

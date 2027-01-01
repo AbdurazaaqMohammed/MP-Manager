@@ -564,7 +564,7 @@ public class SetEditActivity extends BaseActivity {
 
         TextView tvKey = new TextView(dialogContext);
         tvKey.setText(" " + entry.key);
-        tvKey.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        AppFont.monoBold(tvKey, true);
         tvKey.setTextSize(14f);
         tvKey.setTextColor(MaterialColors.getColor(tvKey, com.google.android.material.R.attr.colorOnSurface));
         tvKey.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

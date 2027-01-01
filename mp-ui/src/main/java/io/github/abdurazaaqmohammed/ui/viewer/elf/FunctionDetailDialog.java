@@ -67,7 +67,7 @@ public final class FunctionDetailDialog {
         TextView title = new TextView(dialogContext);
         title.setText(function.displayName);
         title.setTextSize(16);
-        title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        AppFont.monoBold(title, true);
         int titleColor = MaterialColors.getColor(title, android.R.attr.textColorPrimary, 0xFFFFFFFF);
         title.setTextColor(titleColor);
         root.addView(title);

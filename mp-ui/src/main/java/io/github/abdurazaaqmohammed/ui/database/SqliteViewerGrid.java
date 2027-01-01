@@ -187,7 +187,7 @@ final class SqliteViewerGrid {
             index.setText(String.valueOf(baseRow + r + 1));
             index.setGravity(Gravity.CENTER);
             index.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            index.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            AppFont.monoBold(index, true);
             index.setMinimumHeight(host.dp(48));
             index.setTextColor(textColor);
             index.setContentDescription(host.getString(R.string.sqlite_row_actions));

@@ -289,7 +289,7 @@ final class FunctionDetailCfgTab {
                 TextView eTv = new TextView(activity);
                 eTv.setText(edgeLabel);
                 eTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                eTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                AppFont.monoBold(eTv, true);
                 eTv.setTextColor(edgeColor);
                 eTv.setPadding(activity.dp(6), activity.dp(4), activity.dp(6), activity.dp(4));
                 eTv.setBackground(ContextCompat.getDrawable(activity, R.drawable.bg_ripple));
@@ -309,7 +309,7 @@ final class FunctionDetailCfgTab {
             TextView retTv = new TextView(activity);
             retTv.setText("Return / Exit");
             retTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            retTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            AppFont.monoBold(retTv, true);
             retTv.setTextColor(MaterialColors.getColor(activity, com.google.android.material.R.attr.colorTertiary, Color.TRANSPARENT));
             retTv.setPadding(activity.dp(2), activity.dp(6), activity.dp(2), activity.dp(2));
             AppFont.applyTo(retTv);

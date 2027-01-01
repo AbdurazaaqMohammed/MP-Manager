@@ -128,7 +128,7 @@ final class FunctionDetailEditDialog {
         TextView budgetTv = new TextView(dialogContext);
         budgetTv.setText(maxBytes + "/" + maxBytes + " B");
         budgetTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        budgetTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        AppFont.monoBold(budgetTv, true);
         budgetTv.setTextColor(okColor);
         optsRow.addView(nopFill);
         optsRow.addView(budgetTv);

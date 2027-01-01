@@ -121,7 +121,7 @@ final class FunctionDetailDisasmTab {
         }
         left.setText(title);
         left.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        left.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        AppFont.monoBold(left, true);
         left.setTextColor(active ? secondary : onSurfaceVariant);
         left.setSingleLine(true);
         left.setEllipsize(TextUtils.TruncateAt.START);
@@ -131,7 +131,7 @@ final class FunctionDetailDisasmTab {
         TextView right = new TextView(activity);
         right.setText(sizeBytes > 0 ? (sizeBytes + " B") : "jump");
         right.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        right.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        AppFont.monoBold(right, true);
         right.setTextColor(active ? secondary : onSurfaceVariant);
         android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
         pill.setCornerRadius(activity.dp(8));
@@ -314,7 +314,7 @@ final class FunctionDetailDisasmTab {
         int endOp = text.indexOf(' ');
         if (endOp <= 0) endOp = text.length();
         sb.setSpan(new ForegroundColorSpan(colorOpcode), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(AppFont.boldSpan(), 0, endOp, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         // Registers
         activity.applySpan(sb, Pattern.compile("\\b([xwXW]\\d{1,2}|wzr|xzr|sp|SP|xPP|xFP|xLR|xSP|xTHR|xDT|xHEAP|xNULL|r\\d{1,2}|lr|pc|fp)\\b"), colorReg);
@@ -470,7 +470,7 @@ final class FunctionDetailDisasmTab {
             TextView chevron = new TextView(activity);
             chevron.setText(">");
             chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            chevron.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            AppFont.monoBold(chevron, true);
             chevron.setTextColor(palette.branch);
             chevron.setPadding(activity.dp(12), activity.dp(8), activity.dp(8), activity.dp(8));
             chevron.setGravity(Gravity.CENTER_VERTICAL);

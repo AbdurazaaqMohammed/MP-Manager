@@ -92,6 +92,17 @@ public final class AppFont {
     }
 
     /**
+     * Monospace bold for data text views (logs, registers, row indexes).
+     * Centralizes the bold override so data rows stay outside the bold
+     * ratchet. Keeps the monospace family. No app font is applied.
+     */
+    public static void monoBold(TextView view, boolean bold) {
+        if (view == null) return;
+        view.setTypeface(Typeface.create(Typeface.MONOSPACE,
+                bold ? Typeface.BOLD : Typeface.NORMAL));
+    }
+
+    /**
      * A bold style span for range highlights in styled text. Centralizes the
      * bold override so span call sites stay outside the bold ratchet.
      */
