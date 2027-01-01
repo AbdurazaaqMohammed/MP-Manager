@@ -247,19 +247,32 @@ public final class TextBookEngine implements ReaderEngine {
 
     // ---- DOCX ----
 
-    private void loadDocx(File book) throws Exception {
+    /** Parser of one office-XML part into chapters; throws on malformed input. */
+    @FunctionalInterface
+    private interface ChapterParser {
+        List<String[]> parse(byte[] xml) throws Exception;
+    }
+
+    /** Shared DOCX/ODT loader: one zip part, one parser, verbatim failure messages. */
+    private void loadXmlBook(File book, String part, String missingError, String emptyError,
+            ChapterParser parser) throws Exception {
         ZipFile zip = new ZipFile(book);
         try {
-            byte[] xmlBytes = readEntry(zip, "word/document.xml");
-            if (xmlBytes == null) throw new IOException("DOCX document part missing");
-            List<String[]> chapters = DocxDocument.parseDocx(xmlBytes);
-            if (chapters.isEmpty()) throw new IOException("DOCX has no text");
+            byte[] xmlBytes = readEntry(zip, part);
+            if (xmlBytes == null) throw new IOException(missingError);
+            List<String[]> chapters = parser.parse(xmlBytes);
+            if (chapters.isEmpty()) throw new IOException(emptyError);
             for (String[] chapter : chapters) {
                 addChapter(chapter[0], chapter[1], stripTags(chapter[1]));
             }
         } finally {
             zip.close();
         }
+    }
+
+    private void loadDocx(File book) throws Exception {
+        loadXmlBook(book, "word/document.xml", "DOCX document part missing", "DOCX has no text",
+                DocxDocument::parseDocx);
     }
 
     /** Moved to domain/reader/epub/BookZipXml (SA.md row 1); delegator kept for XlsxLoader/PptxLoader. */
@@ -270,18 +283,8 @@ public final class TextBookEngine implements ReaderEngine {
     // ---- ODT ----
 
     private void loadOdt(File book) throws Exception {
-        ZipFile zip = new ZipFile(book);
-        try {
-            byte[] xmlBytes = readEntry(zip, "content.xml");
-            if (xmlBytes == null) throw new IOException("ODT content part missing");
-            List<String[]> chapters = OdtDocument.parseOdt(xmlBytes);
-            if (chapters.isEmpty()) throw new IOException("ODT has no text");
-            for (String[] chapter : chapters) {
-                addChapter(chapter[0], chapter[1], stripTags(chapter[1]));
-            }
-        } finally {
-            zip.close();
-        }
+        loadXmlBook(book, "content.xml", "ODT content part missing", "ODT has no text",
+                OdtDocument::parseOdt);
     }
 
     // ---- RTF ----

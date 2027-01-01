@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TableLayout;
 import android.widget.TableRow;
@@ -196,6 +197,13 @@ public final class DbViewerShared {
     /** Returns the WRAP_CONTENT layout constant. */
     public static int wrap() {
         return ViewGroup.LayoutParams.WRAP_CONTENT;
+    }
+
+    /** Builds row LayoutParams with a bottom margin. Body verbatim from KeyValueViewerActivity.layoutParams. */
+    public static LinearLayout.LayoutParams layoutParams(int bottomMargin) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(match(), wrap());
+        lp.bottomMargin = bottomMargin;
+        return lp;
     }
 
     private static int[] columnWidths(Context context, List<String> columnNames,

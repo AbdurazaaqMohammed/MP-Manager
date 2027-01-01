@@ -2,16 +2,14 @@ package io.github.abdurazaaqmohammed.ui.files;
 
 import android.app.Service;
 import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.os.Build;
 import android.os.IBinder;
 import androidx.core.app.NotificationCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.network.NetServiceOps;
 import io.github.abdurazaaqmohammed.util.misc.ForegroundServices;
 
 public class FtpForegroundService extends Service {
@@ -24,7 +22,7 @@ public class FtpForegroundService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        createNotificationChannel();
+        NetServiceOps.createNotificationChannel(this, CHANNEL_ID, R.string.notif_channel_background);
 
         Intent stopIntent = new Intent(this, StopReceiver.class);
         PendingIntent stopPendingIntent = PendingIntent.getBroadcast(this, 0, stopIntent, PendingIntent.FLAG_IMMUTABLE);
@@ -49,17 +47,6 @@ public class FtpForegroundService extends Service {
         ForegroundServices.start(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
 
         return START_NOT_STICKY;
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, getString(R.string.notif_channel_background), NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) {
-                manager.createNotificationChannel(channel);
-            }
-        }
     }
 
     @Override

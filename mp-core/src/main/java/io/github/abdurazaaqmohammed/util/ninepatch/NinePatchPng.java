@@ -65,7 +65,7 @@ public final class NinePatchPng {
                 if (first < 0) break;
                 chunkHeader[0] = (byte) first;
                 readFully(in, chunkHeader, 1, 7);
-                int length = readInt(chunkHeader, 0);
+                int length = NinePatchChunk.readInt(chunkHeader, 0);
                 if (length < 0) return false;
                 String type = new String(chunkHeader, 4, 4, StandardCharsets.US_ASCII);
                 if (CHUNK_NINE_PATCH.equals(type)) {
@@ -122,7 +122,7 @@ public final class NinePatchPng {
         while (offset < png.length) {
             if (offset + 12 > png.length)
                 throw new IOException("Truncated PNG chunk header at byte " + offset);
-            int length = readInt(png, offset);
+            int length = NinePatchChunk.readInt(png, offset);
             if (length < 0 || length > png.length - offset - 12)
                 throw new IOException("PNG chunk length " + length + " exceeds the file");
             String type = new String(png, offset + 4, 4, StandardCharsets.US_ASCII);
@@ -158,7 +158,7 @@ public final class NinePatchPng {
         while (offset < png.length) {
             if (offset + 12 > png.length)
                 throw new IOException("Truncated PNG chunk header at byte " + offset);
-            int length = readInt(png, offset);
+            int length = NinePatchChunk.readInt(png, offset);
             if (length < 0 || length > png.length - offset - 12)
                 throw new IOException("PNG chunk length " + length + " exceeds the file");
             String type = new String(png, offset + 4, 4, StandardCharsets.US_ASCII);
@@ -202,10 +202,4 @@ public final class NinePatchPng {
         out.write(value);
     }
 
-    private static int readInt(byte[] data, int offset) {
-        return ((data[offset] & 0xFF) << 24)
-                | ((data[offset + 1] & 0xFF) << 16)
-                | ((data[offset + 2] & 0xFF) << 8)
-                | (data[offset + 3] & 0xFF);
-    }
 }

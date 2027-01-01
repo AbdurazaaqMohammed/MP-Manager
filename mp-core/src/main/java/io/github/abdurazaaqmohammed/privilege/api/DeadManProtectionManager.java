@@ -197,30 +197,32 @@ public final class DeadManProtectionManager {
     private DeadManProtectionManager() {
     }
 
-    public static boolean isEnabled(@Nullable Context context) {
+    /** One boolean dead-man pref; an absent context means enabled. */
+    private static boolean flagPref(@Nullable Context context, String key) {
         if (context == null) return true;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean(PREF_DEAD_MAN_ENABLED, true);
+        return prefs.getBoolean(key, true);
+    }
+
+    private static void setFlagPref(@NonNull Context context, String key, boolean enabled) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean(key, enabled).apply();
+    }
+
+    public static boolean isEnabled(@Nullable Context context) {
+        return flagPref(context, PREF_DEAD_MAN_ENABLED);
     }
 
     public static void setEnabled(@NonNull Context context, boolean enabled) {
-        PreferenceManager.getDefaultSharedPreferences(context)
-                .edit()
-                .putBoolean(PREF_DEAD_MAN_ENABLED, enabled)
-                .apply();
+        setFlagPref(context, PREF_DEAD_MAN_ENABLED, enabled);
     }
 
     public static boolean isScriptAuditEnabled(@Nullable Context context) {
-        if (context == null) return true;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean(PREF_DEAD_MAN_SCRIPT_AUDIT, true);
+        return flagPref(context, PREF_DEAD_MAN_SCRIPT_AUDIT);
     }
 
     public static void setScriptAuditEnabled(@NonNull Context context, boolean enabled) {
-        PreferenceManager.getDefaultSharedPreferences(context)
-                .edit()
-                .putBoolean(PREF_DEAD_MAN_SCRIPT_AUDIT, enabled)
-                .apply();
+        setFlagPref(context, PREF_DEAD_MAN_SCRIPT_AUDIT, enabled);
     }
 
     @NonNull

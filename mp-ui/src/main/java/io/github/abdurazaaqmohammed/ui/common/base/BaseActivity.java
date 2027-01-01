@@ -522,30 +522,29 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    public void finishAndRemoveTask() {
+    /** Marks an explicit finish and detaches minimized-editor bookkeeping. */
+    private void finishAsExplicit() {
         if (!minimizedFinish) {
             explicitFinish = true;
             MinimizedEditors.unregister(this);
         }
+    }
+
+    @Override
+    public void finishAndRemoveTask() {
+        finishAsExplicit();
         super.finishAndRemoveTask();
     }
 
     @Override
     public void finishAffinity() {
-        if (!minimizedFinish) {
-            explicitFinish = true;
-            MinimizedEditors.unregister(this);
-        }
+        finishAsExplicit();
         super.finishAffinity();
     }
 
     @Override
     public void finishAfterTransition() {
-        if (!minimizedFinish) {
-            explicitFinish = true;
-            MinimizedEditors.unregister(this);
-        }
+        finishAsExplicit();
         super.finishAfterTransition();
     }
 

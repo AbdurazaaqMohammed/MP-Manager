@@ -16,9 +16,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.archive.InputSource;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -28,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
  * Static semantic scanner for privacy-invasive capabilities, device fingerprinting,
@@ -124,7 +123,7 @@ public final class PrivacyScannerEngine {
                 String name = source.getName();
                 if (progress != null) progress.onProgress(i, totalSteps, name);
 
-                byte[] dexBytes = readAll(source.openStream());
+                byte[] dexBytes = FileUtils.readAll(source.openStream());
                 DexBackedDexFile dex = new DexBackedDexFile(PrivacyBytecodeEngine.opcodesForDex(dexBytes), dexBytes);
                 dexBytes = null;
                 scanDexInternal(dex, report, checkpoint);
@@ -556,12 +555,4 @@ public final class PrivacyScannerEngine {
         return stringRegisters != null ? stringRegisters.get(keyReg) : null;
     }
 
-    private static byte[] readAll(InputStream is) throws Exception {
-        try (is; ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
-            return bos.toByteArray();
-        }
-    }
 }

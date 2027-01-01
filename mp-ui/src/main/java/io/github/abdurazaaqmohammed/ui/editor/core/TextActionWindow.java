@@ -905,17 +905,15 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	private void updatePasteButtonState() {
 			if (this.pasteButton != null) this.pasteButton.setEnabled(this.codeEditor.hasClip());
 	}
-	
+
+	private void setButtonVisibility(View button, boolean visible) {
+		if (button != null) {
+			button.setVisibility(visible ? View.VISIBLE : View.GONE);
+		}
+	}
+
 	private void updateCopyButtonVisibility() {
-		int visibility;
-		if (this.codeEditor.getCursor().isSelected()) {
-			visibility = View.VISIBLE;
-		} else {
-			visibility = View.GONE;
-		}
-		if(copyButton != null){
-			this.copyButton.setVisibility(visibility);
-		}
+		setButtonVisibility(copyButton, this.codeEditor.getCursor().isSelected());
 	}
 	
 	private void updateOpenLinkButtonVisibility() {
@@ -938,77 +936,30 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	}
 	
 	private void updateDeleteButtonVisibility() {
-		int visibility;
-		if (this.codeEditor.getCursor().isSelected() && this.codeEditor.isEditable()) {
-			visibility = View.VISIBLE;
-		} else {
-			visibility = View.GONE;
-		}
-		if(deleteButton != null){
-			this.deleteButton.setVisibility(visibility);
-		}
+		setButtonVisibility(deleteButton, this.codeEditor.getCursor().isSelected()
+				&& this.codeEditor.isEditable());
 	}
-	
+
 	private void updateCommentButtonVisibility(){
-		int visibility;
-		if (this.codeEditor.isEditable()) {
-			visibility = View.VISIBLE;
-		} else {
-			visibility = View.GONE;
-		}
-		if(commentButton != null){
-			this.commentButton.setVisibility(visibility);
-		}
+		setButtonVisibility(commentButton, this.codeEditor.isEditable());
 	}
 	
 	private void updateShareButtonVisibility() {
-		int visibility;
-		if (this.codeEditor.getCursor().isSelected()) {
-			visibility = View.VISIBLE;
-		} else {
-			visibility = View.GONE;
-		}
-		if(shareButton != null){
-			this.shareButton.setVisibility(visibility);
-		}
+		setButtonVisibility(shareButton, this.codeEditor.getCursor().isSelected());
 	}
-	
+
 	private void updateTranslateButtonVisibility() {
-		int visibility;
-		if (this.codeEditor.getCursor().isSelected()) {
-			visibility = View.VISIBLE;
-		} else {
-			visibility = View.GONE;
-		}
-		if(translateButton != null){
-			this.translateButton.setVisibility(visibility);
-		}
+		setButtonVisibility(translateButton, this.codeEditor.getCursor().isSelected());
 	}
-	
+
 	private void updatePasteButtonVisibility() {
-		int visibility;
-		if (this.codeEditor.isEditable()) {
-			visibility = View.VISIBLE;
-		} else {
-			visibility = View.GONE;
-		}
-		if(pasteButton != null){
-			this.pasteButton.setVisibility(visibility);
-		}
+		setButtonVisibility(pasteButton, this.codeEditor.isEditable());
 	}
-	
-	
+
+
 	private void updateCutButtonVisibility() {
-		int visibility;
-		boolean isSelected = this.codeEditor.getCursor().isSelected();
-		boolean isEditable = this.codeEditor.isEditable();
-		
-		if (isSelected && isEditable) {
-			visibility = View.VISIBLE;
-		} else {
-			visibility = View.GONE;
-		}
-			if (this.cutButton != null) this.cutButton.setVisibility(visibility);
+		setButtonVisibility(cutButton, this.codeEditor.getCursor().isSelected()
+				&& this.codeEditor.isEditable());
 	}
 	
 	

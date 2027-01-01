@@ -9,6 +9,7 @@ import com.google.gson.JsonPrimitive;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Pure, defensive parser for the fixed {@code /theme} row payload
@@ -185,15 +186,20 @@ public final class ThemePackParser {
      * tokens and unparseable colors are dropped. Malformed JSON or over-limit
      * payload throws {@link ParseException}.
      */
-    public static Map<String, Integer> parseColors(String json) {
+    /**
+     * Shared color-column reader: over-limit payload throws {@link ParseException},
+     * keys the canonicalizer rejects and unparseable colors are dropped.
+     */
+    private static Map<String, Integer> parseColorColumn(String json, String column,
+            int maxChars, String tooLarge, Function<String, String> canonicalizer) {
         if (json == null || json.trim().isEmpty()) return new LinkedHashMap<>();
-        if (json.length() > ThemePackContracts.MAX_COLORS_JSON_CHARS) {
-            throw new ParseException("colors payload too large");
+        if (json.length() > maxChars) {
+            throw new ParseException(tooLarge);
         }
         Map<String, Integer> out = new LinkedHashMap<>();
-        JsonObject obj = object(json, "colors");
+        JsonObject obj = object(json, column);
         for (Map.Entry<String, JsonElement> e : obj.entrySet()) {
-            String canonical = canonicalColorToken(e.getKey());
+            String canonical = canonicalizer.apply(e.getKey());
             if (canonical == null || e.getValue() == null) continue;
             JsonPrimitive p;
             try {
@@ -206,6 +212,11 @@ public final class ThemePackParser {
             if (argb != null) out.put(canonical, argb);
         }
         return out;
+    }
+
+    public static Map<String, Integer> parseColors(String json) {
+        return parseColorColumn(json, "colors", ThemePackContracts.MAX_COLORS_JSON_CHARS,
+                "colors payload too large", ThemePackParser::canonicalColorToken);
     }
 
     /**
@@ -260,26 +271,8 @@ public final class ThemePackParser {
      * JSON or over-limit payload throws {@link ParseException}.
      */
     public static Map<String, Integer> parseEditorSyntax(String json) {
-        if (json == null || json.trim().isEmpty()) return new LinkedHashMap<>();
-        if (json.length() > ThemePackContracts.MAX_SYNTAX_JSON_CHARS) {
-            throw new ParseException("editor_syntax payload too large");
-        }
-        Map<String, Integer> out = new LinkedHashMap<>();
-        JsonObject obj = object(json, "editor_syntax");
-        for (Map.Entry<String, JsonElement> e : obj.entrySet()) {
-            String canonical = canonicalSyntaxKey(e.getKey());
-            if (canonical == null || e.getValue() == null) continue;
-            JsonPrimitive p;
-            try {
-                p = e.getValue().getAsJsonPrimitive();
-            } catch (Exception ignored) {
-                continue;
-            }
-            Integer argb = parseColorValue(p.isBoolean() ? null
-                    : p.isNumber() ? (Number) p.getAsNumber() : p.getAsString());
-            if (argb != null) out.put(canonical, argb);
-        }
-        return out;
+        return parseColorColumn(json, "editor_syntax", ThemePackContracts.MAX_SYNTAX_JSON_CHARS,
+                "editor_syntax payload too large", ThemePackParser::canonicalSyntaxKey);
     }
 
     /**

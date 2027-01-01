@@ -119,34 +119,33 @@ final class DefaultReGateway implements ReGateway {
         return elfStructureService;
     }
 
-    @Override
-    public DexDecompiler dexDecompiler() {
-        DexDecompiler d = dexDecompiler;
-        if (d == null) {
+    /** Double-checked lazy init for one volatile port field. */
+    private <T> T dcl(java.util.function.Supplier<T> peek,
+            java.util.function.Supplier<? extends T> create,
+            java.util.function.Consumer<T> set) {
+        T service = peek.get();
+        if (service == null) {
             synchronized (this) {
-                d = dexDecompiler;
-                if (d == null) {
-                    d = new io.github.abdurazaaqmohammed.re.dex.DexDecompilerImpl();
-                    dexDecompiler = d;
+                service = peek.get();
+                if (service == null) {
+                    service = create.get();
+                    set.accept(service);
                 }
             }
         }
-        return d;
+        return service;
+    }
+
+    @Override
+    public DexDecompiler dexDecompiler() {
+        return dcl(() -> dexDecompiler, io.github.abdurazaaqmohammed.re.dex.DexDecompilerImpl::new,
+                d -> dexDecompiler = d);
     }
 
     @Override
     public JasmTools jasmTools() {
-        JasmTools tools = jasmTools;
-        if (tools == null) {
-            synchronized (this) {
-                tools = jasmTools;
-                if (tools == null) {
-                    tools = new io.github.abdurazaaqmohammed.re.jasm.JasmToolsImpl();
-                    jasmTools = tools;
-                }
-            }
-        }
-        return tools;
+        return dcl(() -> jasmTools, io.github.abdurazaaqmohammed.re.jasm.JasmToolsImpl::new,
+                t -> jasmTools = t);
     }
 
     @Override

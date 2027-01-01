@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.Filter;
 import android.widget.FrameLayout;
@@ -473,28 +474,10 @@ public final class MpFields {
         return row;
     }
 
-    @NonNull
-    public static MaterialCheckBox checkBox(@NonNull Context context,
-                                            @Nullable CharSequence label,
-                                            boolean checked,
-                                            @Nullable ValueListener<Boolean> onChanged) {
-        MaterialCheckBox box = new MaterialCheckBox(context);
-        box.setText(label);
-        box.setChecked(checked);
-        box.setMinimumHeight(UiButtons.dp(context, 48));
-        AppFont.applyTo(box);
-        if (onChanged != null) {
-            box.setOnCheckedChangeListener((button, isChecked) -> onChanged.onChanged(isChecked));
-        }
-        return box;
-    }
-
-    @NonNull
-    public static MaterialSwitch switchControl(@NonNull Context context,
-                                               @Nullable CharSequence label,
-                                               boolean checked,
-                                               @Nullable ValueListener<Boolean> onChanged) {
-        MaterialSwitch control = new MaterialSwitch(context);
+    private static <T extends CompoundButton> T initToggle(Context context, T control,
+                                                            @Nullable CharSequence label,
+                                                            boolean checked,
+                                                            @Nullable ValueListener<Boolean> onChanged) {
         control.setText(label);
         control.setChecked(checked);
         control.setMinimumHeight(UiButtons.dp(context, 48));
@@ -503,6 +486,22 @@ public final class MpFields {
             control.setOnCheckedChangeListener((button, isChecked) -> onChanged.onChanged(isChecked));
         }
         return control;
+    }
+
+    @NonNull
+    public static MaterialCheckBox checkBox(@NonNull Context context,
+                                            @Nullable CharSequence label,
+                                            boolean checked,
+                                            @Nullable ValueListener<Boolean> onChanged) {
+        return initToggle(context, new MaterialCheckBox(context), label, checked, onChanged);
+    }
+
+    @NonNull
+    public static MaterialSwitch switchControl(@NonNull Context context,
+                                               @Nullable CharSequence label,
+                                               boolean checked,
+                                               @Nullable ValueListener<Boolean> onChanged) {
+        return initToggle(context, new MaterialSwitch(context), label, checked, onChanged);
     }
 
     /** Integer step slider; callers round the float in the callback. */

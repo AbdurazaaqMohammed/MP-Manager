@@ -55,17 +55,19 @@ public final class LocalizingLayoutInflater extends LayoutInflater {
         return view;
     }
 
-    @Override
-    public View inflate(int resource, ViewGroup root, boolean attachToRoot) {
-        View view = super.inflate(resource, root, attachToRoot);
+    /** Marks one inflated view for translation. */
+    private View translated(View view) {
         TranslationViews.translateInflated(view);
         return view;
     }
 
     @Override
+    public View inflate(int resource, ViewGroup root, boolean attachToRoot) {
+        return translated(super.inflate(resource, root, attachToRoot));
+    }
+
+    @Override
     public View inflate(XmlPullParser parser, ViewGroup root, boolean attachToRoot) {
-        View view = super.inflate(parser, root, attachToRoot);
-        TranslationViews.translateInflated(view);
-        return view;
+        return translated(super.inflate(parser, root, attachToRoot));
     }
 }

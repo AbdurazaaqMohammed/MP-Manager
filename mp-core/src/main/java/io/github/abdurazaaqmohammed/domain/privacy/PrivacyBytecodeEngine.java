@@ -43,7 +43,6 @@ import com.reandroid.archive.ByteInputSource;
 import com.reandroid.archive.InputSource;
 import com.reandroid.archive.ZipEntryMap;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -59,6 +58,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
@@ -826,7 +826,7 @@ public final class PrivacyBytecodeEngine {
                 String name = source.getName();
                 if (!name.matches("classes\\d*\\.dex")) continue;
 
-                byte[] dexBytes = readAll(source.openStream());
+                byte[] dexBytes = FileUtils.readAll(source.openStream());
                 DexBackedDexFile dex = new DexBackedDexFile(opcodesForDex(dexBytes), dexBytes);
                 dexBytes = null;
                 savxNotEligiblePresent = anyDeclaresSavxNotEligibleField(dex.getClasses());
@@ -841,7 +841,7 @@ public final class PrivacyBytecodeEngine {
                 String name = source.getName();
                 if (!name.matches("classes\\d*\\.dex")) continue;
 
-                byte[] dexBytes = readAll(source.openStream());
+                byte[] dexBytes = FileUtils.readAll(source.openStream());
                 DexBackedDexFile dex = new DexBackedDexFile(opcodesForDex(dexBytes), dexBytes);
                 dexBytes = null;
                 List<ClassDef> transformedClasses = new ArrayList<>();
@@ -1163,15 +1163,6 @@ public final class PrivacyBytecodeEngine {
                     }
                 }
             }
-        }
-    }
-
-    private static byte[] readAll(InputStream is) throws Exception {
-        try (is; ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
-            return bos.toByteArray();
         }
     }
 

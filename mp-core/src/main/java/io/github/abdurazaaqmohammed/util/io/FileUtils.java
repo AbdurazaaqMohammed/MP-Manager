@@ -21,6 +21,7 @@ import android.system.StructStat;
 import org.apache.commons.io.FilenameUtils;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -858,5 +859,15 @@ public class FileUtils {
     /** Body verbatim from {@code feature/database/DatabaseRuntimeLibs.java} lines 662-666. */
     public static void deleteQuietly(File file) {
         if (file != null && file.exists() && !file.delete()) file.deleteOnExit();
+    }
+
+    /** Reads a stream fully into a byte array and closes it. Body verbatim from PrivacyBytecodeEngine.readAll. */
+    public static byte[] readAll(InputStream is) throws IOException {
+        try (is; ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+            return bos.toByteArray();
+        }
     }
 }

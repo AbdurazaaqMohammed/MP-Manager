@@ -361,7 +361,7 @@ public final class StringEncryptor {
         return HELPER_SMALI;
     }
 
-    private static List<String> dexEntries(File apk) throws IOException {
+    static List<String> dexEntries(File apk) throws IOException {
         List<String> entries = new ArrayList<>();
         try (ZipFile zip = new ZipFile(apk)) {
             for (FileHeader header : zip.getFileHeaders()) {

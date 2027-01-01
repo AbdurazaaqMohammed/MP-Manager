@@ -179,22 +179,32 @@ public final class SqliteDetectionCacheStore extends SQLiteOpenHelper implements
         }
     }
 
-    @Override
-    public synchronized void deleteDetection(String canonicalPath) {
+    /** Deletes one row by canonical path; failures are ignored (best effort). */
+    private synchronized void deleteByPath(String canonicalPath, String table) {
         if (canonicalPath == null || canonicalPath.isEmpty()) return;
         try {
-            getWritableDatabase().delete(TABLE_DETECTIONS,
+            getWritableDatabase().delete(table,
                     COL_CANONICAL_PATH + " = ?", new String[]{canonicalPath});
         } catch (Exception ignored) {
         }
     }
 
-    @Override
-    public synchronized void clearDetections() {
+    /** Deletes every row of one table; failures are ignored (best effort). */
+    private synchronized void clearTable(String table) {
         try {
-            getWritableDatabase().delete(TABLE_DETECTIONS, null, null);
+            getWritableDatabase().delete(table, null, null);
         } catch (Exception ignored) {
         }
+    }
+
+    @Override
+    public synchronized void deleteDetection(String canonicalPath) {
+        deleteByPath(canonicalPath, TABLE_DETECTIONS);
+    }
+
+    @Override
+    public synchronized void clearDetections() {
+        clearTable(TABLE_DETECTIONS);
     }
 
     @Override
@@ -247,20 +257,12 @@ public final class SqliteDetectionCacheStore extends SQLiteOpenHelper implements
 
     @Override
     public synchronized void deleteArchive(String canonicalPath) {
-        if (canonicalPath == null || canonicalPath.isEmpty()) return;
-        try {
-            getWritableDatabase().delete(TABLE_ARCHIVES,
-                    COL_CANONICAL_PATH + " = ?", new String[]{canonicalPath});
-        } catch (Exception ignored) {
-        }
+        deleteByPath(canonicalPath, TABLE_ARCHIVES);
     }
 
     @Override
     public synchronized void clearArchives() {
-        try {
-            getWritableDatabase().delete(TABLE_ARCHIVES, null, null);
-        } catch (Exception ignored) {
-        }
+        clearTable(TABLE_ARCHIVES);
     }
 
     private static CachedDetectionRecord readDetectionCursor(Cursor c) {

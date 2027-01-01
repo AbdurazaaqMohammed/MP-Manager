@@ -15,8 +15,6 @@ public final class AppContextHolder {
     }
 
     public static Application get() {
-        Application a = app;
-        if (a == null) throw new IllegalStateException("App.onCreate() not called");
-        return a;
+        return CorePortsHolder.require(app, "App.onCreate() not called");
     }
 }

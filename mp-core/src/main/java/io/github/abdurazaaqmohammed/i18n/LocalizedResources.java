@@ -84,101 +84,85 @@ public class LocalizedResources extends Resources {
         }
     }
 
+    /** The translated string for one resource id, or null when absent. */
+    private String translatedString(int id, String kind) {
+        String key = keyFor(id, kind);
+        return key == null ? null : LanguagePacks.translateString(key);
+    }
+
+    /** The translated plural for one resource id, or null when absent. */
+    private String translatedPlural(int id, int quantity) {
+        String key = keyFor(id, "plurals");
+        return key == null ? null : LanguagePacks.translatePlural(key, quantity);
+    }
+
+    /** The translated string array for one resource id, or null when absent. */
+    private List<String> translatedArray(int id) {
+        String key = keyFor(id, "array");
+        return key == null ? null : LanguagePacks.translateArray(key);
+    }
+
     @Override
     public String getString(int id) throws NotFoundException {
-        String key = keyFor(id, "string");
-        if (key != null) {
-            String translated = LanguagePacks.translateString(key);
-            if (translated != null) return translated;
-        }
-        return base.getString(id);
+        String translated = translatedString(id, "string");
+        return translated != null ? translated : base.getString(id);
     }
 
     @Override
     public String getString(int id, Object... formatArgs) throws NotFoundException {
-        String key = keyFor(id, "string");
-        if (key != null) {
-            String translated = LanguagePacks.translateString(key);
-            if (translated != null) {
-                String formatted = format(translated, formatArgs);
-                if (formatted != null) return formatted;
-            }
+        String translated = translatedString(id, "string");
+        if (translated != null) {
+            String formatted = format(translated, formatArgs);
+            if (formatted != null) return formatted;
         }
         return base.getString(id, formatArgs);
     }
 
     @Override
     public CharSequence getText(int id) throws NotFoundException {
-        String key = keyFor(id, "string");
-        if (key != null) {
-            String translated = LanguagePacks.translateString(key);
-            if (translated != null) return translated;
-        }
-        return base.getText(id);
+        String translated = translatedString(id, "string");
+        return translated != null ? translated : base.getText(id);
     }
 
     @Override
     public CharSequence getText(int id, CharSequence def) {
-        String key = keyFor(id, "string");
-        if (key != null) {
-            String translated = LanguagePacks.translateString(key);
-            if (translated != null) return translated;
-        }
-        return base.getText(id, def);
+        String translated = translatedString(id, "string");
+        return translated != null ? translated : base.getText(id, def);
     }
 
     @Override
     public String getQuantityString(int id, int quantity) throws NotFoundException {
-        String key = keyFor(id, "plurals");
-        if (key != null) {
-            String translated = LanguagePacks.translatePlural(key, quantity);
-            if (translated != null) return translated;
-        }
-        return base.getQuantityString(id, quantity);
+        String translated = translatedPlural(id, quantity);
+        return translated != null ? translated : base.getQuantityString(id, quantity);
     }
 
     @Override
     public String getQuantityString(int id, int quantity, Object... formatArgs)
             throws NotFoundException {
-        String key = keyFor(id, "plurals");
-        if (key != null) {
-            String translated = LanguagePacks.translatePlural(key, quantity);
-            if (translated != null) {
-                String formatted = format(translated, formatArgs);
-                if (formatted != null) return formatted;
-            }
+        String translated = translatedPlural(id, quantity);
+        if (translated != null) {
+            String formatted = format(translated, formatArgs);
+            if (formatted != null) return formatted;
         }
         return base.getQuantityString(id, quantity, formatArgs);
     }
 
     @Override
     public CharSequence getQuantityText(int id, int quantity) throws NotFoundException {
-        String key = keyFor(id, "plurals");
-        if (key != null) {
-            String translated = LanguagePacks.translatePlural(key, quantity);
-            if (translated != null) return translated;
-        }
-        return base.getQuantityText(id, quantity);
+        String translated = translatedPlural(id, quantity);
+        return translated != null ? translated : base.getQuantityText(id, quantity);
     }
 
     @Override
     public String[] getStringArray(int id) throws NotFoundException {
-        String key = keyFor(id, "array");
-        if (key != null) {
-            List<String> translated = LanguagePacks.translateArray(key);
-            if (translated != null) return translated.toArray(new String[0]);
-        }
-        return base.getStringArray(id);
+        List<String> translated = translatedArray(id);
+        return translated != null ? translated.toArray(new String[0]) : base.getStringArray(id);
     }
 
     @Override
     public CharSequence[] getTextArray(int id) throws NotFoundException {
-        String key = keyFor(id, "array");
-        if (key != null) {
-            List<String> translated = LanguagePacks.translateArray(key);
-            if (translated != null) return translated.toArray(new CharSequence[0]);
-        }
-        return base.getTextArray(id);
+        List<String> translated = translatedArray(id);
+        return translated != null ? translated.toArray(new CharSequence[0]) : base.getTextArray(id);
     }
 
     @Override

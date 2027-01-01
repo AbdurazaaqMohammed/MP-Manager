@@ -126,7 +126,8 @@ final class XlsxLoader {
     }
 
     /** Namespace-stripped attribute lookup by local name. */
-    private static String attr(XmlPullParser parser, String localName) {
+    /** Namespace-stripped attribute lookup by local name. */
+    static String attr(XmlPullParser parser, String localName) {
         String direct = parser.getAttributeValue(null, localName);
         if (direct != null) return direct;
         for (int i = 0; i < parser.getAttributeCount(); i++) {

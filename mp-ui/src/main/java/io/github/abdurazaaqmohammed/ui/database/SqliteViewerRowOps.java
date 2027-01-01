@@ -58,18 +58,19 @@ final class SqliteViewerRowOps {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    static void duplicateRow(final SqliteViewerActivity host, SqliteViewerActivity.RowKeyRef reference) {
+    private static void runRowWrite(final SqliteViewerActivity host, SqliteViewerActivity.RowKeyRef reference,
+            java.util.function.BiConsumer<SqliteEditor, TableInfo> write, int successMessage) {
         SqliteEditor active = host.editor;
         if (active == null || host.table == null || reference.key == null) return;
         final TableInfo target = host.table;
         host.setBusy(true);
         AppExecutors.io().execute(() -> {
             try {
-                active.duplicateRow(target, reference.key);
+                write.accept(active, target);
                 host.dirty = true;
                 AppExecutors.runOnUiIfAlive(host, () -> {
                     host.updateSaveState();
-                    host.feedback( R.string.sqlite_duplicated);
+                    host.feedback(successMessage);
                     SqliteViewerPageOps.loadPage(host);
                 });
             } catch (Exception e) {
@@ -81,6 +82,11 @@ final class SqliteViewerRowOps {
                 });
             }
         });
+    }
+
+    static void duplicateRow(final SqliteViewerActivity host, SqliteViewerActivity.RowKeyRef reference) {
+        runRowWrite(host, reference, (editor, target) -> editor.duplicateRow(target, reference.key),
+                R.string.sqlite_duplicated);
     }
 
     static void confirmDeleteRow(final SqliteViewerActivity host, SqliteViewerActivity.RowKeyRef reference) {
@@ -93,28 +99,8 @@ final class SqliteViewerRowOps {
     }
 
     static void deleteRow(final SqliteViewerActivity host, SqliteViewerActivity.RowKeyRef reference) {
-        SqliteEditor active = host.editor;
-        if (active == null || host.table == null || reference.key == null) return;
-        final TableInfo target = host.table;
-        host.setBusy(true);
-        AppExecutors.io().execute(() -> {
-            try {
-                active.deleteRow(target, reference.key);
-                host.dirty = true;
-                AppExecutors.runOnUiIfAlive(host, () -> {
-                    host.updateSaveState();
-                    host.feedback( R.string.sqlite_deleted);
-                    SqliteViewerPageOps.loadPage(host);
-                });
-            } catch (Exception e) {
-                String message = Exceptions.briefMessage(e);
-                AppExecutors.runOnUiIfAlive(host, () -> {
-                    host.setBusy(false);
-                    host.feedback(
-                            host.getString(R.string.sqlite_update_failed, message));
-                });
-            }
-        });
+        runRowWrite(host, reference, (editor, target) -> editor.deleteRow(target, reference.key),
+                R.string.sqlite_deleted);
     }
 
     static void insertRow(final SqliteViewerActivity host, Map<String, Object> values) {

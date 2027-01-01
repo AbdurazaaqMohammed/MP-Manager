@@ -23,9 +23,6 @@ import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;
 
-import net.lingala.zip4j.ZipFile;
-import net.lingala.zip4j.model.FileHeader;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -37,12 +34,10 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -255,23 +250,8 @@ public final class DexDebugGuard {
     }
 
     private static List<String> dexEntries(File apk) throws IOException {
-        List<String> entries = new ArrayList<>();
-        try (ZipFile zip = new ZipFile(apk)) {
-            for (FileHeader header : zip.getFileHeaders()) {
-                String name = header.getFileName();
-                if (DEX_ENTRY.matcher(name).matches()) entries.add(name);
-            }
-        }
-        entries.sort(Comparator.comparingInt(DexDebugGuard::dexOrder));
-        return entries;
+        return StringEncryptor.dexEntries(apk);
     }
-
-    private static int dexOrder(String name) {
-        String tail = name.substring("classes".length(), name.length() - ".dex".length());
-        return tail.isEmpty() ? 1 : Integer.parseInt(tail);
-    }
-
-    private static final Pattern DEX_ENTRY = Pattern.compile("classes(\\d*)\\.dex");
 
     private static final String HELPER_SMALI = String.join("\n",
             ".class public final Lmpmanager/inject/DebugGuard;",

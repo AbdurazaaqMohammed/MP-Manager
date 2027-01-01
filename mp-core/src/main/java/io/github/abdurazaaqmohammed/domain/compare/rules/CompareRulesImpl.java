@@ -87,24 +87,24 @@ public final class CompareRulesImpl implements CompareRules {
         return "pending_" + timestamp + "_" + System.nanoTime() + ".mtcr";
     }
 
-    @Override
-    public LineIgnoreMode parseLineIgnoreMode(String name, LineIgnoreMode fallback) {
+    /** Enum lookup by name with a fallback for null and unknown names. */
+    private static <E extends Enum<E>> E parseMode(String name, Class<E> type, E fallback) {
         if (name == null) return fallback;
         try {
-            return LineIgnoreMode.valueOf(name);
+            return Enum.valueOf(type, name);
         } catch (Exception ignored) {
             return fallback;
         }
     }
 
     @Override
+    public LineIgnoreMode parseLineIgnoreMode(String name, LineIgnoreMode fallback) {
+        return parseMode(name, LineIgnoreMode.class, fallback);
+    }
+
+    @Override
     public LineFilterMode parseLineFilterMode(String name, LineFilterMode fallback) {
-        if (name == null) return fallback;
-        try {
-            return LineFilterMode.valueOf(name);
-        } catch (Exception ignored) {
-            return fallback;
-        }
+        return parseMode(name, LineFilterMode.class, fallback);
     }
 
     @Override

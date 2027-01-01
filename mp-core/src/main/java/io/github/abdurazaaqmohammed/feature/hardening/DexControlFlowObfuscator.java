@@ -17,9 +17,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 
-import net.lingala.zip4j.ZipFile;
-import net.lingala.zip4j.model.FileHeader;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -29,12 +26,10 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -60,7 +55,6 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 public final class DexControlFlowObfuscator {
 
     private static final int DEX_METHOD_CODE_UNITS_LIMIT = 60_000;
-    private static final Pattern DEX_ENTRY = Pattern.compile("classes(\\d*)\\.dex");
 
     /** {@code output} is null when no method could be transformed. */
     public record Result(File output, int methods, int dexFiles) {}
@@ -270,20 +264,7 @@ public final class DexControlFlowObfuscator {
     }
 
     private static List<String> dexEntries(File apk) throws IOException {
-        List<String> entries = new ArrayList<>();
-        try (ZipFile zip = new ZipFile(apk)) {
-            for (FileHeader header : zip.getFileHeaders()) {
-                String name = header.getFileName();
-                if (DEX_ENTRY.matcher(name).matches()) entries.add(name);
-            }
-        }
-        entries.sort(Comparator.comparingInt(DexControlFlowObfuscator::dexOrder));
-        return entries;
-    }
-
-    private static int dexOrder(String name) {
-        String tail = name.substring("classes".length(), name.length() - ".dex".length());
-        return tail.isEmpty() ? 1 : Integer.parseInt(tail);
+        return StringEncryptor.dexEntries(apk);
     }
 
 }

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 
 import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
@@ -55,34 +56,28 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
         return FeaturePortsHolder.get().appContext();
     }
 
-    @Override
-    public File resolveResDir(File folder, String resDirName) {
+    private static <T> T call(String label, Callable<T> body) {
         try {
-            return Aapt2ApkBuilder.resolveResDir(folder, resDirName);
+            return body.call();
         } catch (Exception e) {
             if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("resolveResDir failed", e);
+            throw new IllegalStateException(label + " failed", e);
         }
+    }
+
+    @Override
+    public File resolveResDir(File folder, String resDirName) {
+        return call("resolveResDir", () -> Aapt2ApkBuilder.resolveResDir(folder, resDirName));
     }
 
     @Override
     public File assetsDir(File folder) {
-        try {
-            return Aapt2ApkBuilder.assetsDir(folder);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("assetsDir failed", e);
-        }
+        return call("assetsDir", () -> Aapt2ApkBuilder.assetsDir(folder));
     }
 
     @Override
     public Integer parseFrameworkApi(String fileName) {
-        try {
-            return Aapt2ApkBuilder.parseFrameworkApi(fileName);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("parseFrameworkApi failed", e);
-        }
+        return call("parseFrameworkApi", () -> Aapt2ApkBuilder.parseFrameworkApi(fileName));
     }
 
     @Override
@@ -99,32 +94,17 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
 
     @Override
     public File unusedResourceOutputDir(File input) {
-        try {
-            return Aapt2ResourceDecompiler.unusedOutputDir(input);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("unusedOutputDir failed", e);
-        }
+        return call("unusedOutputDir", () -> Aapt2ResourceDecompiler.unusedOutputDir(input));
     }
 
     @Override
     public boolean isBinaryXmlEntry(String name) {
-        try {
-            return Aapt2ResourceDecompiler.isBinaryXmlEntry(name);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("isBinaryXmlEntry failed", e);
-        }
+        return call("isBinaryXmlEntry", () -> Aapt2ResourceDecompiler.isBinaryXmlEntry(name));
     }
 
     @Override
     public boolean isCopiedResourceEntry(String name) {
-        try {
-            return Aapt2ResourceDecompiler.isCopiedResourceEntry(name);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("isCopiedResourceEntry failed", e);
-        }
+        return call("isCopiedResourceEntry", () -> Aapt2ResourceDecompiler.isCopiedResourceEntry(name));
     }
 
     @Override
@@ -172,32 +152,17 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
 
     @Override
     public String dexNameFor(String smaliDirName) {
-        try {
-            return FolderCompiler.dexNameFor(smaliDirName);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("dexNameFor failed", e);
-        }
+        return call("dexNameFor", () -> FolderCompiler.dexNameFor(smaliDirName));
     }
 
     @Override
     public File findManifest(File folder) {
-        try {
-            return FolderCompiler.findManifest(folder);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("findManifest failed", e);
-        }
+        return call("findManifest", () -> FolderCompiler.findManifest(folder));
     }
 
     @Override
     public File resolveCompileResDir(File folder) {
-        try {
-            return FolderCompiler.resolveCompileResDir(folder);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("resolveCompileResDir failed", e);
-        }
+        return call("resolveCompileResDir", () -> FolderCompiler.resolveCompileResDir(folder));
     }
 
     @Override

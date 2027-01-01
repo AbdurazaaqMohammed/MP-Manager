@@ -160,24 +160,25 @@ public final class ApkInfoQueryImpl implements ApkInfoQuery {
         return apkFile == null ? 0 : ApkInfoUtil.getEntryCount(apkFile);
     }
 
-    @Override
-    public boolean isInstalled(String packageName) {
-        if (appContext == null || packageName == null) return false;
+    /** One app-info query: a null context or package maps to the fallback. */
+    private <T> T queryOr(String packageName, T fallback,
+            java.util.function.Function<String, T> query) {
+        if (appContext == null || packageName == null) return fallback;
         try {
-            return ApkInfoUtil.isInstalled(appContext, packageName);
+            return query.apply(packageName);
         } catch (Exception e) {
-            return false;
+            return fallback;
         }
     }
 
     @Override
+    public boolean isInstalled(String packageName) {
+        return queryOr(packageName, false, p -> ApkInfoUtil.isInstalled(appContext, p));
+    }
+
+    @Override
     public String installedVersion(String packageName) {
-        if (appContext == null || packageName == null) return null;
-        try {
-            return ApkInfoUtil.getInstalledVersion(appContext, packageName);
-        } catch (Exception e) {
-            return null;
-        }
+        return queryOr(packageName, null, p -> ApkInfoUtil.getInstalledVersion(appContext, p));
     }
 
     @Override

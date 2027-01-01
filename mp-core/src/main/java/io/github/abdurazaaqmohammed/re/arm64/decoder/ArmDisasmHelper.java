@@ -154,16 +154,15 @@ public class ArmDisasmHelper {
         throw new RuntimeException();
     }
 
+    /** The sz-indexed prefix/suffix variant, or an undefined-instruction fault. */
+    private String szVariant(int sz, String zero, String one) {
+        if (sz == 0 && zero != null) return zero;
+        if (sz == 1 && one != null) return one;
+        throw new UndefinedInstructionException("sz=" + sz);
+    }
+
     public String decodeFpuRegister_sz(int register, int sz, String prefixForZero, String prefixForOne) {
-        String prefix;
-        if (sz == 0 && prefixForZero != null) {
-            prefix = prefixForZero;
-        } else if (sz == 1 && prefixForOne != null) {
-            prefix = prefixForOne;
-        } else {
-            throw new UndefinedInstructionException("sz=" + sz);
-        }
-        return formatFpuRegister(prefix, register);
+        return formatFpuRegister(szVariant(sz, prefixForZero, prefixForOne), register);
     }
 
     public String decodeFpuRegister_size(int size, int register, String prefixFor0, String prefixFor1, String prefixFor2, String prefixFor3) {
@@ -291,34 +290,21 @@ public class ArmDisasmHelper {
         return formatVectorRegister(register, suffix);
     }
 
+    /** The q==0 half-width or q==1 full-width vector layout. */
+    private String qLayout(int q, String half, String full) {
+        return q == 0 ? half : full;
+    }
+
     public String decodeVectorRegBWithQ(int q, int register) {
-        String suffix;
-        if (q == 0) {
-            suffix = "8B";
-        } else {
-            suffix = "16B";
-        }
-        return formatVectorRegister(register, suffix);
+        return formatVectorRegister(register, qLayout(q, "8B", "16B"));
     }
 
     public String decodeVectorRegHWithQ(int q, int register) {
-        String suffix;
-        if (q == 0) {
-            suffix = "4H";
-        } else {
-            suffix = "8H";
-        }
-        return formatVectorRegister(register, suffix);
+        return formatVectorRegister(register, qLayout(q, "4H", "8H"));
     }
 
     public String decodeVectorRegSWithQ(int q, int register) {
-        String suffix;
-        if (q == 0) {
-            suffix = "2S";
-        } else {
-            suffix = "4S";
-        }
-        return formatVectorRegister(register, suffix);
+        return formatVectorRegister(register, qLayout(q, "2S", "4S"));
     }
 
     public String decodeVectorReg5(int q, int imm5, int register) {
@@ -487,15 +473,7 @@ public class ArmDisasmHelper {
     }
 
     public String decodeVectorReg_sz(int register, int sz, String zero, String one) {
-        String suffix;
-        if (sz == 0 && zero != null) {
-            suffix = zero;
-        } else if (sz == 1 && one != null) {
-            suffix = one;
-        } else {
-            throw new UndefinedInstructionException("sz=" + sz);
-        }
-        return formatVectorRegister(register, suffix);
+        return formatVectorRegister(register, szVariant(sz, zero, one));
     }
 
     public String decodeVectorRegWithIndex1(int register, int imm5, boolean enableB, boolean enableH, boolean enableS, boolean enableD) {

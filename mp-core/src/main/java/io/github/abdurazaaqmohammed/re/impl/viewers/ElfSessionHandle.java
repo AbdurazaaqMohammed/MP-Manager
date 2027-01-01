@@ -93,22 +93,29 @@ final class ElfSessionHandle implements NativeInspectPort.ElfSession {
         }
     }
 
-    @Override
-    public int sectionCount() {
+    /** Parser call whose checked failure maps to the zero-count fallback. */
+    @FunctionalInterface
+    private interface ParserArray<T> {
+        T[] run() throws Exception;
+    }
+
+    /** One parsed-array count, or 0 when the parser fails or is gone. */
+    private <T> int countOf(ParserArray<T> array) {
         try {
-            return analysis.parser().sections().length;
+            return array.run().length;
         } catch (Exception e) {
             return 0;
         }
     }
 
     @Override
+    public int sectionCount() {
+        return countOf(() -> analysis.parser().sections());
+    }
+
+    @Override
     public int segmentCount() {
-        try {
-            return analysis.parser().segments().length;
-        } catch (Exception e) {
-            return 0;
-        }
+        return countOf(() -> analysis.parser().segments());
     }
 
     @Override

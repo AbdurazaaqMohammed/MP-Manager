@@ -109,8 +109,13 @@ public final class RightMenuOrder {
     }
 
     public static void save(Context context, List<String> order) {
+        saveOrder("right_menu_order", order);
+    }
+
+    /** Persists a comma-joined order under {@code key}; a null order is a no-op. */
+    private static void saveOrder(String key, List<String> order) {
         if (order == null) return;
-        appSettingsPrefs().putString("right_menu_order",
+        appSettingsPrefs().putString(key,
                 android.text.TextUtils.join(",", order));
     }
 
@@ -196,29 +201,15 @@ public final class RightMenuOrder {
     }
 
     public static void saveSectionOrder(Context context, List<String> order) {
-        if (order == null) return;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < order.size(); i++) {
-            if (i > 0) sb.append(',');
-            sb.append(order.get(i));
-        }
-        appSettingsPrefs().putString("right_menu_section_order", sb.toString());
+        saveOrder("right_menu_section_order", order);
     }
 
     public static Set<String> getCollapsedSections(Context context) {
-        try {
-            Set<String> set = defaultStore(context).getStringSet("right_menu_collapsed_sections", null);
-            if (set != null) return new HashSet<>(set);
-        } catch (Exception ignored) {}
-        return new HashSet<>();
+        return ApkMoreMenuOrder.loadStringSet(defaultStore(context), "right_menu_collapsed_sections");
     }
 
     public static void setCollapsedSections(Context context, Set<String> collapsed) {
-        try {
-            defaultStore(context).edit()
-                    .putStringSet("right_menu_collapsed_sections", collapsed == null ? new HashSet<>() : new HashSet<>(collapsed))
-                    .apply();
-        } catch (Exception ignored) {}
+        ApkMoreMenuOrder.saveStringSet(defaultStore(context), "right_menu_collapsed_sections", collapsed);
     }
 
     public static void resetAll(Context context) {

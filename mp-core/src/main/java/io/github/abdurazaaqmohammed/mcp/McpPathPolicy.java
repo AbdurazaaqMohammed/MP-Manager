@@ -130,6 +130,25 @@ public final class McpPathPolicy {
         return home;
     }
 
+    /**
+     * Resolves, canonicalizes, and checks one tool path: write mode needs the
+     * "rw" rule, read mode the "ro" or "rw" rule. Throws McpToolException on denial.
+     */
+    public static File resolveChecked(McpPathPolicy policy, String path, boolean write)
+            throws McpJson.McpToolException {
+        File file = policy.resolve(McpPathPolicy.normalizePath(path, policy.getHome()));
+        String canonical;
+        try {
+            canonical = file.getCanonicalPath();
+        } catch (IOException e) {
+            canonical = file.getAbsolutePath();
+        }
+        if (write ? !policy.canWrite(canonical) : !policy.canRead(canonical)) {
+            throw new McpJson.McpToolException((write ? "Write" : "Read") + " access denied for " + canonical);
+        }
+        return file;
+    }
+
     public List<Rule> getRules() {
         return rules;
     }
