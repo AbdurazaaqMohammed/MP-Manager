@@ -74,7 +74,7 @@
 | [ExternalEntryOpenOps](ExternalEntryOpenOps.md) | 136 | 5 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ExternalEntryOpenOps.java` |
 | [ExtractMethodFieldInfoTask](ExtractMethodFieldInfoTask.md) | 78 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/ExtractMethodFieldInfoTask.java` |
 | [ExtractOptionAdapter](ExtractOptionAdapter.md) | 83 | 15 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ExtractOptionAdapter.java` |
-| [FileOperationsHelper](FileOperationsHelper.md) | 913 | 80 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` |
+| [FileOperationsHelper](FileOperationsHelper.md) | 615 | 79 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` |
 | [FileSearchController](FileSearchController.md) | 959 | 63 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
 | [FileSearchController](FileSearchController.md) | 959 | 63 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
 | [FileSearchCriteriaDialogs](FileSearchCriteriaDialogs.md) | 476 | 17 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchCriteriaDialogs.java` |
@@ -255,7 +255,7 @@
 | [UnifiedEditorStatusOps](UnifiedEditorStatusOps.md) | 103 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorStatusOps.java` |
 | [UnifiedEditorSyntaxCatalog](UnifiedEditorSyntaxCatalog.md) | 95 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSyntaxCatalog.java` |
 | [UnifiedEditorTranslationOps](UnifiedEditorTranslationOps.md) | 70 | 3 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorTranslationOps.java` |
-| [UnifiedEditorViewInitOps](UnifiedEditorViewInitOps.md) | 310 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorViewInitOps.java` |
+| [UnifiedEditorViewInitOps](UnifiedEditorViewInitOps.md) | 312 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorViewInitOps.java` |
 | [UsageSearchTask](UsageSearchTask.md) | 561 | 44 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/UsageSearchTask.java` |
 | [ZipEntryPathUtils](ZipEntryPathUtils.md) | 135 | 4 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipEntryPathUtils.java` |
 | [ZipEntryPathUtils](ZipEntryPathUtils.md) | 135 | 4 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipEntryPathUtils.java` |

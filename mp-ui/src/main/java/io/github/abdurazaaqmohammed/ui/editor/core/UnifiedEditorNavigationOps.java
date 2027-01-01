@@ -110,4 +110,41 @@ final class UnifiedEditorNavigationOps {
         }, 120);
     }
 
+    static void recordPosition(UnifiedEditorFragment fragment, int line, int col) {
+        if (fragment.navigationHistory.isEmpty() ||
+                Math.abs(fragment.navigationHistory.get(fragment.historyPointer)[0] - line) > 2 ||
+                Math.abs(fragment.navigationHistory.get(fragment.historyPointer)[1] - col) > 5) {
+            while (fragment.navigationHistory.size() > fragment.historyPointer + 1) {
+                fragment.navigationHistory.remove(fragment.navigationHistory.size() - 1);
+            }
+            fragment.navigationHistory.add(new int[]{line, col});
+            fragment.historyPointer++;
+            if (fragment.navigationHistory.size() > 50) {
+                fragment.navigationHistory.remove(0);
+                fragment.historyPointer--;
+            }
+        }
+    }
+
+    static void navigateHistory(UnifiedEditorFragment fragment, boolean forward) {
+        if (forward) {
+            if (fragment.historyPointer < fragment.navigationHistory.size() - 1) {
+                fragment.historyPointer++;
+                jumpToRecordedPosition(fragment);
+            }
+        } else {
+            if (fragment.historyPointer > 0) {
+                fragment.historyPointer--;
+                jumpToRecordedPosition(fragment);
+            }
+        }
+    }
+
+    private static void jumpToRecordedPosition(UnifiedEditorFragment fragment) {
+        fragment.isNavigating = true;
+        int[] pos = fragment.navigationHistory.get(fragment.historyPointer);
+        fragment.editor.setSelection(pos[0], pos[1]);
+        fragment.isNavigating = false;
+    }
+
 }
