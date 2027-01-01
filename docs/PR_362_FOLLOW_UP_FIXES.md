@@ -373,6 +373,10 @@ Both full runs retain their original APKs and failure records.
 The translation feedback fixture now isolates its hint preference and waits for the parsed model.
 Its API 31 signing and translation group passed nine tests.
 The earlier ordered feedback failure remains open pending verification.
+PR #400 merged the translation setup repair at `7dba45b3c` after CI passed.
+The broader API 31 and API 36 replays each passed all fifty-two tests with complete protocol records.
+The API 31 plugin replay passed seven tests after sample installation.
+Neither focused result replaces the active full-suite results.
 The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.

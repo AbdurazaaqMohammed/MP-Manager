@@ -953,3 +953,83 @@ The instrumentation shell command returned zero with complete passing protocol r
 Design review: reuse existing preference isolation and model readiness checks without changing production behavior.
 Both full runs continue with their original APKs.
 Keep their failures separate from focused passes.
+
+## Broader feedback and plugin verification
+
+PR #400 merged at `7dba45b3c` after CI run `53189639707` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr400-post-merge-compliance.log`.
+The API 31 feedback replay passed all fifty-two tests in 464.247 seconds.
+The parser confirmed complete protocol records without failures or skips.
+The instrumentation shell and parser commands returned zero.
+Log: `build/pr362-translation-broad-api31.log`.
+The replay includes the Ukrainian fixture, MCP rules, ARSC dialogs, signing, translation feedback, and Frida dialogs.
+The test APK includes the PR #400 setup repair.
+The same API 36 group passed all fifty-two tests in 366.902 seconds.
+The parser confirmed complete protocol records without failures or skips.
+The instrumentation shell and parser commands returned zero.
+Log: `build/pr362-translation-broad-api36-latest.log`.
+This result does not replace either full-suite result.
+
+The API 31 plugin replay passed seven tests in 1.641 seconds after sample installation.
+The sample APK build returned zero.
+Logs: `build/pr362-samples-build.log` and `build/pr362-plugin-provisioned-api31.log`.
+The active API 36 full suite lacks those sample APKs.
+Its seven missing-plugin failures remain in that run's result.
+
+Executed commands:
+
+```powershell
+adb -s emulator-5556 install -r samples/plugin-sample/build/outputs/apk/debug/plugin-sample-debug.apk
+adb -s emulator-5556 install -r samples/theme-sample/build/outputs/apk/debug/theme-sample-debug.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-plugin-provisioned-api31.log 2>&1'
+$classes = (Get-Content -Raw build/pr362-locale-cascade-classes.txt).Trim()
+adb -s emulator-5556 shell "am instrument -w -r -e timeout_msec 240000 -e class $classes io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-broad-api31.log 2>&1"
+adb -s emulator-5556 pull /sdcard/pr362-translation-broad-api31.log build/pr362-translation-broad-api31.log
+python "$env:TEMP/opencode/pr362-review/parse-instrumentation.py" build/pr362-translation-broad-api31.log build/pr362-translation-broad-api31-result
+adb -s emulator-5556 shell "am instrument -w -r -e timeout_msec 240000 -e class $classes io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-broad-api36-latest.log 2>&1"
+adb -s emulator-5556 pull /sdcard/pr362-translation-broad-api36-latest.log build/pr362-translation-broad-api36-latest.log
+python "$env:TEMP/opencode/pr362-review/parse-instrumentation.py" build/pr362-translation-broad-api36-latest.log build/pr362-translation-broad-api36-latest-result
+```
+
+The selector file contains the eighteen classes named by the replay log.
+The spare emulator used API 31 first and API 36 later.
+Design review: retain behavioral assertions and provision the existing sample dependencies.
+
+## Playback controls and longer ordered replay
+
+The API 36 full suite failed while the media fixture waited for hidden playback controls.
+The player hides video controls after five seconds of inactivity.
+The fixture now taps the visible video area before waiting for those controls.
+The settings chain deliberately waits for inactivity to exercise this interaction.
+The repair retains font, theme, persistence, recreation, and actual Back assertions.
+The API 36 media class passed three tests in 43.626 seconds.
+The media and reader picker group then passed four tests in 85.281 seconds.
+The parser confirmed complete records without failures or skips for both runs.
+Both instrumentation shell commands and parser commands returned zero.
+Logs: `build/pr362-media-controls-api36.log` and `build/pr362-media-reader-api36.log`.
+
+The test APK build and host gates returned zero.
+All forty-four architecture, design, and line-count tests passed.
+Log: `build/pr362-media-controls-build.log`.
+The UI audit reported zero violations.
+The STE100 and diff checks returned zero.
+Design review: use the existing UI Automator dependency and preserve production behavior.
+
+The longer API 36 replay completed 211 methods in 1,773.803 seconds.
+It recorded 206 passes, one failure, and four assumption skips.
+The parser returned one and confirmed complete protocol records.
+The AAPT2 consent download did not invoke its callback within the existing limit.
+The later AAPT2 integration tests, settings tests, and Open With test passed.
+This result does not resolve the earlier full-run failures.
+Log: `build/pr362-first211-final.log`.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-controls-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-reader-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
+```
