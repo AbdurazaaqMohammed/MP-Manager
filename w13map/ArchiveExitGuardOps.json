@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ArchiveExitGuardOps.java",
+ "lines": 184,
+ "members": [
+  {
+   "name": "ArchiveExitGuardOps",
+   "mods": "",
+   "type": "private",
+   "start": 26,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "refreshPanesViewingArchive",
+   "mods": "public",
+   "type": "static void",
+   "start": 33,
+   "end": 52,
+   "doc": "Reloads whichever pane(s) are currently browsing {@code zipFile} (preserving subdir & scroll),"
+  },
+  {
+   "name": "runBypassingExitGuard",
+   "mods": "static",
+   "type": "void",
+   "start": 54,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "isNestedDescendantOf",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 64,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "dirtyArchiveIfLeaving",
+   "mods": "private",
+   "type": "static File",
+   "start": 76,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "guardPaneArchiveExit",
+   "mods": "public",
+   "type": "static void",
+   "start": 117,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "showUnsavedArchiveDialog",
+   "mods": "private",
+   "type": "static void",
+   "start": 130,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "guardAppExit",
+   "mods": "static",
+   "type": "void",
+   "start": 154,
+   "end": 164,
+   "doc": ""
+  },
+  {
+   "name": "persistDirtyPaneState",
+   "mods": "static",
+   "type": "void",
+   "start": 166,
+   "end": 183,
+   "doc": ""
+  }
+ ],
+ "sha": "a0a8903d8854"
+}

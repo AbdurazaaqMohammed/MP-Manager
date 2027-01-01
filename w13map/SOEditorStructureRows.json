@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorStructureRows.java",
+ "lines": 300,
+ "members": [
+  {
+   "name": "SOEditorStructureRows",
+   "mods": "",
+   "type": "private",
+   "start": 42,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "makePatchRow",
+   "mods": "static",
+   "type": "LinearLayout",
+   "start": 45,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "makeSectionHeaderRow",
+   "mods": "static",
+   "type": "LinearLayout",
+   "start": 78,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "makeEntryRow",
+   "mods": "static",
+   "type": "LinearLayout",
+   "start": 126,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "entrySubtitle",
+   "mods": "static",
+   "type": "String",
+   "start": 153,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "makeShowMoreRow",
+   "mods": "static",
+   "type": "LinearLayout",
+   "start": 172,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "makeSmallProgress",
+   "mods": "static",
+   "type": "ProgressBar",
+   "start": 193,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "addStatusRow",
+   "mods": "static",
+   "type": "void",
+   "start": 200,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "addLoadingRow",
+   "mods": "static",
+   "type": "void",
+   "start": 221,
+   "end": 223,
+   "doc": ""
+  },
+  {
+   "name": "addInfoRow",
+   "mods": "static",
+   "type": "void",
+   "start": 225,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "showDialog",
+   "mods": "static",
+   "type": "AlertDialog",
+   "start": 229,
+   "end": 241,
+   "doc": ""
+  },
+  {
+   "name": "showEntryDetail",
+   "mods": "static",
+   "type": "void",
+   "start": 243,
+   "end": 299,
+   "doc": ""
+  }
+ ],
+ "sha": "6c6fcd19fa01"
+}

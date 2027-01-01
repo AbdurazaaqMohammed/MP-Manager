@@ -1,0 +1,167 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextSessionController.java",
+ "lines": 358,
+ "members": [
+  {
+   "name": "TextSessionController",
+   "mods": "",
+   "type": "private",
+   "start": 43,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "SESSION_WRITER",
+   "mods": "private",
+   "type": "static final java.util.concurrent.ExecutorService",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "sessions",
+   "mods": "",
+   "type": "final Map<Long, EditorSession>",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "onCleared",
+   "mods": "",
+   "type": "protected void",
+   "start": 53,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "textSessions",
+   "mods": "static",
+   "type": "TextSessionsHolder",
+   "start": 61,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "sessionFor",
+   "mods": "static",
+   "type": "EditorSession",
+   "start": 68,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "alignSessionText",
+   "mods": "static",
+   "type": "void",
+   "start": 83,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "existingSessionFor",
+   "mods": "static",
+   "type": "EditorSession",
+   "start": 96,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "syncTabDirty",
+   "mods": "static",
+   "type": "void",
+   "start": 104,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "syncAllTabDirty",
+   "mods": "static",
+   "type": "void",
+   "start": 111,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "sessionSource",
+   "mods": "static",
+   "type": "String",
+   "start": 115,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "sessionSourceKey",
+   "mods": "static",
+   "type": "String",
+   "start": 123,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "sessionFile",
+   "mods": "static",
+   "type": "File",
+   "start": 128,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "sessionStore",
+   "mods": "static",
+   "type": "TextSessionRepository",
+   "start": 134,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "persistSession",
+   "mods": "static",
+   "type": "void",
+   "start": 138,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "withContent",
+   "mods": "static",
+   "type": "TextSessionRecord.Tab",
+   "start": 208,
+   "end": 213,
+   "doc": ""
+  },
+  {
+   "name": "restoreSession",
+   "mods": "static",
+   "type": "void",
+   "start": 215,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "readLegacySession",
+   "mods": "static",
+   "type": "TextSessionRecord",
+   "start": 229,
+   "end": 267,
+   "doc": ""
+  },
+  {
+   "name": "applySessionRecord",
+   "mods": "static",
+   "type": "void",
+   "start": 269,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "writeRecoveryCache",
+   "mods": "static",
+   "type": "void",
+   "start": 319,
+   "end": 357,
+   "doc": "Failure-safe crash recovery: shut the session writer down, then stage the"
+  }
+ ],
+ "sha": "aba85eb90a91"
+}

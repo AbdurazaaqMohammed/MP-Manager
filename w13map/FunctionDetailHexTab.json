@@ -1,0 +1,15 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailHexTab.java",
+ "lines": 134,
+ "members": [
+  {
+   "name": "renderHexTab",
+   "mods": "",
+   "type": "void",
+   "start": 35,
+   "end": 133,
+   "doc": ""
+  }
+ ],
+ "sha": "558d8ac603c2"
+}

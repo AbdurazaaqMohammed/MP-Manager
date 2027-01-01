@@ -1,0 +1,127 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ExtractOptionAdapter.java",
+ "lines": 83,
+ "members": [
+  {
+   "name": "onOptionClick",
+   "mods": "",
+   "type": "void",
+   "start": 19,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "inflater",
+   "mods": "private",
+   "type": "final LayoutInflater",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "options",
+   "mods": "private",
+   "type": "final String[]",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "icons",
+   "mods": "private",
+   "type": "final int[]",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "listener",
+   "mods": "private",
+   "type": "final OnOptionClickListener",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "ExtractOptionAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 27,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "OptionHolder",
+   "start": 36,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 41,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "onViewAttachedToWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 53,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "onViewDetachedFromWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 58,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "onViewRecycled",
+   "mods": "public",
+   "type": "void",
+   "start": 63,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 68,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "icon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "text",
+   "mods": "",
+   "type": "final TextView",
+   "start": 74,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "OptionHolder",
+   "mods": "",
+   "type": "",
+   "start": 76,
+   "end": 81,
+   "doc": ""
+  }
+ ],
+ "sha": "10bf7f50fc63"
+}

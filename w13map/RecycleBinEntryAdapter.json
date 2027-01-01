@@ -1,0 +1,167 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RecycleBinEntryAdapter.java",
+ "lines": 238,
+ "members": [
+  {
+   "name": "onEntryClick",
+   "mods": "",
+   "type": "void",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "onEntryLongClick",
+   "mods": "",
+   "type": "void",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Context",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "entries",
+   "mods": "private",
+   "type": "final List<RecycleBin.Entry>",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "selectedPaths",
+   "mods": "private",
+   "type": "final Set<String>",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "dateFormat",
+   "mods": "private",
+   "type": "final SimpleDateFormat",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "unselectedCardBgAttr",
+   "mods": "private",
+   "type": "final int",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "callback",
+   "mods": "private",
+   "type": "final Callback",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "RecycleBinEntryAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 57,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "entryKey",
+   "mods": "public",
+   "type": "static String",
+   "start": 72,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "Holder",
+   "start": 78,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 153,
+   "end": 212,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 215,
+   "end": 217,
+   "doc": ""
+  },
+  {
+   "name": "card",
+   "mods": "",
+   "type": "final MaterialCardView",
+   "start": 220,
+   "end": 220,
+   "doc": ""
+  },
+  {
+   "name": "checkBox",
+   "mods": "",
+   "type": "final MaterialCheckBox",
+   "start": 221,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "icon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 222,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "title",
+   "mods": "",
+   "type": "final TextView",
+   "start": 223,
+   "end": 223,
+   "doc": ""
+  },
+  {
+   "name": "origin",
+   "mods": "",
+   "type": "final TextView",
+   "start": 224,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "meta",
+   "mods": "",
+   "type": "final TextView",
+   "start": 225,
+   "end": 225,
+   "doc": ""
+  },
+  {
+   "name": "Holder",
+   "mods": "",
+   "type": "",
+   "start": 227,
+   "end": 236,
+   "doc": ""
+  }
+ ],
+ "sha": "b1e6052db250"
+}

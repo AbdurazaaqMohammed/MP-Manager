@@ -1,0 +1,295 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/PaneNavigationController.java",
+ "lines": 380,
+ "members": [
+  {
+   "name": "loadFolder",
+   "mods": "",
+   "type": "void",
+   "start": 19,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "loadZip",
+   "mods": "",
+   "type": "void",
+   "start": 21,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "applyNavButtons",
+   "mods": "",
+   "type": "void",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "showHistory",
+   "mods": "",
+   "type": "void",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "shownPath",
+   "mods": "",
+   "type": "String",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "shownPane",
+   "mods": "",
+   "type": "int",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "openFile",
+   "mods": "",
+   "type": "default void",
+   "start": 32,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "guardPaneExit",
+   "mods": "",
+   "type": "default void",
+   "start": 35,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final Host",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "persistenceContext",
+   "mods": "private",
+   "type": "Context",
+   "start": 41,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "pane1History",
+   "mods": "private",
+   "type": "final List<NavigationHistoryEntry>",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "pane2History",
+   "mods": "private",
+   "type": "final List<NavigationHistoryEntry>",
+   "start": 43,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "pane1HistoryIndex",
+   "mods": "private",
+   "type": "int",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "pane2HistoryIndex",
+   "mods": "private",
+   "type": "int",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "PaneNavigationController",
+   "mods": "",
+   "type": "public",
+   "start": 47,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "restore",
+   "mods": "public",
+   "type": "void",
+   "start": 51,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "persist",
+   "mods": "private",
+   "type": "void",
+   "start": 69,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "historyFor",
+   "mods": "public",
+   "type": "List<NavigationHistoryEntry>",
+   "start": 76,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "navigateBack",
+   "mods": "public",
+   "type": "boolean",
+   "start": 80,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "navigateForward",
+   "mods": "public",
+   "type": "void",
+   "start": 110,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "jumpTo",
+   "mods": "public",
+   "type": "void",
+   "start": 125,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "push",
+   "mods": "public",
+   "type": "void",
+   "start": 143,
+   "end": 187,
+   "doc": ""
+  },
+  {
+   "name": "stamped",
+   "mods": "private",
+   "type": "static NavigationHistoryEntry",
+   "start": 190,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "prunePane",
+   "mods": "private",
+   "type": "boolean",
+   "start": 196,
+   "end": 214,
+   "doc": ""
+  },
+  {
+   "name": "removeHistoryEntry",
+   "mods": "public",
+   "type": "boolean",
+   "start": 220,
+   "end": 222,
+   "doc": "Removes one history entry. Index 0 is the newest entry in the history list."
+  },
+  {
+   "name": "removeHistoryEntries",
+   "mods": "public",
+   "type": "int",
+   "start": 228,
+   "end": 264,
+   "doc": "Removes history entries. Index 0 is the newest entry in the history list."
+  },
+  {
+   "name": "clearAllHistory",
+   "mods": "public",
+   "type": "void",
+   "start": 267,
+   "end": 275,
+   "doc": ""
+  },
+  {
+   "name": "applyHistoryLimits",
+   "mods": "public",
+   "type": "void",
+   "start": 278,
+   "end": 284,
+   "doc": ""
+  },
+  {
+   "name": "updateCurrentZipPath",
+   "mods": "public",
+   "type": "void",
+   "start": 291,
+   "end": 302,
+   "doc": "Updates the zip subfolder recorded on the current history slot if it matches"
+  },
+  {
+   "name": "syncBackToArchive",
+   "mods": "public",
+   "type": "boolean",
+   "start": 308,
+   "end": 331,
+   "doc": "Rewinds the history cursor across contiguous slots belonging to {@code leavingZip}"
+  },
+  {
+   "name": "refresh",
+   "mods": "public",
+   "type": "void",
+   "start": 333,
+   "end": 335,
+   "doc": ""
+  },
+  {
+   "name": "refreshButtons",
+   "mods": "public",
+   "type": "void",
+   "start": 337,
+   "end": 351,
+   "doc": ""
+  },
+  {
+   "name": "currentFolderIndex",
+   "mods": "private",
+   "type": "static int",
+   "start": 353,
+   "end": 358,
+   "doc": ""
+  },
+  {
+   "name": "nextFolderIndex",
+   "mods": "private",
+   "type": "static int",
+   "start": 360,
+   "end": 365,
+   "doc": ""
+  },
+  {
+   "name": "setIndex",
+   "mods": "private",
+   "type": "void",
+   "start": 367,
+   "end": 371,
+   "doc": ""
+  },
+  {
+   "name": "open",
+   "mods": "private",
+   "type": "void",
+   "start": 373,
+   "end": 379,
+   "doc": ""
+  }
+ ],
+ "sha": "c547a680aafa"
+}

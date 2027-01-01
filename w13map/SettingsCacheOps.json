@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsCacheOps.java",
+ "lines": 112,
+ "members": [
+  {
+   "name": "SettingsCacheOps",
+   "mods": "",
+   "type": "private",
+   "start": 23,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "setupClearCache",
+   "mods": "static",
+   "type": "void",
+   "start": 26,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "updateCacheSizeDisplay",
+   "mods": "static",
+   "type": "void",
+   "start": 52,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "calculateTotalCacheBytes",
+   "mods": "static",
+   "type": "long",
+   "start": 66,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "isProtectedCacheItem",
+   "mods": "static",
+   "type": "boolean",
+   "start": 82,
+   "end": 84,
+   "doc": "Delegates to {@link CacheCleanupRules#isProtectedCacheItem(File)}."
+  },
+  {
+   "name": "getCleanableDirectorySize",
+   "mods": "static",
+   "type": "long",
+   "start": 85,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "deleteCleanableDirContents",
+   "mods": "static",
+   "type": "void",
+   "start": 88,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "performClearCache",
+   "mods": "static",
+   "type": "void",
+   "start": 91,
+   "end": 111,
+   "doc": ""
+  }
+ ],
+ "sha": "ac25aa0bc33c"
+}

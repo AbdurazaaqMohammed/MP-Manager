@@ -1,0 +1,39 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/LsTimeOps.java",
+ "lines": 105,
+ "members": [
+  {
+   "name": "LsTimeOps",
+   "mods": "",
+   "type": "private",
+   "start": 13,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "parseLsTime",
+   "mods": "private",
+   "type": "static long",
+   "start": 16,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "parseLsDateTime",
+   "mods": "private",
+   "type": "static long",
+   "start": 32,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "parseLsDateTimeFlexible",
+   "mods": "static",
+   "type": "long",
+   "start": 47,
+   "end": 104,
+   "doc": "Parses the date field of an {@code ls -l} line. Toybox prints several"
+  }
+ ],
+ "sha": "efeb582e2a14"
+}

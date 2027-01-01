@@ -1,0 +1,1303 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootManager.java",
+ "lines": 2488,
+ "members": [
+  {
+   "name": "instance",
+   "mods": "private",
+   "type": "static volatile RootManager",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Context",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "rootAvailable",
+   "mods": "private",
+   "type": "volatile Boolean",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "lock",
+   "mods": "private",
+   "type": "final Object",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "rootProbeLock",
+   "mods": "private",
+   "type": "final Object",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "queryShell",
+   "mods": "private",
+   "type": "final PersistentRootShell",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "LS_LONG_LINE",
+   "mods": "static",
+   "type": "final Pattern",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "RootManager",
+   "mods": "",
+   "type": "private",
+   "start": 67,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "getInstance",
+   "mods": "public",
+   "type": "static RootManager",
+   "start": 77,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "getInstance",
+   "mods": "public",
+   "type": "static RootManager",
+   "start": 88,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "getWorkingMode",
+   "mods": "public",
+   "type": "WorkingModePrefsPort.WorkingMode",
+   "start": 92,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "setWorkingMode",
+   "mods": "public",
+   "type": "void",
+   "start": 96,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "autoEnableRootIfAvailable",
+   "mods": "public",
+   "type": "boolean",
+   "start": 106,
+   "end": 127,
+   "doc": ""
+  },
+  {
+   "name": "isRootMode",
+   "mods": "public",
+   "type": "boolean",
+   "start": 129,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "isRootUsable",
+   "mods": "public",
+   "type": "boolean",
+   "start": 135,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "isShizukuMode",
+   "mods": "public",
+   "type": "boolean",
+   "start": 139,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "suBinary",
+   "mods": "public",
+   "type": "String",
+   "start": 143,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "isRootAvailable",
+   "mods": "public",
+   "type": "boolean",
+   "start": 162,
+   "end": 164,
+   "doc": "Blocking boolean probe kept for existing callers: {@code false} on a"
+  },
+  {
+   "name": "probeRootAvailable",
+   "mods": "public",
+   "type": "Boolean",
+   "start": 174,
+   "end": 187,
+   "doc": "Blocking tri-state probe for IO-thread callers (Settings probes):"
+  },
+  {
+   "name": "peekRootAvailable",
+   "mods": "public",
+   "type": "Boolean",
+   "start": 193,
+   "end": 195,
+   "doc": "Last definitive root status, or null if no probe has completed"
+  },
+  {
+   "name": "isRootAvailableCached",
+   "mods": "public",
+   "type": "boolean",
+   "start": 198,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "notifyDocumentRootsChanged",
+   "mods": "private",
+   "type": "void",
+   "start": 202,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "refreshRootCache",
+   "mods": "public",
+   "type": "void",
+   "start": 208,
+   "end": 214,
+   "doc": ""
+  },
+  {
+   "name": "isSilentInstallEnabled",
+   "mods": "public",
+   "type": "boolean",
+   "start": 216,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "isRootFileOpsEnabled",
+   "mods": "public",
+   "type": "boolean",
+   "start": 221,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "isRootExtractorEnabled",
+   "mods": "public",
+   "type": "boolean",
+   "start": 230,
+   "end": 233,
+   "doc": ""
+  },
+  {
+   "name": "checkRoot",
+   "mods": "private",
+   "type": "Boolean",
+   "start": 241,
+   "end": 270,
+   "doc": "One su probe. Definitive {@code TRUE}/{@code FALSE} only when the"
+  },
+  {
+   "name": "isChmodModeValid",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 272,
+   "end": 274,
+   "doc": ""
+  },
+  {
+   "name": "isChownOwnerValid",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 276,
+   "end": 278,
+   "doc": ""
+  },
+  {
+   "name": "isRebootModeValid",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 280,
+   "end": 282,
+   "doc": ""
+  },
+  {
+   "name": "execute",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 285,
+   "end": 287,
+   "doc": ""
+  },
+  {
+   "name": "execute",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 289,
+   "end": 294,
+   "doc": ""
+  },
+  {
+   "name": "spawnSu",
+   "mods": "private",
+   "type": "ShellResult",
+   "start": 296,
+   "end": 298,
+   "doc": ""
+  },
+  {
+   "name": "spawnSu",
+   "mods": "private",
+   "type": "ShellResult",
+   "start": 309,
+   "end": 311,
+   "doc": "Runs {@code command} as root, forwarding {@link ShellProgress} markers from"
+  },
+  {
+   "name": "spawnSu",
+   "mods": "",
+   "type": "ShellResult",
+   "start": 322,
+   "end": 417,
+   "doc": "Runs a command, honouring a pause / cancel token while it runs."
+  },
+  {
+   "name": "runSignalCommand",
+   "mods": "private",
+   "type": "void",
+   "start": 425,
+   "end": 433,
+   "doc": "Runs a signal command with root rights."
+  },
+  {
+   "name": "suCommandForFs",
+   "mods": "public",
+   "type": "static String[]",
+   "start": 435,
+   "end": 442,
+   "doc": ""
+  },
+  {
+   "name": "suCommandForNs",
+   "mods": "static",
+   "type": "String[]",
+   "start": 444,
+   "end": 451,
+   "doc": ""
+  },
+  {
+   "name": "suCommandForFs",
+   "mods": "private",
+   "type": "String[]",
+   "start": 453,
+   "end": 455,
+   "doc": ""
+  },
+  {
+   "name": "executeGlobalNs",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 457,
+   "end": 459,
+   "doc": ""
+  },
+  {
+   "name": "executeGlobalNs",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 461,
+   "end": 463,
+   "doc": ""
+  },
+  {
+   "name": "executeGlobalNs",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 468,
+   "end": 478,
+   "doc": "Runs a command in the global mount namespace with a pause / cancel token."
+  },
+  {
+   "name": "nsWinner",
+   "mods": "private",
+   "type": "volatile int",
+   "start": 480,
+   "end": 480,
+   "doc": ""
+  },
+  {
+   "name": "nsProbing",
+   "mods": "private",
+   "type": "volatile boolean",
+   "start": 481,
+   "end": 481,
+   "doc": ""
+  },
+  {
+   "name": "kickNsProbe",
+   "mods": "public",
+   "type": "void",
+   "start": 483,
+   "end": 503,
+   "doc": ""
+  },
+  {
+   "name": "prefersGlobalNs",
+   "mods": "public",
+   "type": "boolean",
+   "start": 505,
+   "end": 510,
+   "doc": ""
+  },
+  {
+   "name": "probeNamespaces",
+   "mods": "private",
+   "type": "boolean",
+   "start": 512,
+   "end": 522,
+   "doc": ""
+  },
+  {
+   "name": "executeFs",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 524,
+   "end": 526,
+   "doc": ""
+  },
+  {
+   "name": "executeFs",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 528,
+   "end": 530,
+   "doc": ""
+  },
+  {
+   "name": "executeFs",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 535,
+   "end": 550,
+   "doc": "Runs a command with a pause / cancel token attached."
+  },
+  {
+   "name": "executeWithInput",
+   "mods": "public",
+   "type": "ShellResult",
+   "start": 552,
+   "end": 615,
+   "doc": ""
+  },
+  {
+   "name": "listFiles",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 618,
+   "end": 626,
+   "doc": ""
+  },
+  {
+   "name": "listFilesDetailed",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 628,
+   "end": 636,
+   "doc": ""
+  },
+  {
+   "name": "exists",
+   "mods": "public",
+   "type": "boolean",
+   "start": 638,
+   "end": 643,
+   "doc": ""
+  },
+  {
+   "name": "isDirectory",
+   "mods": "public",
+   "type": "boolean",
+   "start": 645,
+   "end": 656,
+   "doc": ""
+  },
+  {
+   "name": "isFile",
+   "mods": "public",
+   "type": "boolean",
+   "start": 658,
+   "end": 663,
+   "doc": ""
+  },
+  {
+   "name": "getFileSize",
+   "mods": "public",
+   "type": "long",
+   "start": 665,
+   "end": 677,
+   "doc": ""
+  },
+  {
+   "name": "emulatedAlias",
+   "mods": "static",
+   "type": "String",
+   "start": 679,
+   "end": 679,
+   "doc": ""
+  },
+  {
+   "name": "getPermissions",
+   "mods": "public",
+   "type": "String",
+   "start": 681,
+   "end": 689,
+   "doc": ""
+  },
+  {
+   "name": "getOwner",
+   "mods": "public",
+   "type": "String",
+   "start": 691,
+   "end": 698,
+   "doc": ""
+  },
+  {
+   "name": "listRootFiles",
+   "mods": "public",
+   "type": "File[]",
+   "start": 700,
+   "end": 712,
+   "doc": ""
+  },
+  {
+   "name": "chmod",
+   "mods": "public",
+   "type": "void",
+   "start": 714,
+   "end": 724,
+   "doc": ""
+  },
+  {
+   "name": "chmodFs",
+   "mods": "public",
+   "type": "void",
+   "start": 732,
+   "end": 747,
+   "doc": "chmod through the mount-namespace probe. Reading a file's mode uses"
+  },
+  {
+   "name": "chown",
+   "mods": "public",
+   "type": "void",
+   "start": 749,
+   "end": 768,
+   "doc": ""
+  },
+  {
+   "name": "mkdir",
+   "mods": "public",
+   "type": "void",
+   "start": 770,
+   "end": 778,
+   "doc": ""
+  },
+  {
+   "name": "delete",
+   "mods": "public",
+   "type": "void",
+   "start": 780,
+   "end": 806,
+   "doc": ""
+  },
+  {
+   "name": "deleteFile",
+   "mods": "public",
+   "type": "void",
+   "start": 808,
+   "end": 825,
+   "doc": ""
+  },
+  {
+   "name": "rmProbe",
+   "mods": "private",
+   "type": "String",
+   "start": 837,
+   "end": 857,
+   "doc": "Runs one {@code rm} followed by an existence probe of the same path."
+  },
+  {
+   "name": "rename",
+   "mods": "public",
+   "type": "void",
+   "start": 859,
+   "end": 861,
+   "doc": ""
+  },
+  {
+   "name": "rename",
+   "mods": "public",
+   "type": "void",
+   "start": 872,
+   "end": 884,
+   "doc": "Moves one path with {@code mv}, with a pause / cancel token attached."
+  },
+  {
+   "name": "isGone",
+   "mods": "private",
+   "type": "boolean",
+   "start": 887,
+   "end": 889,
+   "doc": ""
+  },
+  {
+   "name": "copyFile",
+   "mods": "public",
+   "type": "void",
+   "start": 891,
+   "end": 895,
+   "doc": ""
+  },
+  {
+   "name": "copyFilePreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 902,
+   "end": 906,
+   "doc": "Copies with mode, ownership and timestamps in one step. Copying and then"
+  },
+  {
+   "name": "copyDir",
+   "mods": "public",
+   "type": "void",
+   "start": 908,
+   "end": 912,
+   "doc": ""
+  },
+  {
+   "name": "copyDirPreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 914,
+   "end": 918,
+   "doc": ""
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 929,
+   "end": 931,
+   "doc": "Runs every copy in one shell process. Copying item by item cost one"
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 933,
+   "end": 935,
+   "doc": ""
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 940,
+   "end": 977,
+   "doc": "Copies a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "moveAll",
+   "mods": "public",
+   "type": "void",
+   "start": 988,
+   "end": 990,
+   "doc": "Moves a whole selection in one {@code su} round trip."
+  },
+  {
+   "name": "moveAll",
+   "mods": "public",
+   "type": "void",
+   "start": 995,
+   "end": 1033,
+   "doc": "Moves a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "moveCompletedDespiteError",
+   "mods": "private",
+   "type": "boolean",
+   "start": 1048,
+   "end": 1060,
+   "doc": "True when a \"failed\" {@code mv} batch actually landed."
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1075,
+   "end": 1077,
+   "doc": "Removes every path in one shell process. Deleting a selection item by"
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1079,
+   "end": 1081,
+   "doc": ""
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1086,
+   "end": 1137,
+   "doc": "Deletes a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "deleteSharedPaths",
+   "mods": "private",
+   "type": "List<String>",
+   "start": 1140,
+   "end": 1169,
+   "doc": ""
+  },
+  {
+   "name": "deleteTree",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1184,
+   "end": 1186,
+   "doc": "Deletes each path recursively, reporting progress as it goes."
+  },
+  {
+   "name": "deleteTree",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1191,
+   "end": 1241,
+   "doc": "Deletes each path recursively, with a pause / cancel token attached."
+  },
+  {
+   "name": "countDirs",
+   "mods": "public",
+   "type": "int",
+   "start": 1247,
+   "end": 1257,
+   "doc": "Number of directories under {@code paths}, which is the unit"
+  },
+  {
+   "name": "parseCountMarker",
+   "mods": "static",
+   "type": "int",
+   "start": 1259,
+   "end": 1261,
+   "doc": ""
+  },
+  {
+   "name": "measure",
+   "mods": "public",
+   "type": "FileUtils.Measure",
+   "start": 1271,
+   "end": 1273,
+   "doc": "Counts files and totals bytes across {@code paths} using the root shell,"
+  },
+  {
+   "name": "measureSet",
+   "mods": "public",
+   "type": "FileUtils.MeasureSet",
+   "start": 1282,
+   "end": 1304,
+   "doc": "Same as {@link #measure} but also returns one entry per input path, so a"
+  },
+  {
+   "name": "parseMeasureSet",
+   "mods": "static",
+   "type": "FileUtils.MeasureSet",
+   "start": 1311,
+   "end": 1353,
+   "doc": "Reads the {@code @@MPM <bytes> <files>} total line and the"
+  },
+  {
+   "name": "touch",
+   "mods": "public",
+   "type": "void",
+   "start": 1355,
+   "end": 1363,
+   "doc": ""
+  },
+  {
+   "name": "ln",
+   "mods": "public",
+   "type": "void",
+   "start": 1365,
+   "end": 1373,
+   "doc": ""
+  },
+  {
+   "name": "readFile",
+   "mods": "public",
+   "type": "String",
+   "start": 1375,
+   "end": 1379,
+   "doc": ""
+  },
+  {
+   "name": "writeFile",
+   "mods": "public",
+   "type": "void",
+   "start": 1381,
+   "end": 1383,
+   "doc": ""
+  },
+  {
+   "name": "appendFile",
+   "mods": "public",
+   "type": "void",
+   "start": 1385,
+   "end": 1387,
+   "doc": ""
+  },
+  {
+   "name": "writeFileCore",
+   "mods": "private",
+   "type": "void",
+   "start": 1389,
+   "end": 1430,
+   "doc": ""
+  },
+  {
+   "name": "copyToRoot",
+   "mods": "public",
+   "type": "void",
+   "start": 1432,
+   "end": 1436,
+   "doc": ""
+  },
+  {
+   "name": "installSilent",
+   "mods": "public",
+   "type": "void",
+   "start": 1438,
+   "end": 1440,
+   "doc": ""
+  },
+  {
+   "name": "installWithInstaller",
+   "mods": "public",
+   "type": "void",
+   "start": 1448,
+   "end": 1506,
+   "doc": "Session-based silent install that attributes the install to"
+  },
+  {
+   "name": "lastInstallWarning",
+   "mods": "private",
+   "type": "volatile String",
+   "start": 1508,
+   "end": 1508,
+   "doc": ""
+  },
+  {
+   "name": "getLastInstallWarning",
+   "mods": "public",
+   "type": "String",
+   "start": 1510,
+   "end": 1512,
+   "doc": ""
+  },
+  {
+   "name": "cleanupInstallTag",
+   "mods": "private",
+   "type": "void",
+   "start": 1514,
+   "end": 1525,
+   "doc": ""
+  },
+  {
+   "name": "parseSessionId",
+   "mods": "private",
+   "type": "static String",
+   "start": 1527,
+   "end": 1529,
+   "doc": ""
+  },
+  {
+   "name": "installSplitSilent",
+   "mods": "public",
+   "type": "void",
+   "start": 1531,
+   "end": 1533,
+   "doc": ""
+  },
+  {
+   "name": "uninstallSilent",
+   "mods": "public",
+   "type": "void",
+   "start": 1535,
+   "end": 1546,
+   "doc": ""
+  },
+  {
+   "name": "clearAppData",
+   "mods": "public",
+   "type": "void",
+   "start": 1548,
+   "end": 1557,
+   "doc": ""
+  },
+  {
+   "name": "forceStopApp",
+   "mods": "public",
+   "type": "void",
+   "start": 1559,
+   "end": 1568,
+   "doc": ""
+  },
+  {
+   "name": "enableApp",
+   "mods": "public",
+   "type": "void",
+   "start": 1570,
+   "end": 1576,
+   "doc": ""
+  },
+  {
+   "name": "disableApp",
+   "mods": "public",
+   "type": "void",
+   "start": 1578,
+   "end": 1587,
+   "doc": ""
+  },
+  {
+   "name": "getAppApkPath",
+   "mods": "public",
+   "type": "String",
+   "start": 1589,
+   "end": 1592,
+   "doc": ""
+  },
+  {
+   "name": "getAppApkPaths",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1594,
+   "end": 1613,
+   "doc": ""
+  },
+  {
+   "name": "getAppUid",
+   "mods": "public",
+   "type": "String",
+   "start": 1615,
+   "end": 1628,
+   "doc": ""
+  },
+  {
+   "name": "findUidInDump",
+   "mods": "private",
+   "type": "static String",
+   "start": 1630,
+   "end": 1632,
+   "doc": ""
+  },
+  {
+   "name": "getAppDataDirs",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1634,
+   "end": 1663,
+   "doc": ""
+  },
+  {
+   "name": "getInstalledPackages",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1665,
+   "end": 1675,
+   "doc": ""
+  },
+  {
+   "name": "remountSystem",
+   "mods": "public",
+   "type": "void",
+   "start": 1678,
+   "end": 1682,
+   "doc": ""
+  },
+  {
+   "name": "reboot",
+   "mods": "public",
+   "type": "void",
+   "start": 1684,
+   "end": 1696,
+   "doc": ""
+  },
+  {
+   "name": "getRunningProcesses",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 1698,
+   "end": 1706,
+   "doc": ""
+  },
+  {
+   "name": "getBuildProp",
+   "mods": "public",
+   "type": "String",
+   "start": 1708,
+   "end": 1710,
+   "doc": ""
+  },
+  {
+   "name": "isSystemRemountedRW",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1712,
+   "end": 1715,
+   "doc": ""
+  },
+  {
+   "name": "backupAppData",
+   "mods": "public",
+   "type": "void",
+   "start": 1717,
+   "end": 1723,
+   "doc": ""
+  },
+  {
+   "name": "restoreAppData",
+   "mods": "public",
+   "type": "void",
+   "start": 1725,
+   "end": 1753,
+   "doc": ""
+  },
+  {
+   "name": "MAX_STAGE_BYTES",
+   "mods": "public",
+   "type": "static final long",
+   "start": 1755,
+   "end": 1759,
+   "doc": ""
+  },
+  {
+   "name": "needsRootFor",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1761,
+   "end": 1774,
+   "doc": ""
+  },
+  {
+   "name": "statEntry",
+   "mods": "public",
+   "type": "RootEntry",
+   "start": 1776,
+   "end": 1823,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesWithStat",
+   "mods": "public",
+   "type": "File[]",
+   "start": 1825,
+   "end": 1831,
+   "doc": ""
+  },
+  {
+   "name": "ListCacheEntry",
+   "mods": "private",
+   "type": "record",
+   "start": 1833,
+   "end": 1834,
+   "doc": ""
+  },
+  {
+   "name": "listCache",
+   "mods": "private",
+   "type": "final LruCache<String, ListCacheEntry>",
+   "start": 1836,
+   "end": 1836,
+   "doc": ""
+  },
+  {
+   "name": "LIST_CACHE_TTL",
+   "mods": "private",
+   "type": "static final long",
+   "start": 1837,
+   "end": 1837,
+   "doc": ""
+  },
+  {
+   "name": "PACKAGE_ROOT_CACHE_TTL",
+   "mods": "private",
+   "type": "static final long",
+   "start": 1838,
+   "end": 1841,
+   "doc": ""
+  },
+  {
+   "name": "isStaticSystemDir",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 1843,
+   "end": 1845,
+   "doc": ""
+  },
+  {
+   "name": "isPackageRootDir",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 1847,
+   "end": 1847,
+   "doc": ""
+  },
+  {
+   "name": "cachedList",
+   "mods": "private",
+   "type": "synchronized File[]",
+   "start": 1849,
+   "end": 1863,
+   "doc": ""
+  },
+  {
+   "name": "putCachedList",
+   "mods": "private",
+   "type": "synchronized void",
+   "start": 1865,
+   "end": 1875,
+   "doc": ""
+  },
+  {
+   "name": "invalidatePath",
+   "mods": "public",
+   "type": "synchronized void",
+   "start": 1877,
+   "end": 1889,
+   "doc": ""
+  },
+  {
+   "name": "invalidateTree",
+   "mods": "public",
+   "type": "synchronized void",
+   "start": 1891,
+   "end": 1906,
+   "doc": ""
+  },
+  {
+   "name": "canonicalCacheKey",
+   "mods": "private",
+   "type": "static String",
+   "start": 1908,
+   "end": 1914,
+   "doc": ""
+  },
+  {
+   "name": "trimTrailingSlash",
+   "mods": "private",
+   "type": "static String",
+   "start": 1916,
+   "end": 1916,
+   "doc": ""
+  },
+  {
+   "name": "parentOfPath",
+   "mods": "private",
+   "type": "static String",
+   "start": 1918,
+   "end": 1918,
+   "doc": ""
+  },
+  {
+   "name": "invalidateListCache",
+   "mods": "public",
+   "type": "synchronized void",
+   "start": 1920,
+   "end": 1925,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesFresh",
+   "mods": "private",
+   "type": "File[]",
+   "start": 1927,
+   "end": 1956,
+   "doc": ""
+  },
+  {
+   "name": "remapParent",
+   "mods": "private",
+   "type": "static File[]",
+   "start": 1958,
+   "end": 1973,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesLsLong",
+   "mods": "private",
+   "type": "File[]",
+   "start": 1975,
+   "end": 1982,
+   "doc": ""
+  },
+  {
+   "name": "parseLsTime",
+   "mods": "private",
+   "type": "static long",
+   "start": 1984,
+   "end": 1998,
+   "doc": ""
+  },
+  {
+   "name": "parseLsDateTime",
+   "mods": "private",
+   "type": "static long",
+   "start": 2000,
+   "end": 2006,
+   "doc": ""
+  },
+  {
+   "name": "parseLsDateTimeFlexible",
+   "mods": "static",
+   "type": "long",
+   "start": 2015,
+   "end": 2072,
+   "doc": "Parses the date field of an {@code ls -l} line. Toybox prints several"
+  },
+  {
+   "name": "isAppDataDir",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 2074,
+   "end": 2076,
+   "doc": ""
+  },
+  {
+   "name": "unionRootFiles",
+   "mods": "private",
+   "type": "static File[]",
+   "start": 2078,
+   "end": 2092,
+   "doc": ""
+  },
+  {
+   "name": "listAppDataDirsExplicit",
+   "mods": "public",
+   "type": "File[]",
+   "start": 2094,
+   "end": 2152,
+   "doc": ""
+  },
+  {
+   "name": "parseStatLines",
+   "mods": "private",
+   "type": "void",
+   "start": 2154,
+   "end": 2187,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesPortable",
+   "mods": "public",
+   "type": "File[]",
+   "start": 2189,
+   "end": 2213,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesDetailed",
+   "mods": "public",
+   "type": "File[]",
+   "start": 2215,
+   "end": 2234,
+   "doc": ""
+  },
+  {
+   "name": "openReadPipe",
+   "mods": "public",
+   "type": "ParcelFileDescriptor",
+   "start": 2244,
+   "end": 2279,
+   "doc": "Streams a root-only file into a pipe and hands out the read end."
+  },
+  {
+   "name": "closeQuietly",
+   "mods": "private",
+   "type": "static void",
+   "start": 2281,
+   "end": 2286,
+   "doc": ""
+  },
+  {
+   "name": "streamFromRoot",
+   "mods": "public",
+   "type": "long",
+   "start": 2288,
+   "end": 2346,
+   "doc": ""
+  },
+  {
+   "name": "streamToRoot",
+   "mods": "public",
+   "type": "void",
+   "start": 2354,
+   "end": 2400,
+   "doc": "Binary-safe root write-back: streams a local staged file into"
+  },
+  {
+   "name": "getMountInfo",
+   "mods": "public",
+   "type": "String",
+   "start": 2401,
+   "end": 2404,
+   "doc": ""
+  },
+  {
+   "name": "isMountedRW",
+   "mods": "public",
+   "type": "boolean",
+   "start": 2406,
+   "end": 2409,
+   "doc": ""
+  },
+  {
+   "name": "listUsers",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 2411,
+   "end": 2436,
+   "doc": ""
+  },
+  {
+   "name": "listGroups",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 2438,
+   "end": 2486,
+   "doc": ""
+  }
+ ],
+ "sha": "4f0dd79b18f8"
+}

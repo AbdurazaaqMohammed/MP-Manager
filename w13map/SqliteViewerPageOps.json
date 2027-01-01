@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerPageOps.java",
+ "lines": 57,
+ "members": [
+  {
+   "name": "SqliteViewerPageOps",
+   "mods": "",
+   "type": "private",
+   "start": 14,
+   "end": 15,
+   "doc": ""
+  },
+  {
+   "name": "pickInitialTable",
+   "mods": "static",
+   "type": "String",
+   "start": 18,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "defaultTable",
+   "mods": "static",
+   "type": "TableInfo",
+   "start": 34,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "updateTableButton",
+   "mods": "static",
+   "type": "void",
+   "start": 50,
+   "end": 56,
+   "doc": ""
+  }
+ ],
+ "sha": "6d20b1cc4f29"
+}

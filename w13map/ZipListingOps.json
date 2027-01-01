@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipListingOps.java",
+ "lines": 156,
+ "members": [
+  {
+   "name": "ZipListingOps",
+   "mods": "",
+   "type": "private",
+   "start": 30,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "sameZipFolderShown",
+   "mods": "static",
+   "type": "boolean",
+   "start": 34,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "readZipFolder",
+   "mods": "static",
+   "type": "ZipRead",
+   "start": 54,
+   "end": 153,
+   "doc": "Background-safe half of an archive listing: entry scan + filter. Works"
+  },
+  {
+   "name": "ZipRead",
+   "mods": "",
+   "type": "record",
+   "start": 155,
+   "end": 155,
+   "doc": ""
+  }
+ ],
+ "sha": "258b95b3ca71"
+}

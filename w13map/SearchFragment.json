@@ -1,0 +1,1263 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchFragment.java",
+ "lines": 2466,
+ "members": [
+  {
+   "name": "PROGRESS_UPDATE_INTERVAL_MS",
+   "mods": "private",
+   "type": "static final long",
+   "start": 167,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "layoutSearchInfo",
+   "mods": "private",
+   "type": "LinearLayout",
+   "start": 169,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "btnClearResults",
+   "mods": "private",
+   "type": "View btnSearchInResults, btnReplaceInResults,",
+   "start": 170,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "tvSearchInfo",
+   "mods": "private",
+   "type": "TextView",
+   "start": 171,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "searchResults",
+   "mods": "",
+   "type": "List<TreeNode>",
+   "start": 172,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "adapter",
+   "mods": "",
+   "type": "TreeAdapter",
+   "start": 173,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "currentQuery",
+   "mods": "",
+   "type": "String",
+   "start": 174,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "lastSearchQuery",
+   "mods": "",
+   "type": "String",
+   "start": 176,
+   "end": 176,
+   "doc": ""
+  },
+  {
+   "name": "lastSearchSubfolders",
+   "mods": "",
+   "type": "boolean",
+   "start": 177,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 179,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 185,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "showInvalidRegexError",
+   "mods": "",
+   "type": "void",
+   "start": 192,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "onCreateView",
+   "mods": "public",
+   "type": "View",
+   "start": 204,
+   "end": 271,
+   "doc": ""
+  },
+  {
+   "name": "onResume",
+   "mods": "public",
+   "type": "void",
+   "start": 274,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "refreshUI",
+   "mods": "public",
+   "type": "void",
+   "start": 290,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "showSearchDialogWithPath",
+   "mods": "public",
+   "type": "void",
+   "start": 298,
+   "end": 300,
+   "doc": ""
+  },
+  {
+   "name": "view",
+   "mods": "",
+   "type": "private final View",
+   "start": 303,
+   "end": 303,
+   "doc": ""
+  },
+  {
+   "name": "HeaderViewAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 304,
+   "end": 306,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "return new",
+   "start": 308,
+   "end": 308,
+   "doc": ""
+  },
+  {
+   "name": "1",
+   "mods": "",
+   "type": "return",
+   "start": 312,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 315,
+   "end": 317,
+   "doc": ""
+  },
+  {
+   "name": "checkUnsavedAndShowWarning",
+   "mods": "private",
+   "type": "void",
+   "start": 325,
+   "end": 348,
+   "doc": "Checks if there are any unsaved changes in open tabs before performing a search."
+  },
+  {
+   "name": "updateUIState",
+   "mods": "",
+   "type": "void",
+   "start": 351,
+   "end": 356,
+   "doc": ""
+  },
+  {
+   "name": "removeNodeFromSearchResults",
+   "mods": "private",
+   "type": "void",
+   "start": 358,
+   "end": 370,
+   "doc": ""
+  },
+  {
+   "name": "clearResults",
+   "mods": "private",
+   "type": "void",
+   "start": 372,
+   "end": 379,
+   "doc": ""
+  },
+  {
+   "name": "showTreeOptionsMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 381,
+   "end": 407,
+   "doc": ""
+  },
+  {
+   "name": "copyClassNames",
+   "mods": "private",
+   "type": "void",
+   "start": 409,
+   "end": 417,
+   "doc": ""
+  },
+  {
+   "name": "collectClassFullNames",
+   "mods": "",
+   "type": "void",
+   "start": 419,
+   "end": 424,
+   "doc": ""
+  },
+  {
+   "name": "updateSearchInfoBar",
+   "mods": "private",
+   "type": "void",
+   "start": 427,
+   "end": 437,
+   "doc": ""
+  },
+  {
+   "name": "countTotalSnippets",
+   "mods": "private",
+   "type": "int",
+   "start": 441,
+   "end": 448,
+   "doc": ""
+  },
+  {
+   "name": "showExcludeListDialog",
+   "mods": "",
+   "type": "void",
+   "start": 450,
+   "end": 477,
+   "doc": ""
+  },
+  {
+   "name": "showSearchDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 483,
+   "end": 485,
+   "doc": "Configures and displays the search configuration dialog."
+  },
+  {
+   "name": "showSearchDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 487,
+   "end": 489,
+   "doc": ""
+  },
+  {
+   "name": "showReplaceDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 492,
+   "end": 494,
+   "doc": ""
+  },
+  {
+   "name": "runStringSearch",
+   "mods": "public",
+   "type": "void",
+   "start": 507,
+   "end": 523,
+   "doc": "Runs an exact \"String\" type search for the given text across the whole project."
+  },
+  {
+   "name": "runMethodUsageSearch",
+   "mods": "public",
+   "type": "void",
+   "start": 525,
+   "end": 563,
+   "doc": ""
+  },
+  {
+   "name": "runOverrideSearch",
+   "mods": "public",
+   "type": "void",
+   "start": 565,
+   "end": 579,
+   "doc": ""
+  },
+  {
+   "name": "runFieldUsageSearch",
+   "mods": "public",
+   "type": "void",
+   "start": 581,
+   "end": 604,
+   "doc": ""
+  },
+  {
+   "name": "runClassUsageSearch",
+   "mods": "public",
+   "type": "void",
+   "start": 606,
+   "end": 626,
+   "doc": ""
+  },
+  {
+   "name": "runSubclassSearch",
+   "mods": "public",
+   "type": "void",
+   "start": 628,
+   "end": 642,
+   "doc": ""
+  },
+  {
+   "name": "editorActivity",
+   "mods": "",
+   "type": "private DexEditorActivity",
+   "start": 645,
+   "end": 645,
+   "doc": ""
+  },
+  {
+   "name": "KIND_METHOD",
+   "mods": "",
+   "type": "static final int",
+   "start": 646,
+   "end": 646,
+   "doc": ""
+  },
+  {
+   "name": "KIND_FIELD",
+   "mods": "",
+   "type": "static final int",
+   "start": 647,
+   "end": 647,
+   "doc": ""
+  },
+  {
+   "name": "KIND_CLASS",
+   "mods": "",
+   "type": "static final int",
+   "start": 648,
+   "end": 648,
+   "doc": ""
+  },
+  {
+   "name": "KIND_SUBCLASS",
+   "mods": "",
+   "type": "static final int",
+   "start": 649,
+   "end": 649,
+   "doc": ""
+  },
+  {
+   "name": "KIND_OVERRIDE",
+   "mods": "",
+   "type": "static final int",
+   "start": 650,
+   "end": 650,
+   "doc": ""
+  },
+  {
+   "name": "fragmentRef",
+   "mods": "",
+   "type": "private final WeakReference<SearchFragment>",
+   "start": 652,
+   "end": 652,
+   "doc": ""
+  },
+  {
+   "name": "kind",
+   "mods": "",
+   "type": "private final int",
+   "start": 653,
+   "end": 653,
+   "doc": ""
+  },
+  {
+   "name": "needles",
+   "mods": "",
+   "type": "private final List<String>",
+   "start": 654,
+   "end": 654,
+   "doc": ""
+  },
+  {
+   "name": "fieldMode",
+   "mods": "",
+   "type": "private final int",
+   "start": 655,
+   "end": 655,
+   "doc": ""
+  },
+  {
+   "name": "displayQuery",
+   "mods": "",
+   "type": "private final String",
+   "start": 656,
+   "end": 656,
+   "doc": ""
+  },
+  {
+   "name": "highlightQuery",
+   "mods": "",
+   "type": "private final String",
+   "start": 657,
+   "end": 657,
+   "doc": ""
+  },
+  {
+   "name": "targetSlash",
+   "mods": "",
+   "type": "private final String",
+   "start": 658,
+   "end": 658,
+   "doc": ""
+  },
+  {
+   "name": "targetName",
+   "mods": "",
+   "type": "private final String",
+   "start": 659,
+   "end": 659,
+   "doc": ""
+  },
+  {
+   "name": "targetProto",
+   "mods": "",
+   "type": "private final String",
+   "start": 660,
+   "end": 660,
+   "doc": ""
+  },
+  {
+   "name": "definingTypes",
+   "mods": "",
+   "type": "private final Set<String>",
+   "start": 661,
+   "end": 661,
+   "doc": ""
+  },
+  {
+   "name": "foundCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 662,
+   "end": 662,
+   "doc": ""
+  },
+  {
+   "name": "processedCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 663,
+   "end": 663,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "private final Handler",
+   "start": 664,
+   "end": 664,
+   "doc": ""
+  },
+  {
+   "name": "openEditorsContent",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 665,
+   "end": 665,
+   "doc": ""
+  },
+  {
+   "name": "pendingSmaliClasses",
+   "mods": "",
+   "type": "private final Set<String>",
+   "start": 666,
+   "end": 666,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "private ProgressManager",
+   "start": 667,
+   "end": 667,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "",
+   "type": "private volatile boolean",
+   "start": 668,
+   "end": 668,
+   "doc": ""
+  },
+  {
+   "name": "isFinalized",
+   "mods": "",
+   "type": "private final AtomicBoolean",
+   "start": 669,
+   "end": 669,
+   "doc": ""
+  },
+  {
+   "name": "lastProgressUpdateTime",
+   "mods": "",
+   "type": "private final AtomicLong",
+   "start": 671,
+   "end": 671,
+   "doc": ""
+  },
+  {
+   "name": "executor",
+   "mods": "",
+   "type": "private volatile ExecutorService",
+   "start": 672,
+   "end": 672,
+   "doc": ""
+  },
+  {
+   "name": "UsageSearchTask",
+   "mods": "",
+   "type": "",
+   "start": 674,
+   "end": 685,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 687,
+   "end": 790,
+   "doc": ""
+  },
+  {
+   "name": "runHierarchy",
+   "mods": "",
+   "type": "private void",
+   "start": 792,
+   "end": 858,
+   "doc": ""
+  },
+  {
+   "name": "snippetsFromSmali",
+   "mods": "",
+   "type": "private List<TreeNode>",
+   "start": 860,
+   "end": 885,
+   "doc": ""
+  },
+  {
+   "name": "fastReject",
+   "mods": "",
+   "type": "private boolean",
+   "start": 887,
+   "end": 896,
+   "doc": ""
+  },
+  {
+   "name": "hasMethodRef",
+   "mods": "",
+   "type": "private boolean",
+   "start": 898,
+   "end": 917,
+   "doc": ""
+  },
+  {
+   "name": "refProtoEquals",
+   "mods": "",
+   "type": "private boolean",
+   "start": 919,
+   "end": 928,
+   "doc": ""
+  },
+  {
+   "name": "hasFieldRef",
+   "mods": "",
+   "type": "private boolean",
+   "start": 930,
+   "end": 950,
+   "doc": ""
+  },
+  {
+   "name": "opcodeMatchesFieldMode",
+   "mods": "",
+   "type": "private boolean",
+   "start": 952,
+   "end": 965,
+   "doc": ""
+  },
+  {
+   "name": "usesClass",
+   "mods": "",
+   "type": "private boolean",
+   "start": 967,
+   "end": 1004,
+   "doc": ""
+  },
+  {
+   "name": "annotationsUseClass",
+   "mods": "",
+   "type": "private boolean",
+   "start": 1006,
+   "end": 1018,
+   "doc": ""
+  },
+  {
+   "name": "encodedValueUsesClass",
+   "mods": "",
+   "type": "private boolean",
+   "start": 1020,
+   "end": 1056,
+   "doc": ""
+  },
+  {
+   "name": "lineMatches",
+   "mods": "",
+   "type": "private boolean",
+   "start": 1058,
+   "end": 1077,
+   "doc": ""
+  },
+  {
+   "name": "generateSmaliSafe",
+   "mods": "",
+   "type": "private String",
+   "start": 1079,
+   "end": 1085,
+   "doc": ""
+  },
+  {
+   "name": "findMethodLine",
+   "mods": "",
+   "type": "private int",
+   "start": 1087,
+   "end": 1099,
+   "doc": ""
+  },
+  {
+   "name": "updateProgress",
+   "mods": "",
+   "type": "private void",
+   "start": 1101,
+   "end": 1115,
+   "doc": ""
+  },
+  {
+   "name": "finalizeResults",
+   "mods": "",
+   "type": "private void",
+   "start": 1117,
+   "end": 1131,
+   "doc": ""
+  },
+  {
+   "name": "onPostExecute",
+   "mods": "",
+   "type": "private void",
+   "start": 1133,
+   "end": 1156,
+   "doc": ""
+  },
+  {
+   "name": "editorActivity",
+   "mods": "",
+   "type": "private DexEditorActivity",
+   "start": 1159,
+   "end": 1159,
+   "doc": ""
+  },
+  {
+   "name": "fragmentRef",
+   "mods": "",
+   "type": "private final WeakReference<SearchFragment>",
+   "start": 1160,
+   "end": 1160,
+   "doc": ""
+  },
+  {
+   "name": "findQuery",
+   "mods": "",
+   "type": "private final String",
+   "start": 1161,
+   "end": 1161,
+   "doc": ""
+  },
+  {
+   "name": "replaceWith",
+   "mods": "",
+   "type": "private final String",
+   "start": 1162,
+   "end": 1162,
+   "doc": ""
+  },
+  {
+   "name": "type",
+   "mods": "",
+   "type": "private final String",
+   "start": 1163,
+   "end": 1163,
+   "doc": ""
+  },
+  {
+   "name": "matchCase",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 1164,
+   "end": 1164,
+   "doc": ""
+  },
+  {
+   "name": "isRegex",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 1165,
+   "end": 1165,
+   "doc": ""
+  },
+  {
+   "name": "exactlyMatch",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 1166,
+   "end": 1166,
+   "doc": ""
+  },
+  {
+   "name": "scopeClasses",
+   "mods": "",
+   "type": "private final List<String>",
+   "start": 1167,
+   "end": 1167,
+   "doc": ""
+  },
+  {
+   "name": "compiledPattern",
+   "mods": "",
+   "type": "private final Pattern",
+   "start": 1168,
+   "end": 1168,
+   "doc": ""
+  },
+  {
+   "name": "stringPattern",
+   "mods": "",
+   "type": "private final Pattern",
+   "start": 1169,
+   "end": 1169,
+   "doc": ""
+  },
+  {
+   "name": "unescapedStringPattern",
+   "mods": "",
+   "type": "private final Pattern",
+   "start": 1170,
+   "end": 1170,
+   "doc": ""
+  },
+  {
+   "name": "errorClasses",
+   "mods": "",
+   "type": "private final List<String>",
+   "start": 1171,
+   "end": 1171,
+   "doc": ""
+  },
+  {
+   "name": "replacedCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 1172,
+   "end": 1172,
+   "doc": ""
+  },
+  {
+   "name": "affectedClasses",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 1173,
+   "end": 1173,
+   "doc": ""
+  },
+  {
+   "name": "processedCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 1174,
+   "end": 1174,
+   "doc": ""
+  },
+  {
+   "name": "openTabsContent",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 1175,
+   "end": 1175,
+   "doc": ""
+  },
+  {
+   "name": "replacedTabsContent",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 1176,
+   "end": 1176,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "private final Handler",
+   "start": 1177,
+   "end": 1177,
+   "doc": ""
+  },
+  {
+   "name": "firstErrorClass",
+   "mods": "",
+   "type": "private String",
+   "start": 1178,
+   "end": 1178,
+   "doc": ""
+  },
+  {
+   "name": "firstErrorLine",
+   "mods": "",
+   "type": "private int",
+   "start": 1179,
+   "end": 1179,
+   "doc": ""
+  },
+  {
+   "name": "firstErrorColumn",
+   "mods": "",
+   "type": "private int",
+   "start": 1180,
+   "end": 1180,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "",
+   "type": "private volatile boolean",
+   "start": 1181,
+   "end": 1181,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "private ProgressManager",
+   "start": 1182,
+   "end": 1182,
+   "doc": ""
+  },
+  {
+   "name": "ReplaceTask",
+   "mods": "",
+   "type": "",
+   "start": 1184,
+   "end": 1218,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 1225,
+   "end": 1379,
+   "doc": "Runs an exact \"String\" type search for the given text across the whole project."
+  },
+  {
+   "name": "text",
+   "mods": "",
+   "type": "final String",
+   "start": 1382,
+   "end": 1382,
+   "doc": ""
+  },
+  {
+   "name": "count",
+   "mods": "",
+   "type": "final int",
+   "start": 1383,
+   "end": 1383,
+   "doc": ""
+  },
+  {
+   "name": "TextChange",
+   "mods": "",
+   "type": "",
+   "start": 1385,
+   "end": 1388,
+   "doc": ""
+  },
+  {
+   "name": "computeReplacement",
+   "mods": "",
+   "type": "private TextChange",
+   "start": 1391,
+   "end": 1456,
+   "doc": ""
+  },
+  {
+   "name": "countOccurrences",
+   "mods": "",
+   "type": "private int",
+   "start": 1458,
+   "end": 1467,
+   "doc": ""
+  },
+  {
+   "name": "containsIgnoreCaseStatic",
+   "mods": "",
+   "type": "private static boolean",
+   "start": 1469,
+   "end": 1476,
+   "doc": ""
+  },
+  {
+   "name": "generateSmali",
+   "mods": "",
+   "type": "private String",
+   "start": 1478,
+   "end": 1481,
+   "doc": ""
+  },
+  {
+   "name": "onPostExecute",
+   "mods": "",
+   "type": "private void",
+   "start": 1484,
+   "end": 1529,
+   "doc": ""
+  },
+  {
+   "name": "showErrorDialog",
+   "mods": "",
+   "type": "private void",
+   "start": 1532,
+   "end": 1558,
+   "doc": ""
+  },
+  {
+   "name": "editorActivity",
+   "mods": "",
+   "type": "private DexEditorActivity",
+   "start": 1569,
+   "end": 1569,
+   "doc": ""
+  },
+  {
+   "name": "fragmentRef",
+   "mods": "",
+   "type": "private final WeakReference<SearchFragment>",
+   "start": 1571,
+   "end": 1571,
+   "doc": ""
+  },
+  {
+   "name": "highlightQuery",
+   "mods": "",
+   "type": "private final String query, path, type,",
+   "start": 1572,
+   "end": 1572,
+   "doc": ""
+  },
+  {
+   "name": "finalIsNumberValid",
+   "mods": "",
+   "type": "private final boolean searchSubfolders, matchCase, isRegex, exactlyMatch,",
+   "start": 1573,
+   "end": 1573,
+   "doc": ""
+  },
+  {
+   "name": "typeIsClassName",
+   "mods": "",
+   "type": "private final boolean typeIsInteger,",
+   "start": 1575,
+   "end": 1575,
+   "doc": ""
+  },
+  {
+   "name": "poolPrefilterEnabled",
+   "mods": "",
+   "type": "private final boolean queryHasDotOrSlash, queryHasNewline,",
+   "start": 1576,
+   "end": 1576,
+   "doc": ""
+  },
+  {
+   "name": "excludeList",
+   "mods": "",
+   "type": "private final List<String> scopeClasses,",
+   "start": 1577,
+   "end": 1577,
+   "doc": ""
+  },
+  {
+   "name": "excludeArray",
+   "mods": "",
+   "type": "private final String[]",
+   "start": 1579,
+   "end": 1579,
+   "doc": ""
+  },
+  {
+   "name": "compiledPattern",
+   "mods": "",
+   "type": "private final Pattern",
+   "start": 1580,
+   "end": 1580,
+   "doc": ""
+  },
+  {
+   "name": "finalTargetValue",
+   "mods": "",
+   "type": "private final long",
+   "start": 1581,
+   "end": 1581,
+   "doc": ""
+  },
+  {
+   "name": "foundCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 1582,
+   "end": 1582,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "private final Handler",
+   "start": 1583,
+   "end": 1583,
+   "doc": ""
+  },
+  {
+   "name": "openEditorsContent",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 1584,
+   "end": 1584,
+   "doc": ""
+  },
+  {
+   "name": "smaliKeywords",
+   "mods": "",
+   "type": "private final Set<String>",
+   "start": 1585,
+   "end": 1585,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "private ProgressManager",
+   "start": 1586,
+   "end": 1586,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "",
+   "type": "private volatile boolean",
+   "start": 1587,
+   "end": 1587,
+   "doc": ""
+  },
+  {
+   "name": "isFinalized",
+   "mods": "",
+   "type": "private final AtomicBoolean",
+   "start": 1588,
+   "end": 1588,
+   "doc": ""
+  },
+  {
+   "name": "lastProgressUpdateTime",
+   "mods": "",
+   "type": "private final AtomicLong",
+   "start": 1590,
+   "end": 1590,
+   "doc": ""
+  },
+  {
+   "name": "executor",
+   "mods": "",
+   "type": "private volatile ExecutorService",
+   "start": 1591,
+   "end": 1591,
+   "doc": ""
+  },
+  {
+   "name": "dexMatchedStrings",
+   "mods": "",
+   "type": "private Map<DexBackedDexFile, Set<String>>",
+   "start": 1592,
+   "end": 1592,
+   "doc": ""
+  },
+  {
+   "name": "queryCouldMatchHeader",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 1593,
+   "end": 1593,
+   "doc": ""
+  },
+  {
+   "name": "SearchTask",
+   "mods": "",
+   "type": "",
+   "start": 1595,
+   "end": 1660,
+   "doc": ""
+  },
+  {
+   "name": "initSmaliKeywords",
+   "mods": "",
+   "type": "private void",
+   "start": 1662,
+   "end": 1673,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 1675,
+   "end": 2106,
+   "doc": ""
+  },
+  {
+   "name": "finalizeResults",
+   "mods": "",
+   "type": "private void",
+   "start": 2108,
+   "end": 2128,
+   "doc": ""
+  },
+  {
+   "name": "stopSearchWithLimit",
+   "mods": "",
+   "type": "private void",
+   "start": 2130,
+   "end": 2142,
+   "doc": ""
+  },
+  {
+   "name": "updateProgress",
+   "mods": "",
+   "type": "private void",
+   "start": 2144,
+   "end": 2161,
+   "doc": ""
+  },
+  {
+   "name": "checkMatchInRange",
+   "mods": "",
+   "type": "private boolean",
+   "start": 2163,
+   "end": 2178,
+   "doc": ""
+  },
+  {
+   "name": "checkMatch",
+   "mods": "",
+   "type": "private boolean",
+   "start": 2180,
+   "end": 2191,
+   "doc": ""
+  },
+  {
+   "name": "hasMatchingString",
+   "mods": "",
+   "type": "private boolean",
+   "start": 2193,
+   "end": 2211,
+   "doc": ""
+  },
+  {
+   "name": "matchingAnnotations",
+   "mods": "",
+   "type": "private boolean",
+   "start": 2213,
+   "end": 2218,
+   "doc": ""
+  },
+  {
+   "name": "matchingValue",
+   "mods": "",
+   "type": "private boolean",
+   "start": 2220,
+   "end": 2229,
+   "doc": ""
+  },
+  {
+   "name": "buildDexMatchedStrings",
+   "mods": "",
+   "type": "private Map<DexBackedDexFile, Set<String>>",
+   "start": 2231,
+   "end": 2259,
+   "doc": ""
+  },
+  {
+   "name": "scanDexMatchedStrings",
+   "mods": "",
+   "type": "private Set<String>",
+   "start": 2261,
+   "end": 2282,
+   "doc": ""
+  },
+  {
+   "name": "generateSmaliUnpooled",
+   "mods": "",
+   "type": "private String",
+   "start": 2286,
+   "end": 2293,
+   "doc": ""
+  },
+  {
+   "name": "isCommonSmaliWord",
+   "mods": "",
+   "type": "private boolean",
+   "start": 2295,
+   "end": 2436,
+   "doc": ""
+  },
+  {
+   "name": "buildSearchTreeStructure",
+   "mods": "static",
+   "type": "List<TreeNode>",
+   "start": 2438,
+   "end": 2455,
+   "doc": ""
+  },
+  {
+   "name": "sortSearchTreeChildren",
+   "mods": "static",
+   "type": "void",
+   "start": 2457,
+   "end": 2465,
+   "doc": ""
+  }
+ ],
+ "sha": "b51cbe3b474d"
+}

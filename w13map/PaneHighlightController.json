@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/PaneHighlightController.java",
+ "lines": 107,
+ "members": [
+  {
+   "name": "DURATION_MS",
+   "mods": "private",
+   "type": "static final long",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "ANIMATE_PREF_KEY",
+   "mods": "public",
+   "type": "static final String",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "overlayLayer",
+   "mods": "private",
+   "type": "PaneHighlightView fillLayer,",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "animator",
+   "mods": "private",
+   "type": "ValueAnimator",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "animateEnabled",
+   "mods": "private",
+   "type": "boolean",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "PaneHighlightController",
+   "mods": "",
+   "type": "public",
+   "start": 34,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "attach",
+   "mods": "public",
+   "type": "void",
+   "start": 38,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "reload",
+   "mods": "public",
+   "type": "void",
+   "start": 67,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "onPaneSelected",
+   "mods": "public",
+   "type": "void",
+   "start": 81,
+   "end": 99,
+   "doc": "Moves the highlight to the given pane. Pass {@code animated=false} for"
+  },
+  {
+   "name": "cancelAnimator",
+   "mods": "private",
+   "type": "void",
+   "start": 101,
+   "end": 106,
+   "doc": ""
+  }
+ ],
+ "sha": "4102354547cf"
+}

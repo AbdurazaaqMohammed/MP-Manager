@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ExternalEntryOpenOps.java",
+ "lines": 136,
+ "members": [
+  {
+   "name": "ExternalEntryOpenOps",
+   "mods": "",
+   "type": "private",
+   "start": 30,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "isDirectlyReadableFile",
+   "mods": "static",
+   "type": "boolean",
+   "start": 33,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "ensurePaneNotBlank",
+   "mods": "static",
+   "type": "void",
+   "start": 45,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "openSharedArchiveInPane1",
+   "mods": "static",
+   "type": "void",
+   "start": 57,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "openBookmarkShortcut",
+   "mods": "static",
+   "type": "void",
+   "start": 91,
+   "end": 135,
+   "doc": ""
+  }
+ ],
+ "sha": "d641b7d26a2d"
+}

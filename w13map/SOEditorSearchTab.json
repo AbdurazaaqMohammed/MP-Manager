@@ -1,0 +1,215 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorSearchTab.java",
+ "lines": 513,
+ "members": [
+  {
+   "name": "PREF_SEARCH_HISTORY",
+   "mods": "static",
+   "type": "final String",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "MAX_SEARCH_HISTORY",
+   "mods": "static",
+   "type": "final int",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "allSearchResults",
+   "mods": "",
+   "type": "List<SearchResult>",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "filteredSearchResults",
+   "mods": "",
+   "type": "List<SearchResult>",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "searchType",
+   "mods": "private",
+   "type": "int",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "matchOperandsOnly",
+   "mods": "private",
+   "type": "boolean",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "currentSearchQuery",
+   "mods": "",
+   "type": "String",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "searchTriggerBar",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "searchTriggerDiv",
+   "mods": "",
+   "type": "View",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "searchStatusBar",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "searchStatusDiv",
+   "mods": "",
+   "type": "View",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "searchStatusText",
+   "mods": "private",
+   "type": "TextView",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "searchResultsContainer",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "searchEmptyView",
+   "mods": "",
+   "type": "TextView",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "searchProgress",
+   "mods": "",
+   "type": "ProgressBar",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "searchTabBuilt",
+   "mods": "private",
+   "type": "boolean",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "buildSearchTabUi",
+   "mods": "",
+   "type": "void",
+   "start": 73,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "refreshSearchStatus",
+   "mods": "",
+   "type": "void",
+   "start": 195,
+   "end": 212,
+   "doc": ""
+  },
+  {
+   "name": "showSearchDialog",
+   "mods": "",
+   "type": "void",
+   "start": 214,
+   "end": 374,
+   "doc": ""
+  },
+  {
+   "name": "matchOperandsCheck",
+   "mods": "private",
+   "type": "CheckBox",
+   "start": 376,
+   "end": 376,
+   "doc": ""
+  },
+  {
+   "name": "helperText",
+   "mods": "private",
+   "type": "TextView",
+   "start": 377,
+   "end": 377,
+   "doc": ""
+  },
+  {
+   "name": "updateDialogCheckboxVisibility",
+   "mods": "",
+   "type": "void",
+   "start": 379,
+   "end": 382,
+   "doc": ""
+  },
+  {
+   "name": "updateDialogHelperText",
+   "mods": "",
+   "type": "void",
+   "start": 384,
+   "end": 399,
+   "doc": ""
+  },
+  {
+   "name": "runSearch",
+   "mods": "",
+   "type": "void",
+   "start": 401,
+   "end": 452,
+   "doc": ""
+  },
+  {
+   "name": "renderSearchResults",
+   "mods": "",
+   "type": "void",
+   "start": 454,
+   "end": 475,
+   "doc": ""
+  },
+  {
+   "name": "makeSearchResultRow",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 477,
+   "end": 512,
+   "doc": ""
+  }
+ ],
+ "sha": "44acf4623db3"
+}

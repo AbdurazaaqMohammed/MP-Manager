@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SmaliSyntaxCorpus.java",
+ "lines": 80,
+ "members": [
+  {
+   "name": "SmaliSyntaxCorpus",
+   "mods": "",
+   "type": "private",
+   "start": 13,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "SMALI_SYNTAX_CORPUS",
+   "mods": "private",
+   "type": "static final String",
+   "start": 16,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "REGISTER_PATTERN",
+   "mods": "private",
+   "type": "static final Pattern",
+   "start": 17,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "NUMERIC_PATTERN",
+   "mods": "private",
+   "type": "static final Pattern",
+   "start": 18,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "buildSmaliSyntaxCorpus",
+   "mods": "private",
+   "type": "static String",
+   "start": 20,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "isPotentialSmaliSyntaxToken",
+   "mods": "static",
+   "type": "boolean",
+   "start": 50,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "hasWhitespace",
+   "mods": "static",
+   "type": "boolean",
+   "start": 57,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "NON_POOL_CONTEXT_CHARS",
+   "mods": "private",
+   "type": "static final String",
+   "start": 72,
+   "end": 72,
+   "doc": "The pool pre-filter can only skip a class when the whole query provably occurs"
+  },
+  {
+   "name": "containsNonPoolContextChar",
+   "mods": "static",
+   "type": "boolean",
+   "start": 74,
+   "end": 79,
+   "doc": ""
+  }
+ ],
+ "sha": "4fd616e5852c"
+}

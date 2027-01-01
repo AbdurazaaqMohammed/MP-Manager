@@ -216,9 +216,9 @@ final class SqliteViewerDialogHelper {
                     }
                     dialog.dismiss();
                     if (key == null) {
-                        host.insertRow(values);
+                        SqliteViewerRowOps.insertRow(host, values);
                     } else if (!values.isEmpty()) {
-                        host.updateRow(key, values);
+                        SqliteViewerRowOps.updateRow(host, key, values);
                     }
                 }));
         dialog.show();

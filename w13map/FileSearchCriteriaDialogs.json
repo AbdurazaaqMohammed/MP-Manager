@@ -1,0 +1,143 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchCriteriaDialogs.java",
+ "lines": 476,
+ "members": [
+  {
+   "name": "ctrl",
+   "mods": "private",
+   "type": "final FileSearchController",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "onSelected",
+   "mods": "",
+   "type": "void",
+   "start": 130,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "onSelected",
+   "mods": "",
+   "type": "void",
+   "start": 134,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "nameModeHeaderRes",
+   "mods": "static",
+   "type": "int",
+   "start": 137,
+   "end": 147,
+   "doc": ""
+  },
+  {
+   "name": "showNameModeSelector",
+   "mods": "",
+   "type": "void",
+   "start": 149,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "formatSizeSummary",
+   "mods": "",
+   "type": "String",
+   "start": 172,
+   "end": 179,
+   "doc": ""
+  },
+  {
+   "name": "showSizeFilterSelector",
+   "mods": "",
+   "type": "void",
+   "start": 181,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "showCustomSizeDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 212,
+   "end": 284,
+   "doc": ""
+  },
+  {
+   "name": "buildSizeBoundRow",
+   "mods": "private",
+   "type": "LinearLayout",
+   "start": 286,
+   "end": 302,
+   "doc": ""
+  },
+  {
+   "name": "formatForUnit",
+   "mods": "private",
+   "type": "static String",
+   "start": 304,
+   "end": 307,
+   "doc": ""
+  },
+  {
+   "name": "parseUnitSize",
+   "mods": "private",
+   "type": "static long",
+   "start": 309,
+   "end": 311,
+   "doc": ""
+  },
+  {
+   "name": "formatTimeSummary",
+   "mods": "",
+   "type": "String",
+   "start": 312,
+   "end": 325,
+   "doc": ""
+  },
+  {
+   "name": "formatCustomTimeRange",
+   "mods": "private",
+   "type": "String",
+   "start": 327,
+   "end": 333,
+   "doc": ""
+  },
+  {
+   "name": "showTimeFilterSelector",
+   "mods": "",
+   "type": "void",
+   "start": 335,
+   "end": 362,
+   "doc": ""
+  },
+  {
+   "name": "showCustomTimeDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 364,
+   "end": 416,
+   "doc": ""
+  },
+  {
+   "name": "addTimeBoundRow",
+   "mods": "private",
+   "type": "void",
+   "start": 418,
+   "end": 452,
+   "doc": ""
+  },
+  {
+   "name": "pickDateTime",
+   "mods": "private",
+   "type": "void",
+   "start": 454,
+   "end": 475,
+   "doc": ""
+  }
+ ],
+ "sha": "f7e5e76753f0"
+}

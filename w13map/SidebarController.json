@@ -1,0 +1,927 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SidebarController.java",
+ "lines": 1794,
+ "members": [
+  {
+   "name": "hostContext",
+   "mods": "",
+   "type": "Context",
+   "start": 109,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "android.os.Handler",
+   "start": 110,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "uiAlive",
+   "mods": "",
+   "type": "boolean",
+   "start": 111,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "shownPane",
+   "mods": "",
+   "type": "int",
+   "start": 112,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "hostViewById",
+   "mods": "",
+   "type": "<T extends View> T",
+   "start": 113,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "hostDialogBuilder",
+   "mods": "",
+   "type": "MaterialAlertDialogBuilder",
+   "start": 114,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "runFromDrawer",
+   "mods": "",
+   "type": "void",
+   "start": 115,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "launchExternalSetting",
+   "mods": "",
+   "type": "void",
+   "start": 116,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "openSafTree",
+   "mods": "",
+   "type": "void",
+   "start": 117,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "openSidebarDrawer",
+   "mods": "",
+   "type": "void",
+   "start": 118,
+   "end": 118,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPane",
+   "mods": "",
+   "type": "void",
+   "start": 119,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneAsync",
+   "mods": "",
+   "type": "void",
+   "start": 120,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "loadFolderInPaneAsync",
+   "mods": "",
+   "type": "void",
+   "start": 121,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "reloadCurrentFolder",
+   "mods": "",
+   "type": "void",
+   "start": 122,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "highlightAndFocusItem",
+   "mods": "",
+   "type": "void",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "showSettingsDialog",
+   "mods": "",
+   "type": "void",
+   "start": 124,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "showFtpServerDialog",
+   "mods": "",
+   "type": "void",
+   "start": 125,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "openColorPickerTool",
+   "mods": "",
+   "type": "void",
+   "start": 126,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "openLayoutInspectorTool",
+   "mods": "",
+   "type": "void",
+   "start": 127,
+   "end": 127,
+   "doc": ""
+  },
+  {
+   "name": "refreshMinimizedProcessesUi",
+   "mods": "",
+   "type": "void",
+   "start": 128,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "bookmarkGroups",
+   "mods": "",
+   "type": "List<String>",
+   "start": 129,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "bookmarkLabels",
+   "mods": "",
+   "type": "Map<String, String>",
+   "start": 130,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "groupBookmarks",
+   "mods": "",
+   "type": "ArrayList<File>",
+   "start": 131,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "getBookmarks",
+   "mods": "",
+   "type": "ArrayList<File>",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "findBookmarkIndex",
+   "mods": "",
+   "type": "int",
+   "start": 133,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "showBookmarkMenu",
+   "mods": "",
+   "type": "void",
+   "start": 134,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "saveBookmarkOrder",
+   "mods": "",
+   "type": "void",
+   "start": 135,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "getFtp",
+   "mods": "",
+   "type": "io.github.abdurazaaqmohammed.ui.files.FtpController",
+   "start": 136,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "getNetwork",
+   "mods": "",
+   "type": "io.github.abdurazaaqmohammed.ui.files.network.NetworkController",
+   "start": 137,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "openToolLauncher",
+   "mods": "",
+   "type": "boolean",
+   "start": 138,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "pinToolShortcut",
+   "mods": "",
+   "type": "void",
+   "start": 139,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "showMinimizedProcessesList",
+   "mods": "",
+   "type": "void",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "showMenuEditTip",
+   "mods": "",
+   "type": "void",
+   "start": 141,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "showBookmarkShortcut",
+   "mods": "",
+   "type": "void",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "showArchivePasswords",
+   "mods": "",
+   "type": "void",
+   "start": 143,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "ensurePluginTrusted",
+   "mods": "",
+   "type": "void",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "showRecycleBinDialog",
+   "mods": "",
+   "type": "void",
+   "start": 145,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "hostActivity",
+   "mods": "",
+   "type": "androidx.appcompat.app.AppCompatActivity",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "FAST_ENVIRONMENT_PIN_ID",
+   "mods": "public",
+   "type": "static final String",
+   "start": 150,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final Host",
+   "start": 152,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "sidebarAdapter",
+   "mods": "private",
+   "type": "SidebarAdapter",
+   "start": 153,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "sidebarList",
+   "mods": "private",
+   "type": "RecyclerView",
+   "start": 154,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "sidebarRefresh",
+   "mods": "private",
+   "type": "SwipeRefreshLayout",
+   "start": 155,
+   "end": 155,
+   "doc": ""
+  },
+  {
+   "name": "sidebarTouchHelper",
+   "mods": "private",
+   "type": "ItemTouchHelper",
+   "start": 156,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "sidebarOrganizeMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 157,
+   "end": 157,
+   "doc": ""
+  },
+  {
+   "name": "activeDragType",
+   "mods": "private",
+   "type": "SidebarAdapter.EntryType",
+   "start": 158,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "activeDragSection",
+   "mods": "private",
+   "type": "String",
+   "start": 159,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "storageRefreshReceiver",
+   "mods": "private",
+   "type": "BroadcastReceiver",
+   "start": 160,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "sidebarDataReady",
+   "mods": "private",
+   "type": "boolean",
+   "start": 161,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "drawerVisible",
+   "mods": "private",
+   "type": "boolean",
+   "start": 162,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "minimizedMarqueeViews",
+   "mods": "private",
+   "type": "final List<TextView>",
+   "start": 163,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "SidebarController",
+   "mods": "",
+   "type": "public",
+   "start": 165,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "setupSidebar",
+   "mods": "public",
+   "type": "void",
+   "start": 169,
+   "end": 376,
+   "doc": ""
+  },
+  {
+   "name": "updateMinimizedProcessesVisibility",
+   "mods": "public",
+   "type": "void",
+   "start": 378,
+   "end": 537,
+   "doc": ""
+  },
+  {
+   "name": "setDrawerVisible",
+   "mods": "public",
+   "type": "void",
+   "start": 539,
+   "end": 549,
+   "doc": ""
+  },
+  {
+   "name": "updateSettingsFooterVisibility",
+   "mods": "private",
+   "type": "void",
+   "start": 551,
+   "end": 599,
+   "doc": ""
+  },
+  {
+   "name": "attachSidebarTouchHelper",
+   "mods": "private",
+   "type": "void",
+   "start": 601,
+   "end": 674,
+   "doc": ""
+  },
+  {
+   "name": "persistSidebarOrderAfterDrag",
+   "mods": "private",
+   "type": "void",
+   "start": 676,
+   "end": 692,
+   "doc": ""
+  },
+  {
+   "name": "setSidebarOrganizeMode",
+   "mods": "private",
+   "type": "void",
+   "start": 694,
+   "end": 721,
+   "doc": ""
+  },
+  {
+   "name": "exitOrganizeModeIfActive",
+   "mods": "public",
+   "type": "void",
+   "start": 723,
+   "end": 727,
+   "doc": ""
+  },
+  {
+   "name": "getSidebarSectionOrder",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 729,
+   "end": 747,
+   "doc": ""
+  },
+  {
+   "name": "refreshSidebar",
+   "mods": "public",
+   "type": "void",
+   "start": 749,
+   "end": 757,
+   "doc": ""
+  },
+  {
+   "name": "refreshSidebarAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 759,
+   "end": 780,
+   "doc": ""
+  },
+  {
+   "name": "ensureSidebarData",
+   "mods": "public",
+   "type": "void",
+   "start": 782,
+   "end": 817,
+   "doc": ""
+  },
+  {
+   "name": "bindSidebarData",
+   "mods": "private",
+   "type": "void",
+   "start": 819,
+   "end": 830,
+   "doc": ""
+  },
+  {
+   "name": "loadSidebarData",
+   "mods": "private",
+   "type": "SidebarData",
+   "start": 833,
+   "end": 944,
+   "doc": ""
+  },
+  {
+   "name": "networkPin",
+   "mods": "private",
+   "type": "SidebarAdapter.SidebarEntry",
+   "start": 946,
+   "end": 957,
+   "doc": ""
+  },
+  {
+   "name": "ensureFastEnvironmentDir",
+   "mods": "private",
+   "type": "File",
+   "start": 959,
+   "end": 970,
+   "doc": ""
+  },
+  {
+   "name": "fastEnvironmentBookmark",
+   "mods": "private",
+   "type": "SidebarAdapter.SidebarEntry",
+   "start": 972,
+   "end": 984,
+   "doc": ""
+  },
+  {
+   "name": "normalizeHiddenItems",
+   "mods": "static",
+   "type": "Set<String>",
+   "start": 987,
+   "end": 999,
+   "doc": ""
+  },
+  {
+   "name": "filterUserPinnedIds",
+   "mods": "static",
+   "type": "List<String>",
+   "start": 1001,
+   "end": 1010,
+   "doc": ""
+  },
+  {
+   "name": "order",
+   "mods": "",
+   "type": "List<String>",
+   "start": 1013,
+   "end": 1013,
+   "doc": ""
+  },
+  {
+   "name": "toolOrder",
+   "mods": "",
+   "type": "List<String>",
+   "start": 1014,
+   "end": 1014,
+   "doc": ""
+  },
+  {
+   "name": "addedTools",
+   "mods": "",
+   "type": "Set<String>",
+   "start": 1015,
+   "end": 1015,
+   "doc": ""
+  },
+  {
+   "name": "hiddenItems",
+   "mods": "",
+   "type": "Set<String>",
+   "start": 1016,
+   "end": 1016,
+   "doc": ""
+  },
+  {
+   "name": "showBookmarks",
+   "mods": "",
+   "type": "boolean",
+   "start": 1017,
+   "end": 1017,
+   "doc": ""
+  },
+  {
+   "name": "showGroups",
+   "mods": "",
+   "type": "boolean",
+   "start": 1018,
+   "end": 1018,
+   "doc": ""
+  },
+  {
+   "name": "showPlugins",
+   "mods": "",
+   "type": "boolean",
+   "start": 1019,
+   "end": 1019,
+   "doc": ""
+  },
+  {
+   "name": "hideSectionHeaders",
+   "mods": "",
+   "type": "boolean",
+   "start": 1020,
+   "end": 1020,
+   "doc": ""
+  },
+  {
+   "name": "storage",
+   "mods": "",
+   "type": "List<StorageUtil.StorageInfo>",
+   "start": 1021,
+   "end": 1021,
+   "doc": ""
+  },
+  {
+   "name": "bookmarks",
+   "mods": "",
+   "type": "List<File>",
+   "start": 1022,
+   "end": 1022,
+   "doc": ""
+  },
+  {
+   "name": "groups",
+   "mods": "",
+   "type": "Map<String, List<File>>",
+   "start": 1023,
+   "end": 1023,
+   "doc": ""
+  },
+  {
+   "name": "labels",
+   "mods": "",
+   "type": "Map<String, String>",
+   "start": 1024,
+   "end": 1024,
+   "doc": ""
+  },
+  {
+   "name": "builtinBookmarks",
+   "mods": "",
+   "type": "List<SidebarAdapter.SidebarEntry>",
+   "start": 1025,
+   "end": 1025,
+   "doc": ""
+  },
+  {
+   "name": "pinned",
+   "mods": "",
+   "type": "List<SidebarAdapter.SidebarEntry>",
+   "start": 1026,
+   "end": 1026,
+   "doc": ""
+  },
+  {
+   "name": "openSidebarEntry",
+   "mods": "private",
+   "type": "void",
+   "start": 1029,
+   "end": 1046,
+   "doc": ""
+  },
+  {
+   "name": "showStorageHeaderMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 1048,
+   "end": 1066,
+   "doc": ""
+  },
+  {
+   "name": "openStorageInfo",
+   "mods": "private",
+   "type": "void",
+   "start": 1068,
+   "end": 1092,
+   "doc": ""
+  },
+  {
+   "name": "launchAddStoragePicker",
+   "mods": "private",
+   "type": "void",
+   "start": 1094,
+   "end": 1097,
+   "doc": ""
+  },
+  {
+   "name": "buildTreePickerIntent",
+   "mods": "private",
+   "type": "Intent",
+   "start": 1099,
+   "end": 1113,
+   "doc": ""
+  },
+  {
+   "name": "launchTreePicker",
+   "mods": "private",
+   "type": "void",
+   "start": 1115,
+   "end": 1150,
+   "doc": ""
+  },
+  {
+   "name": "openPinnedEntry",
+   "mods": "private",
+   "type": "boolean",
+   "start": 1152,
+   "end": 1178,
+   "doc": ""
+  },
+  {
+   "name": "sidebarPins",
+   "mods": "private",
+   "type": "static SidebarPinsPort",
+   "start": 1180,
+   "end": 1182,
+   "doc": ""
+  },
+  {
+   "name": "profileStore",
+   "mods": "private",
+   "type": "static io.github.abdurazaaqmohammed.domain.network.common.NetworkProfileStorePort",
+   "start": 1183,
+   "end": 1183,
+   "doc": ""
+  },
+  {
+   "name": "appSettings",
+   "mods": "private",
+   "type": "static AppSettingsPrefsPort",
+   "start": 1185,
+   "end": 1187,
+   "doc": ""
+  },
+  {
+   "name": "defaultStore",
+   "mods": "private",
+   "type": "UiStorePort.Store",
+   "start": 1189,
+   "end": 1191,
+   "doc": ""
+  },
+  {
+   "name": "showFastEnvironmentDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 1193,
+   "end": 1203,
+   "doc": ""
+  },
+  {
+   "name": "executeShortcut",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1206,
+   "end": 1243,
+   "doc": ""
+  },
+  {
+   "name": "showPinMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 1246,
+   "end": 1330,
+   "doc": ""
+  },
+  {
+   "name": "showEditPinLabelDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 1332,
+   "end": 1359,
+   "doc": ""
+  },
+  {
+   "name": "showPinnedReorderDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 1361,
+   "end": 1485,
+   "doc": ""
+  },
+  {
+   "name": "openSidebarTool",
+   "mods": "private",
+   "type": "void",
+   "start": 1487,
+   "end": 1489,
+   "doc": ""
+  },
+  {
+   "name": "openSidebarToolChecked",
+   "mods": "private",
+   "type": "boolean",
+   "start": 1491,
+   "end": 1511,
+   "doc": ""
+  },
+  {
+   "name": "openBuiltInTool",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1514,
+   "end": 1529,
+   "doc": ""
+  },
+  {
+   "name": "openPackTool",
+   "mods": "private",
+   "type": "boolean",
+   "start": 1532,
+   "end": 1545,
+   "doc": ""
+  },
+  {
+   "name": "openCustomTool",
+   "mods": "private",
+   "type": "boolean",
+   "start": 1548,
+   "end": 1558,
+   "doc": ""
+  },
+  {
+   "name": "openExternalSidebar",
+   "mods": "private",
+   "type": "boolean",
+   "start": 1560,
+   "end": 1577,
+   "doc": ""
+  },
+  {
+   "name": "showSidebarBookmarkMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 1579,
+   "end": 1585,
+   "doc": ""
+  },
+  {
+   "name": "unregister",
+   "mods": "public",
+   "type": "void",
+   "start": 1587,
+   "end": 1595,
+   "doc": ""
+  },
+  {
+   "name": "registerStorageRefreshReceiver",
+   "mods": "private",
+   "type": "void",
+   "start": 1597,
+   "end": 1620,
+   "doc": ""
+  },
+  {
+   "name": "recycleDateFormat",
+   "mods": "private",
+   "type": "final SimpleDateFormat",
+   "start": 1622,
+   "end": 1622,
+   "doc": ""
+  },
+  {
+   "name": "showRecycleBinDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 1624,
+   "end": 1657,
+   "doc": ""
+  },
+  {
+   "name": "showRecycleBinItemActions",
+   "mods": "private",
+   "type": "void",
+   "start": 1659,
+   "end": 1698,
+   "doc": ""
+  },
+  {
+   "name": "deleteBinEntriesAsync",
+   "mods": "private",
+   "type": "void",
+   "start": 1700,
+   "end": 1765,
+   "doc": ""
+  },
+  {
+   "name": "showRenameBinnedItemDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 1767,
+   "end": 1792,
+   "doc": ""
+  }
+ ],
+ "sha": "3197d2f3c45e"
+}

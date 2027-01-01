@@ -1,0 +1,247 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FtpFilesArrayAdapter.java",
+ "lines": 361,
+ "members": [
+  {
+   "name": "opener",
+   "mods": "private",
+   "type": "FileOpener",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "opener",
+   "mods": "private",
+   "type": "synchronized FileOpener",
+   "start": 70,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 80,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "values",
+   "mods": "private",
+   "type": "final FTPFileWrapper[]",
+   "start": 81,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "pane1",
+   "mods": "private",
+   "type": "final boolean",
+   "start": 82,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "ftpClient",
+   "mods": "private",
+   "type": "final IEZFtpClient",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "rowStyle",
+   "mods": "private",
+   "type": "final FileRowStyle",
+   "start": 84,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "icons",
+   "mods": "private",
+   "type": "final FileIconLoader",
+   "start": 85,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "dialogUtil",
+   "mods": "private",
+   "type": "final DialogUtil",
+   "start": 86,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "FtpFilesArrayAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 88,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 98,
+   "end": 101,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 103,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "reloadDisplayPrefs",
+   "mods": "public",
+   "type": "void",
+   "start": 107,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "getItem",
+   "mods": "public",
+   "type": "FTPFileWrapper",
+   "start": 113,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "VIEW_TYPE",
+   "mods": "private",
+   "type": "static final int",
+   "start": 120,
+   "end": 125,
+   "doc": "Same reasoning as the SAF adapter: the recycled-holder pool is keyed by"
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 128,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "fileDateView",
+   "mods": "",
+   "type": "final TextView fileNameView,",
+   "start": 131,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "badge",
+   "mods": "",
+   "type": "final ImageView fileIconView,",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 133,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "ViewHolder",
+   "start": 144,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 149,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "showContextMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 174,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "hasLocalDestination",
+   "mods": "private",
+   "type": "boolean",
+   "start": 191,
+   "end": 197,
+   "doc": ""
+  },
+  {
+   "name": "showRenameDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 199,
+   "end": 234,
+   "doc": ""
+  },
+  {
+   "name": "showDeleteDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 236,
+   "end": 262,
+   "doc": ""
+  },
+  {
+   "name": "showPropertiesDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 264,
+   "end": 275,
+   "doc": ""
+  },
+  {
+   "name": "downloadAndOpen",
+   "mods": "private",
+   "type": "void",
+   "start": 278,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "copyToLocal",
+   "mods": "private",
+   "type": "void",
+   "start": 290,
+   "end": 314,
+   "doc": ""
+  },
+  {
+   "name": "download",
+   "mods": "private",
+   "type": "void",
+   "start": 316,
+   "end": 335,
+   "doc": ""
+  },
+  {
+   "name": "uploadFiles",
+   "mods": "public",
+   "type": "void",
+   "start": 337,
+   "end": 360,
+   "doc": ""
+  }
+ ],
+ "sha": "8dc6642dac43"
+}

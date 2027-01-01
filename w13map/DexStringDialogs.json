@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexStringDialogs.java",
+ "lines": 231,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "showStringEditDialog",
+   "mods": "",
+   "type": "void",
+   "start": 43,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "showStringFilterDialog",
+   "mods": "",
+   "type": "AlertDialog",
+   "start": 143,
+   "end": 230,
+   "doc": ""
+  }
+ ],
+ "sha": "5d7f52cf027b"
+}

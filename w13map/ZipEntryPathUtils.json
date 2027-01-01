@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipEntryPathUtils.java",
+ "lines": 135,
+ "members": [
+  {
+   "name": "ZipEntryPathUtils",
+   "mods": "",
+   "type": "private",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "hasRawDescendant",
+   "mods": "static",
+   "type": "boolean",
+   "start": 95,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "normalizeEntryPath",
+   "mods": "static",
+   "type": "String",
+   "start": 104,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "addEmptyFolders",
+   "mods": "static",
+   "type": "void",
+   "start": 112,
+   "end": 134,
+   "doc": ""
+  }
+ ],
+ "sha": "3f39c156c8cd"
+}

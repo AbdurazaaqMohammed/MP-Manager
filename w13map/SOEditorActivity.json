@@ -1,0 +1,1567 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorActivity.java",
+ "lines": 1871,
+ "members": [
+  {
+   "name": "EXTRA_SO_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 106,
+   "end": 106,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ORIGINAL_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 107,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ZIP_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 108,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ZIP_ENTRY",
+   "mods": "public",
+   "type": "static final String",
+   "start": 109,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_FUNCTION_ADDRESS",
+   "mods": "public",
+   "type": "static final String",
+   "start": 110,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "KEY_EDIT_RESULT",
+   "mods": "private",
+   "type": "static final String",
+   "start": 111,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "KEY_PENDING_FUNCTION_ADDRESS",
+   "mods": "private",
+   "type": "static final String",
+   "start": 112,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "pendingEditResult",
+   "mods": "",
+   "type": "Intent",
+   "start": 113,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "pendingFunctionAddress",
+   "mods": "private",
+   "type": "long",
+   "start": 114,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "TAB_STRUCTURE",
+   "mods": "static",
+   "type": "final int",
+   "start": 116,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "TAB_FUNCTIONS",
+   "mods": "static",
+   "type": "final int",
+   "start": 117,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "TAB_STRINGS",
+   "mods": "static",
+   "type": "final int",
+   "start": 118,
+   "end": 118,
+   "doc": ""
+  },
+  {
+   "name": "TAB_SEARCH",
+   "mods": "static",
+   "type": "final int",
+   "start": 119,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "SORT_ADDRESS",
+   "mods": "private",
+   "type": "static final int",
+   "start": 122,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "SORT_NAME",
+   "mods": "private",
+   "type": "static final int",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "SORT_SIZE",
+   "mods": "private",
+   "type": "static final int",
+   "start": 124,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_ALL",
+   "mods": "private",
+   "type": "static final int",
+   "start": 127,
+   "end": 127,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_WITHOUT_PLT",
+   "mods": "private",
+   "type": "static final int",
+   "start": 128,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_WITH_SYMBOLS",
+   "mods": "private",
+   "type": "static final int",
+   "start": 129,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_WITHOUT_SYMBOLS",
+   "mods": "private",
+   "type": "static final int",
+   "start": 130,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_PLT_STUBS",
+   "mods": "private",
+   "type": "static final int",
+   "start": 131,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_ALL",
+   "mods": "private",
+   "type": "static final int",
+   "start": 134,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_NAMED",
+   "mods": "private",
+   "type": "static final int",
+   "start": 135,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_UNNAMED",
+   "mods": "private",
+   "type": "static final int",
+   "start": 136,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_ANONYMOUS",
+   "mods": "private",
+   "type": "static final int",
+   "start": 137,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "DT_INIT_ARRAY",
+   "mods": "private",
+   "type": "static final int",
+   "start": 139,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "DT_FINI_ARRAY",
+   "mods": "private",
+   "type": "static final int",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "toolbar",
+   "mods": "private",
+   "type": "Toolbar",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "tabLayout",
+   "mods": "private",
+   "type": "TabLayout",
+   "start": 143,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "body",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "scrollView",
+   "mods": "private",
+   "type": "ScrollView",
+   "start": 145,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "bottomBar",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "saveBtn",
+   "mods": "private",
+   "type": "ImageButton",
+   "start": 147,
+   "end": 147,
+   "doc": ""
+  },
+  {
+   "name": "searchBar",
+   "mods": "private",
+   "type": "LinearLayout",
+   "start": 148,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "metadataBar",
+   "mods": "private",
+   "type": "TextView",
+   "start": 149,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "searchInput",
+   "mods": "private",
+   "type": "AppCompatEditText",
+   "start": 150,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "filterToolbar",
+   "mods": "private",
+   "type": "LinearLayout",
+   "start": 151,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "sortLabel",
+   "mods": "private",
+   "type": "TextView",
+   "start": 152,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "filterLabel",
+   "mods": "private",
+   "type": "TextView",
+   "start": 153,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "soPath",
+   "mods": "",
+   "type": "String",
+   "start": 155,
+   "end": 155,
+   "doc": ""
+  },
+  {
+   "name": "originalPath",
+   "mods": "",
+   "type": "String",
+   "start": 156,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "zipFilePath",
+   "mods": "",
+   "type": "String",
+   "start": 157,
+   "end": 157,
+   "doc": ""
+  },
+  {
+   "name": "zipEntryPath",
+   "mods": "",
+   "type": "String",
+   "start": 158,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "fileName",
+   "mods": "",
+   "type": "String",
+   "start": 159,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "elf",
+   "mods": "",
+   "type": "ElfParser",
+   "start": 161,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "loaded",
+   "mods": "private",
+   "type": "boolean",
+   "start": 162,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "loading",
+   "mods": "private",
+   "type": "boolean",
+   "start": 163,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "isDart",
+   "mods": "",
+   "type": "boolean",
+   "start": 165,
+   "end": 165,
+   "doc": ""
+  },
+  {
+   "name": "allFunctions",
+   "mods": "",
+   "type": "List<FunctionEntry>",
+   "start": 168,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "filteredFunctions",
+   "mods": "private",
+   "type": "List<FunctionEntry>",
+   "start": 169,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "stringsTab",
+   "mods": "final",
+   "type": "SOEditorStringsTab",
+   "start": 172,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "searchTab",
+   "mods": "final",
+   "type": "SOEditorSearchTab",
+   "start": 173,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "structureTab",
+   "mods": "final",
+   "type": "SOEditorStructureTab",
+   "start": 174,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "overlays",
+   "mods": "final",
+   "type": "SOEditorOverlayScreens",
+   "start": 175,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "patchDialogs",
+   "mods": "final",
+   "type": "SOEditorPatchDialogs",
+   "start": 176,
+   "end": 176,
+   "doc": ""
+  },
+  {
+   "name": "sortMode",
+   "mods": "private",
+   "type": "int",
+   "start": 179,
+   "end": 179,
+   "doc": ""
+  },
+  {
+   "name": "sortReverse",
+   "mods": "private",
+   "type": "boolean",
+   "start": 180,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "isDartMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 183,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "filterMode",
+   "mods": "private",
+   "type": "int",
+   "start": 184,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "functionAdapter",
+   "mods": "",
+   "type": "FunctionAdapter",
+   "start": 189,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "functionPane",
+   "mods": "",
+   "type": "FrameLayout",
+   "start": 190,
+   "end": 190,
+   "doc": ""
+  },
+  {
+   "name": "emptyView",
+   "mods": "private",
+   "type": "TextView",
+   "start": 191,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "currentTab",
+   "mods": "",
+   "type": "int",
+   "start": 193,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "tabSelectionInitialized",
+   "mods": "private",
+   "type": "boolean",
+   "start": 194,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "name",
+   "mods": "",
+   "type": "public String",
+   "start": 197,
+   "end": 197,
+   "doc": ""
+  },
+  {
+   "name": "rawName",
+   "mods": "",
+   "type": "public String",
+   "start": 198,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "demangledName",
+   "mods": "",
+   "type": "public String",
+   "start": 199,
+   "end": 199,
+   "doc": ""
+  },
+  {
+   "name": "bindName",
+   "mods": "",
+   "type": "public String",
+   "start": 200,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "va",
+   "mods": "",
+   "type": "public long",
+   "start": 201,
+   "end": 201,
+   "doc": ""
+  },
+  {
+   "name": "size",
+   "mods": "",
+   "type": "public long",
+   "start": 202,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "fileOffset",
+   "mods": "",
+   "type": "public long",
+   "start": 203,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "library",
+   "mods": "",
+   "type": "public String",
+   "start": 204,
+   "end": 204,
+   "doc": ""
+  },
+  {
+   "name": "isPLT",
+   "mods": "",
+   "type": "public boolean",
+   "start": 205,
+   "end": 205,
+   "doc": ""
+  },
+  {
+   "name": "isPltStub",
+   "mods": "",
+   "type": "public boolean",
+   "start": 206,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "hasSymbol",
+   "mods": "",
+   "type": "public boolean",
+   "start": 207,
+   "end": 207,
+   "doc": ""
+  },
+  {
+   "name": "isDart",
+   "mods": "",
+   "type": "public boolean",
+   "start": 208,
+   "end": 208,
+   "doc": ""
+  },
+  {
+   "name": "isAnonymous",
+   "mods": "",
+   "type": "public boolean",
+   "start": 209,
+   "end": 209,
+   "doc": ""
+  },
+  {
+   "name": "isAnonymousClosure",
+   "mods": "",
+   "type": "public boolean",
+   "start": 210,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "isArm32",
+   "mods": "",
+   "type": "public boolean",
+   "start": 211,
+   "end": 211,
+   "doc": ""
+  },
+  {
+   "name": "isThumb",
+   "mods": "",
+   "type": "public boolean",
+   "start": 212,
+   "end": 212,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "protected",
+   "type": "void",
+   "start": 216,
+   "end": 242,
+   "doc": ""
+  },
+  {
+   "name": "onSaveInstanceState",
+   "mods": "protected",
+   "type": "void",
+   "start": 245,
+   "end": 253,
+   "doc": ""
+  },
+  {
+   "name": "onResume",
+   "mods": "protected",
+   "type": "void",
+   "start": 256,
+   "end": 265,
+   "doc": ""
+  },
+  {
+   "name": "buildUi",
+   "mods": "private",
+   "type": "void",
+   "start": 267,
+   "end": 656,
+   "doc": ""
+  },
+  {
+   "name": "refreshTabTextColors",
+   "mods": "private",
+   "type": "void",
+   "start": 658,
+   "end": 662,
+   "doc": ""
+  },
+  {
+   "name": "onTabChanged",
+   "mods": "private",
+   "type": "void",
+   "start": 664,
+   "end": 774,
+   "doc": ""
+  },
+  {
+   "name": "topDividerVisible",
+   "mods": "private",
+   "type": "void",
+   "start": 776,
+   "end": 781,
+   "doc": ""
+  },
+  {
+   "name": "bottomDividerVisible",
+   "mods": "private",
+   "type": "void",
+   "start": 783,
+   "end": 786,
+   "doc": ""
+  },
+  {
+   "name": "getDividerAt",
+   "mods": "private",
+   "type": "View",
+   "start": 788,
+   "end": 794,
+   "doc": ""
+  },
+  {
+   "name": "showPlaceholderTab",
+   "mods": "private",
+   "type": "void",
+   "start": 796,
+   "end": 799,
+   "doc": ""
+  },
+  {
+   "name": "buildStringTabUi",
+   "mods": "private",
+   "type": "void",
+   "start": 802,
+   "end": 802,
+   "doc": ""
+  },
+  {
+   "name": "extractStrings",
+   "mods": "private",
+   "type": "void",
+   "start": 803,
+   "end": 803,
+   "doc": ""
+  },
+  {
+   "name": "rebuildStringList",
+   "mods": "private",
+   "type": "void",
+   "start": 804,
+   "end": 804,
+   "doc": ""
+  },
+  {
+   "name": "applyStringFilterTo",
+   "mods": "private",
+   "type": "void",
+   "start": 805,
+   "end": 805,
+   "doc": ""
+  },
+  {
+   "name": "applyStringSort",
+   "mods": "private",
+   "type": "void",
+   "start": 806,
+   "end": 806,
+   "doc": ""
+  },
+  {
+   "name": "scheduleStringSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 807,
+   "end": 807,
+   "doc": ""
+  },
+  {
+   "name": "applyStringSearchFilter",
+   "mods": "private",
+   "type": "void",
+   "start": 808,
+   "end": 808,
+   "doc": ""
+  },
+  {
+   "name": "renderStringList",
+   "mods": "private",
+   "type": "void",
+   "start": 809,
+   "end": 809,
+   "doc": ""
+  },
+  {
+   "name": "updateStringFilterLabel",
+   "mods": "private",
+   "type": "void",
+   "start": 810,
+   "end": 810,
+   "doc": ""
+  },
+  {
+   "name": "showStringSortMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 811,
+   "end": 811,
+   "doc": ""
+  },
+  {
+   "name": "showStringFilterMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 812,
+   "end": 812,
+   "doc": ""
+  },
+  {
+   "name": "showXrefsSheet",
+   "mods": "private",
+   "type": "void",
+   "start": 813,
+   "end": 813,
+   "doc": ""
+  },
+  {
+   "name": "refreshXrefTabs",
+   "mods": "private",
+   "type": "void",
+   "start": 814,
+   "end": 814,
+   "doc": ""
+  },
+  {
+   "name": "renderXrefRows",
+   "mods": "private",
+   "type": "void",
+   "start": 815,
+   "end": 816,
+   "doc": ""
+  },
+  {
+   "name": "updateXrefFooter",
+   "mods": "private",
+   "type": "void",
+   "start": 817,
+   "end": 817,
+   "doc": ""
+  },
+  {
+   "name": "buildStructureTabUi",
+   "mods": "private",
+   "type": "void",
+   "start": 825,
+   "end": 825,
+   "doc": ""
+  },
+  {
+   "name": "renderStructureTab",
+   "mods": "",
+   "type": "void",
+   "start": 826,
+   "end": 826,
+   "doc": ""
+  },
+  {
+   "name": "applyStructureSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 827,
+   "end": 827,
+   "doc": ""
+  },
+  {
+   "name": "showEntryDetail",
+   "mods": "",
+   "type": "void",
+   "start": 828,
+   "end": 828,
+   "doc": ""
+  },
+  {
+   "name": "showDialog",
+   "mods": "",
+   "type": "AlertDialog",
+   "start": 829,
+   "end": 829,
+   "doc": ""
+  },
+  {
+   "name": "updateSaveButtonState",
+   "mods": "",
+   "type": "void",
+   "start": 831,
+   "end": 833,
+   "doc": ""
+  },
+  {
+   "name": "closeOverlayScreen",
+   "mods": "",
+   "type": "void",
+   "start": 835,
+   "end": 835,
+   "doc": ""
+  },
+  {
+   "name": "updateOverlaySaveButton",
+   "mods": "",
+   "type": "void",
+   "start": 836,
+   "end": 836,
+   "doc": ""
+  },
+  {
+   "name": "soEditorShowExtraPref",
+   "mods": "private",
+   "type": "boolean",
+   "start": 837,
+   "end": 837,
+   "doc": ""
+  },
+  {
+   "name": "soEditorReadableNamesPref",
+   "mods": "private",
+   "type": "boolean",
+   "start": 838,
+   "end": 838,
+   "doc": ""
+  },
+  {
+   "name": "setSoEditorReadableNamesPref",
+   "mods": "private",
+   "type": "void",
+   "start": 839,
+   "end": 839,
+   "doc": ""
+  },
+  {
+   "name": "showOverflowMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 840,
+   "end": 840,
+   "doc": ""
+  },
+  {
+   "name": "showAddPatchDialog",
+   "mods": "",
+   "type": "void",
+   "start": 841,
+   "end": 841,
+   "doc": ""
+  },
+  {
+   "name": "renderChangesList",
+   "mods": "",
+   "type": "void",
+   "start": 842,
+   "end": 842,
+   "doc": ""
+  },
+  {
+   "name": "onBackPressed",
+   "mods": "public",
+   "type": "void",
+   "start": 846,
+   "end": 852,
+   "doc": ""
+  },
+  {
+   "name": "confirmApplyPatches",
+   "mods": "",
+   "type": "void",
+   "start": 854,
+   "end": 854,
+   "doc": ""
+  },
+  {
+   "name": "showDataSheet",
+   "mods": "private",
+   "type": "void",
+   "start": 855,
+   "end": 855,
+   "doc": ""
+  },
+  {
+   "name": "reloadFromDiskInternal",
+   "mods": "",
+   "type": "void",
+   "start": 858,
+   "end": 871,
+   "doc": ""
+  },
+  {
+   "name": "buildSearchTabUi",
+   "mods": "private",
+   "type": "void",
+   "start": 876,
+   "end": 876,
+   "doc": ""
+  },
+  {
+   "name": "refreshSearchStatus",
+   "mods": "private",
+   "type": "void",
+   "start": 877,
+   "end": 877,
+   "doc": ""
+  },
+  {
+   "name": "showSearchDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 878,
+   "end": 878,
+   "doc": ""
+  },
+  {
+   "name": "updateDialogCheckboxVisibility",
+   "mods": "private",
+   "type": "void",
+   "start": 879,
+   "end": 879,
+   "doc": ""
+  },
+  {
+   "name": "updateDialogHelperText",
+   "mods": "private",
+   "type": "void",
+   "start": 880,
+   "end": 880,
+   "doc": ""
+  },
+  {
+   "name": "runSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 881,
+   "end": 881,
+   "doc": ""
+  },
+  {
+   "name": "renderSearchResults",
+   "mods": "private",
+   "type": "void",
+   "start": 882,
+   "end": 882,
+   "doc": ""
+  },
+  {
+   "name": "makeSearchResultRow",
+   "mods": "private",
+   "type": "LinearLayout",
+   "start": 883,
+   "end": 883,
+   "doc": ""
+  },
+  {
+   "name": "loadElf",
+   "mods": "private",
+   "type": "void",
+   "start": 887,
+   "end": 918,
+   "doc": ""
+  },
+  {
+   "name": "parseElf",
+   "mods": "private",
+   "type": "void",
+   "start": 920,
+   "end": 994,
+   "doc": ""
+  },
+  {
+   "name": "detectDart",
+   "mods": "private",
+   "type": "boolean",
+   "start": 996,
+   "end": 1012,
+   "doc": ""
+  },
+  {
+   "name": "onElfLoaded",
+   "mods": "private",
+   "type": "void",
+   "start": 1014,
+   "end": 1037,
+   "doc": ""
+  },
+  {
+   "name": "findFunctionByAddress",
+   "mods": "private",
+   "type": "FunctionEntry",
+   "start": 1040,
+   "end": 1055,
+   "doc": ""
+  },
+  {
+   "name": "buildMetadataBar",
+   "mods": "private",
+   "type": "void",
+   "start": 1057,
+   "end": 1080,
+   "doc": ""
+  },
+  {
+   "name": "rebuildFunctionList",
+   "mods": "private",
+   "type": "void",
+   "start": 1084,
+   "end": 1098,
+   "doc": ""
+  },
+  {
+   "name": "applyFilterTo",
+   "mods": "private",
+   "type": "void",
+   "start": 1100,
+   "end": 1137,
+   "doc": ""
+  },
+  {
+   "name": "applySort",
+   "mods": "private",
+   "type": "void",
+   "start": 1139,
+   "end": 1157,
+   "doc": ""
+  },
+  {
+   "name": "applySearchFilter",
+   "mods": "private",
+   "type": "void",
+   "start": 1159,
+   "end": 1170,
+   "doc": ""
+  },
+  {
+   "name": "findMatchingFunctions",
+   "mods": "private",
+   "type": "List<FunctionEntry>",
+   "start": 1172,
+   "end": 1187,
+   "doc": ""
+  },
+  {
+   "name": "submitFunctionList",
+   "mods": "private",
+   "type": "void",
+   "start": 1189,
+   "end": 1206,
+   "doc": ""
+  },
+  {
+   "name": "items",
+   "mods": "",
+   "type": "private List<FunctionEntry>",
+   "start": 1209,
+   "end": 1209,
+   "doc": ""
+  },
+  {
+   "name": "submit",
+   "mods": "",
+   "type": "void",
+   "start": 1211,
+   "end": 1214,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "",
+   "type": "public ViewHolder",
+   "start": 1218,
+   "end": 1267,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "",
+   "type": "public void",
+   "start": 1270,
+   "end": 1300,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "",
+   "type": "public int",
+   "start": 1303,
+   "end": 1305,
+   "doc": ""
+  },
+  {
+   "name": "icon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 1308,
+   "end": 1308,
+   "doc": ""
+  },
+  {
+   "name": "nameView",
+   "mods": "",
+   "type": "final TextView",
+   "start": 1309,
+   "end": 1309,
+   "doc": ""
+  },
+  {
+   "name": "subView",
+   "mods": "",
+   "type": "final TextView",
+   "start": 1310,
+   "end": 1310,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 1312,
+   "end": 1317,
+   "doc": ""
+  },
+  {
+   "name": "label",
+   "mods": "",
+   "type": "final String",
+   "start": 1324,
+   "end": 1324,
+   "doc": ""
+  },
+  {
+   "name": "count",
+   "mods": "",
+   "type": "final int",
+   "start": 1325,
+   "end": 1325,
+   "doc": ""
+  },
+  {
+   "name": "dividerAfter",
+   "mods": "",
+   "type": "final boolean",
+   "start": 1326,
+   "end": 1326,
+   "doc": ""
+  },
+  {
+   "name": "action",
+   "mods": "",
+   "type": "final Runnable",
+   "start": 1327,
+   "end": 1327,
+   "doc": ""
+  },
+  {
+   "name": "selected",
+   "mods": "",
+   "type": "boolean",
+   "start": 1328,
+   "end": 1328,
+   "doc": ""
+  },
+  {
+   "name": "PanelRow",
+   "mods": "",
+   "type": "",
+   "start": 1330,
+   "end": 1336,
+   "doc": ""
+  },
+  {
+   "name": "showSortMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 1339,
+   "end": 1385,
+   "doc": ""
+  },
+  {
+   "name": "showFilterMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 1387,
+   "end": 1458,
+   "doc": ""
+  },
+  {
+   "name": "makeRadioPanelRow",
+   "mods": "private",
+   "type": "View",
+   "start": 1460,
+   "end": 1515,
+   "doc": ""
+  },
+  {
+   "name": "appendCheckPanelRow",
+   "mods": "private",
+   "type": "void",
+   "start": 1517,
+   "end": 1552,
+   "doc": ""
+  },
+  {
+   "name": "showAnchoredPanel",
+   "mods": "private",
+   "type": "void",
+   "start": 1554,
+   "end": 1579,
+   "doc": ""
+  },
+  {
+   "name": "applyFunctionNames",
+   "mods": "private",
+   "type": "void",
+   "start": 1581,
+   "end": 1588,
+   "doc": ""
+  },
+  {
+   "name": "hasDemangledFunctionNames",
+   "mods": "private",
+   "type": "boolean",
+   "start": 1590,
+   "end": 1596,
+   "doc": ""
+  },
+  {
+   "name": "updateSortLabel",
+   "mods": "private",
+   "type": "void",
+   "start": 1598,
+   "end": 1607,
+   "doc": ""
+  },
+  {
+   "name": "updateFilterLabel",
+   "mods": "private",
+   "type": "void",
+   "start": 1609,
+   "end": 1630,
+   "doc": ""
+  },
+  {
+   "name": "showFunctionContextMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 1634,
+   "end": 1678,
+   "doc": ""
+  },
+  {
+   "name": "showFunctionMetaInputDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 1680,
+   "end": 1698,
+   "doc": ""
+  },
+  {
+   "name": "getFunctionMeta",
+   "mods": "",
+   "type": "String",
+   "start": 1700,
+   "end": 1704,
+   "doc": ""
+  },
+  {
+   "name": "setFunctionMeta",
+   "mods": "",
+   "type": "void",
+   "start": 1706,
+   "end": 1714,
+   "doc": ""
+  },
+  {
+   "name": "copyTextToClipboard",
+   "mods": "private",
+   "type": "void",
+   "start": 1716,
+   "end": 1722,
+   "doc": ""
+  },
+  {
+   "name": "openDisassemblyAt",
+   "mods": "private",
+   "type": "void",
+   "start": 1724,
+   "end": 1726,
+   "doc": ""
+  },
+  {
+   "name": "openFunctionDetail",
+   "mods": "",
+   "type": "void",
+   "start": 1728,
+   "end": 1756,
+   "doc": ""
+  },
+  {
+   "name": "putWritebackMetadata",
+   "mods": "private",
+   "type": "void",
+   "start": 1758,
+   "end": 1769,
+   "doc": ""
+  },
+  {
+   "name": "formatHex",
+   "mods": "",
+   "type": "String",
+   "start": 1773,
+   "end": 1775,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "",
+   "type": "int",
+   "start": 1778,
+   "end": 1781,
+   "doc": ""
+  },
+  {
+   "name": "patchQueue",
+   "mods": "final",
+   "type": "ElfPatchQueue",
+   "start": 1788,
+   "end": 1788,
+   "doc": ""
+  },
+  {
+   "name": "cachedDartStrings",
+   "mods": "",
+   "type": "volatile List<DartObjectPool.DartStringEntry>",
+   "start": 1790,
+   "end": 1790,
+   "doc": ""
+  },
+  {
+   "name": "text",
+   "mods": "",
+   "type": "public String",
+   "start": 1793,
+   "end": 1793,
+   "doc": ""
+  },
+  {
+   "name": "textLower",
+   "mods": "",
+   "type": "public String",
+   "start": 1794,
+   "end": 1794,
+   "doc": ""
+  },
+  {
+   "name": "subtitle",
+   "mods": "",
+   "type": "public String",
+   "start": 1795,
+   "end": 1795,
+   "doc": ""
+  },
+  {
+   "name": "addrHexLower",
+   "mods": "",
+   "type": "public String",
+   "start": 1796,
+   "end": 1796,
+   "doc": ""
+  },
+  {
+   "name": "va",
+   "mods": "",
+   "type": "public long",
+   "start": 1797,
+   "end": 1797,
+   "doc": ""
+  },
+  {
+   "name": "offset",
+   "mods": "",
+   "type": "public long",
+   "start": 1798,
+   "end": 1798,
+   "doc": ""
+  },
+  {
+   "name": "size",
+   "mods": "",
+   "type": "public int",
+   "start": 1799,
+   "end": 1799,
+   "doc": ""
+  },
+  {
+   "name": "section",
+   "mods": "",
+   "type": "public String",
+   "start": 1800,
+   "end": 1800,
+   "doc": ""
+  },
+  {
+   "name": "encoding",
+   "mods": "",
+   "type": "public String",
+   "start": 1801,
+   "end": 1801,
+   "doc": ""
+  },
+  {
+   "name": "tag",
+   "mods": "",
+   "type": "public String",
+   "start": 1802,
+   "end": 1802,
+   "doc": ""
+  },
+  {
+   "name": "score",
+   "mods": "",
+   "type": "public int",
+   "start": 1803,
+   "end": 1803,
+   "doc": ""
+  },
+  {
+   "name": "poolCount",
+   "mods": "",
+   "type": "public int",
+   "start": 1804,
+   "end": 1804,
+   "doc": ""
+  },
+  {
+   "name": "indirectCount",
+   "mods": "",
+   "type": "public int",
+   "start": 1805,
+   "end": 1805,
+   "doc": ""
+  },
+  {
+   "name": "hasVa",
+   "mods": "",
+   "type": "public boolean",
+   "start": 1806,
+   "end": 1806,
+   "doc": ""
+  },
+  {
+   "name": "ofDartEntry",
+   "mods": "",
+   "type": "static StringEntry",
+   "start": 1808,
+   "end": 1842,
+   "doc": ""
+  },
+  {
+   "name": "ofHit",
+   "mods": "",
+   "type": "static StringEntry",
+   "start": 1844,
+   "end": 1869,
+   "doc": ""
+  }
+ ],
+ "sha": "3fa46d319c98"
+}

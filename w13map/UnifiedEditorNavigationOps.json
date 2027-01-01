@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorNavigationOps.java",
+ "lines": 113,
+ "members": [
+  {
+   "name": "UnifiedEditorNavigationOps",
+   "mods": "",
+   "type": "private",
+   "start": 9,
+   "end": 10,
+   "doc": ""
+  },
+  {
+   "name": "navigateToLine",
+   "mods": "static",
+   "type": "void",
+   "start": 12,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "navigateTo",
+   "mods": "static",
+   "type": "void",
+   "start": 16,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "navigateTo",
+   "mods": "static",
+   "type": "void",
+   "start": 20,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "scrollSelectionIntoView",
+   "mods": "static",
+   "type": "void",
+   "start": 60,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "scrollSelectionIntoView",
+   "mods": "static",
+   "type": "void",
+   "start": 77,
+   "end": 111,
+   "doc": "Makes sure the selection ends up on screen, with the SAME animated scroll"
+  }
+ ],
+ "sha": "34fabc7dffc1"
+}
