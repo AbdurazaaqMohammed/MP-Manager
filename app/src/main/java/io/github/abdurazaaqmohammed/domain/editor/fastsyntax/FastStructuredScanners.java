@@ -411,7 +411,7 @@ final class FastStructuredScanners {
                     && i + 1 < n && isIdentStart(s.charAt(i + 1))) {
                 int j = scanIdentEnd(s, n, i + 1, false, true);
                 String dir = sub(s, i, j, true);
-                int style = ".method".equals(dir) ? FastSyntaxStyle.METHOD_START : FastSyntaxStyle.KEYWORD;
+                int style = ".method".equals(dir) ? FastSyntaxStyle.METHOD_START : FastSyntaxStyle.META;
                 sink.emit(i, style, FastSyntaxStyle.FLAG_BOLD);
                 i = j;
                 continue;

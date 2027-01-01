@@ -9,6 +9,18 @@
   "keywords2": "nop move move-wide move-object move-result move-result-wide move-result-object move-exception return-void return return-wide return-object const const-wide const-string const-string-jumbo const-class monitor-enter monitor-exit check-cast instance-of array-length new-instance new-array filled-new-array fill-array-data throw goto packed-switch sparse-switch cmpl-float cmpg-float cmpl-double cmpg-double cmp-long if-eq if-ne if-lt if-ge if-gt if-le if-eqz if-nez if-ltz if-gez if-gtz if-lez aget aget-wide aget-object aget-boolean aget-byte aget-char aget-short aput aput-wide aput-object aput-boolean aput-byte aput-char aput-short iget iget-wide iget-object iget-boolean iget-byte iget-char iget-short iput iput-wide iput-object iput-boolean iput-byte iput-char iput-short sget sget-wide sget-object sget-boolean sget-byte sget-char sget-short sput sput-wide sput-object sput-boolean sput-byte sput-char sput-short invoke-virtual invoke-super invoke-direct invoke-static invoke-interface invoke-polymorphic invoke-custom neg-int not-int neg-long not-long neg-float neg-double int-to-long int-to-float int-to-double long-to-int long-to-float long-to-double float-to-int float-to-long float-to-double double-to-int double-to-long double-to-float int-to-byte int-to-char int-to-short add-int sub-int mul-int div-int rem-int and-int or-int xor-int shl-int shr-int ushr-int add-long sub-long mul-long div-long rem-long and-long or-long xor-long shl-long shr-long ushr-long add-float sub-float mul-float div-float rem-float add-double sub-double mul-double div-double rem-double",
   "constants": "true false null",
   "styles": {
-    "methodStart": {"day": "#800000", "night": "#AE8ABE", "bold": true}
+    "comment": {"day": "#8C8C8C", "night": "#8A8A8A"},
+    "string": {"day": "#067D17", "night": "#7ED321"},
+    "strEscape": {"day": "#0038F0", "night": "#E0E0E0"},
+    "number": {"day": "#0038F0", "night": "#3A7BFF"},
+    "variable": {"day": "#00786B", "night": "#4EC9B0"},
+    "constant": {"day": "#0038F0", "night": "#3A7BFF"},
+    "keyword": {"day": "#B35B00", "night": "#D4965E"},
+    "keyword2": {"day": "#022BB1", "night": "#658BFF"},
+    "meta": {"day": "#C74E5A", "night": "#E06C75", "bold": true},
+    "type": {"day": "#808000", "night": "#B8B800"},
+    "label": {"day": "#7050E0", "night": "#7050E0"},
+    "operator": {"day": "#000000", "night": "#E0E0E0"},
+    "methodStart": {"day": "#C74E5A", "night": "#E06C75", "bold": true}
   }
 }
