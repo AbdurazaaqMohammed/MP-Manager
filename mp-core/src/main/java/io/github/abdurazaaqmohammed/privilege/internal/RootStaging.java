@@ -143,10 +143,15 @@ public final class RootStaging {
         return filePath.startsWith(rootPrefix) || filePath.startsWith(safPrefix);
     }
 
-    private static String canonicalOrAbsolute(File file) {
+    /**
+     * Canonical path, or the absolute path when canonicalization fails. The
+     * broad catch also covers the pathological {@link SecurityException} so
+     * every caller gets the same fallback.
+     */
+    static String canonicalOrAbsolute(File file) {
         try {
             return file.getCanonicalPath();
-        } catch (IOException e) {
+        } catch (Exception e) {
             return file.getAbsolutePath();
         }
     }
