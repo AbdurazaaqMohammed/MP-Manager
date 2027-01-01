@@ -23,10 +23,6 @@ import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
 import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
-import io.github.abdurazaaqmohammed.feature.system.SuperImageEngine;
-import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
-import io.github.abdurazaaqmohammed.ui.system.SuperImageDialog;
-import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
@@ -60,11 +56,9 @@ import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.archive.ZipProgressPump;
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -72,7 +66,6 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.ZipTransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
-import io.github.abdurazaaqmohammed.util.text.MarkdownHtmlRenderer;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
@@ -153,7 +146,6 @@ import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
@@ -183,12 +175,14 @@ public class FileOpener {
         void reloadCurrentFolder();
     void showAntisplitDialog(File file);
     }
-    private final Host host;
+    final Host host;
     private final DialogUtil dialogUtil;
-    private final boolean pane1;
-    private final ApkToolsHandler apkTools;
-    private final ChecksumDialogs checksumDialogs;
-    private final FileOpsPort fileOps;
+    final boolean pane1;
+    final ApkToolsHandler apkTools;
+    final ChecksumDialogs checksumDialogs;
+    final FileOpsPort fileOps;
+    /** Ordered dispatch handlers, ranks 1..32. Order is behavior; see FileHandlerRegistry. */
+    private final List<FileHandlerRegistry.Route> dispatchHandlers;
 
     public FileOpener(Host host, DialogUtil dialogUtil, boolean pane1,
             ApkToolsHandler apkTools, ChecksumDialogs checksumDialogs,
@@ -199,9 +193,10 @@ public class FileOpener {
         this.apkTools = apkTools;
         this.checksumDialogs = checksumDialogs;
         this.fileOps = fileOps;
+        this.dispatchHandlers = FileHandlerRegistry.handlers(this);
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (host == null || !host.uiAlive()) return;
         host.feedback(message);
     }
@@ -595,7 +590,7 @@ public class FileOpener {
         return OpenTargetRules.defaultInstance.isCompareDiffName(fileName);
     }
 
-    private static boolean isCompareDiffContent(File file) {
+    static boolean isCompareDiffContent(File file) {
         if (file == null || !file.isFile() || !appReadable(file)) return false;
         try {
             return ArchiveBrowseUtil.isZipLike(file)
@@ -605,7 +600,7 @@ public class FileOpener {
         }
     }
 
-    private void openCompareDex(File file) {
+    void openCompareDex(File file) {
         withReadableCopy(file, readable -> {
             Intent compareIntent = ReGatewayHolder.gateway().compareDexIntent(host.hostContext(), readable);
             if (compareIntent != null) host.hostContext().startActivity(compareIntent);
@@ -882,14 +877,14 @@ public class FileOpener {
      * need it. Anything inside an app's databases/ folder is a DB candidate;
      * SQLite journal sidecars are not.
      */
-    private static boolean isDatabaseFile(File file, String name) {
+    static boolean isDatabaseFile(File file, String name) {
         if (file == null || name == null) return false;
         String lower = name.toLowerCase(Locale.ROOT);
         if (lower.endsWith("-wal") || lower.endsWith("-shm") || lower.endsWith("-journal")) return false;
         return file.getAbsolutePath().replace('\\', '/').contains("/databases/");
     }
 
-    private void openSqliteViewer(File file) {
+    void openSqliteViewer(File file) {
         withReadableCopy(file, readable -> {
             if (readable == null || !readable.isFile()) {
                 feedback(R.string.cannot_open_item);
@@ -1110,7 +1105,7 @@ public class FileOpener {
      * this method is reached; SAF/root-staged copies keep opening externally
      * because the in-app archive browser cannot write them back.
      */
-    private void openArchiveOrDefault(File file, String fileName) {
+    void openArchiveOrDefault(File file, String fileName) {
         withReadableCopy(file, readable -> {
             boolean staged;
             try {
@@ -1335,7 +1330,7 @@ public class FileOpener {
         });
     }
 
-    private void showFontPreview(File file, String fileName) {
+    void showFontPreview(File file, String fileName) {
         withReadableCopy(file, readable -> {
             // Typeface parsing and SFNT table reads touch the whole font file; keep
             // both off the main thread and only build the dialog on the UI thread.
@@ -1442,7 +1437,7 @@ public class FileOpener {
         return text.toString();
     }
 
-    private void showRiveViewer(File file, String fileName) {
+    void showRiveViewer(File file, String fileName) {
         withReadableCopy(file, readable -> {
             if (!RiveSupport.isRiveFile(readable)) {
                 feedback(R.string.rive_not_rive);
@@ -1454,7 +1449,7 @@ public class FileOpener {
         });
     }
 
-    private void showPdfViewer(File file, String fileName) {
+    void showPdfViewer(File file, String fileName) {
         withReadableCopy(file, readable -> {
             if (readable == null || readable.length() < 4) {
                 feedback(R.string.cannot_open_item);
@@ -1474,7 +1469,7 @@ public class FileOpener {
         });
     }
 
-    private void showEpubReader(File file, String fileName) {
+    void showEpubReader(File file, String fileName) {
         withReadableCopy(file, readable -> {
             if (readable == null || readable.length() < 4) {
                 feedback(R.string.cannot_open_item);
@@ -1495,13 +1490,13 @@ public class FileOpener {
     }
 
     /** True for extensions the dedicated office preview opens (xlsx/pptx and compound zip names). */
-    private static boolean isOfficePreviewName(String fileName) {
+    static boolean isOfficePreviewName(String fileName) {
         String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
         return OpenTargetNameRules.defaultInstance.isOfficePreviewName(name);
     }
 
     /** Opens the dedicated office preview, staging the file first when needed. */
-    private void showOfficeReader(File file, String fileName) {
+    void showOfficeReader(File file, String fileName) {
         withReadableCopy(file, readable -> {
             if (readable == null || !readable.isFile() || readable.length() == 0) {
                 feedback(R.string.cannot_open_item);
@@ -1519,7 +1514,7 @@ public class FileOpener {
         });
     }
 
-    private void showUnifiedReader(File file, String fileName) {
+    void showUnifiedReader(File file, String fileName) {
         withReadableCopy(file, readable -> {
             if (readable == null || !readable.isFile() || readable.length() == 0) {
                 feedback(R.string.cannot_open_item);
@@ -1540,13 +1535,13 @@ public class FileOpener {
         host.hostContext().startActivity(intent);
     }
 
-    private void showHtmlViewer(File readable, String fileName) {
+    void showHtmlViewer(File readable, String fileName) {
         host.hostContext().startActivity(new Intent(host.hostContext(), HtmlViewerActivity.class)
                 .putExtra(HtmlViewerActivity.EXTRA_PATH, readable.getAbsolutePath())
                 .putExtra(HtmlViewerActivity.EXTRA_NAME, fileName));
     }
 
-    private void showMarkdownOpeningDialog(File file, String fileName) {
+    void showMarkdownOpeningDialog(File file, String fileName) {
         MarkdownOpeningDialog.show(
                 ((android.app.Activity) host.hostContext()),
                 file,
@@ -1585,7 +1580,7 @@ public class FileOpener {
         return detectElfMachine(file) >= 0;
     }
 
-    private void openElfFileDefault(File file, String fileName, File originalFile) {
+    void openElfFileDefault(File file, String fileName, File originalFile) {
         if (!isValidElfFile(file)) {
             openHexEditorWithOriginal(file, originalFile);
             return;
@@ -1797,7 +1792,7 @@ public class FileOpener {
      * content. Placed at the leaf launch points so dialogs, menu builds and
      * failed opens never emit.
      */
-    private void notifyFileOpened(File opened) {
+    void notifyFileOpened(File opened) {
         try {
             String name = opened == null ? null : opened.getName();
             if (name == null || name.isEmpty()) return;
@@ -1808,7 +1803,7 @@ public class FileOpener {
     }
 
     /** True for JVM class-file names, including entries inside a jar. */
-    private static boolean isClassFileName(String fileName) {
+    static boolean isClassFileName(String fileName) {
         return OpenTargetNameRules.defaultInstance.isClassFileName(fileName);
     }
 
@@ -1816,7 +1811,7 @@ public class FileOpener {
      * Opens the read-only Jasm class summary. The parser validates the magic,
      * so a mislabeled file shows a parse error instead of garbage.
      */
-    private void openClassViewer(File file, String fileName) {
+    void openClassViewer(File file, String fileName) {
         openClassViewer(file, fileName, null, null);
     }
 
@@ -1893,7 +1888,7 @@ public class FileOpener {
         return false;
     }
 
-    private void showKernelOptionsDialog(File file, String fileName, File originalFile) {
+    void showKernelOptionsDialog(File file, String fileName, File originalFile) {
         String[] options = {
                 host.hostContext().getString(R.string.hex_editor),
                 "Kernel Info & Version",
@@ -2146,7 +2141,7 @@ public class FileOpener {
         pm.bindFuture(future);
     }
 
-    private void showShellScriptDialog(File readable, File original, String fileName) {
+    void showShellScriptDialog(File readable, File original, String fileName) {
         boolean rootCapable = false;
         try {
             // Only in Root mode (picked in Settings): opening a .sh must not
@@ -2271,7 +2266,7 @@ public class FileOpener {
         }
     }
 
-    private static boolean isOfficeDocumentExt(String ext) {
+    static boolean isOfficeDocumentExt(String ext) {
         return ".doc".equals(ext) || ".docx".equals(ext) || ".odt".equals(ext)
                 || ".xls".equals(ext) || ".xlsx".equals(ext) || ".ods".equals(ext)
                 || ".ppt".equals(ext) || ".pptx".equals(ext) || ".odp".equals(ext)
@@ -2282,146 +2277,12 @@ public class FileOpener {
     private void dispatchFileClick(File file, String fileName) {
         String lowerName = FileClickRules.defaultInstance.normalizeName(fileName);
         String ext = '.' + FilenameUtils.getExtension(FileClickRules.defaultInstance.stripDuplicateSuffix(fileName)).toLowerCase(Locale.ROOT);
-        if (isOfficePreviewName(fileName)) {
-            // First-party office preview: straight to the dedicated activity,
-            // ahead of every legacy gate; saved defaults already ran earlier.
-            showOfficeReader(file, fileName);
-        } else if (io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat.isDirectReaderName(fileName)) {
-            // Unified reader formats (pdf/epub/fb2/mobi/azw3/djvu/docx/odt/rtf/cbz/cbr).
-            // TXT intentionally stays with the text editor above all reader routing.
-            showUnifiedReader(file, fileName);
-        } else if (MarkdownHtmlRenderer.isMarkdownName(fileName)) {
-            showMarkdownOpeningDialog(file, fileName);
-        } else if (FileUtils.matchExt(ext, FileUtils.TEXT_EXTS)
-            || lowerName.endsWith(".txt") || lowerName.endsWith(".json")
-            || lowerName.endsWith(".java") || lowerName.endsWith(".smali") || lowerName.endsWith(".pro")
-            || lowerName.endsWith(".gradle") || lowerName.endsWith(".properties") || lowerName.endsWith(".prop")
-            || lowerName.endsWith(".conf") || lowerName.endsWith(".cfg") || lowerName.endsWith(".ini")
-            || lowerName.endsWith(".log") || lowerName.endsWith(".csv")
-            || lowerName.endsWith(".yaml") || lowerName.endsWith(".yml") || lowerName.endsWith(".toml")
-            || lowerName.endsWith(".rc")) {
-            openTextEditorRootAware(file);
-        } else if (FileUtils.isElf(fileName) || FileUtils.isElfFile(file)) {
-            withReadableCopy(file, readable -> openElfFileDefault(readable, fileName, file));
-        } else if (isClassFileName(fileName)) {
-            openClassViewer(file, fileName);
-        } else if (isKernelFile(file, fileName)) {
-            withReadableCopy(file, readable -> showKernelOptionsDialog(readable, fileName, file));
-        } else if (lowerName.endsWith(".img") || lowerName.endsWith(".iso") || file.getAbsolutePath().startsWith("/dev/block/")) {
-            if (BootImageEngine.isBootImage(file)) {
-                BootInspectManager.showBootOptionsDialog(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), this, file, fileName, pane1, null, null, null);
-            } else if (SystemImageEngine.isSparseImage(file)) {
-                SystemImageMountManager.promptUnsparseImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), file, fileName, null,
-                        () -> openWithDefaultOrDialog(file, fileName));
-            } else if (SuperImageEngine.isSuperImage(file)) {
-                SuperImageDialog.showForSuperImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), file);
-            } else if (SystemImageMountManager.isMountableImage(file)) {
-                SystemImageMountManager.showImageOptionsDialog(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), this, file, fileName, pane1);
-            } else {
-                openWithDefaultOrDialog(file, fileName);
-            }
-        } else if (OpenTargetNameRules.defaultInstance.isPayloadName(lowerName) && PayloadParser.isPayload(file)) {
-            openArchiveOrDefault(file, fileName);
-        } else if(HashUtil.isChecksumFile(fileName)) {
-            // Entry names resolve next to the manifest: when the manifest was
-            // staged from an elevated folder, keep the original parent as the
-            // base dir instead of the staging cache.
-            withReadableCopy(file, readable -> {
-                if (checksumDialogs != null) checksumDialogs.showHashVerifyDialog(readable, file.getParentFile());
-                else openWithDefaultOrDialog(readable, fileName);
-            });
-        } else if (lowerName.endsWith(".xml") || lowerName.endsWith(".axml")
-            || FileUtils.isAxml(file) || FileUtils.isAbx(file)) {
-            withReadableCopy(file, readable -> {
-                try {
-                    // Binary XML (ABX/AXML) is decoded by TextEditorActivity from
-                    // the staged copy; decoding here and shipping the text through
-                    // the intent can exceed the binder transaction limit on big
-                    // system XMLs (/data/system/packages.xml) and crash with
-                    // "Failure from system" (TransactionTooLargeException).
-                    host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
-                            .putExtra("path", readable.getPath()));
-                    notifyFileOpened(readable);
-                } catch (Exception e) {
-                    new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
-                }
-            });
-        } else if (FileUtils.matchExt(ext, FileUtils.IMAGE_EXTS)) {
-            withReadableCopy(file, readable -> {
-                if (StickerUtil.isLottieSticker(readable)) {
-                    StickerPreviewDialog.show(((android.app.Activity) host.hostContext()), readable);
-                } else {
-                    host.openImageViewer(readable.getPath());
-                }
-                notifyFileOpened(readable);
-            });
-        } else if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS) || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) {
-            withReadableCopy(file, readable -> {
-                host.playMediaFile(readable.getPath());
-                notifyFileOpened(readable);
-            });
-        } else if ((ext.equals(".apk"))) {
-            withReadableCopy(file, readable -> {
-                if (apkTools != null) apkTools.showApkInfoDialog(readable, fileName);
-                else openWithDefaultOrDialog(readable, fileName);
-                notifyFileOpened(readable);
-            });
-        } else {
-            if (ext.equals(".riv")) {
-                showRiveViewer(file, fileName);
-            } else if (ext.equals(".epub")) {
-                withReadableCopy(file, readable -> showEpubReader(readable, fileName));
-            } else if (isOfficeDocumentExt(ext)) {
-                // OOXML and ODF files are zip containers, but a document is
-                // expected to open in a reader or the user's office app, not
-                // the archive browser listing word/document.xml.
-                openWithDefaultOrDialog(file, fileName);
-            } else if (lowerName.endsWith(".arsc")) {
-                withReadableCopy(file, readable -> showArscOpenWith(readable, null, "resources.arsc", file.getAbsolutePath()));
-            } else if (ArchiveUtil.isSupportedArchive(fileName)) {
-                // Extension says archive: honor the user's default app first,
-                // then the bytes-check, then the archive viewer.
-                openArchiveOrDefault(file, fileName);
-            } else if (FileClickRules.defaultInstance.isSplitPackageSuffix(lowerName)) {
-                withReadableCopy(file, readable -> showSplitApkMenu(readable, fileName));
-            } else if (lowerName.endsWith(".dex")) {
-                if (fileOps != null) fileOps.showDexOptionsDialog(file, null, null, fileName);
-                else openWithDefaultOrDialog(file, fileName);
-            } else if (lowerName.endsWith(".sh")) {
-                withReadableCopy(file, readable -> showShellScriptDialog(readable, file, fileName));
-            } else if (FileUtils.matchExt(ext, FileUtils.FONT_EXTS)) {
-                withReadableCopy(file, readable -> showFontPreview(readable, fileName));
-            } else if (ext.equals(".pdf")) {
-                withReadableCopy(file, readable -> showPdfViewer(readable, fileName));
-            } else if (FileUtils.matchExt(ext, FileUtils.HTML_EXTS)) {
-                withReadableCopy(file, readable -> showHtmlViewer(readable, fileName));
-            } else if (isCompareDiffName(fileName)) {
-                openCompareDex(file);
-            } else if (lowerName.equals("libapp.so") || lowerName.equals("libflutter.so")) {
-                withReadableCopy(file, readable -> ReGatewayHolder.gateway()
-                        .showFlutterToolsDialog(((android.app.Activity) host.hostContext()), readable, fileName));
-            } else if (ext.equals(".db") || ext.equals(".sqlite") || ext.equals(".sqlite3") || ext.equals(".db3")
-                    || lowerName.endsWith(".realm")
-                    || isDatabaseFile(file, fileName)) {
-                openSqliteViewer(file);
-            } else if (DatabaseOpen.isSqliteSidecarName(fileName)) {
-                File candidate = DatabaseOpen.mainDatabaseCandidateForSidecar(file);
-                if (candidate != null
-                        && PrivilegeManager.Files.exists(host.hostContext(), candidate.getAbsolutePath())) {
-                    feedback("Opening main database: " + candidate.getName());
-                    openSqliteViewer(candidate);
-                } else {
-                    withReadableCopy(file, readable -> DatabaseOpen.openFile(host.hostContext(), readable, file));
-                }
-            } else if (isCompareDiffContent(file)) {
-                openCompareDex(file);
-            } else if (ArchiveBrowseUtil.isBrowsable(file)) {
-                // Unhandled extension but the bytes are an archive (zip/7z/rar/
-                // tar/gz/...): an .epub lands here. The user's default app wins
-                // over the archive viewer; without one we open the viewer as before.
-                openArchiveOrDefault(file, fileName);
-            } else {
-                openWithDefaultOrDialog(file, fileName);
+        // Ranks 1-32: typed handler registry, strict order preserved.
+        // Rank 32 is the unconditional fallback (open-with default).
+        for (FileHandlerRegistry.Route handler : dispatchHandlers) {
+            if (handler.matches(file, fileName, lowerName, ext)) {
+                handler.handle(file, fileName, lowerName, ext);
+                return;
             }
         }
     }
@@ -2861,7 +2722,7 @@ public class FileOpener {
         return stagedViaShizuku(original) ? R.string.opened_with_shizuku : R.string.opened_with_root;
     }
 
-    private Intent rootAwareEditorIntent(File readable, File original) {
+    Intent rootAwareEditorIntent(File readable, File original) {
         return rootAwareEditorIntent(readable, original, true);
     }
 
@@ -2907,7 +2768,7 @@ public class FileOpener {
 
     private static final int MAX_TEXT_EDITORS_AT_ONCE = 50;
 
-    private void openTextEditorRootAware(File file) {
+    void openTextEditorRootAware(File file) {
         withReadableCopy(file, readable -> {
             host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
                     .putExtra("path", readable.getAbsolutePath()));
@@ -3043,7 +2904,7 @@ public class FileOpener {
                 bakFile.getParentFile() != null ? bakFile.getParentFile() : new File("/"), pane1));
     }
 
-    private void showSplitApkMenu(File readable, String displayName) {
+    void showSplitApkMenu(File readable, String displayName) {
         String[] items = new String[] {
                 host.rss().getString(R.string.install),
                 host.rss().getString(R.string.view),
@@ -3146,7 +3007,7 @@ public class FileOpener {
                 }).create());
     }
 
-    private void showArscOpenWith(File arscFile, File apkFile, String entryPath, String sourceFilePath) {
+    void showArscOpenWith(File arscFile, File apkFile, String entryPath, String sourceFilePath) {
         ReGateway re = ReGatewayHolder.gateway();
         String[] options = {host.rss().getString(R.string.arsc_editor_plus), host.rss().getString(R.string.arsc_editor), host.rss().getString(R.string.translation_mode), host.rss().getString(R.string.resource_querier)};
         String[] modes = {

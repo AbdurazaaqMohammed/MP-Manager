@@ -25,7 +25,7 @@ public class FontPreviewDialogInvariantTest {
     @Test
     public void fontPreviewParsesTypefaceAndSfntOffUiThread() throws Exception {
         String source = readRepoText(FILE_OPENER);
-        String preview = segment(source, "private void showFontPreview(",
+        String preview = segment(source, "void showFontPreview(",
                 "private void showFontPreviewDialog(");
 
         assertTrue("Typeface parsing must run on the IO executor",
@@ -72,7 +72,7 @@ public class FontPreviewDialogInvariantTest {
     public void fontPreviewUsesLocalizedMetricsStrings() throws Exception {
         String source = readRepoText(FILE_OPENER);
         String dialog = segment(source, "private void showFontPreviewDialog(",
-                "private void showPdfViewer(");
+                "void showPdfViewer(");
 
         assertTrue("Hint must be localized", dialog.contains("R.string.font_preview_custom_hint"));
         assertTrue("Sample must be localized", dialog.contains("R.string.font_preview_sample"));
@@ -89,7 +89,7 @@ public class FontPreviewDialogInvariantTest {
     @Test
     public void shellScriptDialogKeepsWaveCTheming() throws Exception {
         String source = readRepoText(FILE_OPENER);
-        String shell = segment(source, "private void showShellScriptDialog(",
+        String shell = segment(source, "void showShellScriptDialog(",
                 "private void importSignature(");
 
         assertTrue("Shell dialog must keep builder context", shell.contains("builder.getContext()"));
