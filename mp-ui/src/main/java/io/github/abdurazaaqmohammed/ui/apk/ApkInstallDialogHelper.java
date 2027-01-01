@@ -281,65 +281,6 @@ public class ApkInstallDialogHelper {
         showInstallCompleteDialog(message, firstApk);
     }
 
-    @SuppressLint("RequestInstallPackagesPolicy")
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-    private void installWithIntent(File apkFile, ProgressManager pm) {
-        PackageInstaller pi = null;
-        int sessionId = -1;
-        try {
-            pi = activity.getPackageManager().getPackageInstaller();
-            PackageInstaller.SessionParams params =
-                    new PackageInstaller.SessionParams(
-                            PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            // Auto location: the INTERNAL_ONLY session default lets a
-            // conservative free-space estimate reject the create upfront with
-            // "Requested internal only, but not enough space" even when the
-            // install would fit.
-            params.setInstallLocation(PackageInfo.INSTALL_LOCATION_AUTO);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // setSize exists only since S.
-                params.setSize(apkFile.length());
-            }
-
-            sessionId = pi.createSession(params);
-            if (pm != null) pm.setBytes(0, apkFile.length());
-            try (PackageInstaller.Session session = pi.openSession(sessionId);
-                 OutputStream out = session.openWrite("apk", 0, apkFile.length());
-                 InputStream in = new FileInputStream(apkFile)) {
-                byte[] buffer = new byte[65536];
-                int bytesRead;
-                while ((bytesRead = in.read(buffer)) != -1) {
-                    if (pm != null) {
-                        pm.control().checkpoint();
-                        pm.addBytes(bytesRead);
-                    }
-                    out.write(buffer, 0, bytesRead);
-                }
-                session.fsync(out);
-            }
-
-            if (pm != null) pm.control().checkpoint();
-            Intent callbackIntent = new Intent(activity, APKInstallService.class);
-            PendingIntent pendingIntent = PendingIntent.getService(
-                    activity, 0, callbackIntent, PendingIntent.FLAG_MUTABLE);
-
-            try (PackageInstaller.Session commitSession = pi.openSession(sessionId)) {
-                commitSession.commit(pendingIntent.getIntentSender());
-            }
-            sessionId = -1;
-            dismissProgress(pm);
-        } catch (Exception e) {
-            if (pi != null && sessionId >= 0) {
-                try (PackageInstaller.Session abandoned = pi.openSession(sessionId)) {
-                    abandoned.abandon();
-                } catch (Exception ignored) {}
-            }
-            dismissProgress(pm);
-            if (!TransferCancelledException.isCancellation(e) && (pm == null || !pm.isCancelling())) {
-                new ErrorUtil(activity).showError(e);
-            }
-        }
-    }
 
     @SuppressLint("RequestInstallPackagesPolicy")
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)

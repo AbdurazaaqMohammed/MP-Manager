@@ -83,12 +83,4 @@ public class PrivateDnsTileService extends TileService {
         }
     }
 
-    public static void requestUpdate(Context context) {
-        try {
-            if (Build.VERSION.SDK_INT >= 24) {
-                TileService.requestListeningState(context, new ComponentName(context, PrivateDnsTileService.class));
-            }
-        } catch (Exception ignored) {
-        }
-    }
 }

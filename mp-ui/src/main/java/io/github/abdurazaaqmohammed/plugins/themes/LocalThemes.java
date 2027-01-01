@@ -770,17 +770,6 @@ public final class LocalThemes {
      * the source cannot be read, is not a supported image, or is over the
      * slot's caps.
      */
-    public static boolean stageImage(Context context, Draft draft,
-                                     ImageSlot slot, Uri uri) {
-        if (context == null || draft == null || slot == null || uri == null) {
-            return false;
-        }
-        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
-            return stageImageStream(context, draft, slot, in);
-        } catch (Exception e) {
-            return false;
-        }
-    }
 
     /**
      * Same as {@link #stageImage} but for an exact contract ICON key (a base

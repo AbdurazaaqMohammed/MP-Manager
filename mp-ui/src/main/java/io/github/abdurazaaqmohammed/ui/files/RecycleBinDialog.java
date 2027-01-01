@@ -57,7 +57,6 @@ public final class RecycleBinDialog {
     private static final int SORT_NAME = 2;
 
     private final Activity activity;
-    private final Consumer<String> onJump;
     private final Runnable onChanged;
     private final Context dialogContext;
     private final AlertDialog dialog;

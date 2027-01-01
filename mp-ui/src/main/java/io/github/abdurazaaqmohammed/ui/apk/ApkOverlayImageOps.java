@@ -79,16 +79,6 @@ final class ApkOverlayImageOps {
             }
         });
     }
-    private void loadOverlayImage(Uri uri) {
-        decodePickedImage(uri, (thumb, b64) -> {
-            shell.overlayImageBase64 = b64;
-            if (shell.overlayImagePreviewView != null) {
-                shell.overlayImagePreviewView.setImageBitmap(thumb);
-                shell.overlayImagePreviewView.setVisibility(View.VISIBLE);
-            }
-            if (shell.activeOverlayForm != null) shell.updatePreviewImage(shell.activeOverlayForm);
-        });
-    }
 
     private Bitmap decodeSampledBitmap(Uri uri, int maxSize) throws IOException {
         BitmapFactory.Options bounds = new BitmapFactory.Options();

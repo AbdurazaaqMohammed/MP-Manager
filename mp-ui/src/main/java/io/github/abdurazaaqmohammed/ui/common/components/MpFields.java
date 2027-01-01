@@ -247,16 +247,6 @@ public final class MpFields {
      * one-time setup (unique IDs, hint, listeners' target input).
      */
     @NonNull
-    public static ActionSelect resolveSelect(@NonNull View includeTag) {
-        FrameLayout root = (FrameLayout) includeTag;
-        Object attached = root.getTag(R.id.mp_action_select_root);
-        if (attached instanceof ActionSelect) return (ActionSelect) attached;
-        TextInputLayout layout = root.findViewById(R.id.mp_action_select_layout);
-        MaterialAutoCompleteTextView input = root.findViewById(R.id.mp_action_select_input);
-        MaterialButton button = root.findViewById(R.id.mp_action_select_button);
-        LinearLayout actionRow = root.findViewById(R.id.mp_action_select_action_row);
-        return new ActionSelect(root, layout, input, button, actionRow);
-    }
 
     /** Views of one standard settings row, resolved from the include tag. */
     public static final class SettingsRow {

@@ -160,7 +160,6 @@ public class FunctionDetailActivity extends BaseActivity {
     boolean functionThumb;
     boolean functionHasSymbol;
     boolean functionIsDart;
-    private boolean pendingOpenXrefs;
     long selectedInstructionVa = -1L;
     final Map<Long, DecompileResult> decompileCache = new HashMap<>();
     static final Map<String, List<Map<Long, String>>> DART_CACHE = Collections.synchronizedMap(

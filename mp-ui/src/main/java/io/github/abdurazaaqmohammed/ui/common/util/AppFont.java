@@ -140,25 +140,7 @@ public final class AppFont {
         return cached == null ? null : new ArrayList<>(cached);
     }
 
-    public static Typeface peekPreviewTypeface(String path) {
-        if (path == null || path.isEmpty() || FAILED_PREVIEW_PATHS.contains(path)) return null;
-        return PREVIEW_CACHE.get(path);
-    }
 
-    public static Typeface previewTypefaceCached(String path) {
-        if (path == null || path.isEmpty() || FAILED_PREVIEW_PATHS.contains(path)) return null;
-        Typeface cached = PREVIEW_CACHE.get(path);
-        if (cached != null) return cached;
-        try {
-            Typeface tf = Typeface.createFromFile(path);
-            if (tf != null) PREVIEW_CACHE.put(path, tf);
-            else FAILED_PREVIEW_PATHS.add(path);
-            return tf;
-        } catch (Exception e) {
-            FAILED_PREVIEW_PATHS.add(path);
-            return null;
-        }
-    }
 
     public static String displayName(File font) {
         String n = font.getName();

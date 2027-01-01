@@ -92,7 +92,6 @@ public class H2ViewerActivity extends BaseActivity {
     private String filter = "";
     private boolean dirty;
     private boolean busy;
-    private boolean readOnly;
     private long loadToken;
 
     private MaterialToolbar toolbar;

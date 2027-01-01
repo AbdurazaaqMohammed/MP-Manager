@@ -100,7 +100,6 @@ public class FileCryptoActivity extends BaseActivity {
     private String sourceLabel = "";
     private CryptoFinding selected;
     private CryptoResult lastResult;
-    private File lastOutput;
     private UiStorePort.Store prefs;
     private MaterialToolbar toolbar;
     private ScrollView pageScroll;

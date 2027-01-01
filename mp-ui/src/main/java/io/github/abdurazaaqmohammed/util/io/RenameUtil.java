@@ -266,9 +266,6 @@ public class RenameUtil {
         DialogUtil.showStyled(builder);
     }
 
-    private static void executeRename(MainActivity context, List<RenamePlan> plans, boolean pane1, String currentZipPath) {
-        executeRename(context, plans, pane1, currentZipPath, false);
-    }
 
     private static void executeRename(MainActivity context, List<RenamePlan> plans, boolean pane1, String currentZipPath, boolean sign) {
         RenameConflicts.resolve(plans);
@@ -430,9 +427,6 @@ public class RenameUtil {
         executeRenameZip(context, Collections.singletonList(plan), currentZipPath, pane1, onDone);
     }
 
-    private static void executeRenameZip(MainActivity context, List<RenamePlan> plans, String currentZipPath, boolean pane1) {
-        executeRenameZip(context, plans, currentZipPath, pane1, null);
-    }
 
     /**
      * Same rename with an optional re-sign step. The rename rewrites every

@@ -152,7 +152,6 @@ public class ClassTree implements DexTreePort {
 
 
     private String DELETED_CLASSES_JSON;
-    private String EDITED_CLASSES_JSON;
     private final String workDir;
     // Concurrent so the hot edit path (saveClassDef / saveAllDexFiles) needs no monitor, and so a
     // background auto-save pass can read them while the user keeps editing.
@@ -451,15 +450,6 @@ public class ClassTree implements DexTreePort {
     }
 
     @Deprecated
-    private void initDex() throws Exception {
-        byte[] read = read(this.Path);
-        this.input = read;
-        int verifyDexHeader = DexUtil.verifyDexHeader(read, 0);
-        this.dexVersion = verifyDexHeader;
-        dexFile = DexBackedDexFile.fromInputStream(Opcodes.forDexVersion(verifyDexHeader), new ByteArrayInputStream(input));
-        classDefList.addAll(dexFile.getClasses());
-        initClassMap();
-    }
 
     private void initMultiDex() throws Exception {
         dexFiles = new ArrayList<>();
@@ -2129,10 +2119,6 @@ public class ClassTree implements DexTreePort {
             return list(getCurPath());
         }
 
-        private void push(String name) {
-            dep++;
-            path.push(name);
-        }
 
         private String pop() {
             if (dep > 0) {

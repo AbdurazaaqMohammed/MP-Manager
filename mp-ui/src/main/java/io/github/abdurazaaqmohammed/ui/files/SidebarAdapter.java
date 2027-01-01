@@ -589,25 +589,11 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         return position >= 0 && position < entries.size() ? entries.get(position) : null;
     }
 
-    public SidebarEntry findByPayload(String payload) {
-        if (payload == null) return null;
-        for (SidebarEntry entry : entries) if (payload.equals(entry.dragPayload())) return entry;
-        return null;
-    }
 
     public List<String> getSectionOrder() {
         return new ArrayList<>(sectionOrder);
     }
 
-    public void moveSection(String source, String target) {
-        if (source == null || target == null || source.equals(target)) return;
-        int from = sectionOrder.indexOf(source);
-        int to = sectionOrder.indexOf(target);
-        if (from < 0 || to < 0) return;
-        String s = sectionOrder.remove(from);
-        sectionOrder.add(to, s);
-        rebuild();
-    }
 
     /** True for a built-in bookmark row that is not part of the saved bookmark list. */
     private static boolean isBuiltinBookmark(@Nullable SidebarEntry entry) {
@@ -615,22 +601,6 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
                 && (entry.id == null || !entry.id.startsWith("bookmark\u0001"));
     }
 
-    public boolean moveEntry(SidebarEntry source, SidebarEntry target) {
-        if (source == null || target == null || !source.section.equals(target.section)) return false;
-        if (isBuiltinBookmark(source) || isBuiltinBookmark(target)) return false;
-        int from = indexOf(source);
-        int to = indexOf(target);
-        if (from < 0 || to < 0 || from == to) return false;
-        SidebarEntry moved = entries.remove(from);
-        if (to > from) to--;
-        if (target.type == EntryType.HEADER) to = indexOf(target) + 1;
-        entries.add(Math.max(0, Math.min(to, entries.size())), moved);
-        if (moved.type == EntryType.BOOKMARK) syncBookmarkSources();
-        if (moved.type == EntryType.TOOL) syncToolOrder();
-        if (moved.type == EntryType.PIN) syncPinnedOrder();
-        dispatchEntriesDiff();
-        return true;
-    }
 
     /** Returns true when {@code dragged} can interactively swap across {@code target} in-place. */
     public boolean canDragMove(@Nullable SidebarEntry dragged, @Nullable SidebarEntry target) {

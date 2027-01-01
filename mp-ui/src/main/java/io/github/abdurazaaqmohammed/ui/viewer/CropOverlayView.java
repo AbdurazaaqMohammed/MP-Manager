@@ -83,11 +83,6 @@ public class CropOverlayView extends View {
         notifyListener();
     }
 
-    public void clearRect() {
-        hasRect = false;
-        invalidate();
-        notifyListener();
-    }
 
     public boolean hasCrop() {
         return hasRect;

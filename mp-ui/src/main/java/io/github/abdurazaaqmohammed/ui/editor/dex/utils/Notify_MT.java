@@ -77,13 +77,5 @@ public class Notify_MT {
 	}
 
 
-	public static void Dlg_Style(MaterialAlertDialogBuilder dialog){
-		try{
-			DialogUtil.showStyled(dialog);
-		} catch (WindowManager.BadTokenException ignored){
-
-		}
-
-	}
 
 }

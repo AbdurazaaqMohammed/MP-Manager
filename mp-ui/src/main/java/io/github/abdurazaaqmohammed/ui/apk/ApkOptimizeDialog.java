@@ -364,12 +364,6 @@ public final class ApkOptimizeDialog {
     }
 
     // Mirror the rule detection in RepackUtil.
-    private static String regexRuleBody(String entry) {
-        if (entry == null || entry.startsWith("assets/")) return null;
-        if (entry.startsWith("re:")) return entry.substring(3);
-        if (entry.startsWith("*") && !hasNonStarRegexSyntax(entry)) return null;
-        return containsRegexSyntax(entry) ? entry : null;
-    }
 
     private static boolean containsRegexSyntax(String fd) {
         for (int i = 0; i < fd.length(); i++) {

@@ -136,8 +136,6 @@ public class SOEditorActivity extends BaseActivity {
     static final int DFILTER_UNNAMED = 2;
     static final int DFILTER_ANONYMOUS = 3;
 
-    private static final int DT_INIT_ARRAY = 0x14;
-    private static final int DT_FINI_ARRAY = 0x15;
 
     Toolbar toolbar;
     TabLayout tabLayout;

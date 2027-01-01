@@ -269,20 +269,6 @@ public class FileOperationsHelper implements FileOpsPort {
         return coreOps.copyToRegularFolder(items, destinationFolder);
     }
 
-    private void syncDirTimes(File srcDir, File dstDir) {
-        try {
-            PrivilegeManager.Files.preserveTime(context, srcDir.getAbsolutePath(), dstDir.getAbsolutePath());
-            File[] kids = srcDir.listFiles();
-            if (kids == null) return;
-            for (File k : kids) {
-                File d = new File(dstDir, k.getName());
-                if (!d.exists()) continue;
-                if (k.isDirectory()) syncDirTimes(k, d);
-                else PrivilegeManager.Files.preserveTime(context, k.getAbsolutePath(), d.getAbsolutePath());
-            }
-        } catch (Exception ignored) {
-        }
-    }
 
     boolean copyToDestination(List<Object> items) throws IOException {
         return entryOps.copyToDestination(items);
@@ -314,13 +300,6 @@ public class FileOperationsHelper implements FileOpsPort {
         }
     }
 
-    private static long bytesOf(List<?> items) {
-        long total = 0L;
-        for (Object item : items) {
-            if (item instanceof File f) total += sizeOf(f);
-        }
-        return total;
-    }
 
     Map<Object, File> planCopies(List<Object> items, File destinationFolder, boolean useElevated)
             throws IOException {

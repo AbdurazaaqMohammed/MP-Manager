@@ -197,19 +197,6 @@ public class ImageEditActivity extends BaseActivity {
         copyFile(source, target);
     }
 
-    private String toPhysicalPathIfRoot(String path) {
-        if (path == null) return null;
-        try {
-            if (PrivilegeManager.Root.isRootFileOpsEnabled(this) && PrivilegeManager.Root.isRootAvailable(this)) {
-                if (path.startsWith("/storage/emulated/0")) {
-                    return "/data/media/0" + path.substring("/storage/emulated/0".length());
-                } else if (path.startsWith("/storage/emulated/")) {
-                    return "/data/media/" + path.substring("/storage/emulated/".length());
-                }
-            }
-        } catch (Exception ignored) {}
-        return path;
-    }
 
     private boolean isRootFile(String path) {
         if (path == null) return false;

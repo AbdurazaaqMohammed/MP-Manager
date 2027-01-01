@@ -1563,9 +1563,6 @@ public class NativeReActivity extends BaseActivity {
         }
     }
 
-    private int safeSectionCount() {
-        return safeSectionCount(elf);
-    }
 
     private static int safeSectionCount(NativeInspectPort.ElfSession e) {
         if (e == null) return 0;
@@ -1576,9 +1573,6 @@ public class NativeReActivity extends BaseActivity {
         }
     }
 
-    private int safeSegmentCount() {
-        return safeSegmentCount(elf);
-    }
 
     private static int safeSegmentCount(NativeInspectPort.ElfSession e) {
         if (e == null) return 0;

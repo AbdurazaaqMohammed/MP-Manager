@@ -14,53 +14,8 @@ final class EditorClipboardOps {
     private EditorClipboardOps() {
     }
 
-    static void copySelection(CodeEditor editor, Context context) {
-        Cursor cursor = editor.getCursor();
-        if (cursor.isSelected()) {
-            Content text = editor.getText();
-            StringBuilder sb = new StringBuilder();
-            int startLine = cursor.getLeftLine(), startCol = cursor.getLeftColumn();
-            int endLine = cursor.getRightLine(), endCol = cursor.getRightColumn();
-            for (int i = startLine; i <= endLine; i++) {
-                String lineStr = text.getLineString(i);
-                if (startLine == endLine) sb.append(lineStr.substring(startCol, endCol));
-                else if (i == startLine) sb.append(lineStr.substring(startCol)).append('\n');
-                else if (i == endLine) sb.append(lineStr.substring(0, endCol));
-                else sb.append(lineStr).append('\n');
-            }
-            setClipboard(context, sb);
-        }
-    }
 
-    static void cutSelection(CodeEditor editor, Context context) {
-        Cursor cursor = editor.getCursor();
-        if (cursor.isSelected()) {
-            Content text = editor.getText();
-            StringBuilder sb = new StringBuilder();
-            int startLine = cursor.getLeftLine(), startCol = cursor.getLeftColumn();
-            int endLine = cursor.getRightLine(), endCol = cursor.getRightColumn();
-            for (int i = startLine; i <= endLine; i++) {
-                String lineStr = text.getLineString(i);
-                if (startLine == endLine) sb.append(lineStr.substring(startCol, endCol));
-                else if (i == startLine) sb.append(lineStr.substring(startCol)).append('\n');
-                else if (i == endLine) sb.append(lineStr.substring(0, endCol));
-                else sb.append(lineStr).append('\n');
-            }
-            setClipboard(context, sb);
-            text.delete(startLine, startCol, endLine, endCol);
-        }
-    }
 
-    static void pasteSelection(CodeEditor editor, Context context) {
-        CharSequence clip = getClipboard(context);
-        if (clip != null) {
-            Cursor cursor = editor.getCursor();
-            Content text = editor.getText();
-            if (cursor.isSelected())
-                text.replace(cursor.getLeftLine(), cursor.getLeftColumn(), cursor.getRightLine(), cursor.getRightColumn(), clip);
-            else text.insert(cursor.getLeftLine(), cursor.getLeftColumn(), clip);
-        }
-    }
 
     static void setClipboard(Context context, CharSequence text) {
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);

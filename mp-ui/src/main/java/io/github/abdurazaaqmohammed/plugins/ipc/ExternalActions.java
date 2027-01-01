@@ -300,36 +300,7 @@ public final class ExternalActions {
         }
     }
 
-    private static boolean mimeMatches(String mime, String filter) {
-        if (mime == null) mime = "";
-        filter = filter.trim();
-        if (filter.endsWith("/*")) {
-            String prefix = filter.substring(0, filter.length() - 1);
-            return mime.startsWith(prefix);
-        }
-        return mime.equalsIgnoreCase(filter);
-    }
 
-    private static String mimeOf(Context context, File file) {
-        try {
-            String type = context.getContentResolver().getType(
-                    Uri.fromFile(file));
-            if (type != null) return type;
-        } catch (Exception ignored) {
-        }
-        try {
-            String name = file.getName();
-            int dot = name.lastIndexOf('.');
-            if (dot >= 0) {
-                String ext = name.substring(dot + 1).toLowerCase();
-                String guessed = MimeTypeMap.getSingleton()
-                        .getMimeTypeFromExtension(ext);
-                if (guessed != null) return guessed;
-            }
-        } catch (Exception ignored) {
-        }
-        return "application/octet-stream";
-    }
 
     /**
      * Content URIs for the files via the host FileProvider, or null when any

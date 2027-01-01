@@ -309,67 +309,6 @@ public class StorageManagerActivity extends BaseActivity {
         refreshVolumes();
     }
 
-    private void runRootRoundTrip(TextView body) {
-        feedback(getString(R.string.storage_testing_rw));
-        AppExecutors.io().execute(() -> {
-            StringBuilder out = new StringBuilder();
-            File local = null;
-            File back = null;
-            String remote = "/data/local/tmp/mpman_roundtrip_test";
-            try {
-                String canary = "MPManager roundtrip " + System.currentTimeMillis() + " 0123456789 abcdefgh";
-                local = new File(getCacheDir(), "roundtrip_src.tmp");
-                try (FileOutputStream fos = new FileOutputStream(local)) {
-                    fos.write(canary.getBytes(StandardCharsets.UTF_8));
-                }
-                try {
-                    PrivilegeManager.Root.streamToRoot(StorageManagerActivity.this, local, remote);
-                    out.append("roundtrip write: OK\n");
-                } catch (Exception e) {
-                    out.append("roundtrip write FAIL: ").append(e.getMessage()).append("\n");
-                    throw new Exception("stop");
-                }
-                try {
-                    back = new File(getCacheDir(), "roundtrip_back.tmp");
-                    try (FileOutputStream fos = new FileOutputStream(back)) {
-                        PrivilegeManager.Root.streamFromRoot(StorageManagerActivity.this, remote, fos, 65536L);
-                    }
-                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                    try (FileInputStream fis = new FileInputStream(back)) {
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = fis.read(buf)) != -1) bos.write(buf, 0, n);
-                    }
-                    byte[] data = bos.toByteArray();
-                    String readBack = new String(data, StandardCharsets.UTF_8);
-                    out.append("roundtrip read: OK\n");
-                    out.append("roundtrip match: ").append(canary.equals(readBack) ? "YES" : "NO (got " + data.length + " bytes)").append("\n");
-                } catch (Exception e) {
-                    out.append("roundtrip read FAIL: ").append(e.getMessage()).append("\n");
-                    throw new Exception("stop");
-                }
-            } catch (Exception e) {
-                if (!"stop".equals(e.getMessage())) out.append("roundtrip error: ").append(e.getMessage()).append("\n");
-            } finally {
-                try {
-                    PrivilegeManager.Root.deleteFile(StorageManagerActivity.this, remote);
-                    out.append("roundtrip cleanup: OK\n");
-                } catch (Exception e) {
-                    out.append("roundtrip cleanup FAIL: ").append(e.getMessage()).append("\n");
-                }
-                try {
-                    if (local != null) local.delete();
-                    if (back != null) back.delete();
-                } catch (Exception ignored) {
-                }
-            }
-            String extra = out.toString();
-            handler.post(() -> {
-                body.setText(body.getText().toString() + "\n" + extra.trim());
-                feedback(getString(R.string.storage_roundtrip_done));
-            });
-        });
-    }
 
     private void autoClearCaches(boolean selectedOnly) {
         List<CacheCleaner.QueueItem> targets = new ArrayList<>();

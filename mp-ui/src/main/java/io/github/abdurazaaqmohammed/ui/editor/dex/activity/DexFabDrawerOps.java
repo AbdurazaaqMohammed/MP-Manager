@@ -45,17 +45,6 @@ class DexFabDrawerOps {
             }
         }
     }
-    private void deleteRecursive(File fileOrDirectory) {
-        if (fileOrDirectory.isDirectory()) {
-            File[] children = fileOrDirectory.listFiles();
-            if (children != null) {
-                for (File child : children) {
-                    deleteRecursive(child);
-                }
-            }
-        }
-        fileOrDirectory.delete();
-    }
     void showProcessingProgress(boolean show) {
         if (show) {
             activity.coreLoadCancelled = false;

@@ -15,11 +15,6 @@ import java.util.List;
 
 public class ApkToolsHandler {
 
-    private final MainActivity context;
-    private final DialogUtil dialogUtil;
-    private final UIHelper uiHelper;
-    private final boolean pane1;
-    private final ApkManifestEditor manifestEditor;
     private final ApkSignatureToolsBridge signatures;
     private final ApkBatchTools batch;
     private final ApkOverlayTools overlay;

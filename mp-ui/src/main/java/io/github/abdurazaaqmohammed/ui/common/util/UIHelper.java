@@ -237,30 +237,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         return (tag == null) ? defaultValue : tag.toString();
     }
 
-    public RadioButton makeRadioButton(String value, String label) {
-        RadioButton rb = new RadioButton(context);
-        rb.setText(label);
-        rb.setId(View.generateViewId());
-        rb.setTag(value);
-        return rb;
-    }
 
-    public static void selectRadioByValue(RadioGroup group, String valueToSelect) {
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            if (child instanceof RadioButton rb) {
-                Object tag = rb.getTag();
-                if (tag != null && tag.toString().equals(valueToSelect)) {
-                    group.check(rb.getId());
-                    return;
-                }
-            }
-        }
-        if (group.getCheckedRadioButtonId() == -1 && group.getChildCount() > 0) {
-            RadioButton first = (RadioButton) group.getChildAt(0);
-            group.check(first.getId());
-        }
-    }
 
     public void styleEditText(EditText editText) {
         editText.setBackgroundColor(Color.TRANSPARENT);
@@ -276,14 +253,6 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         return text != null ? text.toString() : "";
     }
 
-    public void scrollTextView(TextView textView) {
-        textView.setSingleLine(true);
-
-        textView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        textView.setMarqueeRepeatLimit(1);
-        textView.setHorizontallyScrolling(true);
-        textView.setSelected(true); // Start without focus
-    }
 
     public void applyFolderPath(TextView textView, String fullPath) {
         textView.setTag(R.id.compress_path_full, fullPath);
@@ -312,57 +281,6 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         return path;
     }
 
-    public LinearLayout getProperties() {
-        LinearLayout parentLayout = new LinearLayout(context);
-        parentLayout.setOrientation(LinearLayout.HORIZONTAL);
-        parentLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-        ));
-
-        LinearLayout firstVerticalLayout = new LinearLayout(context);
-        firstVerticalLayout.setOrientation(LinearLayout.VERTICAL);
-        firstVerticalLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-        ));
-
-        int labelTextColor = resolveOnSurfaceColor();
-        String[] labels = {"Name", "Parent", "Type", "Size", "Modified", "Permissions", "Owner", "Group"};
-        for (String label : labels) {
-            TextView textView = new TextView(context);
-            textView.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            ));
-            textView.setText(label);
-            textView.setTextColor(labelTextColor);
-            textView.setPadding(10, 10, 10, 10);
-            firstVerticalLayout.addView(textView);
-        }
-
-        LinearLayout secondVerticalLayout = new LinearLayout(context);
-        secondVerticalLayout.setOrientation(LinearLayout.VERTICAL);
-        secondVerticalLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
-        ));
-
-        for (int i = 0; i < labels.length; i++) {
-            TextView textView = new TextView(context);
-            textView.setLayoutParams(new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            ));
-            textView.setTextColor(labelTextColor);
-            textView.setPadding(10, 10, 10, 10);
-            secondVerticalLayout.addView(textView);
-        }
-
-        parentLayout.addView(firstVerticalLayout);
-        parentLayout.addView(secondVerticalLayout);
-        return parentLayout;
-    }
 
     private int resolveOnSurfaceColor() {
         return ThemeRegistry.onSurfaceColor(context, ThemeRegistry.elevatedSurfaceColor(context));

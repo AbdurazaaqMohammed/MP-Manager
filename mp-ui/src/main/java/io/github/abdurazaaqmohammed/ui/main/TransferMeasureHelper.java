@@ -117,9 +117,6 @@ final class TransferMeasureHelper {
     }
 
 
-    private FileUtils.Measure measureItems(List<?> items) {
-        return measureInfo(items).total;
-    }
 
     /** Cached totals only — never measures, so it is safe on the UI thread. */
     FileUtils.Measure cachedMeasure(List<?> items) {

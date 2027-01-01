@@ -2063,12 +2063,6 @@ final View.OnClickListener originalClickListener;
      * tab. Returns false (and does nothing) when fewer than two selected
      * entries are text files, so single-file Open With keeps its chooser.
      */
-    private boolean openSelectedTextEditors() {
-        List<File> textFiles = selectedTextFiles();
-        if (textFiles.size() < 2) return false;
-        fileOpener.openTextEditors(textFiles);
-        return true;
-    }
 
     /** Selected plain text files, in position order; used for menu enable state too. */
     private List<File> selectedTextFiles() {

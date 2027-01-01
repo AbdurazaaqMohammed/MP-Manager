@@ -251,30 +251,6 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     /** Launches the comparator in ARSC mode for two compiled {@code .arsc} or APK/ZIP files. */
-    public static Intent intentForArsc(Context context, File file1, File file2,
-                                       @Nullable String label1, @Nullable String label2,
-                                       @Nullable ArscCompareOptions options) {
-        ArrayList<String> paths1 = new ArrayList<>();
-        ArrayList<String> paths2 = new ArrayList<>();
-        ArrayList<String> names1 = new ArrayList<>();
-        ArrayList<String> names2 = new ArrayList<>();
-        paths1.add(file1.getAbsolutePath());
-        paths2.add(file2.getAbsolutePath());
-        names1.add(TextUtils.isEmpty(label1) ? file1.getName() : label1);
-        names2.add(TextUtils.isEmpty(label2) ? file2.getName() : label2);
-        Intent intent = new Intent(context, CompareDexActivity.class)
-                .putExtra(EXTRA_MODE, "arsc")
-                .putStringArrayListExtra(EXTRA_FILES1, paths1)
-                .putStringArrayListExtra(EXTRA_FILES2, paths2)
-                .putStringArrayListExtra(EXTRA_NAMES1, names1)
-                .putStringArrayListExtra(EXTRA_NAMES2, names2);
-        if (options != null) {
-            intent.putExtra(EXTRA_ARSC_IGNORE_IDS, options.ignoreResourceIds)
-                    .putExtra(EXTRA_ARSC_INCLUDE_TYPE_INFO, options.includeTypeInfo)
-                    .putExtra(EXTRA_ARSC_INCLUDE_STRING_POOL, options.includeStringPool);
-        }
-        return intent;
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

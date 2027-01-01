@@ -16,14 +16,6 @@ public final class WebPreviewNavigationHandler {
 
     private WebPreviewNavigationHandler() {}
 
-    public static void openStudio(Context context) {
-        if (context == null) return;
-        Intent intent = new Intent(context, WebPreviewStudioActivity.class);
-        if (!(context instanceof Activity)) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        }
-        context.startActivity(intent);
-    }
 
     public static void openProjectPreview(Context context, WebProject project) {
         openTool(context, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);

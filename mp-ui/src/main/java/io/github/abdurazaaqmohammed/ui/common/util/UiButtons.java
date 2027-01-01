@@ -219,16 +219,6 @@ public final class UiButtons {
         return new MultiChoiceHeader(row, counter, actionBtn);
     }
 
-    public static void applyTonalDividerBadge(View badge, Context context, int bgAttr, int strokeAttr) {
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(dimen(context, R.dimen.mp_radius_md));
-        d.setColor(MaterialColors.getColor(context, bgAttr, Color.TRANSPARENT));
-        if (strokeAttr != 0) {
-            d.setStroke(dimen(context, R.dimen.mp_stroke_thin),
-                    MaterialColors.getColor(context, strokeAttr, Color.TRANSPARENT));
-        }
-        badge.setBackground(d);
-    }
 
     public static int dimen(@NonNull Context context, @DimenRes int resId) {
         return context.getResources().getDimensionPixelSize(resId);

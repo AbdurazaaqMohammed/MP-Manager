@@ -341,26 +341,6 @@ public class FtpController {
         return clients;
     }
 
-    public void saveClientProfile(FtpProfile profile, String previousName, boolean pin) {
-        ProfileManager store = new ProfileManager(activity);
-        List<FtpProfile> profiles = store.getProfiles();
-        int index = -1;
-        for (int i = 0; i < profiles.size(); i++) {
-            FtpProfile p = profiles.get(i);
-            if (!p.isServerProfile() && (p.getName().equals(previousName) || p.getName().equals(profile.getName()))) {
-                index = i;
-                if (p.getName().equals(previousName)) break;
-            }
-        }
-        if (index >= 0) store.updateProfile(index, profile);
-        else store.addProfile(profile);
-        String id = SidebarPinsPort.FTP_PREFIX + profile.getName();
-        spaceReports.remove(profile.getName());
-        if (previousName != null) spaceReports.remove(previousName);
-        if (pin) sidebarPins().add(id);
-        else sidebarPins().remove(id);
-        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
-    }
 
     private static SidebarPinsPort sidebarPins() {
         return UiPortsPrefs.sidebarPins();

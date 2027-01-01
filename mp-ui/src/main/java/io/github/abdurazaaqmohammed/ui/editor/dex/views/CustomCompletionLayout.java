@@ -66,7 +66,6 @@ public class CustomCompletionLayout implements CompletionLayout {
 	private LinearLayout rootView;
 	private EditorAutoCompletion editorAutoCompletion;
 	
-	private boolean enabledAnimation = false;
 
 	// The inflate context is the hosting editor activity; route through
 	// MpFeedback anchored at its bottom bar when present. The Context
