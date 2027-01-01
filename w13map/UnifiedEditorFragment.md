@@ -1,6 +1,6 @@
-# UnifiedEditorFragment — 2250L  (sha 590494d72a75)
+# UnifiedEditorFragment — 1975L  (sha be519fb504ab)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 229 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 224 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -84,152 +84,147 @@
 | 436-443 | public | `View onCreateView(...)` |  |
 | 446-449 | public | `void onViewCreated(...)` |  |
 | 452-482 | public | `void onResume(...)` |  |
-| 484-579 | private | `void initViews(...)` |  |
-| 585-599 | private | `boolean routeHistoryCommand(...)` | Routes symbol-bar history commands. A bound business session owns |
-| 601-647 | private | `void setupHeaderListeners(...)` |  |
-| 649-691 | private | `void setupSearchListeners(...)` |  |
-| 693-758 | private | `void initializeLogic(...)` |  |
-| 760-760 | package | `TextView statusCursorBtn(...)` |  |
-| 761-761 | package | `TextView statusEolBtn(...)` |  |
-| 762-762 | package | `TextView statusCharsetBtn(...)` |  |
-| 764-766 | private | `void setupInteractiveStatusStrip(...)` |  |
-| 768-770 | private | `static String eolLabel(...)` |  |
-| 772-774 | private | `void updateInteractiveStatusStrip(...)` |  |
-| 776-778 | package | `void toggleLineEndings(...)` |  |
-| 785-787 | public | `void refreshStatusStrip(...)` | Refresh entry point used by TextEditorActivity after tab switches and |
-| 789-818 | private | `void loadSmaliInBackground(...)` |  |
-| 820-846 | private | `void updateSmaliCursorInfo(...)` |  |
-| 848-856 | private | `void updateUndoRedoButtons(...)` |  |
-| 858-894 | private | `void postInitialize(...)` |  |
-| 897-901 | private | `void retryPendingNavigation(...)` |  |
-| 913-937 | public | `boolean consumePendingNavigation(...)` | Consumes the tab's pending search-result navigation when the editor is |
-| 945-952 | private | `void reloadActionWindowIfMenuOrderChanged(...)` | Rebuilds the floating text-action menu when the customize screen changed |
-| 954-981 | public | `void loadEditorSettings(...)` |  |
-| 983-1040 | private | `void updateEditorUI(...)` |  |
-| 1042-1044 | private | `boolean tryApplyFastSyntax(...)` |  |
-| 1046-1048 | private | `void onCustomSyntaxesLoaded(...)` |  |
-| 1051-1079 | private | `void applySchemePreference(...)` |  |
-| 1081-1085 | private | `void applyPackEditorColors(...)` |  |
-| 1098-1128 | public | `void applyThemeInPlace(...)` | Rebuilds ONLY the editor color scheme (and the TextMate theme when the |
-| 1134-1141 | private | `boolean themeChangedSinceLastApply(...)` | True when the theme/pack state changed since this fragment last applied |
-| 1148-1154 | public | `void maybeApplyThemeInPlace(...)` | onResume fallback: applies the theme in place when the epoch/theme |
-| 1157-1163 | private | `void recordAppliedThemeSignature(...)` |  |
-| 1172-1214 | public | `void applyPreferences(...)` | Per-editor TextMate registry when the pack ships syntax categories: |
-| 1216-1226 | private | `static void syncLanguageTabSize(...)` |  |
-| 1229-1232 | public | `static boolean resolveShowLineNumbers(...)` |  |
-| 1235-1238 | private | `static boolean resolveWordWrapEnabled(...)` |  |
-| 1241-1243 | private | `static void applyCommonEditorPreferences(...)` |  |
-| 1245-1245 | public | `CodeEditor getEditor(...)` |  |
-| 1248-1248 | private | `EditorSession businessSession(...)` |  |
-| 1249-1249 | private | `SoraEditorBinding soraBinding(...)` |  |
-| 1255-1268 | public | `void bindEditorSession(...)` | Binds one business session to this view. Binding the same session |
-| 1275-1288 | public | `void attachSessionAndProject(...)` | Binds a business session for any text family and projects the given text |
-| 1295-1301 | private | `void bindDexBusinessSession(...)` | Obtains the DEX business session for this tab and binds it. DEX smali |
-| 1303-1305 | public | `EditorSession editorSession(...)` |  |
-| 1311-1316 | public | `boolean undoFromBusiness(...)` | Undoes through the session, projects the result into the view, and |
-| 1322-1327 | public | `boolean redoFromBusiness(...)` | Redoes through the session, projects the result into the view, and |
-| 1329-1331 | public | `boolean canUndoFromBusiness(...)` |  |
-| 1333-1335 | public | `boolean canRedoFromBusiness(...)` |  |
-| 1337-1339 | public | `boolean isBusinessDirty(...)` |  |
-| 1348-1363 | public | `void projectFromDocument(...)` | Projects the business snapshot into the view. After binding, the |
-| 1366-1375 | private | `void refreshBusinessState(...)` |  |
-| 1378-1383 | private | `void launchExternalEditor(...)` |  |
-| 1384-1384 | public | `String getCode(...)` |  |
-| 1385-1385 | public | `String getClassName(...)` |  |
-| 1386-1386 | public | `int getType(...)` |  |
-| 1387-1387 | public | `boolean isSmaliFile(...)` |  |
-| 1388-1388 | public | `void setClosing(...)` |  |
-| 1390-1411 | public | `void setText(...)` |  |
-| 1417-1444 | public | `boolean replaceTextUndoable(...)` | Replaces the whole buffer as one undoable batch edit. Unlike setText this |
-| 1446-1446 | package | `boolean largeFileMode(...)` |  |
-| 1447-1447 | private | `boolean hasUltraLongLine(...)` |  |
-| 1449-1449 | package | `Boolean sessionWordWrapOverride(...)` |  |
-| 1451-1451 | package | `Boolean lastObservedPrefWordWrap(...)` |  |
-| 1453-1457 | private | `boolean resolveEffectiveWordWrap(...)` |  |
-| 1459-1461 | private | `void applyWordWrapPreference(...)` |  |
-| 1463-1467 | private | `void applyWordWrapPreferenceFor(...)` |  |
-| 1470-1472 | public | `void setLargeFileMode(...)` |  |
-| 1475-1498 | public | `void setLargeFileMode(...)` |  |
-| 1500-1500 | public | `void setAxml(...)` |  |
-| 1502-1502 | public | `boolean isAxml(...)` |  |
-| 1506-1506 | public | `void markSaved(...)` |  |
-| 1509-1511 | private | `void recordPosition(...)` |  |
-| 1513-1513 | public | `boolean canGoBack(...)` |  |
-| 1514-1514 | public | `boolean canGoForward(...)` |  |
-| 1517-1519 | public | `void navigateHistory(...)` |  |
-| 1521-1521 | package | `public void showSearchPanel(...)` |  |
-| 1524-1528 | public | `void jumpToStartOfLine(...)` |  |
-| 1531-1535 | public | `void jumpToEndOfLine(...)` |  |
-| 1538-1540 | package | `void showInvalidRegexError(...)` |  |
-| 1542-1544 | package | `void goToMatch(...)` |  |
-| 1546-1548 | private | `void performSearch(...)` |  |
-| 1550-1552 | private | `void performReplace(...)` |  |
-| 1554-1556 | private | `void performReplaceAll(...)` |  |
-| 1558-1566 | public | `void loadBottomBarFunctions(...)` |  |
-| 1568-1572 | private | `void openSymbolDrawerScreen(...)` |  |
-| 1575-1601 | public | `void onDestroyView(...)` |  |
-| 1603-1605 | package | `boolean executeBottomBarCustomAction(...)` |  |
-| 1607-1609 | public | `void showEditMenu(...)` |  |
-| 1611-1613 | public | `void formatCurrentDocument(...)` |  |
-| 1615-1617 | public | `void cleanControlFlow(...)` |  |
-| 1619-1621 | public | `void compressCurrentDocument(...)` |  |
-| 1624-1624 | package | `final String label(...)` |  |
-| 1626-1626 | package | `final boolean custom(...)` |  |
-| 1628-1632 | package | ` SyntaxEntry(...)` |  |
-| 1636-1636 | package | `final RadioButton radio(...)` |  |
-| 1637-1637 | package | `final ImageButton btnExport(...)` |  |
-| 1638-1638 | package | `final ImageButton btnDelete(...)` |  |
-| 1640-1644 | package | ` SyntaxRowHolder(...)` |  |
-| 1647-1649 | public | `void showSyntaxDialog(...)` |  |
-| 1651-1665 | package | `ImageButton createSyntaxActionButton(...)` |  |
-| 1667-1678 | package | `void showExportFormatDialog(...)` |  |
-| 1680-1699 | private | `void launchSyntaxExport(...)` |  |
-| 1701-1710 | package | `void confirmDeleteSyntax(...)` |  |
-| 1712-1738 | private | `void performDeleteSyntax(...)` |  |
-| 1741-1743 | package | `List<SyntaxEntry> buildVisibleSyntaxEntries(...)` |  |
-| 1746-1751 | package | `String currentEffectiveScope(...)` |  |
-| 1753-1755 | package | `int indexOfSyntaxScope(...)` |  |
-| 1762-1768 | private | `String resolveFallbackScopeAfterDelete(...)` |  |
-| 1770-1772 | package | `int dpToPx(...)` |  |
-| 1774-1776 | package | `int resolveThemeResource(...)` |  |
-| 1778-1780 | package | `int resolveThemeColor(...)` |  |
-| 1783-1786 | public | `void setFileName(...)` |  |
-| 1792-1795 | public | `void setArscResourceSyntax(...)` | Enables the dedicated highlighting for the ARSC resource editor. Only |
-| 1798-1808 | public | `void applyAutoSyntax(...)` |  |
-| 1810-1816 | private | `void applyArscResourceSyntax(...)` |  |
-| 1819-1838 | private | `String resolveAutoScope(...)` |  |
-| 1843-1919 | public | `void applySyntax(...)` |  |
-| 1924-1945 | private | `void setTextMateLanguage(...)` |  |
-| 1948-1950 | private | `void ensureTextMateScheme(...)` |  |
-| 1955-1964 | private | `void ensureTextMateScheme(...)` | The scheme instance is always fresh and per-editor; pack colors are |
-| 1969-1999 | public | `void showJumpToLineDialog(...)` |  |
-| 2001-2003 | package | `void showCharsetDialog(...)` |  |
-| 2005-2015 | package | `void showLinebreakDialog(...)` |  |
-| 2017-2027 | public | `void showStatistics(...)` |  |
-| 2029-2031 | package | `void setClipboard(...)` |  |
-| 2033-2035 | package | `CharSequence getClipboard(...)` |  |
-| 2037-2037 | package | `public void navigateTo(...)` |  |
-| 2039-2041 | public | `void navigateToLine(...)` |  |
-| 2043-2045 | public | `void navigateTo(...)` |  |
-| 2047-2049 | private | `void navigateTo(...)` |  |
-| 2051-2053 | private | `void scrollSelectionIntoView(...)` |  |
-| 2055-2057 | private | `void scrollSelectionIntoView(...)` |  |
-| 2059-2061 | public | `void showMethodFieldList(...)` |  |
-| 2063-2066 | public | `void extractMethodFieldInfo(...)` |  |
-| 2069-2071 | public | `void _updateEditorLineNumber(...)` |  |
-| 2073-2075 | public | `void smali2java(...)` |  |
-| 2077-2079 | public | `void showInstructionsQuery(...)` |  |
-| 2082-2082 | package | `private final String currentClassName(...)` |  |
-| 2083-2083 | package | ` TextActionCallback(...)` |  |
-| 2086-2094 | package | `public io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
-| 2097-2112 | package | `public void onClickGoTo(...)` |  |
-| 2115-2119 | package | `private void notifyGoToDexOnly(...)` |  |
-| 2121-2196 | package | `private void handleTraceStringClick(...)` |  |
-| 2199-2220 | package | `public void onClickTranslate(...)` |  |
-| 2223-2223 | package | `public void onLongClickTranslate(...)` |  |
-| 2226-2228 | private | `static String extractProto(...)` |  |
-| 2230-2232 | private | `void showLabelsCompletion(...)` |  |
-| 2236-2236 | package | `Supplier<List<ResolveInfo>> translationServicesOverrideForTest(...)` |  |
-| 2238-2240 | private | `void showAvailableTranslationDlg(...)` |  |
-| 2242-2244 | public | `static void clearCache(...)` |  |
-| 2246-2248 | public | `String getCurrentLineSmaliInstruction(...)` |  |
+| 485-485 | package | `TextView statusCursorBtn(...)` |  |
+| 486-486 | package | `TextView statusEolBtn(...)` |  |
+| 487-487 | package | `TextView statusCharsetBtn(...)` |  |
+| 489-491 | private | `void setupInteractiveStatusStrip(...)` |  |
+| 493-495 | private | `static String eolLabel(...)` |  |
+| 497-499 | private | `void updateInteractiveStatusStrip(...)` |  |
+| 501-503 | package | `void toggleLineEndings(...)` |  |
+| 510-512 | public | `void refreshStatusStrip(...)` | Refresh entry point used by TextEditorActivity after tab switches and |
+| 514-543 | private | `void loadSmaliInBackground(...)` |  |
+| 545-571 | private | `void updateSmaliCursorInfo(...)` |  |
+| 573-581 | private | `void updateUndoRedoButtons(...)` |  |
+| 583-619 | private | `void postInitialize(...)` |  |
+| 622-626 | private | `void retryPendingNavigation(...)` |  |
+| 638-662 | public | `boolean consumePendingNavigation(...)` | Consumes the tab's pending search-result navigation when the editor is |
+| 670-677 | private | `void reloadActionWindowIfMenuOrderChanged(...)` | Rebuilds the floating text-action menu when the customize screen changed |
+| 679-706 | public | `void loadEditorSettings(...)` |  |
+| 708-765 | private | `void updateEditorUI(...)` |  |
+| 767-769 | private | `boolean tryApplyFastSyntax(...)` |  |
+| 771-773 | private | `void onCustomSyntaxesLoaded(...)` |  |
+| 776-804 | private | `void applySchemePreference(...)` |  |
+| 806-810 | private | `void applyPackEditorColors(...)` |  |
+| 823-853 | public | `void applyThemeInPlace(...)` | Rebuilds ONLY the editor color scheme (and the TextMate theme when the |
+| 859-866 | private | `boolean themeChangedSinceLastApply(...)` | True when the theme/pack state changed since this fragment last applied |
+| 873-879 | public | `void maybeApplyThemeInPlace(...)` | onResume fallback: applies the theme in place when the epoch/theme |
+| 882-888 | private | `void recordAppliedThemeSignature(...)` |  |
+| 897-939 | public | `void applyPreferences(...)` | Per-editor TextMate registry when the pack ships syntax categories: |
+| 941-951 | private | `static void syncLanguageTabSize(...)` |  |
+| 954-957 | public | `static boolean resolveShowLineNumbers(...)` |  |
+| 960-963 | private | `static boolean resolveWordWrapEnabled(...)` |  |
+| 966-968 | private | `static void applyCommonEditorPreferences(...)` |  |
+| 970-970 | public | `CodeEditor getEditor(...)` |  |
+| 973-973 | private | `EditorSession businessSession(...)` |  |
+| 974-974 | private | `SoraEditorBinding soraBinding(...)` |  |
+| 980-993 | public | `void bindEditorSession(...)` | Binds one business session to this view. Binding the same session |
+| 1000-1013 | public | `void attachSessionAndProject(...)` | Binds a business session for any text family and projects the given text |
+| 1020-1026 | private | `void bindDexBusinessSession(...)` | Obtains the DEX business session for this tab and binds it. DEX smali |
+| 1028-1030 | public | `EditorSession editorSession(...)` |  |
+| 1036-1041 | public | `boolean undoFromBusiness(...)` | Undoes through the session, projects the result into the view, and |
+| 1047-1052 | public | `boolean redoFromBusiness(...)` | Redoes through the session, projects the result into the view, and |
+| 1054-1056 | public | `boolean canUndoFromBusiness(...)` |  |
+| 1058-1060 | public | `boolean canRedoFromBusiness(...)` |  |
+| 1062-1064 | public | `boolean isBusinessDirty(...)` |  |
+| 1073-1088 | public | `void projectFromDocument(...)` | Projects the business snapshot into the view. After binding, the |
+| 1091-1100 | private | `void refreshBusinessState(...)` |  |
+| 1103-1108 | private | `void launchExternalEditor(...)` |  |
+| 1109-1109 | public | `String getCode(...)` |  |
+| 1110-1110 | public | `String getClassName(...)` |  |
+| 1111-1111 | public | `int getType(...)` |  |
+| 1112-1112 | public | `boolean isSmaliFile(...)` |  |
+| 1113-1113 | public | `void setClosing(...)` |  |
+| 1115-1136 | public | `void setText(...)` |  |
+| 1142-1169 | public | `boolean replaceTextUndoable(...)` | Replaces the whole buffer as one undoable batch edit. Unlike setText this |
+| 1171-1171 | package | `boolean largeFileMode(...)` |  |
+| 1172-1172 | private | `boolean hasUltraLongLine(...)` |  |
+| 1174-1174 | package | `Boolean sessionWordWrapOverride(...)` |  |
+| 1176-1176 | package | `Boolean lastObservedPrefWordWrap(...)` |  |
+| 1178-1182 | private | `boolean resolveEffectiveWordWrap(...)` |  |
+| 1184-1186 | private | `void applyWordWrapPreference(...)` |  |
+| 1188-1192 | private | `void applyWordWrapPreferenceFor(...)` |  |
+| 1195-1197 | public | `void setLargeFileMode(...)` |  |
+| 1200-1223 | public | `void setLargeFileMode(...)` |  |
+| 1225-1225 | public | `void setAxml(...)` |  |
+| 1227-1227 | public | `boolean isAxml(...)` |  |
+| 1231-1231 | public | `void markSaved(...)` |  |
+| 1234-1236 | private | `void recordPosition(...)` |  |
+| 1238-1238 | public | `boolean canGoBack(...)` |  |
+| 1239-1239 | public | `boolean canGoForward(...)` |  |
+| 1242-1244 | public | `void navigateHistory(...)` |  |
+| 1246-1246 | package | `public void showSearchPanel(...)` |  |
+| 1249-1253 | public | `void jumpToStartOfLine(...)` |  |
+| 1256-1260 | public | `void jumpToEndOfLine(...)` |  |
+| 1263-1265 | package | `void showInvalidRegexError(...)` |  |
+| 1267-1269 | package | `void goToMatch(...)` |  |
+| 1271-1273 | private | `void performSearch(...)` |  |
+| 1275-1277 | private | `void performReplace(...)` |  |
+| 1279-1281 | private | `void performReplaceAll(...)` |  |
+| 1283-1291 | public | `void loadBottomBarFunctions(...)` |  |
+| 1293-1297 | private | `void openSymbolDrawerScreen(...)` |  |
+| 1300-1326 | public | `void onDestroyView(...)` |  |
+| 1328-1330 | package | `boolean executeBottomBarCustomAction(...)` |  |
+| 1332-1334 | public | `void showEditMenu(...)` |  |
+| 1336-1338 | public | `void formatCurrentDocument(...)` |  |
+| 1340-1342 | public | `void cleanControlFlow(...)` |  |
+| 1344-1346 | public | `void compressCurrentDocument(...)` |  |
+| 1349-1349 | package | `final String label(...)` |  |
+| 1351-1351 | package | `final boolean custom(...)` |  |
+| 1353-1357 | package | ` SyntaxEntry(...)` |  |
+| 1361-1361 | package | `final RadioButton radio(...)` |  |
+| 1362-1362 | package | `final ImageButton btnExport(...)` |  |
+| 1363-1363 | package | `final ImageButton btnDelete(...)` |  |
+| 1365-1369 | package | ` SyntaxRowHolder(...)` |  |
+| 1372-1374 | public | `void showSyntaxDialog(...)` |  |
+| 1376-1390 | package | `ImageButton createSyntaxActionButton(...)` |  |
+| 1392-1403 | package | `void showExportFormatDialog(...)` |  |
+| 1405-1424 | private | `void launchSyntaxExport(...)` |  |
+| 1426-1435 | package | `void confirmDeleteSyntax(...)` |  |
+| 1437-1463 | private | `void performDeleteSyntax(...)` |  |
+| 1466-1468 | package | `List<SyntaxEntry> buildVisibleSyntaxEntries(...)` |  |
+| 1471-1476 | package | `String currentEffectiveScope(...)` |  |
+| 1478-1480 | package | `int indexOfSyntaxScope(...)` |  |
+| 1487-1493 | private | `String resolveFallbackScopeAfterDelete(...)` |  |
+| 1495-1497 | package | `int dpToPx(...)` |  |
+| 1499-1501 | package | `int resolveThemeResource(...)` |  |
+| 1503-1505 | package | `int resolveThemeColor(...)` |  |
+| 1508-1511 | public | `void setFileName(...)` |  |
+| 1517-1520 | public | `void setArscResourceSyntax(...)` | Enables the dedicated highlighting for the ARSC resource editor. Only |
+| 1523-1533 | public | `void applyAutoSyntax(...)` |  |
+| 1535-1541 | private | `void applyArscResourceSyntax(...)` |  |
+| 1544-1563 | private | `String resolveAutoScope(...)` |  |
+| 1568-1644 | public | `void applySyntax(...)` |  |
+| 1649-1670 | private | `void setTextMateLanguage(...)` |  |
+| 1673-1675 | private | `void ensureTextMateScheme(...)` |  |
+| 1680-1689 | private | `void ensureTextMateScheme(...)` | The scheme instance is always fresh and per-editor; pack colors are |
+| 1694-1724 | public | `void showJumpToLineDialog(...)` |  |
+| 1726-1728 | package | `void showCharsetDialog(...)` |  |
+| 1730-1740 | package | `void showLinebreakDialog(...)` |  |
+| 1742-1752 | public | `void showStatistics(...)` |  |
+| 1754-1756 | package | `void setClipboard(...)` |  |
+| 1758-1760 | package | `CharSequence getClipboard(...)` |  |
+| 1762-1762 | package | `public void navigateTo(...)` |  |
+| 1764-1766 | public | `void navigateToLine(...)` |  |
+| 1768-1770 | public | `void navigateTo(...)` |  |
+| 1772-1774 | private | `void navigateTo(...)` |  |
+| 1776-1778 | private | `void scrollSelectionIntoView(...)` |  |
+| 1780-1782 | private | `void scrollSelectionIntoView(...)` |  |
+| 1784-1786 | public | `void showMethodFieldList(...)` |  |
+| 1788-1791 | public | `void extractMethodFieldInfo(...)` |  |
+| 1794-1796 | public | `void _updateEditorLineNumber(...)` |  |
+| 1798-1800 | public | `void smali2java(...)` |  |
+| 1802-1804 | public | `void showInstructionsQuery(...)` |  |
+| 1807-1807 | package | `private final String currentClassName(...)` |  |
+| 1808-1808 | package | ` TextActionCallback(...)` |  |
+| 1811-1819 | package | `public io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
+| 1822-1837 | package | `public void onClickGoTo(...)` |  |
+| 1840-1844 | package | `private void notifyGoToDexOnly(...)` |  |
+| 1846-1921 | package | `private void handleTraceStringClick(...)` |  |
+| 1924-1945 | package | `public void onClickTranslate(...)` |  |
+| 1948-1948 | package | `public void onLongClickTranslate(...)` |  |
+| 1951-1953 | private | `static String extractProto(...)` |  |
+| 1955-1957 | private | `void showLabelsCompletion(...)` |  |
+| 1961-1961 | package | `Supplier<List<ResolveInfo>> translationServicesOverrideForTest(...)` |  |
+| 1963-1965 | private | `void showAvailableTranslationDlg(...)` |  |
+| 1967-1969 | public | `static void clearCache(...)` |  |
+| 1971-1973 | public | `String getCurrentLineSmaliInstruction(...)` |  |

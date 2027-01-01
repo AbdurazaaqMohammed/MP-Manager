@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchFindInFilesDialogs.java",
+ "lines": 166,
+ "members": [
+  {
+   "name": "ctrl",
+   "mods": "private",
+   "type": "final FileSearchController",
+   "start": 34,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "showFindInFilesDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 39,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "runFindInFiles",
+   "mods": "private",
+   "type": "void",
+   "start": 118,
+   "end": 164,
+   "doc": ""
+  }
+ ],
+ "sha": "cc6c6d51cbf0"
+}
