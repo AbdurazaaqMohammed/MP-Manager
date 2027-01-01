@@ -366,6 +366,10 @@ Later ordered locale groups passed eleven tools tests and eight picker, password
 A fresh API 36 full run uses these merged repairs and the provisioned prerequisites.
 That run found an AAPT2 JNI link failure; compiler diagnostics now appear in assertion messages.
 The API 37 full run retains its earlier source and locale leak.
+A separate ordered AAPT2 replay exposed an inherited file-stream lock during global output flushing.
+The runner now flushes command output only; the native regression test checks both output streams.
+The repaired group completed twenty-three methods: twenty-two passed and one skipped by assumption.
+Both full runs retain their original APKs and failure records.
 The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.

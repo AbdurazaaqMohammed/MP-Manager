@@ -12,6 +12,12 @@
 
 extern char **environ;
 
+static void flush_command_output(void) {
+    // Flush command output only. Other streams can retain locks across fork.
+    fflush(stdout);
+    fflush(stderr);
+}
+
 struct base_search {
     const char *needle;
     uintptr_t base;
@@ -86,7 +92,7 @@ Java_io_github_abdurazaaqmohammed_util_archive_Aapt2Jni_runNative(
         int (*main_fn)(int, char **, char **) =
                 (int (*)(int, char **, char **)) (search.base + (uintptr_t) offset);
         int rc = main_fn((int) count, argv, environ);
-        fflush(NULL);
+        flush_command_output();
         _exit(rc);
     }
 
