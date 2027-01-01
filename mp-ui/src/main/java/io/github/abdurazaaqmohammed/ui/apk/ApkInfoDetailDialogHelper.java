@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.domain.apk.ApkDexLibrary;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialog;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -140,7 +141,7 @@ final class ApkInfoDetailDialogHelper {
                 .setPositiveButton(R.string.decompile, null)
                 .setNegativeButton(android.R.string.cancel, null);
         AlertDialog decompileDialog = DialogUtil.showStyled(builder, true);
-        ApkInfoDialogs.applyBodyChrome(dialogView);
+        MiniPlayerDialog.applyBodyChrome(dialogView);
         // Decode type "aapt2" runs REAndroid in raw mode (no resource
         // decoding) and then fills res/ with the AAPT2 decode in the same
         // operation. All other decode types are REAndroid-only.

@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialog;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
@@ -69,7 +70,6 @@ import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.RadioButton;
@@ -503,15 +503,6 @@ public class ApkInfoDialogs {
         }
     }
 
-    static void applyBodyChrome(View root) {
-        if (root instanceof TextView text) AppFont.applyTo(text);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyBodyChrome(group.getChildAt(i));
-            }
-        }
-    }
-
     private void showApkMoreDialog(File file, String fileName, String filePath, boolean pane1) {
         ApkInfoSecondaryDialogHelper.showApkMoreDialog(this, file, fileName, filePath, pane1);
     }
@@ -662,7 +653,7 @@ public class ApkInfoDialogs {
             MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
             android.content.Context dialogContext = builder.getContext();
             View ll = BaseDialog.inflate(dialogContext, R.layout.dialog_clone);
-            applyBodyChrome(ll);
+            MiniPlayerDialog.applyBodyChrome(ll);
             TextView pkgNameView = ll.findViewById(R.id.package_name_input);
             String pkgNameFromApk = overlay.getPackageNameFromApk(filePath);
             pkgNameView.setText(UiPortsApkTools.apkToolsClone().suggestClonedPackageName(pkgNameFromApk));
@@ -961,7 +952,7 @@ public class ApkInfoDialogs {
                                         signing.setChecked(selectedSign[0]);
                                         signing.setOnCheckedChangeListener((bv, v) -> selectedSign[0] = v);
                                         box.addView(signing);
-                                        applyBodyChrome(box);
+                                        MiniPlayerDialog.applyBodyChrome(box);
                                         DialogUtil.showStyled(BaseDialog.builder(context)
                                                 .setTitle(found.plugin.label != null ? String.valueOf(found.plugin.label) : found.title)
                                                 .setView(box)

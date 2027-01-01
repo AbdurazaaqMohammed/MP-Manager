@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 
 /**
  * Full-screen mobile-optimized control-flow graph viewer. Uses a vertical
@@ -271,20 +272,11 @@ public final class CfgDialog {
     }
 
     private static void feedback(Context context, @androidx.annotation.StringRes int messageRes) {
-        BaseActivity activity = asActivity(context);
+        BaseActivity activity = (BaseActivity) UIHelper.asActivity(context);
         if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
             MpFeedback.show(activity, activity.getString(messageRes),
                     activity.findViewById(R.id.bottomBar));
         }
-    }
-
-    private static BaseActivity asActivity(Context context) {
-        Context current = context;
-        while (current instanceof android.content.ContextWrapper wrapper) {
-            if (current instanceof BaseActivity activity) return activity;
-            current = wrapper.getBaseContext();
-        }
-        return null;
     }
 
     private static int dp(float density, int value) {

@@ -9,8 +9,8 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.gson.Gson;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialog;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -119,18 +119,9 @@ public final class HookOrder {
                             }).setNegativeButton(android.R.string.cancel, null));
                     // showStyled applies the app font to title/message/buttons;
                     // setItems rows still need the explicit list font pass.
-                    if (entryDialog.getListView() != null) applyListChrome(entryDialog.getListView());
+                    if (entryDialog.getListView() != null) MiniPlayerDialog.applyBodyChrome(entryDialog.getListView());
                 }).setNegativeButton(android.R.string.cancel, null));
-        if (managerDialog.getListView() != null) applyListChrome(managerDialog.getListView());
-    }
-
-    private static void applyListChrome(android.view.View root) {
-        if (root instanceof android.widget.TextView text) AppFont.applyTo(text);
-        if (root instanceof android.view.ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyListChrome(group.getChildAt(i));
-            }
-        }
+        if (managerDialog.getListView() != null) MiniPlayerDialog.applyBodyChrome(managerDialog.getListView());
     }
 
     public static void removePackage(Context context, String packageName) {
