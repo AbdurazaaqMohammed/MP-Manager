@@ -3288,7 +3288,6 @@ public class SettingsController {
             boolean dhizukuOn = appPrefs().isDhizukuChannelEnabled();
             boolean shizukuOn = appPrefs().isShizukuChannelEnabled();
 
-            // Suppress listener feedback while restoring switch states.
             suppressChannelListeners[0] = true;
             rootChannelToggle.setChecked(rootOn);
             dhizukuChannelToggle.setChecked(dhizukuOn);
@@ -3322,7 +3321,7 @@ public class SettingsController {
                 dhizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(dhizukuAvail, dhizukuOn));
             }
             if (shizukuRunning != null) {
-                shizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(shizukuRunning, shizukuOn));
+                shizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(shizukuRunning || Build.VERSION.SDK_INT >= 30, shizukuOn));
             }
             suppressChannelListeners[0] = false;
 
@@ -3470,7 +3469,8 @@ public class SettingsController {
             PrivilegeManager.invalidateRouting();
             appPrefs().refreshWorkingModeMirror();
             applyChannelUi.run();
-            if (checked && Build.VERSION.SDK_INT >= 23) {
+            if (checked && Build.VERSION.SDK_INT >= 30) io.github.abdurazaaqmohammed.ui.system.adb.AdbAccessDialog.show(activity, applyChannelUi::run);
+            else if (checked && Build.VERSION.SDK_INT >= 23) {
                 final Context appCtx = activity.getApplicationContext();
                 AppExecutors.io().execute(() -> {
                     boolean running = PrivilegeManager.Shizuku.isRunning();

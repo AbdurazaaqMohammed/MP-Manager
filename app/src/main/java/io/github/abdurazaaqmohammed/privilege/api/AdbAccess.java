@@ -13,6 +13,10 @@ import android.provider.DocumentsContract;
 
 import java.io.IOException;
 
+import androidx.preference.PreferenceManager;
+
+import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.adb.AdbLink;
 import io.github.abdurazaaqmohammed.privilege.adb.AdbShellProcess;
 import io.github.abdurazaaqmohammed.privilege.adb.LibAdbClient;
@@ -26,6 +30,7 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public final class AdbAccess {
 
     private static volatile AdbLink link;
+    private static Application application;
 
     private AdbAccess() {
     }
@@ -62,6 +67,7 @@ public final class AdbAccess {
                     app.getPackageName() + ".documents"), null);
         });
         link = created;
+        application = app;
         app.registerActivityLifecycleCallbacks(new Foreground());
         ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
         if (network != null) {
@@ -99,7 +105,18 @@ public final class AdbAccess {
 
     /** Blocking. {@code port} 0 means: find the pairing port through discovery. */
     public static boolean pair(int port, String code) {
-        return link != null && link.pair(port, code);
+        boolean paired = link != null && link.pair(port, code);
+        if (paired) useAsShellEngine(application);
+        return paired;
+    }
+
+    /** A pairing is the user's choice of this engine, so switch its features on. */
+    private static void useAsShellEngine(Context context) {
+        PrivilegeChannelPrefs.setEnabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU, true);
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean("shizuku_file_ops", true).apply();
+        WorkingModePrefs.refreshMirror(context);
+        PrivilegeManager.invalidateRouting();
     }
 
     /** Blocking. */

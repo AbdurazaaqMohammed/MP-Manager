@@ -12,13 +12,18 @@ MP Manager connects to the ADB daemon of the same device. You do not need a seco
 
 The app finds the port with mDNS. It does not scan ports.
 
+## No Shizuku app
+
+On Android 11 or later, the app never calls the Shizuku app. Every shell feature uses the built-in connection.
+Older versions have no Wireless debugging, so they keep the Shizuku option.
+
 ## Parts
 
 - `AdbAccess` is the entry point for other code.
 - `AdbLink` holds the connection state.
 - `LibAdbClient` uses the libadb-android library.
 - `AdbShellProcess` runs one command over the shell protocol.
-- `ShellTransports` selects ADB or Shizuku.
+- `ShellTransports` selects ADB on Android 11 or later.
 
 ## Limits
 

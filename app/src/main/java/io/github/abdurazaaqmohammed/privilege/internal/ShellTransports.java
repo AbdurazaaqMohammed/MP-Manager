@@ -25,7 +25,7 @@ final class ShellTransports {
 
     /** @param command a shell command line, or null for an interactive {@code sh} */
     static Process start(String command) throws IOException {
-        if (AdbAccess.connected()) return AdbAccess.start(command == null ? "sh" : command);
+        if (AdbAccess.supported()) return AdbAccess.start(command == null ? "sh" : command);
         String[] argv = command == null ? new String[]{"sh"} : new String[]{"sh", "-c", command};
         return new ShizukuProcessFactory().newProcess(argv, null, "/");
     }

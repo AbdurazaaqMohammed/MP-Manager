@@ -54,6 +54,7 @@ public final class ShizukuShell {
      * so explicitly request it via the provider's requestBinderForNonProviderProcess.
      */
     public static void warmUp(Context context) {
+        if (AdbAccess.supported()) return;
         try {
             if (!listenerRegistered) {
                 listenerRegistered = true;
@@ -105,7 +106,7 @@ public final class ShizukuShell {
 
     /** Shizuku app installed and its binder is alive. */
     public static boolean isAvailable() {
-        if (AdbAccess.connected()) return true;
+        if (AdbAccess.supported()) return AdbAccess.connected();
         try {
             boolean ping = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Shizuku.pingBinder();
             Log.d(TAG, "isAvailable: " + ping);
@@ -118,6 +119,7 @@ public final class ShizukuShell {
 
     /** Shizuku app installed (binder may not be running yet). */
     public static boolean isInstalled(Context context) {
+        if (AdbAccess.supported()) return true;
         try {
             context.getPackageManager().getPackageInfo(SHIZUKU_PACKAGE, 0);
             return true;
@@ -127,7 +129,7 @@ public final class ShizukuShell {
     }
 
     public static boolean isGranted() {
-        if (AdbAccess.connected()) return true;
+        if (AdbAccess.supported()) return AdbAccess.connected();
         if (!isAvailable()) {
             Log.d(TAG, "isGranted: false (binder not available)");
             return false;
@@ -143,13 +145,14 @@ public final class ShizukuShell {
     }
 
     public static void requestPermission() {
-        if (isAvailable() && !isGranted()) {
+        if (!AdbAccess.supported() && isAvailable() && !isGranted()) {
             Shizuku.requestPermission(0);
         }
     }
 
     /** Open the Shizuku app so the user can start the service. */
     public static void openShizukuApp(Context context) {
+        if (AdbAccess.supported()) return;
         try {
             context.startActivity(context.getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE));
         } catch (Throwable ignored) {

@@ -54,19 +54,19 @@ public final class ShizukuManager {
     }
 
     public static Boolean peekRunningCached() {
-        return cachedRunning;
+        return AdbAccess.supported() ? Boolean.valueOf(AdbAccess.connected()) : cachedRunning;
     }
 
     public static Boolean peekPermissionCached() {
-        return cachedPermission;
+        return AdbAccess.supported() ? Boolean.valueOf(AdbAccess.connected()) : cachedPermission;
     }
 
     public static boolean isRunningCached() {
-        return Boolean.TRUE.equals(cachedRunning);
+        return Boolean.TRUE.equals(peekRunningCached());
     }
 
     public static boolean hasPermissionCached() {
-        return Boolean.TRUE.equals(cachedRunning) && Boolean.TRUE.equals(cachedPermission);
+        return isRunningCached() && Boolean.TRUE.equals(peekPermissionCached());
     }
 
     /**
@@ -77,6 +77,7 @@ public final class ShizukuManager {
      * so a transient failure is never replayed as "not running".
      */
     public static Boolean probeRunning() {
+        if (AdbAccess.supported()) return AdbAccess.connected();
         if (Build.VERSION.SDK_INT < 23) {
             cachedRunning = false;
             return Boolean.FALSE;
@@ -94,7 +95,6 @@ public final class ShizukuManager {
         }
     }
 
-    /** Boolean view of {@link #probeRunning()}: {@code false} on transient failure for this call only. */
     public static boolean isRunning() {
         return Boolean.TRUE.equals(probeRunning());
     }
@@ -108,9 +108,9 @@ public final class ShizukuManager {
     public static Boolean probePermission() {
         Boolean running = probeRunning();
         if (running == null) return null;
-        if (!running) {
-            cachedPermission = false;
-            return Boolean.FALSE;
+        if (AdbAccess.supported() || !running) {
+            cachedPermission = running;
+            return running;
         }
         try {
             boolean granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
@@ -121,20 +121,20 @@ public final class ShizukuManager {
         }
     }
 
-    /** Boolean view of {@link #probePermission()}: {@code false} on transient failure for this call only. */
     public static boolean hasPermission() {
         return Boolean.TRUE.equals(probePermission());
     }
 
     public static boolean isDeniedForever() {
         try {
-            return isRunning() && Shizuku.shouldShowRequestPermissionRationale();
+            return !AdbAccess.supported() && isRunning() && Shizuku.shouldShowRequestPermissionRationale();
         } catch (Throwable e) {
             return false;
         }
     }
 
     public static boolean ready() {
+        if (AdbAccess.supported()) return AdbAccess.connected();
         try {
             return isRunning() && hasPermission();
         } catch (Throwable e) {
@@ -150,7 +150,7 @@ public final class ShizukuManager {
     public static void requestPermission(Activity activity,
                                          Shizuku.OnRequestPermissionResultListener listener) {
         try {
-            if (Shizuku.isPreV11()) return;
+            if (AdbAccess.supported() || Shizuku.isPreV11()) return;
             Shizuku.addRequestPermissionResultListener(listener);
             Shizuku.requestPermission(PERMISSION_CODE);
         } catch (Throwable ignored) {
@@ -165,7 +165,7 @@ public final class ShizukuManager {
     }
 
     public static void warmUp(Context context) {
-        if (context == null || !ready()) return;
+        if (context == null || AdbAccess.supported() || !ready()) return;
         ShizukuConnection.ensureBackground(context);
     }
 

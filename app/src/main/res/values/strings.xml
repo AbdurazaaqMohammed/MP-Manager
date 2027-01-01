@@ -1102,7 +1102,7 @@ Layout Inspector
     <string name="hex">Hex</string>
     <string name="open_player_as_act">Open player as activity</string>
     <string name="root_install">Root install</string>
-    <string name="shizuku_silent_install">Shizuku silent install</string>
+    <string name="shizuku_silent_install">ADB silent install</string>
     <string name="installer_source">Installer package (install attribution)</string>
     <string name="installer_source_self">Self (MP Manager)</string>
     <string name="installer_source_initiator">App that shared this file</string>
@@ -1258,11 +1258,11 @@ Layout Inspector
     <string name="descending">Descending</string>
     <string name="select_none">Select none</string>
     <string name="new_key">New Key</string>
-    <string name="shizuku_mode">Shizuku</string>
-    <string name="shizuku_not_running">Shizuku not running</string>
-    <string name="shizuku_running_no_perm">Shizuku running, permission missing</string>
-    <string name="shizuku_ready">Shizuku connected</string>
-    <string name="grant_shizuku">Grant Shizuku permission</string>
+    <string name="shizuku_mode">Built-in ADB</string>
+    <string name="shizuku_not_running">Built-in ADB not connected</string>
+    <string name="shizuku_running_no_perm">Built-in ADB needs pairing</string>
+    <string name="shizuku_ready">Built-in ADB connected</string>
+    <string name="grant_shizuku">Connect built-in ADB</string>
     <string name="grant_dhizuku">Grant Dhizuku permission</string>
     <string name="dhizuku_pending">Dhizuku permission not granted</string>
     <string name="dhizuku_granted">Dhizuku permission granted</string>
@@ -1272,7 +1272,7 @@ Layout Inspector
     <string name="dhizuku_not_installed">Dhizuku app not installed</string>
     <string name="channel_checking">Checking…</string>
     <string name="channel_unavailable">Unavailable</string>
-    <string name="shizuku_file_operations">Shizuku file operations (Android/data, obb, media)</string>
+    <string name="shizuku_file_operations">ADB file operations (Android/data, obb, media)</string>
     <string name="pick_file_activity_label">MP Manager</string>
     <string name="storage_provider_label">MP Manager</string>
     
@@ -1320,7 +1320,7 @@ Layout Inspector
     <string name="app_path_dir">App files directory</string>
     <string name="apk_extract_dir">APK extract directory</string>
     <string name="logs_dir">Logs directory</string>
-    <string name="opened_with_shizuku">Opened via Shizuku</string>
+    <string name="opened_with_shizuku">Opened via ADB</string>
     <string name="pick_folder">Pick folder</string>
     <string name="gen_backup">Create .bak backup before editing</string>
     <string name="preserve_mtime">Keep original date when copying</string>
@@ -1462,7 +1462,7 @@ Layout Inspector
     <string name="sidebar_logcat">Logcat</string>
     <string name="logcat_subtitle">View system log output</string>
     <string name="logcat_mode_root">Root mode - all system logs</string>
-    <string name="logcat_mode_shizuku">Shizuku mode - shell-level logs</string>
+    <string name="logcat_mode_shizuku">ADB mode - shell-level logs</string>
     <string name="logcat_mode_own">No root/Shizuku - showing this app\'s logs only</string>
     <string name="logcat_live">Live stream</string>
     <string name="logcat_starting">Starting logcat…</string>
@@ -3469,9 +3469,9 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="privilege_status_root_disabled">Root: channel disabled</string>
     <string name="privilege_status_root_ready">Root: ready</string>
     <string name="privilege_status_root_unavailable">Root: enabled, but su is not available</string>
-    <string name="privilege_status_shizuku_disabled">Shizuku: channel disabled</string>
-    <string name="privilege_status_shizuku_not_ready">Shizuku: enabled, but the service is not running</string>
-    <string name="privilege_status_shizuku_ready">Shizuku: connected</string>
+    <string name="privilege_status_shizuku_disabled">ADB: channel disabled</string>
+    <string name="privilege_status_shizuku_not_ready">ADB: enabled, but not connected</string>
+    <string name="privilege_status_shizuku_ready">ADB: connected</string>
     <string name="privilege_status_dhizuku_not_installed">Dhizuku: app not installed</string>
     <string name="privilege_status_dhizuku_disabled">Dhizuku: channel disabled</string>
     <string name="privilege_status_dhizuku_not_granted">Dhizuku: enabled, but permission is not granted</string>
