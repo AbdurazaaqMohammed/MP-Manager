@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainArchiveDialogsHelper.java",
+ "lines": 506,
+ "members": [
+  {
+   "name": "MainArchiveDialogsHelper",
+   "mods": "",
+   "type": "private",
+   "start": 55,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "showPendingArchiveChangesDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 58,
+   "end": 505,
+   "doc": ""
+  }
+ ],
+ "sha": "870c6e29d5ed"
+}

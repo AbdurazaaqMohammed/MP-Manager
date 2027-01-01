@@ -1,0 +1,15 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailUiBuilder.java",
+ "lines": 190,
+ "members": [
+  {
+   "name": "buildUi",
+   "mods": "",
+   "type": "void",
+   "start": 25,
+   "end": 189,
+   "doc": ""
+  }
+ ],
+ "sha": "44a9013708da"
+}

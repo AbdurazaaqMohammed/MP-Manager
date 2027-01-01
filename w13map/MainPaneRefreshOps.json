@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainPaneRefreshOps.java",
+ "lines": 231,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "reloadCurrentFolder",
+   "mods": "",
+   "type": "void",
+   "start": 37,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "refreshPane",
+   "mods": "",
+   "type": "void",
+   "start": 45,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "markRefreshLoad",
+   "mods": "",
+   "type": "void",
+   "start": 71,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "updateShownListing",
+   "mods": "",
+   "type": "boolean",
+   "start": 80,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "playPaneTransition",
+   "mods": "",
+   "type": "void",
+   "start": 106,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "reloadPane",
+   "mods": "",
+   "type": "void",
+   "start": 138,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "syncOppositePaneIfSame",
+   "mods": "",
+   "type": "void",
+   "start": 142,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "reloadOnePane",
+   "mods": "",
+   "type": "void",
+   "start": 160,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "reloadPaneAsync",
+   "mods": "",
+   "type": "void",
+   "start": 184,
+   "end": 223,
+   "doc": ""
+  },
+  {
+   "name": "refreshPaneAfterChange",
+   "mods": "",
+   "type": "void",
+   "start": 224,
+   "end": 230,
+   "doc": ""
+  }
+ ],
+ "sha": "ce26e2aaf7e9"
+}

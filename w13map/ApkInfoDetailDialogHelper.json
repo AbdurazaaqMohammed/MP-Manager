@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkInfoDetailDialogHelper.java",
+ "lines": 331,
+ "members": [
+  {
+   "name": "ApkInfoDetailDialogHelper",
+   "mods": "",
+   "type": "private",
+   "start": 47,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "showDecompileOptionsDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 50,
+   "end": 330,
+   "doc": ""
+  }
+ ],
+ "sha": "96167a925363"
+}

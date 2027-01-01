@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/EditorStatusHelper.java",
+ "lines": 54,
+ "members": [
+  {
+   "name": "EditorStatusHelper",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "formatCursorLabel",
+   "mods": "public",
+   "type": "static String",
+   "start": 24,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "parseJumpTarget",
+   "mods": "public",
+   "type": "static int[]",
+   "start": 35,
+   "end": 53,
+   "doc": "Parses {@code \"line\"} or {@code \"line:col\"} (1-based) into zero-based {@code {line, col}}"
+  }
+ ],
+ "sha": "55668088676d"
+}

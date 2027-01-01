@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkInfoSecondaryDialogHelper.java",
+ "lines": 434,
+ "members": [
+  {
+   "name": "ApkInfoSecondaryDialogHelper",
+   "mods": "",
+   "type": "private",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "showApkMoreDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 75,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "exportApkIconZip",
+   "mods": "static",
+   "type": "void",
+   "start": 171,
+   "end": 246,
+   "doc": ""
+  },
+  {
+   "name": "setupPermissionsSection",
+   "mods": "static",
+   "type": "void",
+   "start": 248,
+   "end": 427,
+   "doc": ""
+  },
+  {
+   "name": "toUiRisk",
+   "mods": "private",
+   "type": "static ApkPermissionAnalysis.Risk",
+   "start": 429,
+   "end": 433,
+   "doc": ""
+  }
+ ],
+ "sha": "b2351887f135"
+}

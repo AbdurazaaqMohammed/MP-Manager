@@ -1,0 +1,127 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/TransferPlanHelper.java",
+ "lines": 317,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "collectPlanTargets",
+   "mods": "static",
+   "type": "List<String>",
+   "start": 98,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "planCopies",
+   "mods": "",
+   "type": "Map<Object, File>",
+   "start": 121,
+   "end": 124,
+   "doc": "Works out where every item should land before anything is written, so all"
+  },
+  {
+   "name": "planMoves",
+   "mods": "",
+   "type": "Map<Object, File>",
+   "start": 130,
+   "end": 133,
+   "doc": "Same conflict handling as {@link #planCopies} for moves, so a move offers"
+  },
+  {
+   "name": "planTransfers",
+   "mods": "",
+   "type": "Map<Object, File>",
+   "start": 135,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "transferLabel",
+   "mods": "",
+   "type": "String",
+   "start": 191,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "resolveDestination",
+   "mods": "",
+   "type": "File",
+   "start": 196,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "describeConflict",
+   "mods": "",
+   "type": "CopyConflictDialog.Conflict",
+   "start": 212,
+   "end": 235,
+   "doc": ""
+  },
+  {
+   "name": "describeZipConflict",
+   "mods": "",
+   "type": "CopyConflictDialog.Conflict",
+   "start": 237,
+   "end": 260,
+   "doc": ""
+  },
+  {
+   "name": "candidateExists",
+   "mods": "",
+   "type": "boolean",
+   "start": 262,
+   "end": 274,
+   "doc": ""
+  },
+  {
+   "name": "existsAt",
+   "mods": "",
+   "type": "boolean",
+   "start": 277,
+   "end": 280,
+   "doc": ""
+  },
+  {
+   "name": "isSameDirectory",
+   "mods": "",
+   "type": "boolean",
+   "start": 282,
+   "end": 290,
+   "doc": ""
+  },
+  {
+   "name": "getDuplicateName",
+   "mods": "",
+   "type": "String",
+   "start": 292,
+   "end": 294,
+   "doc": ""
+  },
+  {
+   "name": "getDuplicateName",
+   "mods": "",
+   "type": "String",
+   "start": 296,
+   "end": 308,
+   "doc": ""
+  },
+  {
+   "name": "conflictStyle",
+   "mods": "",
+   "type": "FileUtils.ConflictStyle",
+   "start": 311,
+   "end": 316,
+   "doc": ""
+  }
+ ],
+ "sha": "b891d62d00fa"
+}

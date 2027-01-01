@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipExtractHelper.java",
+ "lines": 141,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 20,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "extractZipEntry",
+   "mods": "",
+   "type": "void",
+   "start": 25,
+   "end": 140,
+   "doc": ""
+  }
+ ],
+ "sha": "6b4cde17d5f4"
+}

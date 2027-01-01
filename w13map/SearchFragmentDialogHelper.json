@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchFragmentDialogHelper.java",
+ "lines": 323,
+ "members": [
+  {
+   "name": "SearchFragmentDialogHelper",
+   "mods": "",
+   "type": "private",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "showSearchDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 47,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "showReplaceDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 213,
+   "end": 322,
+   "doc": ""
+  }
+ ],
+ "sha": "59fc3c959c8a"
+}

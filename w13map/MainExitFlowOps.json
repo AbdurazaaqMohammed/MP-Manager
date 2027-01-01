@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainExitFlowOps.java",
+ "lines": 198,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "onBackPressed",
+   "mods": "",
+   "type": "void",
+   "start": 37,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "exitShareSession",
+   "mods": "",
+   "type": "void",
+   "start": 84,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "handleBackToExit",
+   "mods": "",
+   "type": "void",
+   "start": 101,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "exitApp",
+   "mods": "",
+   "type": "void",
+   "start": 122,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "performExitApp",
+   "mods": "",
+   "type": "void",
+   "start": 127,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "maybePromptLegacyBottomBarReset",
+   "mods": "",
+   "type": "void",
+   "start": 179,
+   "end": 197,
+   "doc": ""
+  }
+ ],
+ "sha": "8324df571ee6"
+}

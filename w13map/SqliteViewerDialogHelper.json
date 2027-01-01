@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerDialogHelper.java",
+ "lines": 228,
+ "members": [
+  {
+   "name": "SqliteViewerDialogHelper",
+   "mods": "",
+   "type": "private",
+   "start": 42,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "renderStructure",
+   "mods": "static",
+   "type": "void",
+   "start": 45,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "showRowForm",
+   "mods": "static",
+   "type": "void",
+   "start": 126,
+   "end": 227,
+   "doc": ""
+  }
+ ],
+ "sha": "941adf30145d"
+}

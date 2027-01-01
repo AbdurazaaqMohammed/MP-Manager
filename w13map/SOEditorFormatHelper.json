@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorFormatHelper.java",
+ "lines": 109,
+ "members": [
+  {
+   "name": "SOEditorFormatHelper",
+   "mods": "",
+   "type": "private",
+   "start": 18,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_SORT_ADDRESS",
+   "mods": "private",
+   "type": "static final int",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_SORT_CONTENT",
+   "mods": "private",
+   "type": "static final int",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_SORT_SIZE",
+   "mods": "private",
+   "type": "static final int",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_FILTER_ALL",
+   "mods": "private",
+   "type": "static final int",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_FILTER_WITH_VA",
+   "mods": "private",
+   "type": "static final int",
+   "start": 28,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_FILTER_OFF_ONLY",
+   "mods": "private",
+   "type": "static final int",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "applyStringFilterToMode",
+   "mods": "public",
+   "type": "static void",
+   "start": 37,
+   "end": 49,
+   "doc": "Apply string filter mode to the given list."
+  },
+  {
+   "name": "applyStringSortMode",
+   "mods": "public",
+   "type": "static void",
+   "start": 58,
+   "end": 74,
+   "doc": "Apply string sort mode to the given list."
+  },
+  {
+   "name": "filterStringsByQuery",
+   "mods": "public",
+   "type": "static List<StringEntry>",
+   "start": 83,
+   "end": 93,
+   "doc": "Filter strings by a lowercase query."
+  },
+  {
+   "name": "matchesStructureEntry",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 102,
+   "end": 108,
+   "doc": "Check if an ELF structure entry matches a lowercase search query."
+  }
+ ],
+ "sha": "e690d5159112"
+}

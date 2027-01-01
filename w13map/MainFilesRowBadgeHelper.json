@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/MainFilesRowBadgeHelper.java",
+ "lines": 223,
+ "members": [
+  {
+   "name": "MainFilesRowBadgeHelper",
+   "mods": "",
+   "type": "private",
+   "start": 32,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "showFileTools",
+   "mods": "static",
+   "type": "void",
+   "start": 35,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "dispatchToolAction",
+   "mods": "static",
+   "type": "void",
+   "start": 107,
+   "end": 222,
+   "doc": ""
+  }
+ ],
+ "sha": "6a137684c9d1"
+}

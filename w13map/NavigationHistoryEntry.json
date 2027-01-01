@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/NavigationHistoryEntry.java",
+ "lines": 43,
+ "members": [
+  {
+   "name": "NavigationHistoryEntry",
+   "mods": "",
+   "type": "public",
+   "start": 17,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "NavigationHistoryEntry",
+   "mods": "",
+   "type": "public",
+   "start": 21,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "openedFile",
+   "mods": "public",
+   "type": "static NavigationHistoryEntry",
+   "start": 25,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "equals",
+   "mods": "public",
+   "type": "boolean",
+   "start": 30,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "hashCode",
+   "mods": "public",
+   "type": "int",
+   "start": 40,
+   "end": 42,
+   "doc": ""
+  }
+ ],
+ "sha": "8b9658297251"
+}

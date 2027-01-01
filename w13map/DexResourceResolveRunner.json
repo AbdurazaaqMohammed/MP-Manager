@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexResourceResolveRunner.java",
+ "lines": 89,
+ "members": [
+  {
+   "name": "DexResourceResolveRunner",
+   "mods": "",
+   "type": "private",
+   "start": 12,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "resolveResourceIdsInCurrentSmali",
+   "mods": "static",
+   "type": "void",
+   "start": 15,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "applyResourceResolutionFromFile",
+   "mods": "private",
+   "type": "static void",
+   "start": 43,
+   "end": 88,
+   "doc": ""
+  }
+ ],
+ "sha": "2fe23901b297"
+}
