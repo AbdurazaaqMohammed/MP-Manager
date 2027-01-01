@@ -5,14 +5,14 @@
     <string name="refine_mode_content">Вміст файлу</string>
     <string name="refine_mode_name">Назва або шлях</string>
     <string name="refine_mode_size">Розмір файлу</string>
-    <string name="refine_no_matches">Жоден результат не відповідає цьому пошуку</string>
+    <string name="refine_no_matches">Жоден результат не збігся з цим пошуком</string>
     <string name="refine_query_content">Текст для пошуку в результатах</string>
     <string name="refine_query_name">Текст у назві або шляху</string>
     <string name="refine_query_size">Вираз розміру, наприклад &gt;1M</string>
     <string name="refine_reset">Скинути</string>
-    <string name="refine_scope_count">Шукати в результатах: %1$d</string>
+    <string name="refine_scope_count">Шукати в %1$d результатах</string>
     <string name="refine_search">Пошук</string>
-    <string name="refine_searching_content">Пошук у результатах: %1$d…</string>
-    <string name="refine_size_help">Приймаються порівняння &gt;, &gt;=, &lt;, &lt;= і =, а також діапазони на кшталт 10K-2M. Одиниці: B, K, M, G.</string>
+    <string name="refine_searching_content">Пошук у %1$d результатах…</string>
+    <string name="refine_size_help">Підтримуються оператори порівняння &gt;, &gt;=, &lt;, &lt;= і =, а також діапазони на кшталт 10K-2M. Одиниці: B, K, M, G.</string>
     <string name="search_within_results">Шукати в результатах</string>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="codec_download_again">Завантажити знову</string>
-    <string name="codec_download_message">Спробуйте необовʼязкові програмні кодеки VLC для AV1 та інших форматів, які ваш пристрій не може відтворити.\n\nЗавантаження ~88 МБ.\n\nПрограмне декодування може витрачати більше заряду батареї та гальмувати на старих пристроях. Воно не обходить DRM і не відновлює пошкоджені файли.\n\nLibVLC ліцензовано під LGPL 2.1 або новішою. Вихідний код і ліцензія: code.videolan.org/videolan/libvlcjni</string>
+    <string name="codec_download_message">Спробуйте необовʼязкові програмні кодеки VLC для AV1 та інших форматів, які ваш пристрій не може відтворити.\n\nЗавантаження ~88 МБ.\n\nПрограмне декодування може витрачати більше заряду батареї та гальмувати на старих пристроях. Воно не обходить DRM і не відновлює пошкоджені файли.\n\nLibVLC поширюється за ліцензією LGPL 2.1 або новішої версії. Вихідний код і ліцензія: code.videolan.org/videolan/libvlcjni</string>
     <string name="codec_download_progress">Завантаження необовʼязкових кодеків… %1$d%%</string>
     <string name="codec_downloading">Завантаження необовʼязкових кодеків…</string>
     <string name="codec_failed">Програмний декодер недоступний</string>

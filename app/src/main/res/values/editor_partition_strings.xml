@@ -3,7 +3,7 @@
     <string name="partition_invalid_filename">Enter a file name, not a path.</string>
     <string name="hex_atomic_save_failed">Could not replace the file safely. The original file has not been overwritten.</string>
     <string name="editor_large_file_title">Large text file</string>
-    <string name="editor_large_file_warning">This file is %1$s. Opening it as text may take time and use considerable memory. It will open read-only with syntax highlighting and line wrapping disabled. You can enable editing from the editor menu. The hex editor uses less memory for large files, and Open with → Paged text editor edits very large UTF-8 files one page at a time.</string>
+    <string name="editor_large_file_warning">This file is %1$s. Opening it as text may take time and use considerable memory. It will open read-only with syntax highlighting and line wrapping disabled (you can enable editing from the editor menu). Paged text editor edits very large UTF-8 files one page at a time, and the hex editor uses less memory.</string>
     <string name="editor_open_text_anyway">Open as text anyway</string>
     <string name="editor_large_read_only">Large file opened read-only. Choose Enable editing to make changes.</string>
     <string name="editor_enable_editing">Enable editing</string>

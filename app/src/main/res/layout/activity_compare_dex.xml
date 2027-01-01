@@ -51,10 +51,19 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <FrameLayout
+            <io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasView
+                android:id="@+id/dex_diff_canvas"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1">
+                android:layout_weight="1"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:id="@+id/dex_diff_list_wrap"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:visibility="gone">
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/dex_diff_list"

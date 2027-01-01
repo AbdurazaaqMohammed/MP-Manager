@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingTop="8dp"
-    android:paddingBottom="4dp">
+    android:layout_height="wrap_content">
+
+    <io.github.abdurazaaqmohammed.ui.common.views.DialogListBody
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="8dp"
+        android:paddingBottom="4dp">
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/shortcutModeTabs"
@@ -165,25 +169,33 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/shortcutActionList"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="360dp"
-        android:clipToPadding="false"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="4dp"
-        android:paddingBottom="8dp"
-        android:scrollbars="vertical" />
+        android:layout_height="wrap_content"
+        android:tag="dialog_smart_list">
 
-    <TextView
-        android:id="@+id/shortcutEmptyView"
-        android:layout_width="match_parent"
-        android:layout_height="180dp"
-        android:gravity="center"
-        android:padding="24dp"
-        android:text="@string/shortcut_no_matches"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="14sp"
-        android:visibility="gone" />
-</LinearLayout>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/shortcutActionList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="8dp"
+            android:scrollbars="vertical" />
+
+        <TextView
+            android:id="@+id/shortcutEmptyView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minHeight="120dp"
+            android:padding="24dp"
+            android:text="@string/shortcut_no_matches"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </FrameLayout>
+    </io.github.abdurazaaqmohammed.ui.common.views.DialogListBody>
+</io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer>

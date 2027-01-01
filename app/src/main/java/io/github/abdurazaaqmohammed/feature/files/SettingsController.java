@@ -2488,16 +2488,16 @@ public class SettingsController {
         return chevron;
     }
 
-    /** Adds a middle-ellipsized path value text to a row body. */
+    /** Start-ellipsized for path rows, end-ellipsized for label rows. */
     private TextView mpPathText(MpFields.SettingsRow row, int pathId) {
         TextView path = new TextView(row.root.getContext());
         path.setId(pathId);
         path.setSingleLine(true);
-        path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-        androidx.core.widget.TextViewCompat.setTextAppearance(
-                path, R.style.TextAppearance_MPManager_BodySmall);
-        path.setTextColor(MaterialColors.getColor(path,
-                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+        boolean isPath = pathId != R.id.accentColorValue && pathId != R.id.installedThemesValue;
+        path.setEllipsize(isPath ? TextUtils.TruncateAt.START : TextUtils.TruncateAt.END);
+        if (isPath) path.setTextDirection(View.TEXT_DIRECTION_LTR);
+        androidx.core.widget.TextViewCompat.setTextAppearance(path, R.style.TextAppearance_MPManager_BodySmall);
+        path.setTextColor(MaterialColors.getColor(path, com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
         AppFont.applyTo(path);
         row.bodyContainer.addView(path);
         row.bodyContainer.setVisibility(View.VISIBLE);

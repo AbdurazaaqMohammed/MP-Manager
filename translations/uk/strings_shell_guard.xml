@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shell_guard_countdown_hint">Зачекайте %1$d секунд, переглядаючи позначені рядки команди, перш ніж продовжити.</string>
-    <string name="shell_guard_critical_banner">КРИТИЧНО: ця shell-команда змінює захищені системні розділи, стани монтування або необроблені блокові пристрої та може перетворити пристрій на «цеглу».</string>
+    <string name="shell_guard_countdown_hint">Зачекайте %1$d секунд, щоб переглянути позначені рядки команд, перш ніж продовжити.</string>
+    <string name="shell_guard_critical_banner">КРИТИЧНО: ця команда оболонки змінює захищені системні розділи, стани монтування або сирі блокові пристрої та може перетворити пристрій на «цеглу».</string>
     <string name="shell_guard_run_anyway">Запустити попри попередження</string>
-    <string name="shell_guard_title">Попередження про shell-команду високого ризику</string>
+    <string name="shell_guard_title">Попередження про команду оболонки високого ризику</string>
     <string name="shell_guard_wait">Зачекати (%1$d с)</string>
 </resources>

@@ -30,11 +30,11 @@
         android:textSize="10sp"
         android:textColor="?android:attr/textColorSecondary" />
 
+    <!-- Fixed 3 mm center bridge without a divider line. -->
     <View
-        android:layout_width="1dp"
-        android:layout_height="match_parent"
-        android:alpha="0.5"
-        android:background="?attr/colorOutlineVariant" />
+        android:id="@+id/side_bridge"
+        android:layout_width="3mm"
+        android:layout_height="match_parent" />
 
     <TextView
         android:id="@+id/side_num_new"

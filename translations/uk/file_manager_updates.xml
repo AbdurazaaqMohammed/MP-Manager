@@ -16,9 +16,9 @@
     <string name="property_file_count">Кількість файлів</string>
     <string name="property_folder_count">Кількість папок</string>
     <string name="property_partial">(частково)</string>
-    <string name="recycle_bin_move_failed">Не вдалося перемістити %1$s у кошик. Інше не буде видалено остаточно.</string>
+    <string name="recycle_bin_move_failed">Не вдалося перемістити %1$s у кошик. Більше нічого не буде видалено остаточно.</string>
     <string name="shortcut_app_icon_added">Додано до ярликів іконки застосунку</string>
-    <string name="shortcut_app_icon_description">Утримуйте іконку MP Manager у лаунчері, щоб побачити цей ярлик (Android 7.1+).</string>
+    <string name="shortcut_app_icon_description">Натисніть і утримуйте іконку MP Manager у лаунчері, щоб побачити цей ярлик (Android 7.1+).</string>
     <string name="shortcut_background_color">Колір тла</string>
     <string name="shortcut_background_enabled">Використовувати тло</string>
     <string name="shortcut_choose_icon">Вибрати іконку типу файлу</string>
@@ -47,13 +47,13 @@
     <string name="shortcut_icon_apk">APK</string>
     <string name="shortcut_icon_video">Відео</string>
     <string name="shortcut_image_failed">Не вдалося завантажити це зображення</string>
-    <string name="shortcut_image_file_picker">Вибір файлу MP Manager</string>
-    <string name="shortcut_image_system_picker">Системний вибір зображення</string>
+    <string name="shortcut_image_file_picker">Вибір файлів MP Manager</string>
+    <string name="shortcut_image_system_picker">Системний вибір зображень</string>
     <string name="shortcut_launcher_description">Створити окремий ярлик на головному екрані лаунчера.</string>
-    <string name="shortcut_limit_reached">Досягнуто ліміт ярликів лаунчера або ярлики тимчасово обмежено за частотою. Існуючі ярлики не видалено.</string>
+    <string name="shortcut_limit_reached">Вичерпано ліміт ярликів лаунчера, або ярлики тимчасово обмежено за частотою. Існуючі ярлики не видалено.</string>
     <string name="shortcut_mode_app_icon">Іконка застосунку</string>
     <string name="shortcut_mode_launcher">Лаунчер</string>
     <string name="shortcut_name_required">Введіть назву ярлика</string>
-    <string name="shortcut_reset_icon">Скинути до типового для файлу</string>
+    <string name="shortcut_reset_icon">Скинути до типової іконки файлу</string>
     <string name="unpin_folder">Відкріпити папку</string>
 </resources>

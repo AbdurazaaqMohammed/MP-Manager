@@ -3,6 +3,9 @@ package io.github.abdurazaaqmohammed.ui.common.base;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.Window;
+
+import java.lang.ref.WeakReference;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
@@ -12,6 +15,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.SmartTitleHelper;
 
 /**
  * Single place for dialog and modal bottom-sheet construction. Keeps
@@ -23,7 +28,21 @@ public final class BaseDialog {
     }
 
     public static MaterialAlertDialogBuilder builder(@NonNull Context context) {
-        return new MaterialAlertDialogBuilder(context);
+        return new MaterialAlertDialogBuilder(context) {
+            @NonNull
+            @Override
+            public AlertDialog create() {
+                return prepareCreated(super.create());
+            }
+
+            @NonNull
+            @Override
+            public AlertDialog show() {
+                AlertDialog dialog = super.show();
+                SmartTitleHelper.applyToDialog(dialog);
+                return dialog;
+            }
+        };
     }
 
     /**
@@ -35,12 +54,39 @@ public final class BaseDialog {
         return new MaterialAlertDialogBuilder(context) {
             @NonNull
             @Override
+            public AlertDialog create() {
+                return prepareCreated(super.create());
+            }
+
+            @NonNull
+            @Override
             public AlertDialog show() {
                 AlertDialog dialog = super.show();
                 DialogUtil.keepButtonsHorizontal(dialog);
+                SmartTitleHelper.applyToDialog(dialog);
                 return dialog;
             }
         };
+    }
+
+    private static AlertDialog prepareCreated(AlertDialog dialog) {
+        KeyboardUtil.resizeForIme(dialog);
+        Window window = dialog.getWindow();
+        if (window != null && window.getDecorView() != null) {
+            WeakReference<AlertDialog> ref = new WeakReference<>(dialog);
+            window.getDecorView().addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    AlertDialog attached = ref.get();
+                    if (attached != null) SmartTitleHelper.applyToDialog(attached);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                }
+            });
+        }
+        return dialog;
     }
 
     @NonNull

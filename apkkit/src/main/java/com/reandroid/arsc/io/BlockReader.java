@@ -171,6 +171,9 @@ public class BlockReader extends InputStream {
         return readFully(bytes, 0, length);
     }
     public int readFully(byte[] bytes, int start, int length) throws IOException {
+        if (start < 0 || length < 0 || start > bytes.length - length) {
+            throw new IndexOutOfBoundsException();
+        }
         if(length == 0){
             return 0;
         }
@@ -179,7 +182,7 @@ public class BlockReader extends InputStream {
         }
         synchronized (mLock) {
             if (length > mLength - mPosition) {
-                throw new EOFException("Insufficient bytes at " + mPosition);
+                throw new EOFException("Insufficient bytes at " + mPosition + ": " + (mLength - mPosition) + "/" + length);
             }
             System.arraycopy(BUFFER, mStart + mPosition, bytes, start, length);
             mPosition += length;
