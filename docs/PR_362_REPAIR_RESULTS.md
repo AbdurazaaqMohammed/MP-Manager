@@ -298,3 +298,51 @@ All commands returned zero.
 The class passed all three tests on API 31.
 Log: `build/pr362-framework-prompt-repaired.log`.
 The separate API 36 full run retains the earlier fixture failure.
+
+
+## AAPT2 runtime repair
+
+The source-built runtime fixes 64-bit loading on devices with 16 KiB memory pages.
+Read [AAPT2_PACK.md](AAPT2_PACK.md) for source pins, build details, and binary verification.
+The app retains consent, HTTPS, size limits, binary hashes, and the existing JNI runner.
+The app retains the original 32-bit runtime.
+
+Executed build and host commands:
+
+```powershell
+wsl -d Ubuntu -u root -- python3 '/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager/tools/build-aapt2-pack.py' --source /opt/pr362/sdk-tools --ndk /opt/pr362/android-ndk-r29 --protoc /opt/pr362/protoc-official/bin/protoc --prepared --out '/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager/build/pr362-aapt2-dist'
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.feature.apk.Aapt2*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' :app:assembleLiteRelease --console=plain
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+```
+
+All four commands returned zero.
+The host command passed 65 tests without failures or skips and produced the unsigned Lite release.
+Logs: `build/pr362-aapt2-package.log`, `build/pr362-aapt2-production-build.log`, `build/pr362-aapt2-host.log`, and `build/pr362-aapt2-extra-build.log`.
+
+Executed device command forms:
+
+```powershell
+$runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest,io.github.abdurazaaqmohammed.feature.files.FontPreviewDialogInstrumentedTest $runner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
+```
+
+All adb commands returned zero.
+The first two runs passed ten and eleven tests, respectively.
+The API 31 run includes the font fixture repair that remains a separate change.
+The third run passed all eleven AAPT2 tests, including decoding and compilation.
+The fourth run passed eleven AAPT2 tests and failed the separate SQLite cancellation test.
+The fourth run used the earlier SQLite fixture.
+Logs use `pr362-aapt2-production-` and `pr362-aapt2-resources-` prefixes under `build/`.
+
+The consent test cancels before download and checks that the callback does not run.
+It then accepts the download and requires one callback after binary verification.
+The integration tests use the normal downloader and verified entry offset.
+The tests do not stage an alternate binary.
+The 16 KiB emulator required recovery from a System UI ANR before these checks.
+ARM execution and the complete device matrix remain open.
+Design review: reuse the existing downloader and runner, preserve module boundaries, and retain the Java line caps.
+No dependency changed.
