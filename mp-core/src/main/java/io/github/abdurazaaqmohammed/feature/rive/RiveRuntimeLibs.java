@@ -24,6 +24,7 @@ import app.rive.runtime.kotlin.core.Rive;
 
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.misc.FileNameMatcher;
+import static io.github.abdurazaaqmohammed.util.io.FileUtils.deleteQuietly;
 
 /**
  * Runtime provisioning for the optional Rive native library, modelled on
@@ -128,7 +129,7 @@ public final class RiveRuntimeLibs {
      */
     public static synchronized LoadResult ensureLoaded(Context context, boolean allowDownload,
                                                        Progress progress) throws IOException {
-        checkCancelled();
+        checkCancelled("Rive");
         if (loaded) return loadResult;
         if (loadFailure != null) {
             throw new UnavailableException(UnavailableException.Reason.LOAD,
@@ -176,8 +177,8 @@ public final class RiveRuntimeLibs {
             }
             install(app, abi, expected, progress);
         }
-        makeReadOnly(library);
-        checkCancelled();
+        makeReadOnly(library, "Rive");
+        checkCancelled("Rive");
         try {
             if (!cxxLoaded) System.loadLibrary("c++_shared");
             System.load(library.getAbsolutePath());
@@ -212,7 +213,7 @@ public final class RiveRuntimeLibs {
                 "rive-android-" + RiveRuntimeFiles.VERSION + ".aar");
         try {
             downloadVerifiedAar(cacheDir, archive, progress);
-            checkCancelled();
+            checkCancelled("Rive");
             extractLibrary(archive, abi, dir, expectedSha);
         } finally {
             deleteQuietly(archive);
@@ -226,7 +227,7 @@ public final class RiveRuntimeLibs {
         for (int attempt = 1; attempt <= 2; attempt++) {
             HttpURLConnection connection = null;
             try {
-                checkCancelled();
+                checkCancelled("Rive");
                 URL url = new URL(RiveRuntimeFiles.AAR_URL);
                 for (int redirect = 0; redirect <= 5; redirect++) {
                     if (!"https".equalsIgnoreCase(url.getProtocol())) {
@@ -273,7 +274,7 @@ public final class RiveRuntimeLibs {
                     byte[] buffer = new byte[64 * 1024];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
-                        checkCancelled();
+                        checkCancelled("Rive");
                         bytes += read;
                         if (bytes > RiveRuntimeFiles.AAR_SIZE) {
                             throw new IOException("Rive download exceeds size limit");
@@ -364,7 +365,7 @@ public final class RiveRuntimeLibs {
                 try (FileOutputStream out = new FileOutputStream(staging)) {
                     int read;
                     while ((read = zip.read(buffer)) != -1) {
-                        checkCancelled();
+                        checkCancelled("Rive");
                         bytes += read;
                         if (bytes > 64L * 1024 * 1024) {
                             throw new IOException("Rive library exceeds size limit");
@@ -420,7 +421,7 @@ public final class RiveRuntimeLibs {
         return new File(libraryDirectory(context, abi), RiveRuntimeFiles.LIB_NAME);
     }
 
-    private static File makeReadOnly(File file) throws IOException {
+    public static File makeReadOnly(File file, String libraryKind) throws IOException {
         // Android 14+ only allows dynamically loaded code that is read-only.
         try {
             Os.chmod(file.getAbsolutePath(), 0444);
@@ -429,11 +430,13 @@ public final class RiveRuntimeLibs {
         }
         if (file.canWrite() && !file.setReadOnly()) {
             throw new UnavailableException(UnavailableException.Reason.STORAGE,
-                    "Cannot mark the downloaded Rive library read-only before loading it.");
+                    "Cannot mark the downloaded " + libraryKind
+                            + " library read-only before loading it.");
         }
         if (file.canWrite()) {
             throw new UnavailableException(UnavailableException.Reason.STORAGE,
-                    "The downloaded Rive library is still writable; refusing to load it.");
+                    "The downloaded " + libraryKind
+                            + " library is still writable; refusing to load it.");
         }
         return file;
     }
@@ -443,16 +446,11 @@ public final class RiveRuntimeLibs {
                 || "repo.maven.apache.org".equalsIgnoreCase(host);
     }
 
-    private static void checkCancelled() throws InterruptedIOException {
+    public static void checkCancelled(String label) throws InterruptedIOException {
         // isInterrupted (not Thread.interrupted) preserves the flag for callers.
         if (Thread.currentThread().isInterrupted()) {
-            throw new InterruptedIOException("Rive download cancelled");
+            throw new InterruptedIOException(label + " download cancelled");
         }
     }
 
-    private static void deleteQuietly(File file) {
-        if (file != null && file.exists() && !file.delete()) {
-            file.deleteOnExit();
-        }
-    }
 }

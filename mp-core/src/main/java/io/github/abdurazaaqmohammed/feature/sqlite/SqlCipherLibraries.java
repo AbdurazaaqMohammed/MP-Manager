@@ -23,6 +23,7 @@ import java.util.zip.ZipInputStream;
 
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import static io.github.abdurazaaqmohammed.util.io.FileUtils.deleteQuietly;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
@@ -486,9 +487,4 @@ public final class SqlCipherLibraries {
                 || "repo.maven.apache.org".equalsIgnoreCase(host);
     }
 
-    private static void deleteQuietly(File file) {
-        if (file != null && file.exists() && !file.delete()) {
-            file.deleteOnExit();
-        }
-    }
 }

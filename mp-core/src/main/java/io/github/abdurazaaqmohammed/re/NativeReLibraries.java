@@ -3,8 +3,8 @@ package io.github.abdurazaaqmohammed.re;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Build;
-import android.system.Os;
 import android.util.Log;
+
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -26,6 +26,7 @@ import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import io.github.abdurazaaqmohammed.feature.rive.RiveRuntimeLibs;
 import io.github.abdurazaaqmohammed.re.api.ReNativeDetail;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;
@@ -36,6 +37,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.FileNameMatcher;
+import static io.github.abdurazaaqmohammed.util.io.FileUtils.deleteQuietly;
 
 /**
  * Runtime provisioning for the optional Capstone and Ghidra native libraries,
@@ -170,7 +172,7 @@ public final class NativeReLibraries {
      */
     public static synchronized LoadResult ensureLoaded(Context context, boolean allowDownload,
                                                        Progress progress) throws IOException {
-        checkCancelled();
+        RiveRuntimeLibs.checkCancelled("Native RE");
         if (capstoneLoaded) return currentResult();
         if (capstoneLoadFailure != null) {
             throw new UnavailableException(UnavailableException.Reason.LOAD,
@@ -245,7 +247,7 @@ public final class NativeReLibraries {
         if (!capstoneLoaded) {
             File capstone = capstoneLibraryFile(app, abi);
             makeReadOnly(capstone);
-            checkCancelled();
+            RiveRuntimeLibs.checkCancelled("Native RE");
             try {
                 System.load(capstone.getAbsolutePath());
                 if (!CapstoneBridge.initAfterLoad()) {
@@ -267,7 +269,7 @@ public final class NativeReLibraries {
             File ghidra = ghidraLibraryFile(app, abi);
             try {
                 makeReadOnly(ghidra);
-                checkCancelled();
+                RiveRuntimeLibs.checkCancelled("Native RE");
                 System.load(ghidra.getAbsolutePath());
                 if (GhidraDecompiler.initAfterLoad()) {
                     ghidraLoaded = true;
@@ -306,7 +308,7 @@ public final class NativeReLibraries {
         File archive = new File(cacheDir, NativeReFiles.zipFileNameForAbi(abi));
         try {
             downloadVerifiedZip(cacheDir, archive, abi, progress);
-            checkCancelled();
+            RiveRuntimeLibs.checkCancelled("Native RE");
             extractEntries(archive, abi, dir, expected);
         } finally {
             deleteQuietly(archive);
@@ -323,7 +325,7 @@ public final class NativeReLibraries {
         for (int attempt = 1; attempt <= 2; attempt++) {
             HttpURLConnection connection = null;
             try {
-                checkCancelled();
+                RiveRuntimeLibs.checkCancelled("Native RE");
                 URL url = new URL(urlText);
                 for (int redirect = 0; redirect <= 5; redirect++) {
                     if (!"https".equalsIgnoreCase(url.getProtocol())) {
@@ -371,7 +373,7 @@ public final class NativeReLibraries {
                     byte[] buffer = new byte[64 * 1024];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
-                        checkCancelled();
+                        RiveRuntimeLibs.checkCancelled("Native RE");
                         bytes += read;
                         if (bytes > expectedSize) {
                             throw new IOException("Native RE download exceeds size limit");
@@ -473,7 +475,7 @@ public final class NativeReLibraries {
                     try (FileOutputStream out = new FileOutputStream(staging)) {
                         int read;
                         while ((read = zip.read(buffer)) != -1) {
-                            checkCancelled();
+                            RiveRuntimeLibs.checkCancelled("Native RE");
                             bytes += read;
                             if (bytes > 64L * 1024 * 1024) {
                                 throw new IOException("Native RE entry exceeds size limit");
@@ -694,22 +696,22 @@ public final class NativeReLibraries {
                 : ghidraSpecsDirectory(context.getApplicationContext(), abi);
     }
 
-    private static File makeReadOnly(File file) throws IOException {
-        // Android 14+ only allows dynamically loaded code that is read-only.
+    /** Shared load tail of the facade ensureLoaded bridges; each facade keeps its own flag. */
+    public static void ensureLoadedFacade(Context context, boolean allowDownload) {
         try {
-            Os.chmod(file.getAbsolutePath(), 0444);
-        } catch (Exception ignored) {
-            // Fall back to File#setReadOnly below.
+            ensureLoaded(context, allowDownload, null);
+        } catch (Exception | LinkageError ignored) {
+            // Facade-specific notes live in the bridges' javadocs.
         }
-        if (file.canWrite() && !file.setReadOnly()) {
-            throw new UnavailableException(UnavailableException.Reason.STORAGE,
-                    "Cannot mark the downloaded native library read-only before loading it.");
+    }
+
+    private static File makeReadOnly(File file) throws IOException {
+        try {
+            return RiveRuntimeLibs.makeReadOnly(file, "native");
+        } catch (RiveRuntimeLibs.UnavailableException e) {
+            throw new UnavailableException(UnavailableException.Reason.valueOf(e.reason.name()),
+                    e.getMessage(), e.getCause());
         }
-        if (file.canWrite()) {
-            throw new UnavailableException(UnavailableException.Reason.STORAGE,
-                    "The downloaded native library is still writable; refusing to load it.");
-        }
-        return file;
     }
 
     private static boolean isTrustedDownloadHost(String host) {
@@ -718,16 +720,4 @@ public final class NativeReLibraries {
                 || "release-assets.githubusercontent.com".equalsIgnoreCase(host);
     }
 
-    private static void checkCancelled() throws InterruptedIOException {
-        // isInterrupted (not Thread.interrupted) preserves the flag for callers.
-        if (Thread.currentThread().isInterrupted()) {
-            throw new InterruptedIOException("Native RE download cancelled");
-        }
-    }
-
-    private static void deleteQuietly(File file) {
-        if (file != null && file.exists() && !file.delete()) {
-            file.deleteOnExit();
-        }
-    }
 }

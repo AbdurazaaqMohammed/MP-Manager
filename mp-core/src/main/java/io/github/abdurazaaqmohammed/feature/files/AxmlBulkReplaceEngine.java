@@ -437,7 +437,8 @@ public final class AxmlBulkReplaceEngine {
         try {
             updater = new IncrementalZipUpdater(archive);
             incrementalUsable = updater.isSupported()
-                    && canUseIncremental(updater, headers, changedByIndex, signatureEntries);
+                    && BatchTextReplaceEngine.canUseIncremental(
+                            updater, headers, changedByIndex, signatureEntries);
         } catch (Exception e) {
             if (TransferCancelledException.isCancellation(e)) {
                 throw new TransferCancelledException();
@@ -468,20 +469,6 @@ public final class AxmlBulkReplaceEngine {
             return;
         }
         rewriteArchiveWithZip4j(archive, headers, changedByIndex, isApk, progress, counting);
-    }
-
-    private static boolean canUseIncremental(IncrementalZipUpdater updater,
-            List<FileHeader> headers, Map<Integer, ChangedEntry> changedByIndex,
-            List<String> signatureEntries) {
-        Map<String, IncrementalZipUpdater.ZipEntryRecord> existing = updater.getExistingEntries();
-        for (Integer index : changedByIndex.keySet()) {
-            String name = headers.get(index).getFileName().replace('\\', '/');
-            if (!existing.containsKey(name)) return false;
-        }
-        for (String signature : signatureEntries) {
-            if (!existing.containsKey(signature)) return false;
-        }
-        return true;
     }
 
     private static void rewriteArchiveWithZip4j(File archive, List<FileHeader> headers,

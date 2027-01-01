@@ -140,14 +140,6 @@ public class DexTools {
     /** Binds the dex tools texts at the composition root. */
     public static void setTexts(Supplier<DexToolsTexts> supplier) { texts = supplier; }
 
-    private void feedback(CharSequence message) {
-        android.app.Activity activity =
-                context == null ? null : (android.app.Activity) context.context();
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        ReAppBinds.invoke("feedback", activity, message);
-    }
-
-
     private void showDialog(MaterialAlertDialogBuilder builder) {
         dexDialogApi.showDialog(builder);
     }
@@ -249,7 +241,7 @@ public class DexTools {
                 return;
             }
             if (dexFiles.isEmpty()) {
-                feedback(texts.get().noFilesFound());
+                ReAppBinds.feedback(context, texts.get().noFilesFound());
                 return;
             }
             if (dexFiles.size() == 1) {
@@ -585,7 +577,7 @@ public class DexTools {
             return;
         }
         if (dexFiles.isEmpty()) {
-            feedback(texts.get().noFilesFound());
+            ReAppBinds.feedback(context, texts.get().noFilesFound());
             return;
         }
         if (dexFiles.size() == 1) {
@@ -672,7 +664,7 @@ public class DexTools {
             context.uiHandler().post(() -> {
                 try {
                     if (pm.isCancelling()) {
-                        feedback(texts.get().opCancelled());
+                        ReAppBinds.feedback(context, texts.get().opCancelled());
                         return;
                     }
                     if (waitSession.error != null) {
@@ -709,7 +701,7 @@ public class DexTools {
             }
         }
         if (missing != null || selectedPaths.isEmpty()) {
-            feedback(missing != null ? missing : texts.get().fileNoLongerAvailable());
+            ReAppBinds.feedback(context, missing != null ? missing : texts.get().fileNoLongerAvailable());
             return;
         }
         if (openTab != null && openTab == 3) {
@@ -763,12 +755,12 @@ public class DexTools {
                     context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(dexFile)));
                 } else {
                     context.uiHandler().post(() -> {
-                        feedback(String.format(texts.get().repairedTo(), dexFile.getName()));
+                        ReAppBinds.feedback(context, String.format(texts.get().repairedTo(), dexFile.getName()));
                         context.loadFolderInPane(dexFile.getParentFile(), pane1);
                     });
                 }
             } catch (TransferCancelledException ignored) {
-                context.uiHandler().post(() -> feedback(texts.get().opCancelled()));
+                context.uiHandler().post(() -> ReAppBinds.feedback(context, texts.get().opCancelled()));
             } catch (Exception e) {
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
             } finally {
@@ -951,12 +943,12 @@ public class DexTools {
                     for (Future<?> classFuture : classFutures) classFuture.cancel(true);
                     writerFuture.cancel(true);
                     outZip.delete();
-                    context.uiHandler().post(() -> feedback(texts.get().opCancelled()));
+                    context.uiHandler().post(() -> ReAppBinds.feedback(context, texts.get().opCancelled()));
                     return;
                 }
 
                 context.uiHandler().post(() -> {
-                    feedback(String.format(texts.get().smaliSavedTo(), outZip.getName()));
+                    ReAppBinds.feedback(context, String.format(texts.get().smaliSavedTo(), outZip.getName()));
                     context.loadFolderInPane(outZip.getParentFile(), pane1);
                     if (context.paneFolder(true) != null && context.paneFolder(true).equals(context.paneFolder(false))) {
                         context.loadFolderInPane(outZip.getParentFile(), !pane1);
@@ -964,7 +956,7 @@ public class DexTools {
                 });
             } catch (TransferCancelledException | InterruptedException ignored) {
                 outZip.delete();
-                context.uiHandler().post(() -> feedback(texts.get().opCancelled()));
+                context.uiHandler().post(() -> ReAppBinds.feedback(context, texts.get().opCancelled()));
             } catch (Exception e) {
                 if (pm.isCancelling()) {
                     outZip.delete();
@@ -1183,7 +1175,7 @@ public class DexTools {
                             names = names.subList(0, 20);
                         }
                         if (names.size() < 2) {
-                            context.uiHandler().post(() -> feedback(texts.get().foNeedDex()));
+                            context.uiHandler().post(() -> ReAppBinds.feedback(context, texts.get().foNeedDex()));
                             return;
                         }
                         for (String n : names) {
@@ -1219,7 +1211,7 @@ public class DexTools {
                         }
                     }
                     if (inputs.size() < 2) {
-                        context.uiHandler().post(() -> feedback(texts.get().dexNeedTwoToMerge()));
+                        context.uiHandler().post(() -> ReAppBinds.feedback(context, texts.get().dexNeedTwoToMerge()));
                         return;
                     }
                     pm.control().checkpoint();
@@ -1235,7 +1227,7 @@ public class DexTools {
                         String msg = finalGenerated.size() > 1
                                 ? String.format(texts.get().foMergedN(), inputs.size()) + " (" + finalGenerated.size() + " DEX)"
                                 : String.format(texts.get().foMergedN(), inputs.size());
-                        feedback(msg);
+                        ReAppBinds.feedback(context, msg);
                         context.loadFolderInPane(dir, pane1);
                     });
                 }

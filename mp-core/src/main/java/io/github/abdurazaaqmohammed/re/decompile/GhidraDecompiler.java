@@ -72,11 +72,7 @@ public final class GhidraDecompiler {
      */
     public static boolean ensureLoaded(Context context, boolean allowDownload) {
         if (available || context == null) return available;
-        try {
-            NativeReLibraries.ensureLoaded(context, allowDownload, null);
-        } catch (Exception | LinkageError ignored) {
-            // Includes the 32-bit ABIs, which ship no Ghidra core at all.
-        }
+        NativeReLibraries.ensureLoadedFacade(context, allowDownload);
         return available;
     }
 

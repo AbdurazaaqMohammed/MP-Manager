@@ -30,12 +30,10 @@ public final class DexDecompilerImpl implements DexDecompiler {
     @Override
     public BatchResult decompileAll(List<File> inputFiles, ClassExportConsumer consumer,
                                     CancellationCheck cancellation, Runnable checkpoint) throws IOException {
-        JadxDecompileHelper.BatchResult result = JadxDecompileHelper.decompileAllTo(
+        return JadxDecompileHelper.decompileAllTo(
                 inputFiles,
                 consumer::accept,
                 cancellation == null ? null : cancellation::isCancelled,
                 checkpoint);
-        return new BatchResult(result.totalClasses, result.exportedCount, result.failedCount,
-                result.cancelled, result.firstError);
     }
 }

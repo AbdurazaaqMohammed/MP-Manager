@@ -21,14 +21,7 @@ final class ArscTranslationServiceImpl implements ArscTranslationService {
 
     @Override
     public List<ConfigEntry> listStringConfigs(Object table) {
-        List<ArscTranslationEngine.ConfigEntry> source =
-                ArscTranslationEngine.listStringConfigs(table(table));
-        List<ConfigEntry> out = new ArrayList<>(source.size());
-        for (ArscTranslationEngine.ConfigEntry entry : source) {
-            out.add(new ConfigEntry(entry.packageName, entry.qualifiers, entry.displayLabel,
-                    entry.listTitle, entry.translatedCount, entry.totalDefaultCount));
-        }
-        return out;
+        return new ArrayList<>(ArscTranslationEngine.listStringConfigs(table(table)));
     }
 
     @Override

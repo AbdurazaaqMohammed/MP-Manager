@@ -100,7 +100,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                     String replacement = replaceInput.getText().toString();
                     boolean cs = matchCase.isChecked();
                     if (find.isEmpty()) {
-                        feedback(texts.get().foEnterFind());
+                        ReAppBinds.feedback(context, texts.get().foEnterFind());
                         return;
                     }
                     runDexStringReplace(dexFile, zipFileOrNull, find, replacement, cs);
@@ -185,7 +185,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                     File noopOut = tmpOut;
                     tmpOut = null;
                     noopOut.delete();
-                    context.uiHandler().post(() -> feedback(String.format(
+                    context.uiHandler().post(() -> ReAppBinds.feedback(context, String.format(
                             texts.get().dexAntiConfuseNoop(), result.methodsScanned)));
                     return;
                 }
@@ -234,13 +234,6 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     /** Binds the dex dialog texts at the composition root. */
     public static void setTexts(Supplier<DexDialogTexts> supplier) { texts = supplier; }
-
-    private void feedback(CharSequence message) {
-        android.app.Activity activity =
-                context == null ? null : (android.app.Activity) context.context();
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        ReAppBinds.invoke("feedback", activity, message);
-    }
 
     private LinearLayout.LayoutParams layoutParams(int bottomMargin) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -310,7 +303,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                     //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();
                     context.uiHandler().post(() -> {
-                        feedback(String.format(texts.get().foReplaced(), dexFile.getName()));
+                        ReAppBinds.feedback(context, String.format(texts.get().foReplaced(), dexFile.getName()));
                         context.loadFolderInPane(dexFile.getParentFile(), pane1);
                     });
                 }
@@ -318,7 +311,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                     //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();
-                    context.uiHandler().post(() -> feedback(texts.get().cancelled()));
+                    context.uiHandler().post(() -> ReAppBinds.feedback(context, texts.get().cancelled()));
                     return;
                 }
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
@@ -350,7 +343,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                 }
                 if (count == 0) {
                     tmpOut.delete();
-                    context.uiHandler().post(() -> feedback(texts.get().dexNoStringsDecrypted()));
+                    context.uiHandler().post(() -> ReAppBinds.feedback(context, texts.get().dexNoStringsDecrypted()));
                     return;
                 }
                 final File finalTmp = tmpOut;

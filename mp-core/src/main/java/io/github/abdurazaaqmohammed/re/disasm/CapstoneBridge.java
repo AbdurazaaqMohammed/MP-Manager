@@ -62,11 +62,7 @@ public final class CapstoneBridge {
      */
     public static boolean ensureLoaded(Context context, boolean allowDownload) {
         if (available || context == null) return available;
-        try {
-            NativeReLibraries.ensureLoaded(context, allowDownload, null);
-        } catch (Exception | LinkageError ignored) {
-            // Native bridge absent: Java decoders remain the supported path.
-        }
+        NativeReLibraries.ensureLoadedFacade(context, allowDownload);
         return available;
     }
 

@@ -21,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.re.api.ArscTranslationService;
 import io.github.abdurazaaqmohammed.re.apk.ArscData;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationOps.StringEntryRecord;
 import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
@@ -41,25 +42,11 @@ public final class ArscTranslationEngine {
     }
 
     /** Represents one {@code string} resource configuration in {@code resources.arsc}. */
-    public static final class ConfigEntry {
-        public final String packageName;
-        /** Raw REAndroid qualifiers (e.g. {@code ""}, {@code "-ar"}, {@code "-ar-rSA"}). */
-        public final String qualifiers;
-        /** MT-style label (e.g. {@code "[DEFAULT]"}, {@code "ar"}, {@code "ar-rSA"}). */
-        public final String displayLabel;
-        /** Display label with package prefix only when multiple packages define strings. */
-        public final String listTitle;
-        public final int translatedCount;
-        public final int totalDefaultCount;
-
+    public static final class ConfigEntry extends ArscTranslationService.ConfigEntry {
         public ConfigEntry(String packageName, String qualifiers, String displayLabel,
                     String listTitle, int translatedCount, int totalDefaultCount) {
-            this.packageName = packageName;
-            this.qualifiers = qualifiers;
-            this.displayLabel = displayLabel;
-            this.listTitle = listTitle;
-            this.translatedCount = translatedCount;
-            this.totalDefaultCount = totalDefaultCount;
+            super(packageName, qualifiers, displayLabel, listTitle,
+                    translatedCount, totalDefaultCount);
         }
     }
 
