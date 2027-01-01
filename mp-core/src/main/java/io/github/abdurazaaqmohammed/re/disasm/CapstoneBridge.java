@@ -14,7 +14,7 @@ import io.github.abdurazaaqmohammed.re.NativeReLibraries;
  * longer packaged in the APK: it is downloaded on first use in the native RE
  * hub and loaded by {@link NativeReLibraries} (see the
  * {@code libmp_capstone_jni.so} exclusion in {@code app/build.gradle}).
- * Until {@link #ensureLoaded(Context)} has run, every entry point here simply
+ * Until {@link #ensureLoaded(Context, boolean)} has run, every entry point here simply
  * reports unavailable and the pure-Java decoders take over, exactly as when
  * the bundled library could not be loaded (unit tests, unusual device).
  *
@@ -43,16 +43,6 @@ public final class CapstoneBridge {
     public static String version() {
         String current = version;
         return current == null ? "" : current;
-    }
-
-    /**
-     * Loads the bridge from an already-downloaded (or bundled) copy; never
-     * downloads. Delegates to {@link NativeReLibraries}.
-     *
-     * @return true when the native bridge is loaded afterwards
-     */
-    public static boolean ensureLoaded(Context context) {
-        return ensureLoaded(context, false);
     }
 
     /**

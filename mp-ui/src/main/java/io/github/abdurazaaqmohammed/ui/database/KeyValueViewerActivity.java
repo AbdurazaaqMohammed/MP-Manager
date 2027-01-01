@@ -484,7 +484,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                 getString(R.string.database_key), null, false);
         TextInputEditText keyInput = (TextInputEditText) keyLayout.getEditText();
         keyInput.setSingleLine(true);
-        body.addView(keyLayout, layoutParams(dp(8)));
+        body.addView(keyLayout, DbViewerShared.layoutParams(dp(8)));
 
         TextInputLayout valueLayout = MpFields.outlinedText(dialogContext,
                 getString(R.string.database_value), null, true);
@@ -493,7 +493,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         valueInput.setMinLines(3);
         valueInput.setGravity(Gravity.TOP | Gravity.START);
         valueInput.setTypeface(Typeface.MONOSPACE);
-        body.addView(valueLayout, layoutParams(dp(8)));
+        body.addView(valueLayout, DbViewerShared.layoutParams(dp(8)));
 
         MaterialCheckBox hex = MpFields.checkBox(dialogContext,
                 getString(R.string.database_hex), false, null);
@@ -832,9 +832,4 @@ public class KeyValueViewerActivity extends BaseActivity {
         return DbViewerShared.wrap();
     }
 
-    private LinearLayout.LayoutParams layoutParams(int bottomMargin) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(match(), wrap());
-        lp.bottomMargin = bottomMargin;
-        return lp;
-    }
 }

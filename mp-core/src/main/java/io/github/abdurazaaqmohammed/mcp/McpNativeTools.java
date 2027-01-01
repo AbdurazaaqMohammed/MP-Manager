@@ -22,6 +22,7 @@ import io.github.abdurazaaqmohammed.domain.mcp.tools.McpNativeRePort;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.nativelib.InstructionDecoder;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import java.util.Locale;
 
 /**
@@ -624,8 +625,8 @@ public class McpNativeTools {
             result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
             result.addProperty("address", "0x" + Long.toHexString(addr));
             result.addProperty("file_offset", offset);
-            result.addProperty("old_hex", hexOf(original));
-            result.addProperty("new_hex", hexOf(patch));
+            result.addProperty("old_hex", HashUtil.toHex(original));
+            result.addProperty("new_hex", HashUtil.toHex(patch));
             result.addProperty("written_back", lib.entryName);
             result.addProperty("warning", "Patched in the working copy. Call mp_apk_build to produce a signed APK.");
             return result;
@@ -717,12 +718,6 @@ public class McpNativeTools {
                     + obj.get("summary").getAsString() + ")");
         }
         return obj;
-    }
-
-    private static String hexOf(byte[] bytes) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : bytes) sb.append(String.format("%02x", b));
-        return sb.toString();
     }
 
     /** Re-inserts the patched temp file into the owning session APK. */

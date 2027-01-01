@@ -256,7 +256,7 @@ public final class NinePatchChunk {
         return sorted;
     }
 
-    private static int readInt(byte[] data, int offset) {
+    static int readInt(byte[] data, int offset) {
         return ((data[offset] & 0xFF) << 24)
                 | ((data[offset + 1] & 0xFF) << 16)
                 | ((data[offset + 2] & 0xFF) << 8)

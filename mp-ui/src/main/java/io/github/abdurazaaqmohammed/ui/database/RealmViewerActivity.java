@@ -499,7 +499,7 @@ public class RealmViewerActivity extends BaseActivity {
                     && fieldIndex < rowValues.length && rowValues[fieldIndex] != null) {
                 input.setText(rowValues[fieldIndex]);
             }
-            body.addView(layout, layoutParams(dp(8)));
+            body.addView(layout, DbViewerShared.layoutParams(dp(8)));
             inputs.add(input);
             editable.add(field);
 
@@ -736,7 +736,7 @@ public class RealmViewerActivity extends BaseActivity {
                 R.drawable.add_24px, UiButtons.Variant.TONAL);
         AppFont.applyTo(addClass);
         addClass.setOnClickListener(v -> promptAddClass());
-        body.addView(addClass, layoutParams(dp(8)));
+        body.addView(addClass, DbViewerShared.layoutParams(dp(8)));
 
         ScrollView scroll = new ScrollView(dialogContext);
         LinearLayout list = new LinearLayout(dialogContext);
@@ -772,7 +772,7 @@ public class RealmViewerActivity extends BaseActivity {
             inner.addView(fieldsView);
             card.addView(inner);
             card.setOnClickListener(v -> showClassActions(info));
-            body.addView(card, layoutParams(dp(8)));
+            body.addView(card, DbViewerShared.layoutParams(dp(8)));
         }
 
         DialogUtil.showStyled(builder
@@ -822,7 +822,7 @@ public class RealmViewerActivity extends BaseActivity {
         TextInputLayout nameLayout = MpFields.outlinedText(dialogContext,
                 getString(R.string.database_field_name), null, false);
         TextInputEditText nameInput = (TextInputEditText) nameLayout.getEditText();
-        body.addView(nameLayout, layoutParams(dp(8)));
+        body.addView(nameLayout, DbViewerShared.layoutParams(dp(8)));
 
         List<RealmFieldType> types = RealmEditor.addableTypes();
         String[] typeLabels = new String[types.size()];
@@ -831,7 +831,7 @@ public class RealmViewerActivity extends BaseActivity {
         TextInputLayout typeLayout = MpFields.exposedSelect(dialogContext,
                 getString(R.string.database_field_type), typeLabels, 0,
                 index -> chosen[0] = types.get(index));
-        body.addView(typeLayout, layoutParams(dp(8)));
+        body.addView(typeLayout, DbViewerShared.layoutParams(dp(8)));
 
         MaterialCheckBox primary = MpFields.checkBox(dialogContext,
                 getString(R.string.database_field_primary), false, null);
@@ -1108,12 +1108,6 @@ public class RealmViewerActivity extends BaseActivity {
 
     private int wrap() {
         return DbViewerShared.wrap();
-    }
-
-    private LinearLayout.LayoutParams layoutParams(int bottomMargin) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(match(), wrap());
-        lp.bottomMargin = bottomMargin;
-        return lp;
     }
 
     private LinearLayout.LayoutParams matchWrap() {

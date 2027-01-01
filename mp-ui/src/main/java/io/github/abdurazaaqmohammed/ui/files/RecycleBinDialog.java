@@ -302,12 +302,12 @@ public final class RecycleBinDialog {
     private void applyFilterAndSort() {
         filteredEntries.clear();
         filteredEntries.addAll(RecycleBinFilterRules.defaultInstance.filterAndSort(
-                allEntries, currentQuery, sortOrder()));
+                allEntries, currentQuery, sortOrderFor(sortMode)));
         adapter.notifyDataSetChanged();
         updateChrome();
     }
 
-    private RecycleBinFilterRules.SortOrder sortOrder() {
+    static RecycleBinFilterRules.SortOrder sortOrderFor(int sortMode) {
         switch (sortMode) {
             case SORT_MODIFIED_TIME: return RecycleBinFilterRules.SortOrder.MODIFIED_TIME;
             case SORT_NAME: return RecycleBinFilterRules.SortOrder.NAME;

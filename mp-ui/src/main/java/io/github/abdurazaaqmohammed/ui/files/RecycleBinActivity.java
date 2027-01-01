@@ -400,17 +400,9 @@ public class RecycleBinActivity extends BaseActivity {
     private void applyFilterAndSort() {
         filteredEntries.clear();
         filteredEntries.addAll(RecycleBinFilterRules.defaultInstance.filterAndSort(
-                allEntries, currentQuery, sortOrder()));
+                allEntries, currentQuery, RecycleBinDialog.sortOrderFor(sortMode)));
         adapter.notifyDataSetChanged();
         updateChrome();
-    }
-
-    private RecycleBinFilterRules.SortOrder sortOrder() {
-        switch (sortMode) {
-            case SORT_MODIFIED_TIME: return RecycleBinFilterRules.SortOrder.MODIFIED_TIME;
-            case SORT_NAME: return RecycleBinFilterRules.SortOrder.NAME;
-            default: return RecycleBinFilterRules.SortOrder.DELETION_TIME;
-        }
     }
 
     private void updateChrome() {

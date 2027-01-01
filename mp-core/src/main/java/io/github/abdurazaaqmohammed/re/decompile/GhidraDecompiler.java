@@ -55,16 +55,6 @@ public final class GhidraDecompiler {
     }
 
     /**
-     * Loads the decompiler core from an already-downloaded (or bundled) copy;
-     * never downloads. Delegates to {@link NativeReLibraries}.
-     *
-     * @return true when the native core is loaded afterwards
-     */
-    public static boolean ensureLoaded(Context context) {
-        return ensureLoaded(context, false);
-    }
-
-    /**
      * Ensures the decompiler core is loaded, optionally downloading it first
      * (entry flows that already obtained download consent). Download/load
      * failures are swallowed into {@code false}: callers keep the structural

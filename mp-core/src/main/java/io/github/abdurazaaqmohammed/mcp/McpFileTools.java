@@ -426,8 +426,8 @@ public final class McpFileTools {
         JsonObject result = new JsonObject();
         result.addProperty("path", file.getPath());
         result.addProperty("offset", position);
-        result.addProperty("old_hex", hexOf(oldBytes));
-        result.addProperty("new_hex", hexOf(patch));
+        result.addProperty("old_hex", HashUtil.toHex(oldBytes));
+        result.addProperty("new_hex", HashUtil.toHex(patch));
         return result;
     }
 
@@ -477,12 +477,6 @@ public final class McpFileTools {
         }
         result.add("rules", rules);
         return result;
-    }
-
-    private static String hexOf(byte[] bytes) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : bytes) sb.append(String.format("%02x", b));
-        return sb.toString();
     }
 
     public JsonObject search(JsonObject args) throws McpJson.McpToolException {
