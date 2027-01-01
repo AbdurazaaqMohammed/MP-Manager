@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.rosemoe.sora.text.Cursor;
 
 /** Cursor navigation and animated scroll helpers extracted from UnifiedEditorFragment (W-13 pass 2). */
 final class UnifiedEditorNavigationOps {
@@ -145,6 +146,20 @@ final class UnifiedEditorNavigationOps {
         int[] pos = fragment.navigationHistory.get(fragment.historyPointer);
         fragment.editor.setSelection(pos[0], pos[1]);
         fragment.isNavigating = false;
+    }
+
+    /** Moves the cursor to the start of the current line, recording the old position. */
+    static void jumpToStartOfLine(UnifiedEditorFragment fragment) {
+        Cursor c = fragment.editor.getCursor();
+        recordPosition(fragment, c.getLeftLine(), c.getLeftColumn());
+        fragment.editor.setSelection(c.getLeftLine(), 0);
+    }
+
+    /** Moves the cursor to the end of the current line, recording the old position. */
+    static void jumpToEndOfLine(UnifiedEditorFragment fragment) {
+        Cursor c = fragment.editor.getCursor();
+        recordPosition(fragment, c.getLeftLine(), c.getLeftColumn());
+        fragment.editor.setSelection(c.getLeftLine(), fragment.editor.getText().getColumnCount(c.getLeftLine()));
     }
 
 }

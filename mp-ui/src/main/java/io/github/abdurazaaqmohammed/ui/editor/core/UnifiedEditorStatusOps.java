@@ -11,12 +11,16 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 import io.github.rosemoe.sora.text.LineSeparator;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /** Interactive status strip extracted from UnifiedEditorFragment (W-13 pass 2). */
 final class UnifiedEditorStatusOps {
 
     private UnifiedEditorStatusOps() {
     }
+
+    private static final String[] LINEBREAKS = { "LF (\\n)", "CRLF (\\r\\n)", "CR (\\r)" };
 
     static void setupInteractiveStatusStrip(UnifiedEditorFragment fragment, @NonNull View root) {
         fragment.statusCursorBtn = root.findViewById(R.id.status_cursor_btn);
@@ -28,15 +32,15 @@ final class UnifiedEditorStatusOps {
         }
         if (fragment.statusEolBtn != null) {
             fragment.statusEolBtn.setContentDescription(fragment.getString(R.string.editor_status_eol_description));
-            fragment.statusEolBtn.setOnClickListener(v -> fragment.toggleLineEndings());
+            fragment.statusEolBtn.setOnClickListener(v -> toggleLineEndings(fragment));
         }
         if (fragment.statusCharsetBtn != null) {
             fragment.statusCharsetBtn.setContentDescription(fragment.getString(R.string.editor_status_charset_description));
             // Reuse the encoding-aware dialog instead of a second charset list.
             // Smali/Java tabs have no TextFileEncoding and hide the control.
-            fragment.statusCharsetBtn.setOnClickListener(v -> fragment.showCharsetDialog(false));
+            fragment.statusCharsetBtn.setOnClickListener(v -> UnifiedEditorFragmentMergeHelper.showCharsetDialog(fragment.requireContext(), fragment.getActivity(), false));
             fragment.statusCharsetBtn.setOnLongClickListener(v -> {
-                fragment.showCharsetDialog(true);
+                UnifiedEditorFragmentMergeHelper.showCharsetDialog(fragment.requireContext(), fragment.getActivity(), true);
                 return true;
             });
         }
@@ -98,6 +102,18 @@ final class UnifiedEditorStatusOps {
             fragment.statusEolBtn.setAlpha(editable ? 1.0f : 0.5f);
         }
         updateInteractiveStatusStrip(fragment);
+    }
+
+    static void showLinebreakDialog(UnifiedEditorFragment fragment) {
+        DialogUtil.showStyled(BaseDialog.builder(fragment.requireContext())
+                .setTitle(R.string.set_linebreak_type)
+                .setItems(LINEBREAKS, (dialog, which) -> {
+                    LineSeparator ls = which == 0 ? LineSeparator.LF : which == 1 ? LineSeparator.CRLF : LineSeparator.CR;
+                    fragment.editor.setLineSeparator(ls);
+                    refreshStatusStrip(fragment);
+                    MpFeedback.show(fragment.requireActivity(),
+                            fragment.getString(R.string.linebreak_type_set_to, LINEBREAKS[which]), null);
+                }));
     }
 
 }

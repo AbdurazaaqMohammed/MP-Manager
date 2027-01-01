@@ -159,8 +159,8 @@ final class UnifiedEditorFileMenuOps {
                         }
                     }
                 }
-                case FILE_MENU_SMALI_JAVA -> fragment.smali2java();
-                case FILE_MENU_INSTRUCTIONS -> fragment.showInstructionsQuery();
+                case FILE_MENU_SMALI_JAVA -> UnifiedEditorSmaliNavOps.smali2java(fragment);
+                case FILE_MENU_INSTRUCTIONS -> UnifiedEditorSmaliNavOps.showInstructionsQuery(fragment);
                 case FILE_MENU_METHODS -> fragment.showMethodFieldList();
                 case FILE_MENU_PREFS -> {
                     if (fragment.callback != null) {
@@ -356,10 +356,10 @@ final class UnifiedEditorFileMenuOps {
                     if (fragment.callback != null) fragment.callback.onReloadRequested();
                     else if (fragment.getActivity() instanceof DexEditorActivity dexActivity) dexActivity.reloadCurrentTab();
                     break;
-                case subReloadCharset: fragment.showCharsetDialog(true); break;
-                case subSetEncoding: fragment.showCharsetDialog(false); break;
-                case subLinebreak: fragment.showLinebreakDialog(); break;
-                case subStats: fragment.showStatistics(); break;
+                case subReloadCharset: UnifiedEditorFragmentMergeHelper.showCharsetDialog(fragment.requireContext(), fragment.getActivity(), true); break;
+                case subSetEncoding: UnifiedEditorFragmentMergeHelper.showCharsetDialog(fragment.requireContext(), fragment.getActivity(), false); break;
+                case subLinebreak: UnifiedEditorStatusOps.showLinebreakDialog(fragment); break;
+                case subStats: UnifiedEditorDialogOps.showStatistics(fragment); break;
                 case subAxml: if (fragment.callback != null) fragment.callback.onToggleAxmlMode(); break;
             }
             return true;

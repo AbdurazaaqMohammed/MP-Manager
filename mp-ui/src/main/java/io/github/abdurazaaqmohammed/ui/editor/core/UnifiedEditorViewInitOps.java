@@ -22,6 +22,8 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliCursorUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
+import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
+import android.content.Intent;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionCancellation;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionResult;
 import com.zerostudio.idea.widget.editor.symbolinput.v2.model.SymbolAction;
@@ -90,7 +92,7 @@ final class UnifiedEditorViewInitOps {
             });
         }
         fragment.textviewLeft = view.findViewById(R.id.textview_left);
-        fragment.setupInteractiveStatusStrip(view);
+        UnifiedEditorStatusOps.setupInteractiveStatusStrip(fragment, view);
 
         fragment.positionManager = EditorPositionManager.getInstance(fragment.requireContext());
         fragment.editorPrefs = UiPortsPrefs.uiStore().open("editor_prefs");
@@ -100,14 +102,14 @@ final class UnifiedEditorViewInitOps {
 
         if (fragment.symbolInputView != null) {
             fragment.symbolActionHost = new SoraSymbolActionHost(fragment.editor, fragment.isSmali ? "#" : "//",
-                    () -> fragment.openSymbolDrawerScreen(false), fragment::executeBottomBarCustomAction,
+                    () -> openSymbolDrawerScreen(fragment, false), (id, text, secondText, options) -> UnifiedEditorBottomBarOps.executeBottomBarCustomAction(fragment, id, text, secondText, options),
                     cmd -> routeHistoryCommand(fragment, cmd));
             fragment.symbolInputView.setOnOpenManagerListener(() -> {
-                fragment.openSymbolDrawerScreen(false);
+                openSymbolDrawerScreen(fragment, false);
                 return Unit.INSTANCE;
             });
             fragment.symbolInputView.setOnOpenSettingsListener(() -> {
-                fragment.openSymbolDrawerScreen(false);
+                openSymbolDrawerScreen(fragment, false);
                 return Unit.INSTANCE;
             });
             fragment.symbolInputView.setOnSymbolActionListener((symbol, longPress) -> {
@@ -261,7 +263,7 @@ final class UnifiedEditorViewInitOps {
                 fragment.positionManager.savePosition(fragment.className, position, fragment.editor.getCursor().getLeftColumn());
             }
             fragment.isReload = false;
-            fragment.updateInteractiveStatusStrip();
+            UnifiedEditorStatusOps.updateInteractiveStatusStrip(fragment);
             if (fragment.callback != null) {
                 fragment.callback.onContentModified(fragment.className);
                 if (fragment.businessSession != null) {
@@ -275,8 +277,8 @@ final class UnifiedEditorViewInitOps {
             }
         });
         fragment.editor.subscribeEvent(SelectionChangeEvent.class, (event, unsubscribe) -> {
-            fragment.updateUndoRedoButtons();
-            fragment.updateInteractiveStatusStrip();
+            UnifiedEditorSessionOps.updateUndoRedoButtons(fragment);
+            UnifiedEditorStatusOps.updateInteractiveStatusStrip(fragment);
             if (fragment.callback != null) {
                 if (fragment.businessSession != null) {
                     fragment.callback.onUndoRedoChanged(fragment.canUndoFromBusiness(), fragment.canRedoFromBusiness());
@@ -287,26 +289,28 @@ final class UnifiedEditorViewInitOps {
             if (!fragment.isNavigating) {
                 UnifiedEditorNavigationOps.recordPosition(fragment, fragment.editor.getCursor().getLeftLine(), fragment.editor.getCursor().getLeftColumn());
             }
-            if (fragment.isSmali) fragment.updateSmaliCursorInfo();
+            if (fragment.isSmali) UnifiedEditorSmaliNavOps.updateSmaliCursorInfo(fragment);
         });
 
         AppExecutors.mainHandler().post(() -> {
             if (!fragment.isAdded()) return;
-            fragment.updateEditorUI();
-            fragment.loadEditorSettings(true);
-//            if (fragment.isSmali && symbolInput != null) {
-//                symbolInput.bindEditor(fragment.editor);
-//                symbolInput.addSymbols(SYMBOLS, SYMBOL_INSERT_TEXT);
-//            }
+            UnifiedEditorSyntaxUiOps.updateEditorUI(fragment);
+            UnifiedEditorSyntaxUiOps.loadEditorSettings(fragment, true);
+
             if (!fragment.contentApplied && fragment.initialContentText != null) {
                 fragment.isInitializing = true;
                 fragment.contentApplied = true;
                 fragment.editor.setText(fragment.initialContentText);
-                fragment.bindDexBusinessSession(fragment.initialContentText);
-                fragment.postInitialize(false);
+                UnifiedEditorSessionOps.bindDexBusinessSession(fragment, fragment.initialContentText);
+                UnifiedEditorSmaliNavOps.postInitialize(fragment, false);
             } else if (!fragment.contentApplied && fragment.isSmali) {
-                fragment.loadSmaliInBackground();
+                UnifiedEditorSmaliNavOps.loadSmaliInBackground(fragment);
             }
         });
+    }
+
+    static void openSymbolDrawerScreen(UnifiedEditorFragment fragment, boolean settings) {
+        fragment.startActivity(new Intent(fragment.requireContext(), SymbolDrawerActivity.class)
+                .putExtra(SymbolDrawerActivity.EXTRA_SETTINGS, settings));
     }
 }

@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerMigration;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
 
@@ -44,14 +45,14 @@ final class UnifiedEditorBottomBarOps {
                             if (imm != null) imm.showSoftInput(fragment.searchInput, InputMethodManager.SHOW_IMPLICIT);
                         }
                     } else {
-                        fragment.goToMatch(true);
+                        UnifiedEditorSearchOps.goToMatch(fragment, true);
                     }
                     break;
                 case LEGACY_ACTION_FIND_REPLACE:
                     // Buttons created before the options feature behaved as regex + match case
                     UnifiedEditorFragmentMergeHelper.performFindAndReplace(
                             fragment, fragment.editor, text, secondText, options == null ? "rc" : options,
-                            fragment::showInvalidRegexError);
+                            e -> UnifiedEditorSearchOps.showInvalidRegexError(fragment, e));
                     break;
                 case LEGACY_ACTION_REPLACE_LINE_CLIPBOARD: {
                     Cursor cursor = fragment.editor.getCursor();
@@ -69,6 +70,16 @@ final class UnifiedEditorBottomBarOps {
         } catch (Exception e) {
             new ErrorUtil(fragment.getActivity()).showError(e);
             return false;
+        }
+    }
+
+    static void loadBottomBarFunctions(UnifiedEditorFragment fragment) {
+        if (fragment.symbolInputView == null) return;
+        try {
+            SymbolDrawerMigration.migrate(fragment.requireContext());
+            fragment.symbolInputView.onHostResume();
+        } catch (Exception e) {
+            if (fragment.getContext() != null) new ErrorUtil(fragment.getActivity()).showError(e);
         }
     }
 }
