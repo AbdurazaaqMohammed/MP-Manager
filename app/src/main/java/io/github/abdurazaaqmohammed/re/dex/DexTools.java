@@ -1,8 +1,6 @@
 package io.github.abdurazaaqmohammed.re.dex;
 
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexToolsRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -15,13 +13,7 @@ import io.github.abdurazaaqmohammed.re.apk.DexMergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.DexRepairEngine;
 import io.github.abdurazaaqmohammed.re.apk.DexStringDecryptor;
 import io.github.abdurazaaqmohammed.re.apk.DexStringUtil;
-import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
-import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
-import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
+import io.github.abdurazaaqmohammed.re.impl.ReAppBinds;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -100,7 +92,6 @@ import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.re.api.DexDialogApi;
 import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 
 /**
@@ -127,16 +118,14 @@ public class DexTools {
     }
 
     private final ReHost context;
-    private final DialogUtil dialogUtil;
     private final boolean pane1;
     private final OpenWith openWith;
     private final DexDialogApi dexDialogApi;
 
     public DexTools(ReHost context,
-                    DialogUtil dialogUtil, boolean pane1, OpenWith openWith,
+                    boolean pane1, OpenWith openWith,
                     DexDialogApi dexDialogApi) {
         this.context = context;
-        this.dialogUtil = dialogUtil;
         this.pane1 = pane1;
         this.openWith = openWith;
         this.dexDialogApi = dexDialogApi;
@@ -154,7 +143,7 @@ public class DexTools {
         android.app.Activity activity =
                 context == null ? null : (android.app.Activity) context.context();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        ReAppBinds.invoke("feedback", activity, message);
     }
 
 
@@ -169,15 +158,14 @@ public class DexTools {
                 ReContract.ARSC_MODE_EDITOR,
                 ReContract.ARSC_MODE_TRANSLATE,
                 ReContract.ARSC_MODE_QUERIER};
-        showDialog(BaseDialog.builder(context.context())
+        showDialog(((MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", context.context()))
                 .setTitle(texts.get().openWith())
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
                     dialog.dismiss();
                     if (ReContract.ARSC_MODE_TRANSLATE.equals(modes[which])) {
-                        Intent arscIntent = new Intent(context.context(), ArscTranslationActivity.class)
-                                .putExtra("path", arscFile.getAbsolutePath())
-                                .putExtra("apkPath", zipFile == null ? null : zipFile.getAbsolutePath())
-                                .putExtra("zipEntryPath", entryPath);
+                        Intent arscIntent = (Intent) ReAppBinds.invoke("arscTranslateFileIntent",
+                                context.context(), arscFile.getAbsolutePath(),
+                                zipFile == null ? null : zipFile.getAbsolutePath(), entryPath);
                         if (zipFile != null) context.startActivityForResult(arscIntent, 757);
                         else context.context().startActivity(arscIntent);
                         return;
@@ -209,7 +197,7 @@ public class DexTools {
                 "Anti Confuse (remove array-payload junk)",
                 texts.get().dexMerge(),
                 texts.get().dexBrowser()};
-        showDialog(BaseDialog.builder(context.context())
+        showDialog(((MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", context.context()))
                 .setTitle(displayName)
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
                     dialog.dismiss();
@@ -230,10 +218,9 @@ public class DexTools {
                     } else if (which == 9) {
                         mergeDexOption(dexFile, zipFile);
                     } else if (which == 10) {
-                        Intent browser = new Intent(context.context(), DexBrowserActivity.class);
                         File target = zipFile != null ? zipFile : dexFile;
-                        browser.putExtra(DexBrowserActivity.EXTRA_APK, target.getAbsolutePath());
-                        context.context().startActivity(browser);
+                        context.context().startActivity((Intent) ReAppBinds.invoke(
+                                "dexBrowserIntent", context.context(), target.getAbsolutePath()));
                     } else if (which == 5) {
                         // MT-style standalone translation mode (multidex dialog
                         // first when the dex comes from an archive).
@@ -373,7 +360,7 @@ public class DexTools {
     private void startDexActivity(Intent intent, List<String> paths) {
         // Android may create the editor after another pane starts staging an archive.
         // Keep its inputs leased through that handoff, then let the session own them.
-        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
+        DexWorkspaceRepository workspace = ((DexWorkspaceRepository) ReAppBinds.invoke("dexWorkspaceRepository"));
         for (String path : paths) workspace.keepForResult(new File(path));
         try {
             context.startActivityForResult(intent, 757);
@@ -422,7 +409,7 @@ public class DexTools {
             String dir = session.outputDir.getAbsolutePath();
             if (stagedPath.startsWith(dir + File.separator)) return session.zipFile;
         }
-        return ServiceLocator.get().dexWorkspaceRepository().archiveFor(new File(stagedPath));
+        return ((DexWorkspaceRepository) ReAppBinds.invoke("dexWorkspaceRepository")).archiveFor(new File(stagedPath));
     }
 
     public static synchronized DexPreExtract preExtractAllDex(Context ctx, File zipFile, boolean force) {
@@ -437,7 +424,7 @@ public class DexTools {
             dexPreExtracts.remove(key);
             retiredDexPreExtracts.add(existing);
         }
-        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
+        DexWorkspaceRepository workspace = ((DexWorkspaceRepository) ReAppBinds.invoke("dexWorkspaceRepository"));
         DexWorkspaceRepository.Lease extraction;
         try {
             extraction = workspace.create(ctx.getFilesDir(), DexWorkspaceRepository.EXTRACT_PREFIX);
@@ -542,12 +529,12 @@ public class DexTools {
 
     static synchronized void cleanupDexWorkDirs(Context ctx) {
         pruneDexPreExtracts();
-        ServiceLocator.get().dexWorkspaceRepository().cleanup(ctx.getFilesDir(), ctx.getCacheDir());
+        ((DexWorkspaceRepository) ReAppBinds.invoke("dexWorkspaceRepository")).cleanup(ctx.getFilesDir(), ctx.getCacheDir());
         dexPreExtracts.values().removeIf(session -> session.done.getCount() == 0 && !session.outputDir.isDirectory());
     }
 
     private static void pruneDexPreExtracts() {
-        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
+        DexWorkspaceRepository workspace = ((DexWorkspaceRepository) ReAppBinds.invoke("dexWorkspaceRepository"));
         Iterator<DexPreExtract> retired = retiredDexPreExtracts.iterator();
         while (retired.hasNext()) {
             DexPreExtract session = retired.next();
@@ -612,7 +599,7 @@ public class DexTools {
             if (initialIndex >= 0 && initialIndex < selectedItems.length) selectedItems[initialIndex] = true;
         } catch (NumberFormatException ignored) { }
 
-        DexWorkspaceRepository.Lease selectionLease = ServiceLocator.get().dexWorkspaceRepository().retain(session.outputDir);
+        DexWorkspaceRepository.Lease selectionLease = ((DexWorkspaceRepository) ReAppBinds.invoke("dexWorkspaceRepository")).retain(session.outputDir);
         showMultiDexPickerDialog(dexNames, selectedItems, selectionLease::close, sel -> {
             List<String> selectedNames = new ArrayList<>();
             for (int k = 0; k < sel.length; k++) {
@@ -649,7 +636,7 @@ public class DexTools {
         }
         if (!allThere) useSession = preExtractAllDex(context.context(), zipFile, true);
         final DexPreExtract waitSession = useSession;
-        final DexWorkspaceRepository.Lease launchLease = ServiceLocator.get().dexWorkspaceRepository().retain(waitSession.outputDir);
+        final DexWorkspaceRepository.Lease launchLease = ((DexWorkspaceRepository) ReAppBinds.invoke("dexWorkspaceRepository")).retain(waitSession.outputDir);
         if (waitSession.done.getCount() == 0 && waitSession.error == null) {
             try {
                 openExtractedDex(waitSession, selectedNames, openTab);
@@ -749,7 +736,7 @@ public class DexTools {
             try {
                 pm.control().checkpoint();
                 if (zipFile == null) {
-                    if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(dexFile);
+                    if ((Boolean) ReAppBinds.invoke("genBackup")) FileUtils.backupOnce(dexFile);
                 }
                 // Pre-repair corrupted/zeroed headers and recalculate checksums if needed
                 DexRepairEngine.repairHeader(dexFile);
@@ -1043,13 +1030,13 @@ public class DexTools {
                         if (resolved != null && resolved.stagedPayloadFile() != null && resolved.stagedPayloadFile().isFile()) {
                             FileUtils.copyFile(resolved.stagedPayloadFile(), tempFile);
                         } else if (resolved != null && resolved.originBasePath() != null) {
-                            ArchivePasswordPrompt.extractEntry((android.app.Activity) context.context(),
+                            ReAppBinds.invoke("extractArchiveEntry", context.context(),
                                     zipFile, resolved.originBasePath(), tempFile);
                         } else {
-                            ArchivePasswordPrompt.extractEntry((android.app.Activity) context.context(), zipFile, fullPath, tempFile);
+                            ReAppBinds.invoke("extractArchiveEntry", context.context(), zipFile, fullPath, tempFile);
                         }
                     } else {
-                        ArchivePasswordPrompt.extractEntry((android.app.Activity) context.context(), zipFile, fullPath, tempFile);
+                        ReAppBinds.invoke("extractArchiveEntry", context.context(), zipFile, fullPath, tempFile);
                     }
                     if (isNonBaseSplitApkInBundle(context.context(), zipFile, name, tempFile)) {
                         context.uiHandler().post(() -> {
@@ -1075,17 +1062,16 @@ public class DexTools {
                             openXmlInEditor(tempFile, zipFile, fullPath);
                         }
                     } else if (name.endsWith(".smali")) {
-                        context.startActivityForResult(new Intent(context.context(), TextEditorActivity.class)
-                                .putExtra("zf", zipFile.getPath())
-                                .putExtra("zipEntryPath", fullPath)
-                                .putExtra("path", tempFile.getPath()), 757);
+                        context.startActivityForResult((Intent) ReAppBinds.invoke("textEditorIntent",
+                                        context.context(), zipFile.getPath(), fullPath, tempFile.getPath(), null, false),
+                                757);
                     } else if (name.equals("resources.arsc")) {
                         context.uiHandler().post(() -> showArscOpenWith(tempFile, zipFile, fullPath));
                     } else if (HashUtil.isChecksumFile(name)) {
                         // Tapping a .sfv/.md5 entry verifies it against its sibling
                         // archive entries instead of falling through to open-with.
-                        context.uiHandler().post(() -> new ChecksumDialogs((android.app.Activity) context.context(), dialogUtil)
-                                .showZipChecksumVerifyDialog(zipFile, fullPath));
+                        context.uiHandler().post(() -> ReAppBinds.invoke("zipChecksumVerifyDialog",
+                                context.context(), zipFile, fullPath));
                     } else if (io.github.abdurazaaqmohammed.domain.files.OpenTargetRules.isCompareDiffName(name)) {
                         context.uiHandler().post(() -> context.context().startActivity(
                                 context.dexCompareIntentForFile(tempFile)));
@@ -1145,13 +1131,8 @@ public class DexTools {
             }
             final String rssPath = tmpRss == null ? null : tmpRss.getPath();
             context.uiHandler().post(() -> {
-                Intent intent = new Intent(context.context(), TextEditorActivity.class)
-                        .putExtra("zf", zipFile.getPath())
-                        .putExtra("zipEntryPath", fullPath)
-                        .putExtra("path", tempFile.getPath());
-                if (rssPath != null) {
-                    intent.putExtra("rssPath", rssPath).putExtra("axml", true);
-                }
+                Intent intent = (Intent) ReAppBinds.invoke("textEditorIntent",
+                        context.context(), zipFile.getPath(), fullPath, tempFile.getPath(), rssPath, true);
                 context.startActivityForResult(intent, 757);
             });
         });

@@ -13,8 +13,6 @@ import java.util.List;
 
 import androidx.annotation.Nullable;
 
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-
 
 /**
  * The seam between the host application (file manager shell) and the
@@ -131,9 +129,10 @@ public interface ReGateway {
     /**
      * Signature tool workflows bound to one host pane. The gateway
      * implementation constructs the seam type, so host code never calls
-     * its constructor.
+     * its constructor. The pane dialog helper passes opaquely; callers
+     * supply the host pane instance they already hold.
      */
-    ApkSignatureToolsBridge newApkSignatureTools(ReHost host, DialogUtil dialogUtil,
+    ApkSignatureToolsBridge newApkSignatureTools(ReHost host, Object paneDialogs,
                                                  boolean pane1);
 
     /** Assembles a smali directory into a temporary mini DEX file. */

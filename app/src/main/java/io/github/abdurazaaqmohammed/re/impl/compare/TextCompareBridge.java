@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.domain.compare.text.LoadedText;
 import io.github.abdurazaaqmohammed.domain.compare.text.TextComparePort;
 import io.github.abdurazaaqmohammed.domain.compare.text.TextDiffHunk;
 import io.github.abdurazaaqmohammed.re.api.ManifestPermissionCommenter;
+import io.github.abdurazaaqmohammed.re.impl.ReAppBinds;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.text.AbxUtil;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
@@ -161,7 +162,7 @@ public class TextCompareBridge implements TextComparePort {
     private Context resolveContext() {
         if (appContext != null) return appContext;
         try {
-            return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appContext();
+            return (Context) ReAppBinds.invoke("appContext");
         } catch (Throwable ignored) {
             return null;
         }

@@ -1,51 +1,47 @@
 package io.github.abdurazaaqmohammed.re.impl;
 
-
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogPort;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 
 import java.io.File;
 
-/** Delegates each signature dialog launch to its engine class. */
+/**
+ * Delegates each signature dialog launch to the app bind target. The pane
+ * dialog helper passes opaquely so this file stays free of ui imports.
+ */
 public class ApkSignatureDialogPortImpl implements ApkSignatureDialogPort {
 
-    private final DialogUtil dialogUtil;
+    private final Object paneDialogs;
 
-    /** Creates the port bound to one host pane's dialog util. */
-    public ApkSignatureDialogPortImpl(DialogUtil dialogUtil) {
-        this.dialogUtil = dialogUtil;
+    /** Creates the port bound to one host pane's dialog helper. */
+    public ApkSignatureDialogPortImpl(Object paneDialogs) {
+        this.paneDialogs = paneDialogs;
     }
 
     @Override
     public void showSignatureInfo(ReHost context, File apkFile) {
-        SignatureInfoDialog.show((androidx.appcompat.app.AppCompatActivity) context.context(), dialogUtil, apkFile);
+        ReAppBinds.invoke("signShowSignatureInfo", context, paneDialogs, apkFile);
     }
 
     @Override
     public void showSignatureKeyDialog(ReHost context, File apk, boolean flag) {
-        SignatureKeyDialog.show((androidx.appcompat.app.AppCompatActivity) context.context(), apk, flag);
+        ReAppBinds.invoke("signShowSignatureKeyDialog", context, paneDialogs, apk, flag);
     }
 
     @Override
     public void showSignFeedback(ReHost context, CharSequence message) {
-        android.app.Activity activity = (android.app.Activity) context.context();
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        ReAppBinds.invoke("signShowFeedback", context, message);
     }
 
     @Override
     public MaterialAlertDialogBuilder getDialogBuilder() {
-        return dialogUtil.getDialogBuilder();
+        return (MaterialAlertDialogBuilder) ReAppBinds.invoke("signDialogBuilder", paneDialogs);
     }
 
     @Override
     public void showStyledDialog(MaterialAlertDialogBuilder builder) {
-        dialogUtil.styleAlertDialog(builder.show());
+        ReAppBinds.invoke("signStyledDialog", paneDialogs, builder);
     }
 }

@@ -16,20 +16,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.re.DexDialogTexts;
 import io.github.abdurazaaqmohammed.re.apk.DexAntiConfuse;
 import io.github.abdurazaaqmohammed.re.apk.DexStringUtil;
 import io.github.abdurazaaqmohammed.re.apk.DexStringDecryptor;
 import io.github.abdurazaaqmohammed.re.api.DexDialogApi;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -52,20 +44,20 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     @Override
     public void showDialog(MaterialAlertDialogBuilder builder) {
-        DialogUtil.showStyled(builder);
+        ReAppBinds.invoke("styledShow", builder);
     }
 
     @Override
     public void showMultiDexPicker(List<String> names, boolean[] selectedItems,
                                    Runnable onDismiss, Consumer<boolean[]> onConfirm) {
-        var builder = BaseDialog.builder(context.context());
-        LinearLayout panel = UiButtons.createMultiChoicePanel(
+        var builder = (MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", context.context());
+        LinearLayout panel = (LinearLayout) ReAppBinds.invoke("multiChoicePanel",
                 builder.getContext(),
                 names,
                 selectedItems,
                 context.context().getString(android.R.string.selectAll),
                 texts.get().invertSelection());
-        var dialog = DialogUtil.showStyled(builder
+        var dialog = (androidx.appcompat.app.AlertDialog) ReAppBinds.invoke("styledShow", builder
                 .setTitle(texts.get().foMultidex())
                 .setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -77,26 +69,27 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     @Override
     public void showStringReplace(File dexFile, File zipFileOrNull) {
-        var builder = BaseDialog.builder(context.context());
+        var builder = (MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", context.context());
         Context dialogContext = builder.getContext();
-        TextInputLayout findLayout = MpFields.outlinedText(dialogContext,
+        TextInputLayout findLayout = (TextInputLayout) ReAppBinds.invoke("outlinedText", dialogContext,
                 texts.get().find(), null, false);
         com.google.android.material.textfield.TextInputEditText findInput =
                 (com.google.android.material.textfield.TextInputEditText) findLayout.getEditText();
         findInput.setSingleLine(true);
-        TextInputLayout replaceLayout = MpFields.outlinedText(dialogContext,
+        TextInputLayout replaceLayout = (TextInputLayout) ReAppBinds.invoke("outlinedText", dialogContext,
                 texts.get().replaceWith(), null, false);
         com.google.android.material.textfield.TextInputEditText replaceInput =
                 (com.google.android.material.textfield.TextInputEditText) replaceLayout.getEditText();
         replaceInput.setSingleLine(true);
-        com.google.android.material.checkbox.MaterialCheckBox matchCase = MpFields.checkBox(dialogContext,
-                texts.get().matchCase(), true, null);
+        com.google.android.material.checkbox.MaterialCheckBox matchCase =
+                (com.google.android.material.checkbox.MaterialCheckBox) ReAppBinds.invoke("checkBox",
+                        dialogContext, texts.get().matchCase(), true, null);
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
+        int pad = (Integer) ReAppBinds.invoke("dp", dialogContext, 16);
         layout.setPadding(pad, pad, pad, pad);
         layout.addView(findLayout);
-        layout.addView(replaceLayout, layoutParams(UiButtons.dp(dialogContext, 8)));
+        layout.addView(replaceLayout, layoutParams((Integer) ReAppBinds.invoke("dp", dialogContext, 8)));
         layout.addView(matchCase);
         showDialog(builder
                 .setTitle(dexFile.getName())
@@ -116,22 +109,22 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     @Override
     public void showStringDecrypt(File dexFile, File zipFileOrNull) {
-        var builder = BaseDialog.builder(context.context());
+        var builder = (MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", context.context());
         Context dialogContext = builder.getContext();
-        TextInputLayout methodLayout = MpFields.outlinedText(dialogContext, null,
+        TextInputLayout methodLayout = (TextInputLayout) ReAppBinds.invoke("outlinedText", dialogContext, null,
                 "Custom method or signature (optional)", false);
         com.google.android.material.textfield.TextInputEditText methodInput =
                 (com.google.android.material.textfield.TextInputEditText) methodLayout.getEditText();
         methodInput.setSingleLine(true);
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
+        int pad = (Integer) ReAppBinds.invoke("dp", dialogContext, 16);
         layout.setPadding(pad, pad, pad, pad);
         TextView desc = new TextView(dialogContext);
         desc.setText("Scans and decrypts static encrypted strings (Base64, XOR, Caesar, or custom decryptor) and replaces them with plaintext const-strings.");
         desc.setTextColor(com.google.android.material.color.MaterialColors.getColor(
                 dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-        AppFont.applyTo(desc);
+        ReAppBinds.invoke("applyFont", desc);
         desc.setPadding(0, 0, 0, pad / 2);
         layout.addView(desc);
         layout.addView(methodLayout);
@@ -148,17 +141,17 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     @Override
     public void showAntiConfuse(File dexFile, File zipFileOrNull) {
-        var builder = BaseDialog.builder(context.context());
+        var builder = (MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", context.context());
         Context dialogContext = builder.getContext();
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
+        int pad = (Integer) ReAppBinds.invoke("dp", dialogContext, 16);
         layout.setPadding(pad, pad, pad, pad);
         TextView desc = new TextView(dialogContext);
         desc.setText("Removes the unreachable array-data payload junk that Protect/confuse (APKEditor) appends to every method (odd element width 3-19, nothing references it). No mappings needed. It does NOT reverse renamed classes/methods or encrypted strings — de-renaming needs the original mapping file, and other string fog needs its algorithm and key.");
         desc.setTextColor(com.google.android.material.color.MaterialColors.getColor(
                 dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-        AppFont.applyTo(desc);
+        ReAppBinds.invoke("applyFont", desc);
         desc.setPadding(0, 0, 0, pad / 2);
         layout.addView(desc);
 
@@ -200,7 +193,8 @@ public class DexDialogApiImpl implements DexDialogApi {
                                // any other dialog exit deletes it via the dismiss listener.
                 AtomicBoolean applied = new AtomicBoolean(false);
                 context.uiHandler().post(() -> {
-                    var resultDialog = DialogUtil.showStyled(BaseDialog.builder(context.context())
+                    var resultDialog = (androidx.appcompat.app.AlertDialog) ReAppBinds.invoke("styledShow",
+                            ((MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", context.context()))
                             .setMessage(result.summary())
                             .setPositiveButton(texts.get().apply(), (d2, w2) -> {
                                 applied.set(true);
@@ -226,7 +220,8 @@ public class DexDialogApiImpl implements DexDialogApi {
 
     @Override
     public void showDexPropertiesResult(String title, String info) {
-        context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
+        context.uiHandler().post(() -> showDialog(((MaterialAlertDialogBuilder) ReAppBinds.invoke(
+                "dialogBuilder", context.context()))
                 .setTitle(title)
                 .setMessage(info)
                 .setPositiveButton(android.R.string.ok, null)));
@@ -243,7 +238,7 @@ public class DexDialogApiImpl implements DexDialogApi {
         android.app.Activity activity =
                 context == null ? null : (android.app.Activity) context.context();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        ReAppBinds.invoke("feedback", activity, message);
     }
 
     private LinearLayout.LayoutParams layoutParams(int bottomMargin) {
@@ -271,7 +266,8 @@ public class DexDialogApiImpl implements DexDialogApi {
                     return;
                 }
                 final File finalTmp = tmpOut;
-                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
+                context.uiHandler().post(() -> showDialog(((MaterialAlertDialogBuilder) ReAppBinds.invoke(
+                        "dialogBuilder", context.context()))
                         .setMessage(String.format(texts.get().foReplacementsApply(), count))
                         .setPositiveButton(texts.get().apply(), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
                         .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));
@@ -308,7 +304,7 @@ public class DexDialogApiImpl implements DexDialogApi {
                     tmpOut.delete();
                     context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(dexFile)));
                 } else {
-                    if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(dexFile);
+                    if ((Boolean) ReAppBinds.invoke("genBackup")) FileUtils.backupOnce(dexFile);
                     if (!staged.renameTo(dexFile)) FileUtils.copyFile(staged, dexFile);
                     //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();
@@ -357,7 +353,8 @@ public class DexDialogApiImpl implements DexDialogApi {
                     return;
                 }
                 final File finalTmp = tmpOut;
-                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
+                context.uiHandler().post(() -> showDialog(((MaterialAlertDialogBuilder) ReAppBinds.invoke(
+                        "dialogBuilder", context.context()))
                         .setMessage(String.format(texts.get().dexDecryptedN(), count, dexFile.getName()))
                         .setPositiveButton(texts.get().apply(), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
                         .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));

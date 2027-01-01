@@ -8,10 +8,8 @@ import java.io.IOException;
 import io.github.abdurazaaqmohammed.re.api.ReToolActions;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
-import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
-import io.github.abdurazaaqmohammed.ui.apk.frida.FridaModuleDialog;
 
 /**
  * Adapts {@link ReToolActions} to the Frida engine and the Jiagu dumper.
@@ -52,7 +50,7 @@ final class ReToolActionsImpl implements ReToolActions {
     @Override
     public void showFridaModuleDialog(android.app.Activity activity, FridaConfigHandle config,
             Runnable onChanged) {
-        FridaModuleDialog.show(activity, engineConfig(config), onChanged);
+        ReAppBinds.invoke("showFridaModuleDialog", activity, engineConfig(config), onChanged);
     }
 
     @Override
@@ -83,7 +81,7 @@ final class ReToolActionsImpl implements ReToolActions {
 
     @Override
     public void showJiaguDumpDialog(androidx.appcompat.app.AppCompatActivity activity) {
-        JiaguDumpDialog.show(activity);
+        ReAppBinds.invoke("showJiaguDumpDialog", activity);
     }
 
     /** Unwraps a handle that this implementation created. */

@@ -29,7 +29,6 @@ import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
@@ -37,7 +36,6 @@ import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackEngine;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
-import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 
 /**
  * Default in-module gateway: the domain and the host ship in the same APK, so
@@ -184,10 +182,9 @@ final class DefaultReGateway implements ReGateway {
     public Intent arscTranslationIntent(Context context, File arscFile, @Nullable File apkFile,
                                         @Nullable String entryPath, @Nullable String sourceFilePath) {
         if (arscFile == null) return null;
-        Intent intent = new Intent(context, ArscTranslationActivity.class)
-                .putExtra("path", arscFile.getAbsolutePath())
-                .putExtra("apkPath", apkFile == null ? null : apkFile.getAbsolutePath())
-                .putExtra("zipEntryPath", entryPath);
+        Intent intent = (Intent) ReAppBinds.invoke("arscTranslateFileIntent",
+                context, arscFile.getAbsolutePath(),
+                apkFile == null ? null : apkFile.getAbsolutePath(), entryPath);
         if (apkFile == null && sourceFilePath != null) {
             intent.putExtra("sourceFilePath", sourceFilePath);
         }
@@ -275,9 +272,7 @@ final class DefaultReGateway implements ReGateway {
     public DexToolsFacade newDexTools(Context host, ReHost capabilities,
                                       boolean pane1, DexToolsFacade.OpenWith openWith) {
         if (!(host instanceof android.app.Activity activity)) return null;
-        DexTools dex = new DexTools(capabilities,
-                new io.github.abdurazaaqmohammed.ui.common.util.DialogUtil(activity), pane1,
-                new DexTools.OpenWith() {
+        DexTools dex = new DexTools(capabilities, pane1, new DexTools.OpenWith() {
             @Override
             public void open(File file, String fileName) {
                 openWith.open(file, fileName);
@@ -298,8 +293,8 @@ final class DefaultReGateway implements ReGateway {
     }
 
     @Override
-    public io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge newApkSignatureTools(ReHost host, io.github.abdurazaaqmohammed.ui.common.util.DialogUtil dialogUtil, boolean pane1) {
-        return new io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge(host, new ApkSignatureDialogPortImpl(dialogUtil), pane1);
+    public io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge newApkSignatureTools(ReHost host, Object paneDialogs, boolean pane1) {
+        return new io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge(host, new ApkSignatureDialogPortImpl(paneDialogs), pane1);
     }
 
     /** Adapter exposing the domain session through the api facade. */
@@ -348,7 +343,7 @@ final class DefaultReGateway implements ReGateway {
     @Override
     public void discardMinimizedSession(Intent intent) {
         try {
-            ArscTextActivity.discardSession(intent);
+            ReAppBinds.invoke("discardArscSession", intent);
         } catch (RuntimeException ignored) {
         }
     }

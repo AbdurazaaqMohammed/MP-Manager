@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
+import io.github.abdurazaaqmohammed.re.impl.ReAppBinds;
+
 import com.reandroid.arsc.array.TypeBlockArray;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TableBlock;
@@ -1872,12 +1874,12 @@ public class ArscData implements ArscDataPort {
     public static final class ArscDataLoaderImpl implements ArscDataLoader {
         @Override
         public ArscDataPort sessionData(long sessionId) {
-            return io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity.getSessionData(sessionId);
+            return (ArscDataPort) ReAppBinds.invoke("arscSessionData", sessionId);
         }
 
         @Override
         public void markSessionDirty(long sessionId) {
-            io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity.markSessionDirty(sessionId);
+            ReAppBinds.invoke("arscMarkSessionDirty", sessionId);
         }
 
         @Override

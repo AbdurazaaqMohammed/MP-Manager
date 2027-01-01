@@ -16,12 +16,8 @@ import android.text.TextUtils;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.re.SignToolsTexts;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.re.impl.ReAppBinds;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -143,7 +139,7 @@ public class SignWrapper {
 
     private static void feedback(AppCompatActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        ReAppBinds.invoke("feedback", activity, message);
     }
 
     /** The saved password, or {@code null} when the stored blob can no longer be decrypted (AndroidKeyStore key invalidated). A stale blob is dropped so it is not retried (and, in prefill code, shown) on every operation. */
@@ -229,9 +225,11 @@ public class SignWrapper {
 
     private static void requestPassword(AppCompatActivity activity, File keyFile, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        MaterialAlertDialogBuilder builder =
+                (MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", activity);
         android.content.Context dialogContext = builder.getContext();
-        TextInputLayout pwBox = MpFields.outlinedText(dialogContext, texts.get().enterPassword(), null, false);
+        TextInputLayout pwBox = (TextInputLayout) ReAppBinds.invoke("outlinedText",
+                dialogContext, texts.get().enterPassword(), null, false);
         EditText pwInput = pwBox.getEditText();
         pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
@@ -249,7 +247,8 @@ public class SignWrapper {
                 onAbandoned.run();
             }
         };
-        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(builder
+        androidx.appcompat.app.AlertDialog dialog =
+                (androidx.appcompat.app.AlertDialog) ReAppBinds.invoke("styledShow", builder
                 .setTitle(texts.get().enterPassword())
                 .setView(layout)
                 .setPositiveButton(android.R.string.ok, null)

@@ -12,8 +12,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-
 /**
  * The Frida Hook Engine runtime configuration: the 21 module flags plus their
  * companion value objects, stored as the same JSON "parameters" object that
@@ -37,7 +35,8 @@ public final class FridaConfig {
         public final String valuesKey;
         public final Editor editor;
 
-        Module(String flag, int titleRes, int descRes, String valuesKey, Editor editor) {
+        /** Creates one module row; the composition root builds the table. */
+        public Module(String flag, int titleRes, int descRes, String valuesKey, Editor editor) {
             this.flag = flag;
             this.titleRes = titleRes;
             this.descRes = descRes;
@@ -46,43 +45,17 @@ public final class FridaConfig {
         }
     }
 
-    /** Every engine module in UI order (README's Modules table). */
-    public static final Module[] MODULES = {
-            new Module("sslPinningBypassEnabled", R.string.frida_mod_ssl, R.string.frida_mod_ssl_desc, null, Editor.NONE),
-            new Module("vpnProxyBypassEnabled", R.string.frida_mod_vpn, R.string.frida_mod_vpn_desc, null, Editor.NONE),
-            new Module("pairipLicenseBypassEnabled", R.string.frida_mod_pairip, R.string.frida_mod_pairip_desc, null, Editor.NONE),
-            new Module("flagSecureBypassEnabled", R.string.frida_mod_flag_secure, R.string.frida_mod_flag_secure_desc, null, Editor.NONE),
-            new Module("installerSpoofEnabled", R.string.frida_mod_installer, R.string.frida_mod_installer_desc, null, Editor.NONE),
-            new Module("adbDevSettingsBypassEnabled", R.string.frida_mod_adb, R.string.frida_mod_adb_desc, null, Editor.NONE),
-            new Module("mockLocationBypassEnabled", R.string.frida_mod_mock_location, R.string.frida_mod_mock_location_desc, null, Editor.NONE),
-            new Module("autoTimeSpoofEnabled", R.string.frida_mod_auto_time, R.string.frida_mod_auto_time_desc, null, Editor.NONE),
-            new Module("geoRestrictionBypassEnabled", R.string.frida_mod_geo, R.string.frida_mod_geo_desc,
-                    "geoSpoofValues", Editor.MAP_FIXED),
-            new Module("localeSpoofEnabled", R.string.frida_mod_locale, R.string.frida_mod_locale_desc,
-                    "localeSpoofValues", Editor.MAP_FIXED),
-            new Module("suspiciousPackageSpoofEnabled", R.string.frida_mod_suspicious, R.string.frida_mod_suspicious_desc,
-                    "suspiciousPackagesCustom", Editor.LIST),
-            new Module("installedPackageSpoofEnabled", R.string.frida_mod_installed, R.string.frida_mod_installed_desc,
-                    "installedPackageSpoofValues", Editor.JSON),
-            new Module("deviceIdSpoofEnabled", R.string.frida_mod_device_id, R.string.frida_mod_device_id_desc,
-                    "deviceIdSpoofValues", Editor.DEVICE_ID),
-            new Module("buildPropSpoofEnabled", R.string.frida_mod_build_prop, R.string.frida_mod_build_prop_desc,
-                    "buildPropSpoofValues", Editor.MAP_FIXED),
-            new Module("systemPropertySpoofEnabled", R.string.frida_mod_sys_prop, R.string.frida_mod_sys_prop_desc,
-                    "systemPropertySpoofValues", Editor.MAP_OPEN),
-            new Module("hardwareFeatureSpoofEnabled", R.string.frida_mod_hw_feature, R.string.frida_mod_hw_feature_desc,
-                    "spoofedHardwareFeatures", Editor.LIST),
-            new Module("contentProviderSpoofEnabled", R.string.frida_mod_content_provider, R.string.frida_mod_content_provider_desc,
-                    "contentProviderSpoofValues", Editor.JSON),
-            new Module("javaHooksEnabled", R.string.frida_mod_java_hooks, R.string.frida_mod_java_hooks_desc,
-                    "javaHooks", Editor.JSON),
-            new Module("nativeHooksEnabled", R.string.frida_mod_native_hooks, R.string.frida_mod_native_hooks_desc,
-                    "nativeHooks", Editor.JSON),
-            new Module("nativePatchesEnabled", R.string.frida_mod_native_patches, R.string.frida_mod_native_patches_desc,
-                    "nativePatches", Editor.JSON),
-            new Module("registerNativesLogEnabled", R.string.frida_mod_register_natives, R.string.frida_mod_register_natives_desc,
-                    null, Editor.REGISTER_NATIVES),
-    };
+    /**
+     * Every engine module in UI order (README's Modules table). The
+     * composition root binds the table with resolved resource ids at init;
+     * it stays empty until then.
+     */
+    public static volatile Module[] MODULES = new Module[0];
+
+    /** Binds the module table. Never call from a consumer class. */
+    public static void setModules(Module[] modules) {
+        MODULES = modules;
+    }
 
     /** Field labels for the fixed-shape value maps (shown as input hints). */
     public static final String[] GEO_KEYS = {"operatorName", "plmn", "countryIso"};
