@@ -53,8 +53,8 @@
 | [ExtractMethodFieldInfoTask](ExtractMethodFieldInfoTask.md) | 78 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/ExtractMethodFieldInfoTask.java` |
 | [ExtractOptionAdapter](ExtractOptionAdapter.md) | 83 | 15 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ExtractOptionAdapter.java` |
 | [FileOperationsHelper](FileOperationsHelper.md) | 1465 | 82 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` |
-| [FileSearchController](FileSearchController.md) | 2674 | 103 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
-| [FileSearchController](FileSearchController.md) | 2674 | 103 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
+| [FileSearchController](FileSearchController.md) | 1574 | 73 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
+| [FileSearchController](FileSearchController.md) | 1574 | 73 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java` |
 | [FileSearchCriteriaDialogs](FileSearchCriteriaDialogs.md) | 476 | 17 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchCriteriaDialogs.java` |
 | [FileSearchCriteriaDialogs](FileSearchCriteriaDialogs.md) | 476 | 17 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchCriteriaDialogs.java` |
 | [FileSearchDialogChrome](FileSearchDialogChrome.md) | 185 | 5 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchDialogChrome.java` |
