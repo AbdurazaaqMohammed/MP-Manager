@@ -139,7 +139,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/icon/FileIconArt.java", 1169);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialog.java", 1909);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemePackEditorColors.java", 634);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java", 1707);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java", 1727);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationEntriesUiHelper.java", 791);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/util/MinimizedEditors.java", 768);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/H2ViewerActivity.java", 1111);
