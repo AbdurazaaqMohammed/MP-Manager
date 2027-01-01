@@ -165,7 +165,7 @@ public final class NativeRootManager {
         MpioServeClient client = getClient(context, SHIZUKU_CLIENTS, Channel.SHIZUKU, 0);
         if (client == null || client.isUnsupported()) return null;
         File[] raw = client.listDir(dirPath, false);
-        if (raw == null) return null;
+        if (raw == null || (raw.length == 0 && AdbAccess.connected())) return null; // ask ls too
         ShizukuFile[] out = new ShizukuFile[raw.length];
         for (int i = 0; i < raw.length; i++) {
             File f = raw[i];

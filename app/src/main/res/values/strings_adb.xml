@@ -20,7 +20,7 @@
     <string name="adb_notification_channel">ADB pairing</string>
     <string name="adb_notification_text">Open “Pair device with pairing code”, then enter the 6 digits here.</string>
     <string name="adb_notification_reply">Enter code</string>
-    <string name="adb_notification_denied">Allow notifications, or type the code and port in this window in split screen.</string>
+    <string name="adb_notification_denied">Allow notifications for MP Manager, then tap “Pair with notification” again.</string>
     <string name="adb_settings_entry">Built-in ADB (Android/data, obb)</string>
     <string name="adb_open_about_phone">Open About phone</string>
     <string name="adb_keep_on">Keep Wireless debugging on</string>

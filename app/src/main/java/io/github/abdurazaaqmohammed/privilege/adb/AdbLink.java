@@ -129,9 +129,7 @@ public final class AdbLink {
         try {
             return client.open(destination);
         } catch (IOException e) {
-            // A sleeping or restarted daemon can leave a socket that still looks
-            // connected. Replace it now; the command itself is not run again.
-            reset();
+            checkAlive();
             throw e;
         }
     }
