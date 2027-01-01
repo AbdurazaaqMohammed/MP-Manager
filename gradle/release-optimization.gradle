@@ -363,6 +363,8 @@ tasks.register('archiveReleaseOptimization') {
     group = 'release optimization'
     description = 'Archives R8/resource mappings and generates size, duplicate, alignment and signature reports for release APKs.'
 
+    // Finish selected APK packaging tasks before reading the shared output directory.
+    mustRunAfter(tasks.matching { it.name ==~ /package[A-Z].*/ })
     inputs.dir(mappingRoot)
     inputs.dir(apkRoot)
     inputs.dir(resMapRoot)
