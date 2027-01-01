@@ -382,24 +382,35 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         super.onDestroyView();
     }
 
+    /**
+     * Reloads a smali list from its saved JSON and drops every entry whose
+     * name does not contain the query. Returns the filtered list to store
+     * back into the caller's field.
+     */
+    private List<HashMap<String, Object>> filterLoadedList(final String _charSeq,
+            List<HashMap<String, Object>> list, String savedData, String nameKey) {
+        list.clear();
+        list = new Gson().fromJson(savedData, new TypeToken<ArrayList<HashMap<String, Object>>>() {
+        }.getType());
+        int mapNumber = list.size();
+        int currentIndex = mapNumber - 1;
+        for (int i = 0; i < mapNumber; i++) {
+            String name = Objects.requireNonNull(list.get(currentIndex).get(nameKey)).toString();
+            if (!(_charSeq.length() > name.length()) && name.toLowerCase().contains(_charSeq.toLowerCase())) {
+
+            } else {
+                list.remove(currentIndex);
+            }
+            currentIndex--;
+        }
+        return list;
+    }
+
     @SuppressLint("NotifyDataSetChanged")
     public void performSearch(final String _charSeq) {
         if (methodRecyclerView == null || !isAdded()) return;
         try {
-            methodOrFieldInfo.clear();
-            methodOrFieldInfo = new Gson().fromJson(savedMethodData, new TypeToken<ArrayList<HashMap<String, Object>>>() {
-            }.getType());
-            int mapNumber = methodOrFieldInfo.size();
-            int currentIndex = mapNumber - 1;
-            for (int i = 0; i < mapNumber; i++) {
-                String methodName = Objects.requireNonNull(methodOrFieldInfo.get(currentIndex).get("MethodOrFieldName")).toString();
-                if (!(_charSeq.length() > methodName.length()) && methodName.toLowerCase().contains(_charSeq.toLowerCase())) {
-
-                } else {
-                    methodOrFieldInfo.remove(currentIndex);
-                }
-                currentIndex--;
-            }
+            methodOrFieldInfo = filterLoadedList(_charSeq, methodOrFieldInfo, savedMethodData, "MethodOrFieldName");
             methodRecyclerView.setAdapter(new MethodListAdapter(methodOrFieldInfo));
             if (methodRecyclerView.getAdapter() != null) {
                 methodRecyclerView.getAdapter().notifyDataSetChanged();
@@ -413,20 +424,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     public void performStringsSearch(final String _charSeq) {
         if (stringsRecyclerView == null || !isAdded()) return;
         try {
-            stringListInfo.clear();
-            stringListInfo = new Gson().fromJson(savedStringsData, new TypeToken<ArrayList<HashMap<String, Object>>>() {
-            }.getType());
-            int mapNumber = stringListInfo.size();
-            int currentIndex = mapNumber - 1;
-            for (int i = 0; i < mapNumber; i++) {
-                String stringName = Objects.requireNonNull(stringListInfo.get(currentIndex).get("StringName")).toString();
-                if (!(_charSeq.length() > stringName.length()) && stringName.toLowerCase().contains(_charSeq.toLowerCase())) {
-
-                } else {
-                    stringListInfo.remove(currentIndex);
-                }
-                currentIndex--;
-            }
+            stringListInfo = filterLoadedList(_charSeq, stringListInfo, savedStringsData, "StringName");
             stringsRecyclerView.setAdapter(new StringListAdapter(stringListInfo));
             if (stringsRecyclerView.getAdapter() != null) {
                 stringsRecyclerView.getAdapter().notifyDataSetChanged();

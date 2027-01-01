@@ -50,6 +50,16 @@ class DexSearchLauncher {
         }
     }
 
+    /** Runs a usage search against the Search tab's fragment, when attached. */
+    private void runOnUsageFragment(java.util.function.Consumer<SearchUsageEntries> call) {
+        runUsageOnSearchTab(() -> {
+            Fragment f = activity.getSupportFragmentManager().findFragmentByTag("f2002");
+            if (f instanceof SearchFragment) {
+                call.accept(new SearchUsageEntries((SearchFragment) f));
+            }
+        });
+    }
+
     public void showSearchTab() {
         try {
             if (activity.viewPager != null && activity.viewPager.getVisibility() == View.VISIBLE) activity.hideEditor();
@@ -68,12 +78,7 @@ class DexSearchLauncher {
     }
 
     public void searchMethodUsages(String slashClass, String methodName, String proto, boolean includeOverrides) {
-        runUsageOnSearchTab(() -> {
-            Fragment f = activity.getSupportFragmentManager().findFragmentByTag("f2002");
-            if (f instanceof SearchFragment) {
-                new SearchUsageEntries((SearchFragment) f).runMethodUsageSearch(slashClass, methodName, proto, includeOverrides);
-            }
-        });
+        runOnUsageFragment(e -> e.runMethodUsageSearch(slashClass, methodName, proto, includeOverrides));
     }
 
     public void traceMethodCallers(String slashClass, String enclosingMethodSig) {
@@ -162,38 +167,18 @@ class DexSearchLauncher {
     }
 
     public void searchMethodOverrides(String slashClass, String methodName, String proto) {
-        runUsageOnSearchTab(() -> {
-            Fragment f = activity.getSupportFragmentManager().findFragmentByTag("f2002");
-            if (f instanceof SearchFragment) {
-                new SearchUsageEntries((SearchFragment) f).runOverrideSearch(slashClass, methodName, proto);
-            }
-        });
+        runOnUsageFragment(e -> e.runOverrideSearch(slashClass, methodName, proto));
     }
 
     public void searchFieldUsages(String slashClass, String fieldName, String fieldType, int mode) {
-        runUsageOnSearchTab(() -> {
-            Fragment f = activity.getSupportFragmentManager().findFragmentByTag("f2002");
-            if (f instanceof SearchFragment) {
-                new SearchUsageEntries((SearchFragment) f).runFieldUsageSearch(slashClass, fieldName, fieldType, mode);
-            }
-        });
+        runOnUsageFragment(e -> e.runFieldUsageSearch(slashClass, fieldName, fieldType, mode));
     }
 
     public void searchClassUsages(String slashClass) {
-        runUsageOnSearchTab(() -> {
-            Fragment f = activity.getSupportFragmentManager().findFragmentByTag("f2002");
-            if (f instanceof SearchFragment) {
-                new SearchUsageEntries((SearchFragment) f).runClassUsageSearch(slashClass);
-            }
-        });
+        runOnUsageFragment(e -> e.runClassUsageSearch(slashClass));
     }
 
     public void searchSubclasses(String slashClass) {
-        runUsageOnSearchTab(() -> {
-            Fragment f = activity.getSupportFragmentManager().findFragmentByTag("f2002");
-            if (f instanceof SearchFragment) {
-                new SearchUsageEntries((SearchFragment) f).runSubclassSearch(slashClass);
-            }
-        });
+        runOnUsageFragment(e -> e.runSubclassSearch(slashClass));
     }
 }

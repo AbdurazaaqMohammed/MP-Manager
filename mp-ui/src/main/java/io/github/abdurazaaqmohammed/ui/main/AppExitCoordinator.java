@@ -32,36 +32,32 @@ public final class AppExitCoordinator {
     private AppExitCoordinator() {
     }
 
-    /** Cancels transfers and file operations before the process exits. */
-    public static void cancelProgress() {
+    /** Runs one teardown step and swallows its failure, per the origin catch. */
+    private static void runQuiet(Runnable step) {
         try {
-            ProgressManager.cancelAll();
+            step.run();
         } catch (Exception ignored) {
         }
+    }
+
+    /** Cancels transfers and file operations before the process exits. */
+    public static void cancelProgress() {
+        runQuiet(ProgressManager::cancelAll);
     }
 
     /** Stops the background cache cleaner. */
     public static void stopCacheCleaner() {
-        try {
-            CacheCleaner.stopQuiet();
-        } catch (Exception ignored) {
-        }
+        runQuiet(CacheCleaner::stopQuiet);
     }
 
     /** Drops the queued player items and their notification. */
     public static void clearPlayerQueue() {
-        try {
-            UiPortsNetPlayer.playerSession().clearQueue();
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> UiPortsNetPlayer.playerSession().clearQueue());
     }
 
     /** Stops the music foreground service. */
     public static void stopMusicService(Context context) {
-        try {
-            context.stopService(new Intent(context, MusicService.class));
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> context.stopService(new Intent(context, MusicService.class)));
     }
 
     /** Stops the FTP foreground service and the SFTP server service. */
@@ -86,82 +82,52 @@ public final class AppExitCoordinator {
 
     /** Closes the FTP controller sessions. */
     public static void closeFtpController(FtpController ftp) {
-        try {
-            ftp.close();
-        } catch (Exception ignored) {
-        }
+        runQuiet(ftp::close);
     }
 
     /** Stops the MCP HTTP server foreground service. */
     public static void stopMcpServerService(Context context) {
-        try {
-            context.stopService(new Intent(context, McpServerService.class));
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> context.stopService(new Intent(context, McpServerService.class)));
     }
 
     /** Stops the logcat capture service. */
     public static void stopLogcatService(Context context) {
-        try {
-            LogcatService.stop(context);
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> LogcatService.stop(context));
     }
 
     /** Stops the screen recording foreground service. */
     public static void stopScreenCapture(Context context) {
-        try {
-            context.startService(new Intent(context, ScreenCaptureService.class)
-                    .setAction(ScreenCaptureService.ACTION_STOP));
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> context.startService(new Intent(context, ScreenCaptureService.class)
+                .setAction(ScreenCaptureService.ACTION_STOP)));
     }
 
     /** Stops the color picker overlay and media projection. */
     public static void stopColorPicker(Context context) {
-        try {
-            ServiceState.getInstance().stopColorPickerService(context);
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> ServiceState.getInstance().stopColorPickerService(context));
     }
 
     /** Stops the layout inspector polling and hides its notification. */
     public static void stopLayoutInspector() {
-        try {
-            DataRepository.getInstance().updateStatus(false);
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> DataRepository.getInstance().updateStatus(false));
     }
 
     /** Stops the package monitoring foreground service. */
     public static void stopPackageMonitoring(Context context) {
-        try {
-            context.stopService(new Intent(context, PackageMonitoringService.class));
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> context.stopService(new Intent(context, PackageMonitoringService.class)));
     }
 
     /** Closes the remote/SMB/WebDAV sessions and their worker pool. */
     public static void closeNetwork(NetworkController network) {
-        try {
-            network.close();
-        } catch (Exception ignored) {
-        }
+        runQuiet(network::close);
     }
 
     /** Unregisters the update controller receivers. */
     public static void unregisterUpdates(UpdateController updates) {
-        try {
-            updates.unregister();
-        } catch (Exception ignored) {
-        }
+        runQuiet(updates::unregister);
     }
 
     /** Cleans the staging area. */
     public static void cleanupStaging(Context context) {
-        try {
-            PrivilegeManager.Staging.cleanup(context, 0L);
-        } catch (Exception ignored) {
-        }
+        runQuiet(() -> PrivilegeManager.Staging.cleanup(context, 0L));
     }
 }
