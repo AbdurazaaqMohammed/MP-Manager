@@ -254,13 +254,6 @@ public final class SystemImageEngine {
     /**
      * Identifies the filesystem type of a .img file by reading magic bytes.
      */
-    public static ImageType detectImageType(File imgFile) {
-        ImageIdentity id = identifyImage(imgFile);
-        if ("sparse".equals(id.typeKey)) return ImageType.SPARSE;
-        if ("erofs".equals(id.typeKey)) return ImageType.EROFS;
-        if ("ext4".equals(id.typeKey)) return ImageType.EXT4;
-        return ImageType.UNKNOWN;
-    }
 
     /**
      * Checks if a diagnosed file image identity is incompatible with the target partition.

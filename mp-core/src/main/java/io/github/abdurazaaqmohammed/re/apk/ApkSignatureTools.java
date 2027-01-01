@@ -38,7 +38,6 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
 
     private final ReHost context;
     private final ApkSignatureDialogPort dialogPort;
-    private final boolean pane1;
 
     public ApkSignatureTools(ReHost context, ApkSignatureDialogPort dialogPort, boolean pane1) {
         this.context = context;

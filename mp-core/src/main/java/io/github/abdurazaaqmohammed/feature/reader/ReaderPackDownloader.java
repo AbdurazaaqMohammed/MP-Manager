@@ -184,15 +184,4 @@ public final class ReaderPackDownloader {
         }
     }
 
-    public static boolean hasFreeSpace(File dir, long neededBytes) {
-        try {
-            File parent = dir;
-            while (parent != null && !parent.exists()) parent = parent.getParentFile();
-            if (parent == null) return false;
-            android.os.StatFs stat = new android.os.StatFs(parent.getAbsolutePath());
-            return stat.getAvailableBytes() > neededBytes + 8L * 1024 * 1024;
-        } catch (Exception e) {
-            return false;
-        }
-    }
 }

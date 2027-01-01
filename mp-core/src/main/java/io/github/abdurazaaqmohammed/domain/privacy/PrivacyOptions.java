@@ -208,90 +208,22 @@ public class PrivacyOptions implements Serializable {
             return this;
         }
 
-        public Builder setBlankAndroidId(boolean blankAndroidId) {
-            this.blankAndroidId = blankAndroidId;
-            return this;
-        }
 
-        public Builder setBlankHardwareSerial(boolean blankHardwareSerial) {
-            this.blankHardwareSerial = blankHardwareSerial;
-            return this;
-        }
 
-        public Builder setBlankWifiMac(boolean blankWifiMac) {
-            this.blankWifiMac = blankWifiMac;
-            return this;
-        }
 
-        public Builder setSuppressPeriodicWorkEnqueue(boolean suppressPeriodicWorkEnqueue) {
-            this.suppressPeriodicWorkEnqueue = suppressPeriodicWorkEnqueue;
-            return this;
-        }
 
-        public Builder setNullifyTrackerClinit(boolean nullifyTrackerClinit) {
-            this.nullifyTrackerClinit = nullifyTrackerClinit;
-            return this;
-        }
 
-        public Builder setDeepStructuralAnalysis(boolean deepStructuralAnalysis) {
-            this.deepStructuralAnalysis = deepStructuralAnalysis;
-            return this;
-        }
 
-        public Builder setStripLogging(boolean stripLogging) {
-            this.stripLogging = stripLogging;
-            return this;
-        }
 
-        public Builder setEmptyTelephonyIds(boolean emptyTelephonyIds) {
-            this.emptyTelephonyIds = emptyTelephonyIds;
-            return this;
-        }
 
-        public Builder setNeutralizeAdIds(boolean neutralizeAdIds) {
-            this.neutralizeAdIds = neutralizeAdIds;
-            return this;
-        }
 
-        public Builder setMaskDeveloperMode(boolean maskDeveloperMode) {
-            this.maskDeveloperMode = maskDeveloperMode;
-            return this;
-        }
 
-        public Builder setSinkholeTelemetryDomains(boolean sinkholeTelemetryDomains) {
-            this.sinkholeTelemetryDomains = sinkholeTelemetryDomains;
-            return this;
-        }
 
-        public Builder setSinkholeAiDomains(boolean sinkholeAiDomains) {
-            this.sinkholeAiDomains = sinkholeAiDomains;
-            return this;
-        }
 
-        public Builder setNeutralizeBackgroundWorkers(boolean neutralizeBackgroundWorkers) {
-            this.neutralizeBackgroundWorkers = neutralizeBackgroundWorkers;
-            return this;
-        }
 
-        public Builder setNullifyAiAssistants(boolean nullifyAiAssistants) {
-            this.nullifyAiAssistants = nullifyAiAssistants;
-            return this;
-        }
 
-        public Builder setStubAiEligibilityManagers(boolean stubAiEligibilityManagers) {
-            this.stubAiEligibilityManagers = stubAiEligibilityManagers;
-            return this;
-        }
 
-        public Builder setNeutralizeAiTabIngress(boolean neutralizeAiTabIngress) {
-            this.neutralizeAiTabIngress = neutralizeAiTabIngress;
-            return this;
-        }
 
-        public Builder setNeutraliseAiTabIngress(boolean neutraliseAiTabIngress) {
-            this.neutralizeAiTabIngress = neutraliseAiTabIngress;
-            return this;
-        }
 
         public PrivacyOptions build() {
             PrivacyOptions options = new PrivacyOptions(

@@ -153,15 +153,6 @@ public class RootManager {
         return files;
     }
 
-    public List<String> listFilesDetailed(String path) throws IOException {
-        ShellResult result = executeFs("ls -la " + ShellQuote.escapeShellArg(path), 30);
-        if (!result.isSuccess()) throw new IOException("Failed to list: " + result.error());
-        List<String> entries = new ArrayList<>();
-        for (String line : result.output().split("\n")) {
-            if (!line.trim().isEmpty()) entries.add(line);
-        }
-        return entries;
-    }
 
     public boolean exists(String path) {
         RootEntry nativeStat = NativeRootManager.stat(context, path);
@@ -225,19 +216,6 @@ public class RootManager {
         return result.isSuccess() ? result.output().trim() : null;
     }
 
-    public File[] listRootFiles(String path) {
-        ShellResult result = executeFs("ls -1a " + ShellQuote.escapeShellArg(path), 30);
-        if (!result.isSuccess() || result.output() == null) return null;
-
-        String[] names = result.output().split("\\r?\\n");
-        List<File> files = new ArrayList<>();
-        for (String name : names) {
-            String trimmed = name.trim();
-            if (trimmed.isEmpty() || trimmed.equals(".") || trimmed.equals("..")) continue;
-            files.add(new File(path, trimmed));
-        }
-        return files.toArray(new File[0]);
-    }
 
     public void chmod(String path, String mode) throws IOException {
         if (!isChmodModeValid(mode)) {
@@ -957,11 +935,6 @@ public class RootManager {
         }
     }
 
-    public void copyToRoot(File localSource, String rootPath) throws IOException {
-        ShellResult result = executeFs("cp " + ShellQuote.escapeShellArg(localSource.getAbsolutePath()) + " " + ShellQuote.escapeShellArg(rootPath), 60);
-        if (!result.isSuccess()) throw new IOException("copy to root failed: " + result.error());
-        invalidateListCache();
-    }
 
     public void installSilent(String apkPath) throws IOException {
         installWithInstaller(Collections.singletonList(apkPath), null, 0x2);
@@ -1114,10 +1087,6 @@ public class RootManager {
         if (!result.isSuccess()) throw new IOException("disable failed: " + result.error());
     }
 
-    public String getAppApkPath(String packageName) throws IOException {
-        List<String> all = getAppApkPaths(packageName);
-        return all.isEmpty() ? null : all.get(0);
-    }
 
     public List<String> getAppApkPaths(String packageName) {
         List<String> out = new ArrayList<>();
@@ -1203,11 +1172,6 @@ public class RootManager {
     }
 
     
-    public void remountSystem(boolean rw) throws IOException {
-        String cmd = rw ? "mount -o remount,rw /system" : "mount -o remount,ro /system";
-        ShellResult result = execute(cmd);
-        if (!result.isSuccess()) throw new IOException("remount failed: " + result.error());
-    }
 
     public void reboot(String mode) throws IOException {
         if (!isRebootModeValid(mode)) {
@@ -1223,24 +1187,11 @@ public class RootManager {
         if (!result.isSuccess()) throw new IOException("reboot failed: " + result.error());
     }
 
-    public List<String> getRunningProcesses() throws IOException {
-        ShellResult result = execute("ps -A -o PID,USER,NAME");
-        if (!result.isSuccess()) throw new IOException("ps failed: " + result.error());
-        List<String> processes = new ArrayList<>();
-        for (String line : result.output().split("\n")) {
-            if (!line.trim().isEmpty()) processes.add(line.trim());
-        }
-        return processes;
-    }
 
     public String getBuildProp() throws IOException {
         return readFile("/system/build.prop");
     }
 
-    public boolean isSystemRemountedRW() {
-        ShellResult result = execute("mount | grep ' /system '");
-        return result.isSuccess() && result.output().contains("rw");
-    }
 
     public void backupAppData(String packageName, String outputPath) throws IOException {
         if (!PackageGuards.isPackageNameValid(packageName)) {
@@ -1365,8 +1316,6 @@ public class RootManager {
     private static final long LIST_CACHE_TTL = 30000L;
     private static final long PACKAGE_ROOT_CACHE_TTL = 2L * 60 * 1000L; // 2 minutes for Android/data and Android/obb
     private static final long STATIC_DIR_CACHE_TTL = 15L * 60 * 1000L; // 15 minutes for static system dirs
-    private static final Pattern PACKAGE_ROOT_DIR = Pattern.compile(
-            "^/(?:storage/emulated/\\d+|sdcard|data/media/\\d+)/Android/(?:data|obb)/?$");
 
     private static boolean isStaticSystemDir(String dir) {
         return RootShellRules.defaultInstance.isStaticSystemDir(dir);
@@ -1509,29 +1458,7 @@ public class RootManager {
         return LsListingSupport.parseLsWithLinksOutput(cleanPath, result.output(), false);
     }
 
-    private static long parseLsTime(String month, String day, String time) {
-        try {
-            boolean hasYear = time.matches("\\d{4}");
-            String pattern = hasYear ? "MMM d yyyy" : "MMM d HH:mm";
-            SimpleDateFormat format = new SimpleDateFormat(pattern, Locale.US);
-            format.setLenient(false);
-            if (!hasYear) {
-                Calendar now = Calendar.getInstance();
-                format.setCalendar(now);
-            }
-            return format.parse(month + " " + day + " " + time).getTime();
-        } catch (Exception ignored) {
-            return 0L;
-        }
-    }
 
-    private static long parseLsDateTime(String date, String time) {
-        try {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).parse(date + " " + time).getTime();
-        } catch (Exception ignored) {
-            return 0L;
-        }
-    }
 
     /**
      * Parses the date field of an {@code ls -l} line. Toybox prints several
@@ -1871,91 +1798,8 @@ public class RootManager {
             if (process != null) process.destroy();
         }
     }
-    public String getMountInfo() throws IOException {
-        ShellResult result = execute("mount");
-        return result.isSuccess() ? result.output() : "";
-    }
 
-    public boolean isMountedRW(String mountPoint) {
-        ShellResult result = execute("mount | grep ' " + mountPoint + " '");
-        return result.isSuccess() && result.output().contains("rw");
-    }
 
-    public List<String> listUsers() throws IOException {
-        List<String> users = new ArrayList<>();
-        String[][] paths = {
-                {"/etc/passwd"},
-                {"/system/etc/passwd"},
-                {"/apex/com.android.runtime/etc/passwd"},
-                {"/system/bin/toybox", "cat /etc/passwd"}
-        };
-        for (String[] cmd : paths) {
-            try {
-                ShellResult r = execute("cat " + ShellQuote.escapeShellArg(cmd[0]) + " 2>/dev/null");
-                if (r.isSuccess() && !r.output().trim().isEmpty()) {
-                    ShellMarkerOps.parsePasswd(r.output(), users);
-                    if (!users.isEmpty()) return users;
-                }
-            } catch (Exception ignored) {}
-        }
-        users.add("root (0)");
-        users.add("daemon (1)");
-        users.add("system (1000)");
-        users.add("shell (2000)");
-        users.add("media_rw (1023)");
-        users.add("app (10000)");
-        users.add("nobody (65534)");
-        return users;
-    }
 
-    public List<String> listGroups() throws IOException {
-        List<String> groups = new ArrayList<>();
-        String[] paths = {
-                "/etc/group",
-                "/system/etc/group",
-                "/apex/com.android.runtime/etc/group"
-        };
-        for (String path : paths) {
-            try {
-                ShellResult r = execute("cat " + ShellQuote.escapeShellArg(path) + " 2>/dev/null");
-                if (r.isSuccess() && !r.output().trim().isEmpty()) {
-                    ShellMarkerOps.parseGroup(r.output(), groups);
-                    if (!groups.isEmpty()) return groups;
-                }
-            } catch (Exception ignored) {}
-        }
-        ShellResult idResult = execute("id 2>/dev/null");
-        if (idResult.isSuccess() && !idResult.output().trim().isEmpty()) {
-            String output = idResult.output();
-            int gidsStart = output.indexOf("groups=");
-            if (gidsStart > 0) {
-                String gidsStr = output.substring(gidsStart + 7);
-                for (String token : gidsStr.split("[,\\s]+")) {
-                    token = token.trim();
-                    if (token.isEmpty()) continue;
-                    String gid = token.contains("(") ? token.substring(0, token.indexOf("(")) : token;
-                    String name = token.contains("(") && token.contains(")")
-                            ? token.substring(token.indexOf("(") + 1, token.indexOf(")"))
-                            : "gid" + gid;
-                    if (gid.matches("\\d+")) {
-                        groups.add(name + " (" + gid + ")");
-                    }
-                }
-            }
-        }
-        if (groups.isEmpty()) {
-            groups.add("root (0)");
-            groups.add("daemon (1)");
-            groups.add("system (1000)");
-            groups.add("shell (2000)");
-            groups.add("media_rw (1023)");
-            groups.add("log (1007)");
-            groups.add("radio (1001)");
-            groups.add("bluetooth (1002)");
-            groups.add("sdcard_rw (1015)");
-            groups.add("nobody (65534)");
-        }
-        return groups;
-    }
 
 }

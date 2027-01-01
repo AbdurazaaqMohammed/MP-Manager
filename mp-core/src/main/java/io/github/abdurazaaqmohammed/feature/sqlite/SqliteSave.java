@@ -55,13 +55,6 @@ public final class SqliteSave {
      * Creates a versioned restore point once, before the destination is
      * touched. Returns true when this call created one.
      */
-    public static boolean ensureBackup(Context context, String originalPath, boolean enabled) {
-        try {
-            return createBackup(context, originalPath, enabled) != null;
-        } catch (IOException e) {
-            return false;
-        }
-    }
 
     /** Creates the restore point, keeping the first {@code .bak} name stable. */
     static File createBackup(Context context, String originalPath, boolean enabled)

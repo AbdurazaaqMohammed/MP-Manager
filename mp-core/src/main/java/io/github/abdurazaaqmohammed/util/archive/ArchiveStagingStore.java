@@ -207,15 +207,6 @@ public final class ArchiveStagingStore {
         cleanupOpenPanesIfClean();
     }
 
-    public static void clearAllSessions() {
-        for (ArchiveStagingSession s : SESSIONS.values()) {
-            s.clearAll();
-        }
-        SESSIONS.clear();
-        if (stagingRootDir != null) {
-            ArchiveStagingSession.deleteRecursive(stagingRootDir);
-        }
-    }
 
     /** Removes in-memory sessions whose cache backing was deleted externally. */
     public static void pruneMissingFromDisk() {

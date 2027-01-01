@@ -31,11 +31,9 @@ public final class AbxUtil {
     private static final int CMD_END_TAG = 0x03;
     private static final int CMD_TEXT = 0x04;
     private static final int CMD_CDSECT = 0x05;
-    private static final int CMD_ENTITY_REF = 0x06;
     private static final int CMD_IGNORABLE_WHITESPACE = 0x07;
     private static final int CMD_PROCESSING_INSTRUCTION = 0x08;
     private static final int CMD_COMMENT = 0x09;
-    private static final int CMD_DOCDECL = 0x0A;
     private static final int CMD_ATTRIBUTE = 0x0F;
 
     private static final int TYPE_NULL = 0x10;

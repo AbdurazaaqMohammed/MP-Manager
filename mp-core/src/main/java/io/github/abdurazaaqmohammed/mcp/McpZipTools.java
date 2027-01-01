@@ -46,7 +46,6 @@ import java.util.zip.ZipOutputStream;
 public final class McpZipTools {
 
     private final McpToolContext ctx;
-    private final McpFileTools files;
 
     public McpZipTools(McpToolContext ctx, McpFileTools files) {
         this.ctx = ctx;

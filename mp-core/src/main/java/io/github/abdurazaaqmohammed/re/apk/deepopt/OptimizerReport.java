@@ -45,8 +45,4 @@ public class OptimizerReport {
         log("  Reflection mode: " + reflectionMode + ", fixed point: " + fixedPoint);
     }
 
-    public boolean hasRemovals() {
-        return classesRemoved > 0 || methodsRemoved > 0 || fieldsRemoved > 0
-                || entriesRemoved > 0 || filesRemoved > 0;
-    }
 }

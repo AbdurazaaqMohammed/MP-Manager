@@ -10,7 +10,6 @@ import java.util.regex.Pattern;
  */
 public final class DartNaming {
     private static final Pattern AT_DIGITS = Pattern.compile("@\\d+");
-    private static final Pattern TRAILING_ANON = Pattern.compile("<anonymous closure>(?: #\\d+)?$");
 
     private static final Map<String, String> OWNER_ALIAS = new HashMap<>();
 

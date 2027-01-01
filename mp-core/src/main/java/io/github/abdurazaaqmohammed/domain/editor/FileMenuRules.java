@@ -9,12 +9,8 @@ public final class FileMenuRules {
     public static final FileMenuRules defaultInstance = new FileMenuRules();
 
     /** Markdown extensions from the original name check (L2520-L2521). */
-    private static final String[] MARKDOWN_EXTS = {
-            ".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn"
-    };
 
     /** Suffix stripped before the extension check, same as the original (L2520). */
-    private static final String ROOT_SUFFIX = " (root)";
 
     private FileMenuRules() {
         // no instances

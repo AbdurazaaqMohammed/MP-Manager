@@ -469,10 +469,6 @@ public class ArscData implements ArscDataPort {
         return ConfigOpResult.of(ConfigOpStatus.FAILED, label, null);
     }
 
-    public int deleteTypeBlock(TypeBlock tb) {
-        ConfigOpResult res = removeTypeBlock(tb);
-        return res.status == ConfigOpStatus.OK ? res.entryCount : 0;
-    }
 
     public static String hex(int id) {
         return String.format(Locale.US, "%02X", id & 0xFF);
@@ -1232,18 +1228,6 @@ public class ArscData implements ArscDataPort {
         return null;
     }
 
-    public List<SpecTypePair> typesOf(String pkgName) {
-        List<SpecTypePair> out = new ArrayList<>();
-        try {
-            PackageBlock pkg = packageByName(pkgName);
-            if (pkg == null) return out;
-            for (SpecTypePair spec : pkg.listSpecTypePairs()) {
-                if (spec != null) out.add(spec);
-            }
-        } catch (Exception ignored) {
-        }
-        return out;
-    }
 
     @Override
     public List<TypeBlock> configsOf(String pkgName, String typeName) {

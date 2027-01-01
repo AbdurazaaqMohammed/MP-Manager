@@ -179,21 +179,6 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
         }
     }
 
-    private static void moveStaged(Path source, Path target, boolean force) throws IOException {
-        try {
-            if (force) {
-                Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } else {
-                Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
-            }
-        } catch (AtomicMoveNotSupportedException e) {
-            if (force) {
-                Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
-            } else {
-                Files.move(source, target);
-            }
-        }
-    }
 
     private static Path parentPath(Path path) {
         Path parent = path.getParent();

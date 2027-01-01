@@ -29,13 +29,6 @@ final class LsTimeOps {
         }
     }
 
-    private static long parseLsDateTime(String date, String time) {
-        try {
-            return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).parse(date + " " + time).getTime();
-        } catch (Exception ignored) {
-            return 0L;
-        }
-    }
 
     /**
      * Parses the date field of an {@code ls -l} line. Toybox prints several

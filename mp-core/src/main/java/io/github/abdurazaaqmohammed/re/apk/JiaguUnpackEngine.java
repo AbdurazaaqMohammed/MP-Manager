@@ -282,12 +282,6 @@ public final class JiaguUnpackEngine {
             "Lcom/google/android/ads/z__", // repackager-injected ad-fraud SDK
     };
 
-    private static boolean isPackerClass(String type) {
-        for (String prefix : PACKER_PREFIXES) {
-            if (type.startsWith(prefix)) return true;
-        }
-        return false;
-    }
 
     private static void classify(LoadedDex ld) {
         // Kept intentionally permissive: the protected app resolves part of its

@@ -93,11 +93,6 @@ public final class DexResourceIdResolver {
     }
 
     /** Drops cached tables, e.g. after an APK was rebuilt in place. */
-    public static void clearResourceCache() {
-        synchronized (RESOURCE_CACHE) {
-            RESOURCE_CACHE.clear();
-        }
-    }
 
     @NonNull
     private static Map<Integer, String> loadResourceMapUncached(@NonNull File apkOrArsc) throws IOException {

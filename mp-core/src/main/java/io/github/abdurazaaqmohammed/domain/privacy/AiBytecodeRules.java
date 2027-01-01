@@ -332,25 +332,5 @@ public final class AiBytecodeRules {
         return count;
     }
 
-    public static List<Integer> getArgumentRegisters(Instruction inst) {
-        List<Integer> regs = new ArrayList<>();
-        if (inst instanceof FiveRegisterInstruction) {
-            FiveRegisterInstruction fri = (FiveRegisterInstruction) inst;
-            int count = fri.getRegisterCount();
-            if (count > 0) regs.add(fri.getRegisterC());
-            if (count > 1) regs.add(fri.getRegisterD());
-            if (count > 2) regs.add(fri.getRegisterE());
-            if (count > 3) regs.add(fri.getRegisterF());
-            if (count > 4) regs.add(fri.getRegisterG());
-        } else if (inst instanceof RegisterRangeInstruction) {
-            RegisterRangeInstruction rri = (RegisterRangeInstruction) inst;
-            int start = rri.getStartRegister();
-            int count = rri.getRegisterCount();
-            for (int i = 0; i < count; i++) {
-                regs.add(start + i);
-            }
-        }
-        return regs;
-    }
 
 }

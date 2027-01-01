@@ -334,9 +334,6 @@ public final class DartAotParser {
         return ownerRef;
     }
 
-    private static String safeString(String s) {
-        return s != null ? s : "";
-    }
 
     private static byte[] readSymbolBytes(RandomAccessFile raf, ElfParser elf, ElfParser.Symbol sym) throws IOException {
         long fileOff = elf.addrToOffset(sym.value);

@@ -733,11 +733,6 @@ public final class NativeAnalyzer {
     }
 
     /** Immutable view helper for callers that want xrefs grouped by source. */
-    public static Map<Long, List<Xref>> groupBySource(List<Xref> xrefs) {
-        Map<Long, List<Xref>> out = new LinkedHashMap<>();
-        for (Xref x : xrefs) out.computeIfAbsent(x.from, k -> new ArrayList<>()).add(x);
-        return out;
-    }
     /** All functions sorted by address (defensive copy). */
     public static List<Function> sorted(List<Function> functions) {
         List<Function> copy = new ArrayList<>(functions);

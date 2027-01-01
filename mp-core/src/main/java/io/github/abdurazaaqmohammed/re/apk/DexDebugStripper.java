@@ -38,14 +38,6 @@ public final class DexDebugStripper {
         return new StrippedClassDef(delegate);
     }
 
-    public static List<ClassDef> stripAll(Iterable<? extends ClassDef> classes) {
-        if (classes == null) return Collections.emptyList();
-        List<ClassDef> out = new ArrayList<>();
-        for (ClassDef c : classes) {
-            out.add(strip(c));
-        }
-        return out;
-    }
 
     private static class StrippedClassDef implements ClassDef {
         private final ClassDef delegate;

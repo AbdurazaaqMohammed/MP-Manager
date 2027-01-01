@@ -76,23 +76,4 @@ public final class AddonsDir {
      * Safe to call repeatedly: each move is a zero-copy same-filesystem {@link File#renameTo(File)}
      * guarded by {@link #migrate(File, File)}.
      */
-    public static void migrateAllLegacy(Context context) {
-        if (context == null) return;
-        File files = context.getFilesDir();
-        File noBackup = context.getNoBackupFilesDir();
-        File cache = context.getCacheDir();
-        File cortex = dir(context, "cortex");
-
-        migrateDir(context, "tools", new File(files, "packs"));
-        migrateDir(context, "languages", new File(files, "language-packs"));
-        migrateDir(context, "reader-packs", new File(files, "reader-packs"));
-        migrate(new File(files, "rootfs"), new File(cortex, "rootfs"));
-        migrate(new File(files, "cortex-apt.stamp"), new File(cortex, "cortex-apt.stamp"));
-        migrateDir(context, "aapt2", new File(noBackup, "aapt2"));
-        migrateDir(context, "codecs", new File(noBackup, "codecs"));
-        migrateDir(context, "native-re", new File(noBackup, "native-re"));
-
-        migrate(new File(files, "cortex-download"), new File(cache, "cortex-download"));
-        catalogFile(context);
-    }
 }

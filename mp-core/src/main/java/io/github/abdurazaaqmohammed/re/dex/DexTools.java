@@ -620,9 +620,6 @@ public class DexTools {
         dexDialogApi.showMultiDexPicker(names, selectedItems, onDismiss, onConfirm);
     }
 
-    private void proceedWithSelectedDex(File zipFile, DexPreExtract session, List<String> selectedNames) {
-        proceedWithSelectedDex(zipFile, session, selectedNames, null);
-    }
 
     private void proceedWithSelectedDex(File zipFile, DexPreExtract session, List<String> selectedNames, Integer openTab) {
         DexPreExtract useSession = session;
@@ -691,9 +688,6 @@ public class DexTools {
         pm.bindFuture(future);
     }
 
-    private void openExtractedDex(DexPreExtract session, List<String> selectedNames) {
-        openExtractedDex(session, selectedNames, null);
-    }
 
     private void openTranslationActivity(ArrayList<String> paths, File zipFile, String entryPath) {
         Intent intent = EditorNavigationHolder.gateway().dexTranslationIntent(

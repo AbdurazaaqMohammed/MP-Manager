@@ -507,14 +507,6 @@ public final class DatabaseTree {
      * <p>Moved from DatabaseFiles.java:701-708 (26.md row 24). Dead-code
      * candidate: no external callers.</p>
      */
-    static File[] childrenSorted(File dir) {
-        File[] children = dir == null ? null : dir.listFiles();
-        if (children == null) return new File[0];
-        Arrays.sort(children, Comparator
-                .comparing((File f) -> !f.isDirectory())
-                .thenComparing(f -> f.getName().toLowerCase(Locale.ROOT)));
-        return children;
-    }
 
     /**
      * Copies a stream into a file; used by import dialogs.
@@ -522,13 +514,4 @@ public final class DatabaseTree {
      * <p>Moved from DatabaseFiles.java:225-234 (26.md row 25). Dead-code
      * candidate: no external callers.</p>
      */
-    public static void writeStream(InputStream in, File destination) throws IOException {
-        try (FileOutputStream out = new FileOutputStream(destination)) {
-            byte[] buffer = new byte[BUFFER];
-            int read;
-            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
-            out.flush();
-            out.getFD().sync();
-        }
-    }
 }

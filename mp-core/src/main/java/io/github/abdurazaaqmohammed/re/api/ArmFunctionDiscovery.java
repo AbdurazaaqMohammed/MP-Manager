@@ -446,10 +446,6 @@ public final class ArmFunctionDiscovery {
             return data[pos++] & 0xFF;
         }
 
-        int s8() {
-            require(1);
-            return data[pos++];
-        }
 
         int u16() {
             require(2);

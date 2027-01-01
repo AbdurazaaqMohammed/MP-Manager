@@ -749,9 +749,6 @@ public class ArchiveUtil {
         return out;
     }
 
-    private static void copy(InputStream is, OutputStream os) throws IOException {
-        copy(is, os, null);
-    }
 
     private static void copy(InputStream is, OutputStream os, FileUtils.TransferListener listener) throws IOException {
         byte[] buffer = new byte[BUFFER_SIZE];

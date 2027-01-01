@@ -131,23 +131,6 @@ public final class DexAntiConfuse {
      * output directory under its own name. Files with no junk are not rewritten, so a
      * no-junk dex stays byte-identical on disk.
      */
-    public static Result cleanDexFiles(List<File> dexFiles, File outputDir) throws IOException {
-        int methodsScanned = 0;
-        int payloadsRemoved = 0;
-        int filesChanged = 0;
-        for (File f : dexFiles) {
-            DexBackedDexFile dex = DexFileFactory.loadDexFile(f, null);
-            WorkingDex working = cleanDexModel(dex);
-            methodsScanned += working.methodsScanned;
-            payloadsRemoved += working.payloadsRemoved;
-            if (working.changed) {
-                File out = new File(outputDir, f.getName());
-                writeDex(working.pool, out);
-                filesChanged++;
-            }
-        }
-        return new Result(dexFiles.size(), filesChanged, methodsScanned, payloadsRemoved);
-    }
 
     private static final class WorkingDex {
         final DexPool pool;

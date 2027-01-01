@@ -28,7 +28,6 @@ public class ProfileManager {
     private final UiStorePort.Store prefs;
     private List<FtpProfile> profiles;
     private final Gson gson;
-    private final Context context;
 
     public ProfileManager(Context context) {
         this.context = context.getApplicationContext();

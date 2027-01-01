@@ -93,15 +93,6 @@ public class PasswordEncryptor {
         }
     }
 
-    public static String getEncryptedPref(SharedPreferences prefs, String key, String defaultVal) {
-        String val = prefs.getString(key, null);
-        if (val == null) return defaultVal;
-        String decrypted = decryptString(val);
-        if (decrypted != null && !decrypted.equals(val)) return decrypted;
-        if (val.equals(decrypted) && !val.equals(defaultVal)) return val;
-        if (val.equals(defaultVal)) return defaultVal;
-        return val;
-    }
 
     private static SecretKey getOrCreateSecretKey() throws Exception {
         KeyStore keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER);

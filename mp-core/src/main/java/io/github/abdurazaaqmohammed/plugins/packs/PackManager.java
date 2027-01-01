@@ -100,17 +100,6 @@ public final class PackManager {
     // ---------- loading ----------
 
     /** Load every installed pack. Called once from Application.onCreate. */
-    public static void loadInstalledPacks(Context context) {
-        boolean any = false;
-        for (PackDescriptor p : PackCatalog.load(context)) {
-            if (isInstalled(context, p.id)) {
-                any |= !loadPack(context, packFile(context, p.id), p.entryClass, p.id).isEmpty();
-            }
-        }
-        // Packs load on a background thread and usually finish AFTER the first
-        // sidebar render, so poke any live activity to rebind the drawer.
-        if (any) notifySidebar();
-    }
 
     /** Sidebar refresh hook bound by the UI layer. */
     private static volatile Runnable sidebarRefresher;

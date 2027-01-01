@@ -34,7 +34,6 @@ final public class Aapt2ApkSpecs {
     private static final Pattern DENSITY =
             Pattern.compile("(?i)^(ldpi|mdpi|tvdpi|hdpi|xhdpi|xxhdpi|xxxhdpi|anydpi|nodpi|[0-9]+dpi)$");
     private static final Pattern BCP47_LANGUAGE = Pattern.compile("(?i)^b\\+[a-z0-9+]+$");
-    private static final Pattern LEGACY_LANGUAGE = Pattern.compile("(?i)^[a-z]{2,3}(-r[A-Za-z0-9]{2,3})?$");
     private static final Set<String> ISO_LANGUAGES =
             new HashSet<>(Arrays.asList(Locale.getISOLanguages()));
 
