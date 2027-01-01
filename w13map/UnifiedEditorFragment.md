@@ -1,6 +1,6 @@
-# UnifiedEditorFragment — 1975L  (sha 541d186d4f79)
+# UnifiedEditorFragment — 1983L  (sha ec0737dc32dd)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 224 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 226 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -228,3 +228,5 @@
 | 1963-1965 | private | `void showAvailableTranslationDlg(...)` |  |
 | 1967-1969 | public | `static void clearCache(...)` |  |
 | 1971-1973 | public | `String getCurrentLineSmaliInstruction(...)` |  |
+| 1975-1977 | public | `void searchFor(...)` |  |
+| 1979-1981 | public | `void showFileMenu(...)` |  |

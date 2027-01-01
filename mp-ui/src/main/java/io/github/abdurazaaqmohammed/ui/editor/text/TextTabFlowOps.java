@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.editor.text;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.re.api.ManifestPermissionCommenter;
@@ -509,5 +512,64 @@ final class TextTabFlowOps {
             return true;
         }
         return !consumePendingArchiveUpdate(host, t);
+}
+
+    static MinimizedEditors.ParkedState createParkedStateForMinimize(TextEditorActivity host) {
+        UnifiedEditorFragment f = host.getFragment();
+        TextEditorActivity.EditorTab cur = host.getCurrentTab();
+        if (f != null && f.getEditor() != null && cur != null) {
+            cur.document = f.getEditor().getText();
+            if (!cur.tailLoading && !cur.tailIncomplete) cur.readOnly = !f.getEditor().isEditable();
+        }
+        List<TextEditorActivity.EditorTab> parkedTabs = new ArrayList<>(host.tabs.size());
+        for (TextEditorActivity.EditorTab t : host.tabs) {
+            TextEditorActivity.EditorTab copy = new TextEditorActivity.EditorTab();
+            copy.title = t.title;
+            copy.file = t.file;
+            copy.fileUri = t.fileUri;
+            copy.rootOriginalPath = t.rootOriginalPath;
+            copy.zipFilePath = t.zipFilePath;
+            copy.zipEntryPath = t.zipEntryPath;
+            copy.axml = t.axml;
+            copy.abx = t.abx;
+            copy.charset = t.charset;
+            copy.resEntries = t.resEntries;
+            copy.poolEncoding = t.poolEncoding;
+            copy.textEncoding = t.textEncoding;
+            copy.readEncoding = t.readEncoding;
+            copy.allowLargeText = t.allowLargeText || t.loaded;
+            copy.readOnly = t.readOnly;
+            copy.preserveReadOnlyOnRestore = t.loaded && !t.tailLoading && !t.tailIncomplete;
+            copy.lightweight = t.lightweight;
+            copy.hasLongLine = t.hasLongLine;
+            copy.fileSize = t.fileSize;
+            copy.modified = t.modified;
+            copy.pendingArchiveUpdate = t.pendingArchiveUpdate;
+            copy.exportedCopyPath = t.exportedCopyPath;
+            copy.pendingDecoded = (t.tailLoading || t.tailIncomplete) ? null
+                    : (t.document != null ? t.document.toString() : (t.content != null ? t.content : t.pendingDecoded));
+            parkedTabs.add(copy);
+        }
+        return new ParkedTextState(parkedTabs, host.currentIndex, host.sessionFile());
+    }
+    static final class ParkedTextState implements MinimizedEditors.ParkedState {
+        final List<TextEditorActivity.EditorTab> tabs;
+        final int currentIndex;
+        final File sessionFile;
+
+        ParkedTextState(List<TextEditorActivity.EditorTab> tabs, int currentIndex, File sessionFile) {
+            this.tabs = tabs;
+            this.currentIndex = currentIndex;
+            this.sessionFile = sessionFile;
+        }
+
+        @Override
+        public void discard() {
+            tabs.clear();
+            if (sessionFile != null && sessionFile.isFile()) {
+                //noinspection ResultOfMethodCallIgnored
+                sessionFile.delete();
+            }
+        }
     }
 }

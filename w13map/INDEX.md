@@ -100,8 +100,8 @@
 | [FunctionDetailDecompileTab](FunctionDetailDecompileTab.md) | 159 | 3 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDecompileTab.java` |
 | [FunctionDetailDisasmTab](FunctionDetailDisasmTab.md) | 517 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDisasmTab.java` |
 | [FunctionDetailDisasmTab](FunctionDetailDisasmTab.md) | 517 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDisasmTab.java` |
-| [FunctionDetailDiscoveryOps](FunctionDetailDiscoveryOps.md) | 36 | 3 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDiscoveryOps.java` |
-| [FunctionDetailDiscoveryOps](FunctionDetailDiscoveryOps.md) | 36 | 3 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDiscoveryOps.java` |
+| [FunctionDetailDiscoveryOps](FunctionDetailDiscoveryOps.md) | 346 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDiscoveryOps.java` |
+| [FunctionDetailDiscoveryOps](FunctionDetailDiscoveryOps.md) | 346 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDiscoveryOps.java` |
 | [FunctionDetailHexTab](FunctionDetailHexTab.md) | 134 | 1 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailHexTab.java` |
 | [FunctionDetailHexTab](FunctionDetailHexTab.md) | 134 | 1 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailHexTab.java` |
 | [FunctionDetailNavigationOps](FunctionDetailNavigationOps.md) | 140 | 7 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailNavigationOps.java` |
@@ -242,13 +242,13 @@
 | [TextSaveFlowOps](TextSaveFlowOps.md) | 107 | 22 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextSaveFlowOps.java` |
 | [TextSessionController](TextSessionController.md) | 358 | 20 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextSessionController.java` |
 | [TextTabAdapter](TextTabAdapter.md) | 70 | 8 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextTabAdapter.java` |
-| [TextTabFlowOps](TextTabFlowOps.md) | 572 | 40 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextTabFlowOps.java` |
+| [TextTabFlowOps](TextTabFlowOps.md) | 575 | 40 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextTabFlowOps.java` |
 | [TextWebPreviewOps](TextWebPreviewOps.md) | 139 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextWebPreviewOps.java` |
 | [ThemeUpgradeOps](ThemeUpgradeOps.md) | 38 | 2 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ThemeUpgradeOps.java` |
 | [ThemeUpgradeOps](ThemeUpgradeOps.md) | 38 | 2 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ThemeUpgradeOps.java` |
 | [UnifiedEditorBottomBarOps](UnifiedEditorBottomBarOps.md) | 74 | 5 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorBottomBarOps.java` |
 | [UnifiedEditorFileMenuOps](UnifiedEditorFileMenuOps.md) | 368 | 26 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFileMenuOps.java` |
-| [UnifiedEditorFragment](UnifiedEditorFragment.md) | 1975 | 224 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` |
+| [UnifiedEditorFragment](UnifiedEditorFragment.md) | 1983 | 226 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` |
 | [UnifiedEditorNavigationOps](UnifiedEditorNavigationOps.md) | 150 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorNavigationOps.java` |
 | [UnifiedEditorSearchOps](UnifiedEditorSearchOps.md) | 215 | 10 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSearchOps.java` |
 | [UnifiedEditorSmaliNavOps](UnifiedEditorSmaliNavOps.md) | 97 | 8 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSmaliNavOps.java` |
@@ -257,6 +257,8 @@
 | [UnifiedEditorTranslationOps](UnifiedEditorTranslationOps.md) | 70 | 3 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorTranslationOps.java` |
 | [UnifiedEditorViewInitOps](UnifiedEditorViewInitOps.md) | 312 | 6 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorViewInitOps.java` |
 | [UsageSearchTask](UsageSearchTask.md) | 561 | 44 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/UsageSearchTask.java` |
+| [XmlSearchDialogs](XmlSearchDialogs.md) | 383 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/XmlSearchDialogs.java` |
+| [XmlSearchDialogs](XmlSearchDialogs.md) | 383 | 9 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/XmlSearchDialogs.java` |
 | [ZipEntryPathUtils](ZipEntryPathUtils.md) | 135 | 4 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipEntryPathUtils.java` |
 | [ZipEntryPathUtils](ZipEntryPathUtils.md) | 135 | 4 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipEntryPathUtils.java` |
 | [ZipListingOps](ZipListingOps.md) | 156 | 4 | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipListingOps.java` |

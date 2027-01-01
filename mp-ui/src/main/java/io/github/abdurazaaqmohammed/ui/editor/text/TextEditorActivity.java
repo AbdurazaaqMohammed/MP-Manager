@@ -58,7 +58,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.lifecycle.ViewModel;
@@ -240,7 +239,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         TextSessionController.syncAllTabDirty(this);
     }
 
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -250,7 +248,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         WebProjectDetector.init(this);
         setupListeners();
         initEditorFragment();
-        ParkedTextState parked = takeParkedState(ParkedTextState.class);
+        TextTabFlowOps.ParkedTextState parked = takeParkedState(TextTabFlowOps.ParkedTextState.class);
         if (parked != null) {
             tabs.clear();
             tabs.addAll(parked.tabs);
@@ -280,7 +278,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        ParkedTextState parked = takeParkedState(ParkedTextState.class);
+        TextTabFlowOps.ParkedTextState parked = takeParkedState(TextTabFlowOps.ParkedTextState.class);
         if (parked != null && !parked.tabs.isEmpty()) {
             tabs.clear();
             tabs.addAll(parked.tabs);
@@ -291,7 +289,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
         handleIntent(intent);
     }
-
 
     @Override
     protected void onThemeChanged() {
@@ -308,65 +305,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     @Override
-    public MinimizedEditors.ParkedState createParkedStateForMinimize() {
-        UnifiedEditorFragment f = getFragment();
-        EditorTab cur = getCurrentTab();
-        if (f != null && f.getEditor() != null && cur != null) {
-            cur.document = f.getEditor().getText();
-            if (!cur.tailLoading && !cur.tailIncomplete) cur.readOnly = !f.getEditor().isEditable();
-        }
-        List<EditorTab> parkedTabs = new ArrayList<>(tabs.size());
-        for (EditorTab t : tabs) {
-            EditorTab copy = new EditorTab();
-            copy.title = t.title;
-            copy.file = t.file;
-            copy.fileUri = t.fileUri;
-            copy.rootOriginalPath = t.rootOriginalPath;
-            copy.zipFilePath = t.zipFilePath;
-            copy.zipEntryPath = t.zipEntryPath;
-            copy.axml = t.axml;
-            copy.abx = t.abx;
-            copy.charset = t.charset;
-            copy.resEntries = t.resEntries;
-            copy.poolEncoding = t.poolEncoding;
-            copy.textEncoding = t.textEncoding;
-            copy.readEncoding = t.readEncoding;
-            copy.allowLargeText = t.allowLargeText || t.loaded;
-            copy.readOnly = t.readOnly;
-            copy.preserveReadOnlyOnRestore = t.loaded && !t.tailLoading && !t.tailIncomplete;
-            copy.lightweight = t.lightweight;
-            copy.hasLongLine = t.hasLongLine;
-            copy.fileSize = t.fileSize;
-            copy.modified = t.modified;
-            copy.pendingArchiveUpdate = t.pendingArchiveUpdate;
-            copy.exportedCopyPath = t.exportedCopyPath;
-            copy.pendingDecoded = (t.tailLoading || t.tailIncomplete) ? null
-                    : (t.document != null ? t.document.toString() : (t.content != null ? t.content : t.pendingDecoded));
-            parkedTabs.add(copy);
-        }
-        return new ParkedTextState(parkedTabs, currentIndex, sessionFile());
-    }
-
-    private static final class ParkedTextState implements MinimizedEditors.ParkedState {
-        final List<EditorTab> tabs;
-        final int currentIndex;
-        final File sessionFile;
-
-        ParkedTextState(List<EditorTab> tabs, int currentIndex, File sessionFile) {
-            this.tabs = tabs;
-            this.currentIndex = currentIndex;
-            this.sessionFile = sessionFile;
-        }
-
-        @Override
-        public void discard() {
-            tabs.clear();
-            if (sessionFile != null && sessionFile.isFile()) {
-                //noinspection ResultOfMethodCallIgnored
-                sessionFile.delete();
-            }
-        }
-    }
+    public MinimizedEditors.ParkedState createParkedStateForMinimize() { return TextTabFlowOps.createParkedStateForMinimize(this); }
 
     @Override
     protected void onResume() {
@@ -402,7 +341,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         TextSessionController.restoreSession(this);
     }
 
-
     private void initViews() {
         TextEditorChrome.initViews(this);
     }
@@ -432,12 +370,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return TextEditorChrome.getTabMinimizeTitle(this, t);
     }
 
-
     void updateTabsList() {
         syncAllTabDirty();
         if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
     }
-
 
     private void updateTitleBar() {
         TextEditorChrome.updateTitleBar(this);
@@ -467,7 +403,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return TextIntentOps.findExistingRootTab(this, rootOriginalPath);
     }
 
-
     void loadTabContent(EditorTab tab) {
         TextEditorMenuHelper.loadTabContent(this, tab);
     }
@@ -486,27 +421,27 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     long tabSize(EditorTab tab) {
         return TextTabReader.tabSize(this, tab);
     }
-
-    void feedback(CharSequence message) {
-        if (isFinishing() || isDestroyed()) return;
-        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
-    }
-
-    void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(getString(resId));
-    }
-
-    void offerLargeFileWarning(EditorTab tab, int token) {
-        TextTabReader.offerLargeFileWarning(this, tab, token);
-    }
-
-    boolean ensureReadableFile(EditorTab tab) {
-        return TextTabReader.ensureReadableFile(this, tab);
-    }
-
-    boolean restage(EditorTab tab) {
-        return TextTabReader.restage(this, tab);
-    }
+    void feedback(CharSequence message) { TextSaveFlowOps.feedback(this, message); }
+    void feedback(@androidx.annotation.StringRes int resId) { TextSaveFlowOps.feedback(this, resId); }
+    void offerLargeFileWarning(EditorTab tab, int token) { TextSaveFlowOps.offerLargeFileWarning(this, tab, token); }
+    boolean ensureReadableFile(EditorTab tab) { return TextSaveFlowOps.ensureReadableFile(this, tab); }
+    boolean restage(EditorTab tab) { return TextSaveFlowOps.restage(this, tab); }
+    void markLoadFailed(EditorTab tab, Throwable error, int token) { TextSaveFlowOps.markLoadFailed(this, tab, error, token); }
+    void applyLoadedText(EditorTab tab, CharSequence text, int token) { TextSaveFlowOps.applyLoadedText(this, tab, text, token); }
+    void applyLoadedText(EditorTab tab, CharSequence text, int token, @Nullable TextProgressiveLoader.ReadHeadResult tailSpec) { TextSaveFlowOps.applyLoadedText(this, tab, text, token, tailSpec); }
+    private void saveTabText(EditorTab tab, String text) { TextSaveFlowOps.saveTabText(this, tab, text); }
+    void saveTabText(EditorTab tab, String text, Runnable onDone) { TextSaveFlowOps.saveTabText(this, tab, text, onDone); }
+    private boolean guardTabWrite(EditorTab tab, Runnable onProceed) { return TextSaveFlowOps.guardTabWrite(this, tab, onProceed); }
+    void pickSaveCopyDir(EditorTab tab, String text) { TextSaveFlowOps.pickSaveCopyDir(this, tab, text); }
+    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy) { TextSaveFlowOps.pickSaveCopyDir(this, tab, text, isExportCopy); }
+    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy, boolean plainXml) { TextSaveFlowOps.pickSaveCopyDir(this, tab, text, isExportCopy, plainXml); }
+    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy, boolean plainXml, boolean compiledAxml) { TextSaveFlowOps.pickSaveCopyDir(this, tab, text, isExportCopy, plainXml, compiledAxml); }
+    void saveFile() { TextSaveFlowOps.saveFile(this); }
+    void saveButtonFlow() { TextSaveFlowOps.saveButtonFlow(this); }
+    void finishWithArchiveResult(EditorTab tab) { TextSaveFlowOps.finishWithArchiveResult(this, tab); }
+    void saveFile(Runnable onDone) { TextSaveFlowOps.saveFile(this, onDone); }
+    String tabText(EditorTab tab) { return TextSaveFlowOps.tabText(this, tab); }
+    void updateWebPreviewButtonVisibility() { TextSaveFlowOps.updateWebPreviewButtonVisibility(this); }
 
     long originalSize(EditorTab tab) {
         return TextTabReader.originalSize(this, tab);
@@ -519,56 +454,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     Content readTabText(EditorTab tab, int token, @Nullable TextFileEncoding forcedEncoding) {
         return TextTabReader.readTabText(this, tab, token, forcedEncoding);
     }
-
-    void markLoadFailed(EditorTab tab, Throwable error, int token) {
-        TextTabReader.markLoadFailed(this, tab, error, token);
-    }
-
-    void applyLoadedText(EditorTab tab, CharSequence text, int token) {
-        TextTabReader.applyLoadedText(this, tab, text, token);
-    }
-
-    void applyLoadedText(EditorTab tab, CharSequence text, int token,
-                         @Nullable TextProgressiveLoader.ReadHeadResult tailSpec) {
-        TextTabReader.applyLoadedText(this, tab, text, token, tailSpec);
-    }
-
-
-    private void saveTabText(EditorTab tab, String text) {
-        saveTabText(tab, text, null);
-    }
-
-    void saveTabText(EditorTab tab, String text, Runnable onDone) {
-        TextSaveController.saveTabText(this, tab, text, onDone);
-    }
-
-    private boolean guardTabWrite(EditorTab tab, Runnable onProceed) {
-        return TextSaveController.guardTabWrite(this, tab, onProceed);
-    }
-
-
-
-
-
-    void pickSaveCopyDir(EditorTab tab, String text) {
-        TextSaveCopyDialog.pickSaveCopyDir(this, tab, text);
-    }
-
-    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy) {
-        TextSaveCopyDialog.pickSaveCopyDir(this, tab, text, isExportCopy);
-    }
-
-    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy, boolean plainXml) {
-        TextSaveCopyDialog.pickSaveCopyDir(this, tab, text, isExportCopy, plainXml);
-    }
-
-    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy,
-                                 boolean plainXml, boolean compiledAxml) {
-        TextSaveCopyDialog.pickSaveCopyDir(this, tab, text, isExportCopy, plainXml, compiledAxml);
-    }
-
-
-
 
     public void updateUndoRedo(boolean canUndo, boolean canRedo) {
         TextTabFlowOps.updateUndoRedo(this, canUndo, canRedo);
@@ -642,7 +527,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         TextTabFlowOps.onCloseRequested(this);
     }
 
-
     @Override
     public void onPreferencesRequested() {
         startActivity(new Intent(this, EditorSettingsActivity.class));
@@ -665,31 +549,5 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (TextTabFlowOps.interceptBackPress(this)) return;
         super.onBackPressed();
     }
-
-    void saveFile() {
-        TextSaveController.saveFile(this);
-    }
-
-    void saveButtonFlow() {
-        TextSaveController.saveButtonFlow(this);
-    }
-
-    void finishWithArchiveResult(EditorTab tab) {
-        TextSaveController.finishWithArchiveResult(this, tab);
-    }
-
-    void saveFile(Runnable onDone) {
-        TextSaveController.saveFile(this, onDone);
-    }
-
-    String tabText(EditorTab tab) {
-        return TextSaveController.tabText(tab);
-    }
-
-
-    void updateWebPreviewButtonVisibility() {
-        TextWebPreviewOps.updateWebPreviewButtonVisibility(this);
-    }
-
 
 }

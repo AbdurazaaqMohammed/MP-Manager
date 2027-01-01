@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/XmlSearchDialogs.java",
+ "lines": 383,
+ "members": [
+  {
+   "name": "ctrl",
+   "mods": "private",
+   "type": "final FileSearchController",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "showXmlSearchDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 54,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "runXmlSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 198,
+   "end": 270,
+   "doc": ""
+  },
+  {
+   "name": "displayName",
+   "mods": "",
+   "type": "final String",
+   "start": 273,
+   "end": 273,
+   "doc": ""
+  },
+  {
+   "name": "fileName",
+   "mods": "",
+   "type": "final String",
+   "start": 274,
+   "end": 274,
+   "doc": ""
+  },
+  {
+   "name": "directoryPath",
+   "mods": "",
+   "type": "final String",
+   "start": 275,
+   "end": 275,
+   "doc": ""
+  },
+  {
+   "name": "hits",
+   "mods": "",
+   "type": "final List<ContentHit>",
+   "start": 276,
+   "end": 276,
+   "doc": ""
+  },
+  {
+   "name": "XmlFileGroup",
+   "mods": "",
+   "type": "",
+   "start": 278,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "openContentHit",
+   "mods": "",
+   "type": "void",
+   "start": 291,
+   "end": 383,
+   "doc": ""
+  }
+ ],
+ "sha": "b5439aac2f74"
+}

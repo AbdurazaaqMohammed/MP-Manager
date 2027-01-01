@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java",
- "lines": 1975,
+ "lines": 1983,
  "members": [
   {
    "name": "TYPE_TEXT",
@@ -1793,7 +1793,23 @@
    "start": 1971,
    "end": 1973,
    "doc": ""
+  },
+  {
+   "name": "searchFor",
+   "mods": "public",
+   "type": "void",
+   "start": 1975,
+   "end": 1977,
+   "doc": ""
+  },
+  {
+   "name": "showFileMenu",
+   "mods": "public",
+   "type": "void",
+   "start": 1979,
+   "end": 1981,
+   "doc": ""
   }
  ],
- "sha": "541d186d4f79"
+ "sha": "ec0737dc32dd"
 }
