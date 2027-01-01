@@ -19,7 +19,11 @@ public final class BookZipXml {
 
     private BookZipXml() {}
 
-    public static XmlPullParser xmlParser(InputStream in) throws Exception {
+    /**
+     * Shared namespace-aware pull parser setup: factory, namespace awareness,
+     * and DOCDECL feature disabled. Callers supply the input afterwards.
+     */
+    public static XmlPullParser newParser() throws Exception {
         XmlPullParserFactory factory = XmlPullParserFactory.newInstance();
         factory.setNamespaceAware(true);
         XmlPullParser parser = factory.newPullParser();
@@ -27,6 +31,11 @@ public final class BookZipXml {
             parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false);
         } catch (Exception ignored) {
         }
+        return parser;
+    }
+
+    public static XmlPullParser xmlParser(InputStream in) throws Exception {
+        XmlPullParser parser = newParser();
         parser.setInput(in, null);
         return parser;
     }

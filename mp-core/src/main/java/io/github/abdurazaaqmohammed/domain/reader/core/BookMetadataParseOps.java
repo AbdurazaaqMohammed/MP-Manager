@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.reader.core;
 
-import org.xmlpull.v1.XmlPullParser;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -90,22 +89,6 @@ public final class BookMetadataParseOps {
             return i;
         }
         return -1;
-    }
-
-    /** Moved from ReaderMetadata.java:241-246 (local); row 21. */
-    public static String local(XmlPullParser parser) {
-        String name = parser.getName();
-        if (name == null) return "";
-        int colon = name.indexOf(':');
-        return colon >= 0 ? name.substring(colon + 1) : name;
-    }
-
-    /** Moved from ReaderMetadata.java:248-253 (localAttr); row 22. */
-    public static String localAttr(XmlPullParser parser, int index) {
-        String name = parser.getAttributeName(index);
-        if (name == null) return "";
-        int colon = name.indexOf(':');
-        return colon >= 0 ? name.substring(colon + 1) : name;
     }
 
     /** Moved from ReaderMetadata.java:634-637. */

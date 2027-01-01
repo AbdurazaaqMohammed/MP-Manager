@@ -117,7 +117,7 @@ public final class DexDebugGuard {
 
         File work = Files.createTempDirectory("debug-guard-dex").toFile();
         try {
-            ClassDef helper = loadHelperClass(work);
+            ClassDef helper = assembleHelperDex(work, "DebugGuard", helperSmali(), HELPER_TYPE);
             DexPool pool = new DexPool(dex.getOpcodes());
             for (ClassDef classDef : dex.getClasses()) {
                 if (applicationType.equals(classDef.getType())) {
@@ -229,20 +229,22 @@ public final class DexDebugGuard {
         return false;
     }
 
-    private static ClassDef loadHelperClass(File work) throws IOException {
-        File smaliFile = new File(work, "DebugGuard.smali");
-        ApkZipIo.write(smaliFile, helperSmali().getBytes(StandardCharsets.UTF_8));
-        File dexFile = new File(work, "DebugGuard.dex");
+    /** Assembles a helper smali file into a DEX and returns its declared class. */
+    static ClassDef assembleHelperDex(File work, String baseName, String smaliSource,
+                                      String helperType) throws IOException {
+        File smaliFile = new File(work, baseName + ".smali");
+        ApkZipIo.write(smaliFile, smaliSource.getBytes(StandardCharsets.UTF_8));
+        File dexFile = new File(work, baseName + ".dex");
         SmaliOptions options = new SmaliOptions();
         options.outputDexFile = dexFile.getPath();
         options.jobs = 1;
         options.apiLevel = 21;
         if (!Smali.assemble(options, smaliFile.getPath())) {
-            throw new IOException("Could not assemble " + HELPER_TYPE);
+            throw new IOException("Could not assemble " + helperType);
         }
         DexBackedDexFile helper = DexFileFactory.loadDexFile(dexFile, Opcodes.forApi(21));
         for (ClassDef classDef : helper.getClasses()) {
-            if (HELPER_TYPE.equals(classDef.getType())) return classDef;
+            if (helperType.equals(classDef.getType())) return classDef;
         }
         throw new IOException("Helper class missing from assembled DEX");
     }

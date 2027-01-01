@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.hardening;
 
 import com.android.tools.smali.dexlib2.DexFileFactory;
 import com.android.tools.smali.dexlib2.Opcode;
-import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction;
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction;
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation;
@@ -23,8 +22,6 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
-import com.android.tools.smali.smali.Smali;
-import com.android.tools.smali.smali.SmaliOptions;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -126,7 +123,7 @@ public final class StringEncryptor {
                 }
                 if (encrypted == 0) continue;
                 if (!helperWritten) {
-                    pool.internClass(loadHelperClass(work));
+                    pool.internClass(DexDebugGuard.assembleHelperDex(work, "AutoCrypt", helperSmali(), HELPER_TYPE));
                 }
                 MemoryDataStore store = new MemoryDataStore();
                 try {
@@ -176,7 +173,7 @@ public final class StringEncryptor {
                 encrypted += rewrite.encrypted();
             }
             if (encrypted == 0) return 0;
-            pool.internClass(loadHelperClass(work));
+            pool.internClass(DexDebugGuard.assembleHelperDex(work, "AutoCrypt", helperSmali(), HELPER_TYPE));
             MemoryDataStore store = new MemoryDataStore();
             try {
                 pool.writeTo(store);
@@ -357,24 +354,6 @@ public final class StringEncryptor {
             if (HELPER_TYPE.equals(classDef.getType())) return true;
         }
         return false;
-    }
-
-    private static ClassDef loadHelperClass(File work) throws IOException {
-        File smaliFile = new File(work, "AutoCrypt.smali");
-        ApkZipIo.write(smaliFile, helperSmali().getBytes(StandardCharsets.UTF_8));
-        File dexFile = new File(work, "AutoCrypt.dex");
-        SmaliOptions options = new SmaliOptions();
-        options.outputDexFile = dexFile.getPath();
-        options.jobs = 1;
-        options.apiLevel = 21;
-        if (!Smali.assemble(options, smaliFile.getPath())) {
-            throw new IOException("Could not assemble " + HELPER_TYPE);
-        }
-        DexBackedDexFile helper = DexFileFactory.loadDexFile(dexFile, Opcodes.forApi(21));
-        for (ClassDef classDef : helper.getClasses()) {
-            if (HELPER_TYPE.equals(classDef.getType())) return classDef;
-        }
-        throw new IOException("Helper class missing from assembled DEX");
     }
 
     /** The decoder source, exposed for fixtures and documentation. */

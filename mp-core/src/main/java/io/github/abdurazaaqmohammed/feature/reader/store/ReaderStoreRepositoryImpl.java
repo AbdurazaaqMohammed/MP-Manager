@@ -137,11 +137,11 @@ public final class ReaderStoreRepositoryImpl implements ReaderStoreRepository {
         out.unit = source.unit;
         out.fraction = source.fraction;
         out.lastOpenedAt = source.lastOpenedAt;
-        for (ReaderStore.Bookmark b : source.bookmarks) {
-            out.bookmarks.add(toDomain(b));
+        for (Bookmark b : source.bookmarks) {
+            out.bookmarks.add(toStore(b));
         }
-        for (ReaderStore.Quote q : source.quotes) {
-            out.quotes.add(toDomain(q));
+        for (Quote q : source.quotes) {
+            out.quotes.add(toStore(q));
         }
         return out;
     }
@@ -160,21 +160,12 @@ public final class ReaderStoreRepositoryImpl implements ReaderStoreRepository {
         return out;
     }
 
-    private static Bookmark toDomain(ReaderStore.Bookmark b) {
+    private static Bookmark toStore(Bookmark b) {
         return new Bookmark(b.unit, b.fraction, b.label, b.createdAt);
     }
 
-    private static ReaderStore.Bookmark toStore(Bookmark b) {
-        return new ReaderStore.Bookmark(b.unit, b.fraction, b.label, b.createdAt);
-    }
-
-    private static Quote toDomain(ReaderStore.Quote q) {
+    private static Quote toStore(Quote q) {
         return new Quote(q.unit, q.text, q.note, q.colorIndex, q.createdAt,
-                q.prefix, q.suffix, q.rect());
-    }
-
-    private static ReaderStore.Quote toStore(Quote q) {
-        return new ReaderStore.Quote(q.unit, q.text, q.note, q.colorIndex, q.createdAt,
                 q.prefix, q.suffix, q.rect());
     }
 
