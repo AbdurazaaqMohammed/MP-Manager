@@ -126,7 +126,7 @@ public class PaneListingRegressionTest {
             assertEquals("drag icon must remain available in resize mode", View.VISIBLE,
                     divider.findViewById(R.id.panesDividerDragIcon).getVisibility());
 
-            main.getRightMenu().build();
+            main.rightMenu.build();
             RecyclerView rightMenu = main.findViewById(R.id.rightMenuList);
             assertNotNull("right sidebar list must exist", rightMenu);
             assertTrue("right sidebar must expose the resize action",
@@ -144,7 +144,7 @@ public class PaneListingRegressionTest {
 
             float unchangedRatio = preferences.getFloat(PANE_SPLIT_RATIO_KEY, 0.5f);
             assertTrue("sidebar action must enable resize mode",
-                    main.getRightMenu().executeAction(RightMenuOrder.RESIZE_PANES));
+                    main.rightMenu.executeAction(RightMenuOrder.RESIZE_PANES));
             assertEquals(View.VISIBLE, divider.getVisibility());
             assertTrue(divider.isClickable());
             assertTrue("exit control must appear in resize mode", exitButton.getVisibility() == View.VISIBLE);
@@ -162,7 +162,7 @@ public class PaneListingRegressionTest {
                     preferences.getFloat(PANE_SPLIT_RATIO_KEY, 0.5f), 0.0001f);
 
             assertTrue("sidebar action must re-enable resize mode",
-                    main.getRightMenu().executeAction(RightMenuOrder.RESIZE_PANES));
+                    main.rightMenu.executeAction(RightMenuOrder.RESIZE_PANES));
         });
         instrumentation.waitForIdleSync();
 

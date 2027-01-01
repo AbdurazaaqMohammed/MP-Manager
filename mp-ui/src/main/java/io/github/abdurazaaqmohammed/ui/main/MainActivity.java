@@ -205,7 +205,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     boolean isPendingDeleteOrDescendant(File f) { return paneStateOps.isPendingDeleteOrDescendant(f); }
 
     final FileSearchController fileSearch = new FileSearchController(this);
-    final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
+    public final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
     public final SidebarController sidebar = new SidebarController(this);
     boolean lastCanGoBack, lastCanGoForward, trackingDrawerLaunch, drawerLaunchedActivity;
     int pendingBackgroundDrawerClose;

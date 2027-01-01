@@ -12,11 +12,11 @@ import io.github.abdurazaaqmohammed.ui.files.NavigationHistoryEntry;
  * W-13 pass 2 (R09): bookmarks drawer lazy init and drawer state extracted
  * from MainActivity. Bodies byte-identical; instance access via {@code main}.
  */
-final class BookmarksLazyInitOps {
+public final class BookmarksLazyInitOps {
     private BookmarksLazyInitOps() {
     }
 
-    static void openBookmarksDrawer(MainActivity main) {
+    public static void openBookmarksDrawer(MainActivity main) {
         try {
             ensureBookmarksReady(main);
         } catch (Exception ignored) {

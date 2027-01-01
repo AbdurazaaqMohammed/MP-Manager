@@ -17,7 +17,7 @@ import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStorageP
  * extracted from MainActivity. Bodies byte-identical; instance access goes
  * through {@code main}.
  */
-final class DrawerFlowOps {
+public final class DrawerFlowOps {
     private DrawerFlowOps() {
     }
 
@@ -85,7 +85,7 @@ final class DrawerFlowOps {
         main.isSidebarDrawerOpen = true;
     }
 
-    static void closeSidebarDrawer(MainActivity main) {
+    public static void closeSidebarDrawer(MainActivity main) {
         main.pendingBackgroundDrawerClose &= ~GravityCompat.START;
         closeDrawerByGravity(main, GravityCompat.START, true);
     }

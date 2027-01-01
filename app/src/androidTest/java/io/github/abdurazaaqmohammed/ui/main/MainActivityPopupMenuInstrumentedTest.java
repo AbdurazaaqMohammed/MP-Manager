@@ -95,7 +95,7 @@ public class MainActivityPopupMenuInstrumentedTest {
     @Test public void hiddenFilesMenuTogglesPersistPrefs() throws Exception {
         View anchor = host.findViewById(R.id.bottomBar);
         assertNotNull("Anchor present", anchor);
-        instrumentation.runOnMainSync(() -> host.showHiddenFilesMenu(anchor));
+        instrumentation.runOnMainSync(() -> host.zipBindOps.showHiddenFilesMenu(anchor));
         View popup = pollPopup(30_000);
         assertNotNull("Hidden-files popup shown", popup);
         ListView list = popupList(popup);
@@ -109,7 +109,7 @@ public class MainActivityPopupMenuInstrumentedTest {
         assertTrue("System-hidden pref flipped on",
                 prefs.getBoolean("show_system_hidden", false));
 
-        instrumentation.runOnMainSync(() -> host.showHiddenFilesMenu(anchor));
+        instrumentation.runOnMainSync(() -> host.zipBindOps.showHiddenFilesMenu(anchor));
         popup = pollPopup(30_000);
         assertNotNull("Hidden-files popup reshown", popup);
         clickRowContaining(popupList(popup),

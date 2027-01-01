@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import io.github.abdurazaaqmohammed.ui.main.DrawerFlowOps;
 import io.github.abdurazaaqmohammed.ui.files.FileOpener;
 
 import static org.junit.Assert.assertFalse;
@@ -88,7 +89,7 @@ public class OpenWithDrawerGestureInstrumentedTest {
         if (host != null && !host.isDestroyed()) {
             instrumentation.runOnMainSync(() -> {
                 try {
-                    host.closeSidebarDrawer();
+                    DrawerFlowOps.closeSidebarDrawer(host);
                 } catch (Exception ignored) {
                 }
                 host.finish();
@@ -131,7 +132,7 @@ public class OpenWithDrawerGestureInstrumentedTest {
                         + host.drawerLayout.getDrawerLockMode(GravityCompat.START)
                         + " visible=" + host.drawerLayout.isDrawerVisible(GravityCompat.START));
 
-        instrumentation.runOnMainSync(() -> host.closeSidebarDrawer());
+        instrumentation.runOnMainSync(() -> DrawerFlowOps.closeSidebarDrawer(host));
         pollUntil(() -> !isSidebarOpen(), "Drawer closes programmatically");
     }
 

@@ -126,7 +126,7 @@ public class FileSearchController {
     final MainActivity activity;
     final FileSearchCriteriaDialogs criteriaDialogs;
     final FileSearchDialogChrome dialogChrome;
-    final FileSearchResultsDialogs resultsDialogs;
+    public final FileSearchResultsDialogs resultsDialogs;
     final FileSearchZipResultsDialogs zipResultsDialogs;
     private final FileSearchEngines engines;
     private final FileSearchFindInFilesDialogs findInFiles;
