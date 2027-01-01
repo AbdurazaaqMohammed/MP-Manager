@@ -445,41 +445,7 @@ public class RootManager {
      */
     public void copyAllPreserving(List<CopyOp> ops, ShellProgress.Listener progress,
                                    TransferControl control) throws IOException {
-        if (ops == null || ops.isEmpty()) return;
-        // The batch reports its own process id first, so the app can signal it
-        // while it runs.
-        StringBuilder cmd = new StringBuilder(ShellProgress.reportPid());
-        int count = 0;
-        int timeout = 0;
-        int filesDone = 0;
-        long bytesDone = 0L;
-        for (CopyOp op : ops) {
-            String src = op.src;
-            String dest = op.dest;
-            if (src == null || dest == null || src.isEmpty() || dest.isEmpty() || src.equals(dest)) continue;
-            if (op.destExists && op.directory && !PathGuards.isPathBlocked(dest)) {
-                cmd.append(" && rm -rf -- ").append(ShellQuote.escapeShellArg(dest));
-            }
-            String parent = new File(dest).getParent();
-            if (parent != null) cmd.append(" && mkdir -p ").append(ShellQuote.escapeShellArg(parent));
-            if (op.directory) {
-                cmd.append(" && cp -rpf -- ").append(ShellQuote.escapeShellArg(src)).append(' ').append(ShellQuote.escapeShellArg(dest));
-            } else {
-                cmd.append(" && cp -pf -- ").append(ShellQuote.escapeShellArg(src)).append(' ').append(ShellQuote.escapeShellArg(dest));
-            }
-            filesDone += Math.max(0, op.files);
-            bytesDone += Math.max(0L, op.bytes);
-            cmd.append(ShellProgress.report(filesDone, bytesDone));
-            count++;
-            // The batch is killed when this expires and its work is thrown
-            // away, so the budget must cover what the payload really needs:
-            // per-item handling plus a conservative 10 MB/s of transfer time.
-            timeout += (int) Math.max(op.directory ? 120 : 60, op.bytes / (10L * 1024 * 1024));
-        }
-        if (count == 0) return;
-        ShellResult result = executeFs(cmd.toString(), Math.max(60, timeout), progress, control);
-        if (!result.isSuccess()) throw new IOException("copy failed: " + result.error());
-        invalidateListCache();
+        runBatch(ops, progress, control, false);
     }
 
     /**
@@ -500,6 +466,17 @@ public class RootManager {
      */
     public void moveAll(List<CopyOp> ops, ShellProgress.Listener progress,
                         TransferControl control) throws IOException {
+        runBatch(ops, progress, control, true);
+    }
+
+    /**
+     * Shared batch core for {@code copyAllPreserving} and {@code moveAll}.
+     * {@code move} selects the {@code mv -f} verb, the source critical-path
+     * guard and the filesystem-truth failure check; the emitted command
+     * sequence is identical to the previous per-method bodies.
+     */
+    private void runBatch(List<CopyOp> ops, ShellProgress.Listener progress,
+                          TransferControl control, boolean move) throws IOException {
         if (ops == null || ops.isEmpty()) return;
         // The batch reports its own process id first, so the app can signal it.
         StringBuilder cmd = new StringBuilder(ShellProgress.reportPid());
@@ -511,7 +488,7 @@ public class RootManager {
             String src = op.src;
             String dest = op.dest;
             if (src == null || dest == null || src.isEmpty() || dest.isEmpty() || src.equals(dest)) continue;
-            if (PathGuards.isPathBlocked(src)) {
+            if (move && PathGuards.isPathBlocked(src)) {
                 throw new IOException("Blocked: refusing to move critical path: " + src);
             }
             cmd.append(" && ");
@@ -520,7 +497,8 @@ public class RootManager {
             }
             String parent = new File(dest).getParent();
             if (parent != null) cmd.append("mkdir -p ").append(ShellQuote.escapeShellArg(parent)).append(" && ");
-            cmd.append("mv -f -- ").append(ShellQuote.escapeShellArg(src)).append(' ').append(ShellQuote.escapeShellArg(dest));
+            cmd.append(move ? "mv -f -- " : op.directory ? "cp -rpf -- " : "cp -pf -- ")
+                    .append(ShellQuote.escapeShellArg(src)).append(' ').append(ShellQuote.escapeShellArg(dest));
             filesDone += Math.max(0, op.files);
             bytesDone += Math.max(0L, op.bytes);
             cmd.append(ShellProgress.report(filesDone, bytesDone));
@@ -532,8 +510,8 @@ public class RootManager {
         }
         if (count == 0) return;
         ShellResult result = executeFs(cmd.toString(), Math.max(60, timeout), progress, control);
-        if (!result.isSuccess() && !moveCompletedDespiteError(ops)) {
-            throw new IOException("move failed: " + result.error());
+        if (!result.isSuccess() && !(move && moveCompletedDespiteError(ops))) {
+            throw new IOException((move ? "move failed: " : "copy failed: ") + result.error());
         }
         invalidateListCache();
     }
@@ -809,53 +787,9 @@ public class RootManager {
                 : new FileUtils.MeasureSet(new FileUtils.Measure(1, 0L), new ArrayList<>());
     }
 
-    /**
-     * Reads the {@code @@MPM <bytes> <files>} total line and the
-     * {@code @@MPI <index> <bytes> <files>} per-path lines emitted by
-     * {@link #measureSet}.
-     */
+    /** Thin delegate to the merged parser in {@link ShellMarkerOps} (was an exact duplicate). */
     static FileUtils.MeasureSet parseMeasureSet(ShellResult r, int expected) {
-        if (r == null || r.output() == null) return null;
-        FileUtils.Measure total = null;
-        List<FileUtils.Measure> each = new ArrayList<>();
-        for (int i = 0; i < expected; i++) each.add(new FileUtils.Measure(0, 0L));
-        boolean sawAny = false;
-        for (String line : r.output().split("\n")) {
-            String t = line.trim();
-            if (t.startsWith("@@MPM ")) {
-                String[] parts = t.substring(6).trim().split("\\s+");
-                if (parts.length < 2) continue;
-                try {
-                    total = new FileUtils.Measure(Math.max(1, Integer.parseInt(parts[1])),
-                            Math.max(0L, Long.parseLong(parts[0])));
-                    sawAny = true;
-                } catch (NumberFormatException ignored) {
-                }
-            } else if (t.startsWith("@@MPI ")) {
-                String[] parts = t.substring(6).trim().split("\\s+");
-                if (parts.length < 3) continue;
-                try {
-                    int idx = Integer.parseInt(parts[0]);
-                    if (idx >= 0 && idx < each.size()) {
-                        each.set(idx, new FileUtils.Measure(Math.max(0, Integer.parseInt(parts[2])),
-                                Math.max(0L, Long.parseLong(parts[1]))));
-                    }
-                    sawAny = true;
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        if (!sawAny) return null;
-        if (total == null) {
-            int files = 0;
-            long bytes = 0L;
-            for (FileUtils.Measure m : each) {
-                files += m.files;
-                bytes += m.bytes;
-            }
-            total = new FileUtils.Measure(Math.max(1, files), bytes);
-        }
-        return new FileUtils.MeasureSet(total, each);
+        return ShellMarkerOps.parseMeasureSet(r, expected);
     }
 
     public void touch(String path) throws IOException {
@@ -1047,44 +981,35 @@ public class RootManager {
     }
 
     public void clearAppData(String packageName) throws IOException {
-        if (!PackageGuards.isPackageNameValid(packageName)) {
-            throw new IOException("Invalid package name: " + packageName);
-        }
-        if (PackageGuards.isCriticalPackage(packageName)) {
-            throw new IOException("Blocked: refusing to clear data of critical system app: " + packageName);
-        }
-        ShellResult result = execute("pm clear " + ShellQuote.escapeShellArg(packageName));
-        if (!result.isSuccess()) throw new IOException("clear data failed: " + result.error());
+        pmSimple("clear data of", "pm clear", "clear data", packageName);
     }
 
     public void forceStopApp(String packageName) throws IOException {
-        if (!PackageGuards.isPackageNameValid(packageName)) {
-            throw new IOException("Invalid package name: " + packageName);
-        }
-        if (PackageGuards.isCriticalPackage(packageName)) {
-            throw new IOException("Blocked: refusing to force stop critical system app: " + packageName);
-        }
-        ShellResult result = execute("am force-stop " + ShellQuote.escapeShellArg(packageName));
-        if (!result.isSuccess()) throw new IOException("force stop failed: " + result.error());
+        pmSimple("force stop", "am force-stop", "force stop", packageName);
     }
 
     public void enableApp(String packageName) throws IOException {
-        if (!PackageGuards.isPackageNameValid(packageName)) {
-            throw new IOException("Invalid package name: " + packageName);
-        }
-        ShellResult result = execute("pm enable " + ShellQuote.escapeShellArg(packageName));
-        if (!result.isSuccess()) throw new IOException("enable failed: " + result.error());
+        pmSimple(null, "pm enable", "enable", packageName);
     }
 
     public void disableApp(String packageName) throws IOException {
+        pmSimple("disable", "pm disable-user --user 0", "disable", packageName);
+    }
+
+    /**
+     * Guards a package operation, runs one {@code pm}/{@code am} command and
+     * wraps failures. {@code guardVerb} null skips the critical-package check
+     * (enable is safe on any package).
+     */
+    private void pmSimple(String guardVerb, String command, String label, String packageName) throws IOException {
         if (!PackageGuards.isPackageNameValid(packageName)) {
             throw new IOException("Invalid package name: " + packageName);
         }
-        if (PackageGuards.isCriticalPackage(packageName)) {
-            throw new IOException("Blocked: refusing to disable critical system app: " + packageName);
+        if (guardVerb != null && PackageGuards.isCriticalPackage(packageName)) {
+            throw new IOException("Blocked: refusing to " + guardVerb + " critical system app: " + packageName);
         }
-        ShellResult result = execute("pm disable-user --user 0 " + ShellQuote.escapeShellArg(packageName));
-        if (!result.isSuccess()) throw new IOException("disable failed: " + result.error());
+        ShellResult result = execute(command + " " + ShellQuote.escapeShellArg(packageName));
+        if (!result.isSuccess()) throw new IOException(label + " failed: " + result.error());
     }
 
 
