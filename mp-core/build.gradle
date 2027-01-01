@@ -1,0 +1,8 @@
+plugins { id 'mp.android.library' }   // convention exists (build-logic AndroidLibraryPlugin: compileSdk 37, Java 17)
+android {
+    namespace 'io.github.abdu.mpcore'   // DECISION #3 (the ONE package-frozen deviation): namespace affects generated R/BuildConfig only; Java source packages stay io.github.abdurazaaqmohammed.* (UNTOUCHABLE)
+    defaultConfig { minSdk 23 }
+}
+dependencies {
+    // add per-module external coordinates when javac verify reports missing symbols; record added lines
+}

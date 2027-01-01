@@ -25,6 +25,9 @@ includeBuild 'build-logic'
 // deterministically and never replace these entries.
 def explicitModules = [
         ':app',
+        ':mp-ui',
+        ':mp-core',
+        ':mp-data',
         ':sdk',
         ':plugin-sdk',
         ':packs:pack-math',
