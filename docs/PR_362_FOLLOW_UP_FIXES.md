@@ -390,6 +390,14 @@ Keep the full-run failures, selected passes, and active run separate.
 The new full run exposed a boot fixture loss during CPIO creation.
 The fixture now uses private file storage; the ordered API 36 boot group passed six tests.
 The active full run retains its original APK and boot failure.
+PR #403 merged the boot fixture repair at `1ddbe92da` after CI passed.
+The earlier API 37 run completed 1,207 methods: 883 passed, 312 failed, and twelve skipped by assumption.
+That run retained its earlier source, Ukrainian locale leak, and missing prerequisites.
+The Black settings body failed again in the active API 36 full run.
+A diagnostic selected replay passed 207 methods and skipped four by assumption.
+Its method order matches the first 211 full-run methods exactly.
+Eight separate rendered-chrome repetitions passed, but the full-run failure remains unresolved.
+Keep these selected passes separate from complete acceptance.
 
 ## 3. Repair order
 
