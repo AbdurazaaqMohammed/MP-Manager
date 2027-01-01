@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
-import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
+import io.github.abdurazaaqmohammed.util.hash.Sha256;
 
 /**
  * Hash regressions for the transactional database folder save. Cases 7-9 of
@@ -85,9 +85,10 @@ public class DatabaseTreeHashTest {
         File file = new File(folder.getRoot(), "bytes.txt");
         writeText(file, "12345");
 
-        String actual = DatabaseTreeHash.sha256(file);
+        String actual = Sha256.sha256(file);
 
-        assertEquals(SqliteSave.sha256(file), actual);
+        assertEquals("5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5",
+                actual);
         assertTrue("expected 64 lowercase hex chars: " + actual,
                 actual.matches("[0-9a-f]{64}"));
     }

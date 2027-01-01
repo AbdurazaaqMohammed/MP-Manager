@@ -6,6 +6,7 @@ import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureRules;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
+import io.github.abdurazaaqmohammed.re.api.InstalledSignerCerts;
 import io.github.abdurazaaqmohammed.re.api.ApkInspectionApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
@@ -22,7 +23,6 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.security.MessageDigest;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
@@ -350,7 +350,7 @@ public final class ApkInstallAnalysis {
                     : installedCode > versionCode ? VERSION_OLDER
                     : installedCode < versionCode ? VERSION_NEWER : VERSION_DIFFERENT;
 
-            String installedCert = installedSignerSha256(installedInfo);
+            String installedCert = InstalledSignerCerts.installedSignerSha256(installedInfo);
             int signerRelation;
             if (TextUtils_isEmpty(installedCert) || TextUtils_isEmpty(archiveCert)) {
                 signerRelation = SIGNER_UNKNOWN;
@@ -505,30 +505,6 @@ public final class ApkInstallAnalysis {
         }
     }
 
-    private static String installedSignerSha256(PackageInfo info) {
-        try {
-            Signature[] signatures = getInstalledSignatures(info);
-            if (signatures == null || signatures.length == 0) return null;
-            return CertUtil.formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(signatures[0].toByteArray()));
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static Signature[] getInstalledSignatures(PackageInfo info) {
-        if (info == null) return null;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            SigningInfo si = info.signingInfo;
-            if (si == null) return null;
-            // Always prefer active content signers for current signer certificate
-            Signature[] signers = si.getApkContentsSigners();
-            if (signers != null && signers.length > 0) return signers;
-            return si.getSigningCertificateHistory();
-        }
-        return info.signatures;
-    }
-
     private static boolean matchesInstalledSigner(PackageInfo info, String archiveCert) {
         if (info == null || TextUtils_isEmpty(archiveCert)) return false;
         try {
@@ -536,30 +512,15 @@ public final class ApkInstallAnalysis {
                 SigningInfo si = info.signingInfo;
                 if (si != null) {
                     Signature[] current = si.getApkContentsSigners();
-                    if (matchesAny(current, archiveCert)) return true;
+                    if (InstalledSignerCerts.matchesAny(current, archiveCert)) return true;
                     Signature[] history = si.getSigningCertificateHistory();
-                    if (matchesAny(history, archiveCert)) return true;
+                    if (InstalledSignerCerts.matchesAny(history, archiveCert)) return true;
                 }
             }
-            return matchesAny(info.signatures, archiveCert);
+            return InstalledSignerCerts.matchesAny(info.signatures, archiveCert);
         } catch (Throwable ignored) {
             return false;
         }
-    }
-
-    private static boolean matchesAny(Signature[] signatures, String archiveCert) {
-        if (signatures == null || signatures.length == 0) return false;
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            for (Signature sig : signatures) {
-                if (sig == null) continue;
-                String hex = CertUtil.formatHex(md.digest(sig.toByteArray()));
-                md.reset();
-                if (archiveCert.equalsIgnoreCase(hex)) return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
     }
 
     private static String subjectOf(@Nullable X509Certificate cert) {
@@ -580,7 +541,7 @@ public final class ApkInstallAnalysis {
 
     private static X509Certificate installedSignerCert(PackageInfo info) {
         try {
-            return toX509(getInstalledSignatures(info));
+            return toX509(InstalledSignerCerts.getInstalledSignatures(info));
         } catch (Throwable t) {
             return null;
         }

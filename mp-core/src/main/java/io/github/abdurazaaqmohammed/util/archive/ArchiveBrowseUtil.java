@@ -967,7 +967,7 @@ public final class ArchiveBrowseUtil {
         if (wrapper == ArchiveType.BACKUP) {
             InputStream raw = new BufferedInputStream(new FileInputStream(archive));
             try {
-                String line = readAsciiLine(raw);
+                String line = ArchiveUtil.readAsciiLine(raw);
                 if (line == null) {
                     raw.close();
                     throw new IOException("Empty backup archive: " + archive.getName());
@@ -976,7 +976,7 @@ public final class ArchiveBrowseUtil {
                 if (line.startsWith("MIUI BACKUP")) {
                     boolean foundAndroidBackup = false;
                     for (int i = 0; i < 20; i++) {
-                        line = readAsciiLine(raw);
+                        line = ArchiveUtil.readAsciiLine(raw);
                         if (line == null) break;
                         if (line.trim().startsWith("ANDROID BACKUP")) {
                             foundAndroidBackup = true;
@@ -991,9 +991,9 @@ public final class ArchiveBrowseUtil {
                     raw.close();
                     throw new IOException("Not an Android or MIUI backup: " + line);
                 }
-                String versionStr = readAsciiLine(raw);
-                String compressionStr = readAsciiLine(raw);
-                String encryptionStr = readAsciiLine(raw);
+                String versionStr = ArchiveUtil.readAsciiLine(raw);
+                String compressionStr = ArchiveUtil.readAsciiLine(raw);
+                String encryptionStr = ArchiveUtil.readAsciiLine(raw);
                 if (encryptionStr != null && !"none".equalsIgnoreCase(encryptionStr.trim())) {
                     raw.close();
                     throw new IOException("Encrypted backups (" + encryptionStr + ") are not supported");
@@ -1019,21 +1019,6 @@ public final class ArchiveBrowseUtil {
             closeQuietly(raw);
             throw e;
         }
-    }
-
-    static String readAsciiLine(InputStream is) throws IOException {
-        // header lines are short; a corrupt file with no newline would grow
-        // the builder over the whole stream before hitting EOF
-        StringBuilder sb = new StringBuilder();
-        int b;
-        while ((b = is.read()) != -1) {
-            if (b == '\n') break;
-            if (b != '\r') sb.append((char) b);
-            if (sb.length() > 4096) {
-                throw new IOException("Header line exceeds 4096 bytes, not a valid backup archive");
-            }
-        }
-        return sb.length() == 0 && b == -1 ? null : sb.toString();
     }
 
     static Archive openRarArchive(File archive, @Nullable char[] password) throws IOException, RarException {

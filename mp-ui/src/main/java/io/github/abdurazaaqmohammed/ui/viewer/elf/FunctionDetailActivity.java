@@ -2894,25 +2894,11 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void updateSaveButtonState() {
-        if (saveBtn == null) return;
-        boolean enabled = !savingPatches && patchQueue.hasEnabledPatches();
-        saveBtn.setEnabled(enabled);
-        saveBtn.setAlpha(enabled ? 1f : 0.6f);
-        int tint = enabled
-                ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT)
-                : MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-        DrawableCompat.setTint(saveBtn.getDrawable(), tint);
+        SOEditorShared.updateSaveButtonState(this, saveBtn, savingPatches, patchQueue);
     }
 
     private void updateOverlaySaveButton() {
-        if (overlaySaveBtn == null) return;
-        boolean enabled = !savingPatches && patchQueue.hasEnabledPatches();
-        overlaySaveBtn.setEnabled(enabled);
-        overlaySaveBtn.setAlpha(enabled ? 1f : 0.6f);
-        int tint = enabled
-                ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT)
-                : MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
-        DrawableCompat.setTint(overlaySaveBtn.getDrawable(), tint);
+        SOEditorShared.updateOverlaySaveButton(this, overlaySaveBtn, savingPatches, patchQueue);
     }
 
     private void showDetailOverflowMenu(View anchor) {

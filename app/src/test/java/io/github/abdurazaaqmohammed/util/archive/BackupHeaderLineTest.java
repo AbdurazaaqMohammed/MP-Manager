@@ -27,7 +27,7 @@ public class BackupHeaderLineTest {
         java.util.Arrays.fill(payload, (byte) 'x');
         ByteArrayInputStream in = new ByteArrayInputStream(payload);
         try {
-            ArchiveBrowseUtil.readAsciiLine(in);
+            ArchiveUtil.readAsciiLine(in);
             fail("expected IOException on an unterminated header line");
         } catch (IOException expected) {
         }

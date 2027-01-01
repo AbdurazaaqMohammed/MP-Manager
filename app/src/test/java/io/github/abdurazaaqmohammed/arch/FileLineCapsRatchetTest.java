@@ -50,7 +50,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/settings/main/AppSettingsPrefsAdapter.java", 681);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/editor/text/PagedTextFile.java", 621);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/files/FileSearch.java", 1276);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInstallAnalysis.java", 623);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java", 3167);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkResultHandler.java", 820);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/BookmarksController.java", 1416);

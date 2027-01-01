@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import io.github.abdurazaaqmohammed.re.impl.compare.ElfComparer;
+
 public class ElfComparerTest {
 
     private static ElfComparer.Snapshot base() {

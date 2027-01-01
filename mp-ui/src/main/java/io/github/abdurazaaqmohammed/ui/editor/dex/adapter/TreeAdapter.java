@@ -31,6 +31,7 @@
 
 package io.github.abdurazaaqmohammed.ui.editor.dex.adapter;
 
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogConfirmHelper;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -61,8 +62,6 @@ import androidx.core.widget.CompoundButtonCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import android.content.res.ColorStateList;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -83,6 +82,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.TreeHelper;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 
 // Author ; @developer-krushna
 // Code fixed and some commments and improvements are done by AI
@@ -1015,16 +1015,14 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     }
 
     private void showDeleteDialog(TreeNode node, int position) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-        builder.setMessage(context.getString(R.string.confirm_delete_f, context.getString(node.isDirectory() ? R.string.folder : R.string.class_label) + ": " + node.getName()));
-        builder.setPositiveButton(R.string.delete, (dialog, which) -> {
-            if (listener != null) {
-                listener.onNodeDeleted(node);
-                removeItem(node, position);
-            }
-        });
-        builder.setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.confirm(builder);
+        EntryDialogConfirmHelper.confirmDelete(BaseDialog.builder(context), null,
+                context.getString(R.string.confirm_delete_f, context.getString(node.isDirectory() ? R.string.folder : R.string.class_label) + ": " + node.getName()),
+                R.string.delete, () -> {
+                    if (listener != null) {
+                        listener.onNodeDeleted(node);
+                        removeItem(node, position);
+                    }
+                });
     }
 
 

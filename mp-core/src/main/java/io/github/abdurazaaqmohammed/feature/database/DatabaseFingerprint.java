@@ -9,8 +9,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.hash.Sha256;
 
 /**
  * A cheap identity card for the database the editor started from.
@@ -81,7 +81,7 @@ public final class DatabaseFingerprint {
             if (part.lastModified() > modified) modified = part.lastModified();
             digest.update(relativeName(target, part).getBytes(StandardCharsets.UTF_8));
             digest.update((byte) 0);
-            digest.update(SqliteSave.sha256(part).getBytes(StandardCharsets.US_ASCII));
+            digest.update(Sha256.sha256(part).getBytes(StandardCharsets.US_ASCII));
             digest.update((byte) '\n');
         }
         return new DatabaseFingerprint(size, modified, parts.size(),

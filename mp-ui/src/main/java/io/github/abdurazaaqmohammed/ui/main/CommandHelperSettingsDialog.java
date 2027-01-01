@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogConfirmHelper;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -43,6 +44,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 
 public class CommandHelperSettingsDialog extends DialogFragment {
     private ProfileManager profileManager;
@@ -320,14 +322,12 @@ public class CommandHelperSettingsDialog extends DialogFragment {
     private void showDeleteDialog(int index) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
         Context dialogContext = builder.getContext();
-        builder.setTitle(R.string.delete_profile)
-                .setMessage(dialogContext.getString(R.string.delete_confirm, profiles.get(index).name))
-                .setPositiveButton(R.string.save, (dialog, which) -> {
+        EntryDialogConfirmHelper.confirmDelete(builder, dialogContext.getString(R.string.delete_profile),
+                dialogContext.getString(R.string.delete_confirm, profiles.get(index).name),
+                R.string.save, () -> {
                     profileManager.deleteProfile(index);
                     refreshList();
-                })
-                .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showStyled(builder);
+                });
     }
 
     private static MaterialDivider divider(Context context) {

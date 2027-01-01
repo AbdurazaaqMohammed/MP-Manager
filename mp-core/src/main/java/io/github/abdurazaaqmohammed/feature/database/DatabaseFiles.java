@@ -10,6 +10,7 @@ import java.io.IOException;
 import io.github.abdurazaaqmohammed.domain.database.DatabaseTree;
 import io.github.abdurazaaqmohammed.domain.database.DatabaseTreeHash;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
+import io.github.abdurazaaqmohammed.util.hash.Sha256;
 
 /**
  * File and directory plumbing shared by every database editor.
@@ -203,7 +204,7 @@ public final class DatabaseFiles {
 
     /** Moved to DatabaseTreeHash (26.md row 17) */
     public static String sha256(File file) throws IOException {
-        return DatabaseTreeHash.sha256(file);
+        return Sha256.sha256(file);
     }
 
     /** Moved to DatabaseTreeHash (26.md row 18) */

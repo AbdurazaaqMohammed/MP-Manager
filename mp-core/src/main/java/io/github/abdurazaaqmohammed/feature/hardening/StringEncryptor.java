@@ -25,7 +25,6 @@ import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;
-import com.android.tools.smali.util.ExceptionWithContext;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -133,7 +132,7 @@ public final class StringEncryptor {
                 try {
                     pool.writeTo(store);
                 } catch (RuntimeException e) {
-                    if (!isBranchOffsetOverflow(e)) throw e;
+                    if (!OffsetMath.isBranchOffsetOverflow(e)) throw e;
                     // Pool-wide jumbo promotion can invalidate a retained original
                     // method. Omit this replacement, its helper and all its counts.
                     serializationSkippedDex++;
@@ -182,7 +181,7 @@ public final class StringEncryptor {
             try {
                 pool.writeTo(store);
             } catch (RuntimeException e) {
-                if (!isBranchOffsetOverflow(e)) throw e;
+                if (!OffsetMath.isBranchOffsetOverflow(e)) throw e;
                 return 0;
             }
             ApkZipIo.write(out, Arrays.copyOf(store.getData(), store.getSize()));
@@ -190,18 +189,6 @@ public final class StringEncryptor {
         } finally {
             ApkZipIo.deleteTree(work);
         }
-    }
-
-    private static boolean isBranchOffsetOverflow(RuntimeException failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (!(cause instanceof ExceptionWithContext) || cause.getMessage() == null
-                    || !cause.getMessage().contains("Offset must be in [-32768, 32767]")) continue;
-            for (StackTraceElement frame : cause.getStackTrace()) {
-                if (frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
-                        && frame.getMethodName().equals("getCodeOffset")) return true;
-            }
-        }
-        return false;
     }
 
     /** Decodes a payload exactly like the injected smali helper. */

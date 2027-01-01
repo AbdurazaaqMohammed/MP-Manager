@@ -5,7 +5,6 @@ import android.content.Context;
 import android.os.Build;
 import android.system.Os;
 import android.util.Log;
-
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -36,6 +35,7 @@ import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.FileNameMatcher;
 
 /**
  * Runtime provisioning for the optional Capstone and Ghidra native libraries,
@@ -535,7 +535,7 @@ public final class NativeReLibraries {
         File dir = installDirectory(app, abi);
         for (Map.Entry<String, String> entry : expected.entrySet()) {
             File file = new File(dir, entry.getKey());
-            if (!NativeReFiles.matches(file, entry.getValue())) return false;
+            if (!FileNameMatcher.matches(file, entry.getValue())) return false;
             if (entry.getKey().endsWith(".so") && !NativeReFiles.looksLikeElf(file)) {
                 return false;
             }

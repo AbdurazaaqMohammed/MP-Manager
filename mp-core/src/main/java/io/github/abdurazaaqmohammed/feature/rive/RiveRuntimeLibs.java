@@ -23,6 +23,7 @@ import java.util.zip.ZipInputStream;
 import app.rive.runtime.kotlin.core.Rive;
 
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.misc.FileNameMatcher;
 
 /**
  * Runtime provisioning for the optional Rive native library, modelled on
@@ -164,7 +165,7 @@ public final class RiveRuntimeLibs {
                                     ? "" : String.join(", ", Build.SUPPORTED_ABIS)) + ").");
         }
         File library = libraryFile(app, abi);
-        if (!RiveRuntimeFiles.matches(library, expected)
+        if (!FileNameMatcher.matches(library, expected)
                 || !RiveRuntimeFiles.looksLikeElf(library)) {
             if (!allowDownload) {
                 // Discard a corrupt/stale file so isInstalled() stops claiming

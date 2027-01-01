@@ -8,15 +8,12 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 
 import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.hash.Sha256;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
@@ -132,7 +129,7 @@ public final class SqliteSave {
         boolean sameFile = isSameFile(workingCopy, target);
         File backupFile = createBackup(context, originalPath, backupEnabled);
         File rollbackFile = backupFile != null ? backupFile : transientRollback(target);
-        String editedHash = sha256(workingCopy);
+        String editedHash = Sha256.sha256(workingCopy);
         long bytes = workingCopy.length();
         boolean wroteTarget = false;
 
@@ -158,7 +155,7 @@ public final class SqliteSave {
             }
 
             String verifiedHash = direct
-                    ? sha256(target)
+                    ? Sha256.sha256(target)
                     : hashOriginalThroughStaging(context, originalPath);
             if (!editedHash.equalsIgnoreCase(verifiedHash)) {
                 throw new IOException(
@@ -218,7 +215,7 @@ public final class SqliteSave {
             throws IOException {
         File staged = PrivilegeManager.Files.stageForRead(context, originalPath);
         try {
-            return sha256(staged);
+            return Sha256.sha256(staged);
         } finally {
             deleteQuiet(staged);
         }
@@ -277,23 +274,6 @@ public final class SqliteSave {
             out.flush();
             out.getFD().sync();
         }
-    }
-
-    public static String sha256(File file) throws IOException {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IOException("SHA-256 is unavailable on this device", e);
-        }
-        try (InputStream in = new FileInputStream(file)) {
-            byte[] buffer = new byte[BUFFER];
-            int read;
-            while ((read = in.read(buffer)) > 0) {
-                digest.update(buffer, 0, read);
-            }
-        }
-        return HashUtil.toHex(digest.digest());
     }
 
     /** Removes a working database together with every sidecar SQLite may leave. */

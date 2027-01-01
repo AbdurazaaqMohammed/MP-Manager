@@ -6,11 +6,9 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.MethodImplementation;
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
@@ -389,7 +387,7 @@ public final class PrivacyScannerEngine {
 
                         // 3. Hardware Fingerprinting: Settings.Secure.getString(android_id)
                         else if (SETTINGS_SECURE.equals(defClass) && ("getString".equals(mName) || "getStringForUser".equals(mName))) {
-                            int keyReg = getArgumentRegister(inst, 1);
+                            int keyReg = PrivacyBytecodeEngine.getArgumentRegister(inst, 1);
                             if (keyReg >= 0) {
                                 String key = resolveKeyString(keyReg, stringRegisters);
                                 if ("android_id".equalsIgnoreCase(key)) {
@@ -440,7 +438,7 @@ public final class PrivacyScannerEngine {
                         // 6. Surveillance: ADB / Developer Options Detection
                         else if ((SETTINGS_GLOBAL.equals(defClass) || SETTINGS_SECURE.equals(defClass) || SETTINGS_SYSTEM.equals(defClass))
                                 && ("getInt".equals(mName) || "getLong".equals(mName))) {
-                            int keyReg = getArgumentRegister(inst, 1);
+                            int keyReg = PrivacyBytecodeEngine.getArgumentRegister(inst, 1);
                             if (keyReg >= 0) {
                                 String key = resolveKeyString(keyReg, stringRegisters);
                                 if (key != null && ADB_SETTINGS_KEYS.contains(key)) {
@@ -460,7 +458,7 @@ public final class PrivacyScannerEngine {
 
                         // 7. Surveillance: SystemProperties.get(ro.debuggable / service.adb.root)
                         else if (SYSTEM_PROPERTIES.equals(defClass) && "get".equals(mName)) {
-                            int keyReg = getArgumentRegister(inst, 0);
+                            int keyReg = PrivacyBytecodeEngine.getArgumentRegister(inst, 0);
                             if (keyReg >= 0) {
                                 String key = resolveKeyString(keyReg, stringRegisters);
                                 if (key != null && ADB_PROPERTY_KEYS.contains(key)) {
@@ -547,26 +545,6 @@ public final class PrivacyScannerEngine {
     private static String extractSdkName(String prefix) {
         String[] parts = prefix.split("/");
         return parts[parts.length - 1];
-    }
-
-    private static int getArgumentRegister(Instruction inst, int argIndex) {
-        if (inst instanceof FiveRegisterInstruction) {
-            FiveRegisterInstruction fri = (FiveRegisterInstruction) inst;
-            return switch (argIndex) {
-                case 0 -> fri.getRegisterC();
-                case 1 -> fri.getRegisterD();
-                case 2 -> fri.getRegisterE();
-                case 3 -> fri.getRegisterF();
-                case 4 -> fri.getRegisterG();
-                default -> -1;
-            };
-        } else if (inst instanceof RegisterRangeInstruction) {
-            RegisterRangeInstruction rri = (RegisterRangeInstruction) inst;
-            if (argIndex < rri.getRegisterCount()) {
-                return rri.getStartRegister() + argIndex;
-            }
-        }
-        return -1;
     }
 
     /**

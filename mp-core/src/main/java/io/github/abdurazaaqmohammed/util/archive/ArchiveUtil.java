@@ -281,7 +281,7 @@ public class ArchiveUtil {
         extractTar(tarStream, archive, destDir, preserveTime, listener);
     }
 
-    static String readAsciiLine(InputStream is) throws IOException {
+    public static String readAsciiLine(InputStream is) throws IOException {
         // header lines are short; a corrupt file with no newline would grow
         // the builder over the whole stream before hitting EOF
         StringBuilder sb = new StringBuilder();

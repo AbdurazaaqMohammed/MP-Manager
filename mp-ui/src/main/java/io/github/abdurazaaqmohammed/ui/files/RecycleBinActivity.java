@@ -151,7 +151,8 @@ public class RecycleBinActivity extends BaseActivity {
         selectToggleBtn.setOnLongClickListener(v -> {
             if (filteredEntries.isEmpty()) return false;
             Haptics.perform(v, Haptics.Event.LONG_PRESS);
-            invertSelection();
+            invertSelection(filteredEntries, selectedPaths, adapter);
+            updateChrome();
             MpFeedback.show(this, getString(R.string.invert_selection), null);
             return true;
         });
@@ -369,7 +370,8 @@ public class RecycleBinActivity extends BaseActivity {
         updateChrome();
     }
 
-    private void invertSelection() {
+    public static void invertSelection(List<RecycleBin.Entry> filteredEntries, Set<String> selectedPaths,
+            RecycleBinEntryAdapter adapter) {
         for (RecycleBin.Entry entry : filteredEntries) {
             String key = RecycleBinEntryAdapter.entryKey(entry);
             if (!selectedPaths.add(key)) {
@@ -377,7 +379,6 @@ public class RecycleBinActivity extends BaseActivity {
             }
         }
         adapter.notifyDataSetChanged();
-        updateChrome();
     }
 
     private void reloadEntries() {
@@ -714,7 +715,6 @@ public class RecycleBinActivity extends BaseActivity {
         }
         return out;
     }
-
 
 
 }

@@ -16,7 +16,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef;
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
-import com.android.tools.smali.util.ExceptionWithContext;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -119,7 +118,7 @@ public final class DexControlFlowObfuscator {
         try {
             pool.writeTo(store);
         } catch (RuntimeException e) {
-            if (!isBranchOffsetOverflow(e)) throw e;
+            if (!OffsetMath.isBranchOffsetOverflow(e)) throw e;
             return 0;
         }
         ApkZipIo.write(out, Arrays.copyOf(store.getData(), store.getSize()));
@@ -268,18 +267,6 @@ public final class DexControlFlowObfuscator {
                 || opcode == Opcode.RETURN
                 || opcode == Opcode.RETURN_WIDE
                 || opcode == Opcode.RETURN_OBJECT;
-    }
-
-    private static boolean isBranchOffsetOverflow(RuntimeException failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (!(cause instanceof ExceptionWithContext) || cause.getMessage() == null
-                    || !cause.getMessage().contains("Offset must be in [-32768, 32767]")) continue;
-            for (StackTraceElement frame : cause.getStackTrace()) {
-                if (frame.getClassName().equals(BuilderOffsetInstruction.class.getName())
-                        && frame.getMethodName().equals("getCodeOffset")) return true;
-            }
-        }
-        return false;
     }
 
     private static List<String> dexEntries(File apk) throws IOException {

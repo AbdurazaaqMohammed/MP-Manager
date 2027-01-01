@@ -188,7 +188,8 @@ public final class RecycleBinDialog {
         selectBtn.setOnLongClickListener(v -> {
             if (filteredEntries.isEmpty()) return false;
             Haptics.perform(v, Haptics.Event.LONG_PRESS);
-            invertSelection();
+            RecycleBinActivity.invertSelection(filteredEntries, selectedPaths, adapter);
+            updateChrome();
             MpFeedback.show(activity, activity.getString(R.string.invert_selection), null);
             return true;
         });
@@ -280,17 +281,6 @@ public final class RecycleBinDialog {
         } else {
             for (RecycleBin.Entry entry : filteredEntries) {
                 selectedPaths.add(RecycleBinEntryAdapter.entryKey(entry));
-            }
-        }
-        adapter.notifyDataSetChanged();
-        updateChrome();
-    }
-
-    private void invertSelection() {
-        for (RecycleBin.Entry entry : filteredEntries) {
-            String key = RecycleBinEntryAdapter.entryKey(entry);
-            if (!selectedPaths.add(key)) {
-                selectedPaths.remove(key);
             }
         }
         adapter.notifyDataSetChanged();

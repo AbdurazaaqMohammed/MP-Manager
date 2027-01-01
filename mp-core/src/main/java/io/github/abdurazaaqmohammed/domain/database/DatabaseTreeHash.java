@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.hash.Sha256;
 
 import static io.github.abdurazaaqmohammed.domain.database.DatabaseTree.BUFFER;
 import static io.github.abdurazaaqmohammed.domain.database.DatabaseTree.isSymbolicLink;
@@ -27,10 +28,9 @@ public final class DatabaseTreeHash {
     private DatabaseTreeHash() {
     }
 
-    // NOTE: hashOf calls sha256Tree and sha256. Cards/26.md rows 17 and 18
-    // move both methods into this class.
+    // NOTE: hashOf calls sha256Tree and the shared util/hash/Sha256 helper.
     public static String hashOf(File file) throws IOException {
-        return file.isDirectory() ? sha256Tree(file) : sha256(file);
+        return file.isDirectory() ? sha256Tree(file) : Sha256.sha256(file);
     }
 
     public static void verifyHash(File actual, String expectedHash) throws IOException {
@@ -39,30 +39,6 @@ public final class DatabaseTreeHash {
             throw new IOException(
                     "Verification failed: the saved folder does not match the expected contents");
         }
-    }
-
-    /**
-     * SHA-256 of one file.
-     *
-     * <p>Moved from DatabaseFiles.java:605-607 (26.md row 17). Body mirrors
-     * feature/sqlite/SqliteSave.java:282-296 verbatim; the domain cannot
-     * import feature.sqlite.</p>
-     */
-    public static String sha256(File file) throws IOException {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IOException("SHA-256 is unavailable on this device", e);
-        }
-        try (InputStream in = new FileInputStream(file)) {
-            byte[] buffer = new byte[BUFFER];
-            int read;
-            while ((read = in.read(buffer)) > 0) {
-                digest.update(buffer, 0, read);
-            }
-        }
-        return HashUtil.toHex(digest.digest());
     }
 
     /**

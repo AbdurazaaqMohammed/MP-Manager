@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogConfirmHelper;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
 import io.github.abdurazaaqmohammed.domain.network.FtpTransferPolicy;
@@ -44,6 +45,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
@@ -232,9 +234,9 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     }
 
     private void showDeleteDialog(FTPFileWrapper file) {
-        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
-        builder.setTitle(context.rss.getString(R.string.delete_confirm, file.getName()))
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+        EntryDialogConfirmHelper.confirmDelete(dialogUtil.getDialogBuilder(),
+                context.rss.getString(R.string.delete_confirm, file.getName()), null,
+                android.R.string.ok, () -> {
                     String path = file.remotePath();
                     OnEZFtpCallBack<Void> callback = new OnEZFtpCallBack<>() {
                         @Override
@@ -256,9 +258,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
                     } else {
                         ftpClient.deleteFile(path, callback);
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.confirm(builder);
+                });
     }
 
     private void showPropertiesDialog(FTPFileWrapper file) {

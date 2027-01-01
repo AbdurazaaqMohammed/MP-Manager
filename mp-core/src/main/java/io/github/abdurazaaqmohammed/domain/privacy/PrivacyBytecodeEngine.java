@@ -1020,7 +1020,7 @@ public final class PrivacyBytecodeEngine {
                 || op == Opcode.INVOKE_INTERFACE || op == Opcode.INVOKE_INTERFACE_RANGE;
     }
 
-    private static int getArgumentRegister(Instruction inst, int argIndex) {
+    public static int getArgumentRegister(Instruction inst, int argIndex) {
         if (inst instanceof FiveRegisterInstruction) {
             FiveRegisterInstruction fri = (FiveRegisterInstruction) inst;
             return switch (argIndex) {
