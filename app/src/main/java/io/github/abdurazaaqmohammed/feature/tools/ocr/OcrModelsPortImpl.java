@@ -42,7 +42,7 @@ public final class OcrModelsPortImpl implements OcrModelsPort {
 
     private static OcrLanguage toDomainLanguage(OcrModels.Language language) {
         if (language == null) return null;
-        return new OcrLanguage(language.id(), language.label(), toDomainArtifact(language.model()));
+        return new OcrLanguage(language.id(), OcrModels.labelOf(language), toDomainArtifact(language.model()));
     }
 
     private static OcrDownloadState toDomainState(OcrModelDownloads.State state) {

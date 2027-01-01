@@ -27,7 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
@@ -257,13 +257,13 @@ public final class CustomSyntaxManager {
     }
 
     public static boolean isBuiltInHidden(@NonNull Context context, @NonNull String label) {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
+        UiStorePort.Store prefs = FeaturePortsHolder.get().uiStore().open(PREFS_NAME);
         Set<String> hidden = prefs.getStringSet(KEY_HIDDEN_BUILTINS, null);
         return hidden != null && hidden.contains(label);
     }
 
     public static void hideBuiltInSyntax(@NonNull Context context, @NonNull String label) {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
+        UiStorePort.Store prefs = FeaturePortsHolder.get().uiStore().open(PREFS_NAME);
         Set<String> prev = prefs.getStringSet(KEY_HIDDEN_BUILTINS, null);
         Set<String> next = prev == null ? new HashSet<>() : new HashSet<>(prev);
         next.add(label);

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractedIndexPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkIconEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkIcon;
@@ -83,10 +83,10 @@ public final class ApkExtractEnginesAdapter implements ApkIconEnginePort, ApkExt
     public ApkIcon loadSystemIcon(String packageName) {
         if (packageName == null || appContext == null) return null;
         try {
-            PackageInfo pi = ServiceLocator.get().apkPackageSource()
+            PackageInfo pi = FeaturePortsHolder.get().apkPackageSource()
                     .getInstalledPackageInfo(packageName, 0);
             if (pi == null || pi.applicationInfo == null) return null;
-            return encode(ExtractorIconCache.toBitmap(ServiceLocator.get().apkPackageSource()
+            return encode(ExtractorIconCache.toBitmap(FeaturePortsHolder.get().apkPackageSource()
                     .loadApplicationIcon(pi.applicationInfo, null)), pi.versionCode);
         } catch (Exception ignored) {
             return null;

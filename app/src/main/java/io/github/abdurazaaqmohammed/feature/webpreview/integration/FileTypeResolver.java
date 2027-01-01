@@ -3,9 +3,10 @@ package io.github.abdurazaaqmohammed.feature.webpreview.integration;
 import java.io.File;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 /**
  * Classifies file-manager entries into web-preview-relevant categories while keeping
@@ -67,12 +68,14 @@ public final class FileTypeResolver {
     public static SubtitlePlan subtitlePlan(File file, FileKind kind) {
         if (file == null || kind == null) return new SubtitlePlan(0, 0L);
         long len = file.isFile() ? Math.max(0L, file.length()) : 0L;
-        int res = switch (kind) {
-            case HTML_FILE -> R.string.wp_open_subtitle_html;
-            case FOLDER -> R.string.wp_open_subtitle_folder;
-            case ZIP_ARCHIVE -> R.string.wp_open_subtitle_zip;
-            default -> 0;
+        String resName = switch (kind) {
+            case HTML_FILE -> "wp_open_subtitle_html";
+            case FOLDER -> "wp_open_subtitle_folder";
+            case ZIP_ARCHIVE -> "wp_open_subtitle_zip";
+            default -> null;
         };
+        int res = resName == null ? 0
+                : ResIds.id(FeaturePortsHolder.get().appContext(), "string", resName);
         return new SubtitlePlan(res, len);
     }
 }

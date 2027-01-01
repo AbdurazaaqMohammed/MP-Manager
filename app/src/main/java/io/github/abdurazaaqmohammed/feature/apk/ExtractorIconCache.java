@@ -8,7 +8,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.LruCache;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 
 import java.io.File;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -26,7 +26,7 @@ public final class ExtractorIconCache {
     };
 
     private File dir(Context context) {
-        File d = new File(ServiceLocator.get().filesDirs().cacheDir(), "extractor_icons");
+        File d = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), "extractor_icons");
         if (!d.isDirectory()) d.mkdirs();
         return d;
     }

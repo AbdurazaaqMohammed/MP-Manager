@@ -1,14 +1,14 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 
 /** SFTP over SSH: {@code sftp://host[:port]} with password or private-key auth. */
 final class SftpNetworkProtocol implements NetworkProtocol {
@@ -22,17 +22,17 @@ final class SftpNetworkProtocol implements NetworkProtocol {
 
     @Override
     public int labelRes() {
-        return R.string.network_sftp_tab;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_sftp_tab");
     }
 
     @Override
     public int addressHintRes() {
-        return R.string.network_sftp_address;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_sftp_address");
     }
 
     @Override
     public int helpRes() {
-        return R.string.network_sftp_help;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_sftp_help");
     }
 
     @Override
@@ -74,11 +74,11 @@ final class SftpNetworkProtocol implements NetworkProtocol {
             byte[] passphrase = profile.privateKeyPassphrase == null
                     || profile.privateKeyPassphrase.isEmpty()
                     ? null : profile.privateKeyPassphrase.getBytes(StandardCharsets.UTF_8);
-            return ServiceLocator.get().netRemoteClientPort().sftpWithKey(
+            return FeaturePortsHolder.get().netRemoteClientPort().sftpWithKey(
                     NetworkProfile.hostOf(uri), port, profile.username,
                     key, passphrase, profile.privateKeyName, pin);
         }
-        return ServiceLocator.get().netRemoteClientPort().sftp(NetworkProfile.hostOf(uri), port,
+        return FeaturePortsHolder.get().netRemoteClientPort().sftp(NetworkProfile.hostOf(uri), port,
                 profile.username, profile.password, pin);
     }
 

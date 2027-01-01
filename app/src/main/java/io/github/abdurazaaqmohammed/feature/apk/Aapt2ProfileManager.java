@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.privilege.internal.NativeToolManager;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
@@ -36,7 +36,7 @@ public final class Aapt2ProfileManager {
 
     Aapt2ProfileManager(Context context) {
         this.context = context.getApplicationContext();
-        this.prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
+        this.prefs = FeaturePortsHolder.get().uiStore().open(PREFS_NAME);
         load();
         ensureDeviceDefault();
     }

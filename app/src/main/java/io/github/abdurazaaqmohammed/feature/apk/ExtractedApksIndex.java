@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 
 import android.content.Context;
@@ -53,7 +53,7 @@ public final class ExtractedApksIndex {
      * Maps each normalized identifier to the list of all matching files in that folder.
      */
     public static Map<String, List<Entry>> scanExtractedFolder(Context context) {
-        File folder = ServiceLocator.get().apkExtractOperations().getOutputFolder();
+        File folder = FeaturePortsHolder.get().apkExtractOperations().getOutputFolder();
         if (folder == null || !folder.exists() || !folder.isDirectory()) {
             return Collections.emptyMap();
         }

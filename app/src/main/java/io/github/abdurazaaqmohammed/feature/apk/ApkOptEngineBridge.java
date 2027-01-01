@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.apk.RegexRuleHelper;
 import io.github.abdurazaaqmohammed.domain.apk.SplitBaseHelper;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBuildHelperPort;
@@ -52,7 +52,7 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
         if (app != null && app.getApplicationContext() != null) {
             return app.getApplicationContext();
         }
-        return ServiceLocator.get().appContext();
+        return FeaturePortsHolder.get().appContext();
     }
 
     @Override

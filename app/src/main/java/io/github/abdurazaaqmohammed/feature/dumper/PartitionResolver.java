@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.dumper;
 
 import android.content.Context;
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
@@ -15,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 /**
  * Universal Android partition discovery and intelligent metadata resolver.
@@ -230,26 +230,26 @@ public final class PartitionResolver {
             base = base.substring(0, base.length() - 2);
         }
 
-        int description = switch (base) {
-            case "boot" -> R.string.partition_desc_boot;
-            case "recovery" -> R.string.partition_desc_recovery;
-            case "init_boot" -> R.string.partition_desc_init_boot;
-            case "vendor_boot" -> R.string.partition_desc_vendor_boot;
-            case "vbmeta", "vbmeta_system" -> R.string.partition_desc_vbmeta;
-            case "system" -> R.string.partition_desc_system;
-            case "vendor" -> R.string.partition_desc_vendor;
-            case "product" -> R.string.partition_desc_product;
-            case "system_ext" -> R.string.partition_desc_system_ext;
-            case "odm" -> R.string.partition_desc_odm;
-            case "mi_ext" -> R.string.partition_desc_mi_ext;
-            case "super" -> R.string.partition_desc_super;
-            case "dtbo" -> R.string.partition_desc_dtbo;
-            case "modem", "radio" -> R.string.partition_desc_modem;
-            case "persist" -> R.string.partition_desc_persist;
-            case "misc" -> R.string.partition_desc_misc;
-            case "userdata", "data" -> R.string.partition_desc_userdata;
-            case "abl", "xbl", "uefi", "tz" -> R.string.partition_desc_bootloader;
-            default -> R.string.partition_desc_other;
+        String descriptionName = switch (base) {
+            case "boot" -> "partition_desc_boot";
+            case "recovery" -> "partition_desc_recovery";
+            case "init_boot" -> "partition_desc_init_boot";
+            case "vendor_boot" -> "partition_desc_vendor_boot";
+            case "vbmeta", "vbmeta_system" -> "partition_desc_vbmeta";
+            case "system" -> "partition_desc_system";
+            case "vendor" -> "partition_desc_vendor";
+            case "product" -> "partition_desc_product";
+            case "system_ext" -> "partition_desc_system_ext";
+            case "odm" -> "partition_desc_odm";
+            case "mi_ext" -> "partition_desc_mi_ext";
+            case "super" -> "partition_desc_super";
+            case "dtbo" -> "partition_desc_dtbo";
+            case "modem", "radio" -> "partition_desc_modem";
+            case "persist" -> "partition_desc_persist";
+            case "misc" -> "partition_desc_misc";
+            case "userdata", "data" -> "partition_desc_userdata";
+            case "abl", "xbl", "uefi", "tz" -> "partition_desc_bootloader";
+            default -> "partition_desc_other";
         };
         PartitionItem.Group group = switch (base) {
             case "boot", "recovery", "init_boot", "vendor_boot", "vbmeta", "vbmeta_system", "super" -> PartitionItem.Group.COMMON;
@@ -259,7 +259,7 @@ public final class PartitionResolver {
             default -> PartitionItem.Group.OTHER;
         };
         // Partition identifiers are technical names, not localized display labels.
-        return new PartitionMeta(base, context.getString(description), rawName + ".img", group);
+        return new PartitionMeta(base, ResIds.string(context, descriptionName), rawName + ".img", group);
     }
 
     public static boolean isDummyOrEmptyPartition(String rawName) {

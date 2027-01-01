@@ -7,14 +7,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ext.ApkMoreAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.domain.files.MenuOrderRules;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 public final class ApkMoreMenuOrder {
 
@@ -67,7 +67,7 @@ public final class ApkMoreMenuOrder {
     private ApkMoreMenuOrder() {}
 
     private static AppSettingsPrefsPort appSettingsPrefs() {
-        return ServiceLocator.get().appSettingsPrefs();
+        return FeaturePortsHolder.get().appSettingsPrefs();
     }
 
     /**
@@ -75,7 +75,7 @@ public final class ApkMoreMenuOrder {
      * matches the default settings file, so reads and writes stay byte-identical.
      */
     private static UiStorePort.Store defaultStore(Context context) {
-        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        return FeaturePortsHolder.get().uiStore().open(context.getPackageName() + "_preferences");
     }
 
     public static List<String> load(Context context) {
@@ -178,34 +178,35 @@ public final class ApkMoreMenuOrder {
     }
 
     public static int iconFor(String id) {
-        if (id == null) return R.drawable.baseline_info_24;
+        android.content.Context ctx = FeaturePortsHolder.get().appContext();
+        if (id == null) return ResIds.id(ctx, "drawable", "baseline_info_24");
         switch (id) {
-            case SIGN: return R.drawable.baseline_check_circle_24;
-            case OPT: return R.drawable.gavel_24px;
-            case AAPT2_OPT: return R.drawable.gavel_24px;
-            case DECOMPILE: return R.drawable.code_24px;
-            case JADX_JAVA: return R.drawable.code_24px;
-            case REFACTOR: return R.drawable.baseline_drive_file_rename_outline_24;
-            case PROTECT: return R.drawable.lock_24px;
-            case CLONE: return R.drawable.control_point_duplicate_24px;
-            case ADD_TOAST: return R.drawable.add_24px;
-            case REMOVE_TOASTS: return R.drawable.baseline_remove_circle_24;
-            case LOG_INJECT: return R.drawable.code_24px;
-            case SIG_HEALTH: return R.drawable.baseline_info_24;
-            case QUICK_EDIT: return R.drawable.edit_24px;
-            case XML_TRANSLATION: return R.drawable.ic_translate_mt;
-            case MANIFEST_TOGGLES: return R.drawable.baseline_settings_24;
-            case HARDEN: return R.drawable.ic_shield_24;
-            case PERMISSIONS: return R.drawable.baseline_info_24;
-            case XPOSED_PATCH: return R.drawable.tools_24px;
-            case MULTIPLEX: return R.drawable.stacks_24px;
-            case IL2CPP: return R.drawable.terminal_24px;
-            case PATCH_LIBS: return R.drawable.tools_24px;
-            case FLUTTER: return R.drawable.tools_24px;
-            case FRIDA: return R.drawable.terminal_24px;
-            case JIAGU: return R.drawable.terminal_24px;
-            case PRIVACY: return R.drawable.ic_shield_24;
-            default: return R.drawable.baseline_info_24;
+            case SIGN: return ResIds.id(ctx, "drawable", "baseline_check_circle_24");
+            case OPT: return ResIds.id(ctx, "drawable", "gavel_24px");
+            case AAPT2_OPT: return ResIds.id(ctx, "drawable", "gavel_24px");
+            case DECOMPILE: return ResIds.id(ctx, "drawable", "code_24px");
+            case JADX_JAVA: return ResIds.id(ctx, "drawable", "code_24px");
+            case REFACTOR: return ResIds.id(ctx, "drawable", "baseline_drive_file_rename_outline_24");
+            case PROTECT: return ResIds.id(ctx, "drawable", "lock_24px");
+            case CLONE: return ResIds.id(ctx, "drawable", "control_point_duplicate_24px");
+            case ADD_TOAST: return ResIds.id(ctx, "drawable", "add_24px");
+            case REMOVE_TOASTS: return ResIds.id(ctx, "drawable", "baseline_remove_circle_24");
+            case LOG_INJECT: return ResIds.id(ctx, "drawable", "code_24px");
+            case SIG_HEALTH: return ResIds.id(ctx, "drawable", "baseline_info_24");
+            case QUICK_EDIT: return ResIds.id(ctx, "drawable", "edit_24px");
+            case XML_TRANSLATION: return ResIds.id(ctx, "drawable", "ic_translate_mt");
+            case MANIFEST_TOGGLES: return ResIds.id(ctx, "drawable", "baseline_settings_24");
+            case HARDEN: return ResIds.id(ctx, "drawable", "ic_shield_24");
+            case PERMISSIONS: return ResIds.id(ctx, "drawable", "baseline_info_24");
+            case XPOSED_PATCH: return ResIds.id(ctx, "drawable", "tools_24px");
+            case MULTIPLEX: return ResIds.id(ctx, "drawable", "stacks_24px");
+            case IL2CPP: return ResIds.id(ctx, "drawable", "terminal_24px");
+            case PATCH_LIBS: return ResIds.id(ctx, "drawable", "tools_24px");
+            case FLUTTER: return ResIds.id(ctx, "drawable", "tools_24px");
+            case FRIDA: return ResIds.id(ctx, "drawable", "terminal_24px");
+            case JIAGU: return ResIds.id(ctx, "drawable", "terminal_24px");
+            case PRIVACY: return ResIds.id(ctx, "drawable", "ic_shield_24");
+            default: return ResIds.id(ctx, "drawable", "baseline_info_24");
         }
     }
 }

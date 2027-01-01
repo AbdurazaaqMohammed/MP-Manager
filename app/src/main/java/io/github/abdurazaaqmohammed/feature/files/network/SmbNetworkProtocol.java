@@ -6,8 +6,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 
 /** SMB2/3 share: {@code smb://host/share} with optional port and domain. */
 final class SmbNetworkProtocol implements NetworkProtocol {
@@ -21,17 +22,17 @@ final class SmbNetworkProtocol implements NetworkProtocol {
 
     @Override
     public int labelRes() {
-        return R.string.network_smb_tab;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_smb_tab");
     }
 
     @Override
     public int addressHintRes() {
-        return R.string.network_smb_address;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_smb_address");
     }
 
     @Override
     public int helpRes() {
-        return R.string.network_smb_help;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_smb_help");
     }
 
     @Override

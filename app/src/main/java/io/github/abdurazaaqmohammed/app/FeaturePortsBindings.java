@@ -1,0 +1,105 @@
+package io.github.abdurazaaqmohammed.app;
+
+import io.github.abdurazaaqmohammed.feature.api.FeaturePorts;
+
+/**
+ * Composition-root adapter for the feature-side {@link FeaturePorts} port:
+ * every method delegates to the existing {@link ServiceLocator} getters, so
+ * binding adds no new wiring and no behavior change.
+ */
+public final class FeaturePortsBindings implements FeaturePorts {
+
+    private FeaturePortsBindings() {
+    }
+
+    /** Called only from the composition root. Never from a consumer class. */
+    public static void bind() {
+        io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.bind(
+                new FeaturePortsBindings());
+    }
+
+    @Override
+    public android.content.Context appContext() {
+        return ServiceLocator.get().appContext();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkPackageSourcePort apkPackageSource() {
+        return ServiceLocator.get().apkPackageSource();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkResourcePort apkExtractFrameworkResources() {
+        return ServiceLocator.get().apkExtractFrameworkResources();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository dexWorkspaceRepository() {
+        return ServiceLocator.get().dexWorkspaceRepository();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAbiRules apkOptAbiRules() {
+        return ServiceLocator.get().apkOptAbiRules();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort apkExtractOperations() {
+        return ServiceLocator.get().apkExtractOperations();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort apkExtractPackageInstallQuery() {
+        return ServiceLocator.get().apkExtractPackageInstallQuery();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoCacheStore apkToolsInfoCache() {
+        return ServiceLocator.get().apkToolsInfoCache();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector apkToolsOverlayInjector() {
+        return ServiceLocator.get().apkToolsOverlayInjector();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection apkToolsSecurityInspection() {
+        return ServiceLocator.get().apkToolsSecurityInspection();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort appSettingsPrefs() {
+        return ServiceLocator.get().appSettingsPrefs();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort privilegeChannelPrefs() {
+        return ServiceLocator.get().privilegeChannelPrefs();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.prefs.UiStorePort uiStore() {
+        return ServiceLocator.get().uiStore();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort sidebarPins() {
+        return ServiceLocator.get().sidebarPins();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.files.FilesDirPort filesDirs() {
+        return ServiceLocator.get().filesDirs();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.network.common.RemoteClientPort netRemoteClientPort() {
+        return ServiceLocator.get().netRemoteClientPort();
+    }
+}

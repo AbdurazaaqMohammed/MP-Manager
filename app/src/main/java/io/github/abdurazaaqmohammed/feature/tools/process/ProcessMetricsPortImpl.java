@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.tools.process.DumpsysComponent;
 import io.github.abdurazaaqmohammed.domain.tools.process.MemSummary;
 import io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode;
@@ -234,7 +234,7 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
                     ai = appCache.get(pkg);
                 } else {
                     try {
-                        PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                        PackageInfo pi = FeaturePortsHolder.get().apkPackageSource()
                                 .getInstalledPackageInfo(pkg, 0);
                         ai = pi != null ? pi.applicationInfo : null;
                     } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
@@ -243,7 +243,7 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
                     appCache.put(pkg, ai);
                 }
                 if (ai != null) {
-                    CharSequence cs = ServiceLocator.get().apkPackageSource()
+                    CharSequence cs = FeaturePortsHolder.get().apkPackageSource()
                             .loadApplicationLabel(ai);
                     if (cs != null && cs.length() > 0) label = cs.toString();
                     isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
@@ -295,11 +295,11 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
             String label = pkg;
             boolean isSystem = ProcessMetricsReader.isSystemUid(info.uid);
             try {
-                PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                PackageInfo pi = FeaturePortsHolder.get().apkPackageSource()
                         .getInstalledPackageInfo(pkg, 0);
                 ApplicationInfo ai = pi != null ? pi.applicationInfo : null;
                 if (ai == null) throw new PackageManager.NameNotFoundException(pkg);
-                CharSequence cs = ServiceLocator.get().apkPackageSource()
+                CharSequence cs = FeaturePortsHolder.get().apkPackageSource()
                         .loadApplicationLabel(ai);
                 if (cs != null && cs.length() > 0) label = cs.toString();
                 isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0

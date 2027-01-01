@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.feature.system.shell;
 
 /**
  * Pure-Java key sequence, font-zoom, exit-code formatting, and Termux / {@code /data/local/tmp}
- * command helpers for {@link io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity}.
+ * Terminal command helpers for the shell screen.
  */
 public final class TerminalKeyMapper {
 

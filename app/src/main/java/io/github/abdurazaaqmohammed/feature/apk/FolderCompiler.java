@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -101,7 +101,7 @@ public final class FolderCompiler {
             throw new IOException("No AndroidManifest.xml found above " + resFolder.getPath()
                     + "; resources can only link inside a decompiled APK folder");
         }
-        File work = new File(ServiceLocator.get().filesDirs().cacheDir(), "aapt2-resfolder-" + resFolder.getName() + "-" + System.nanoTime());
+        File work = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), "aapt2-resfolder-" + resFolder.getName() + "-" + System.nanoTime());
         if (!work.mkdirs() && !work.isDirectory()) {
             throw new IOException("Cannot create AAPT2 workspace");
         }

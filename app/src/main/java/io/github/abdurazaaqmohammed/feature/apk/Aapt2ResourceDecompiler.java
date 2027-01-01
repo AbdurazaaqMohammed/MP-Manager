@@ -15,7 +15,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -82,7 +82,7 @@ public final class Aapt2ResourceDecompiler {
             throw new IOException("AAPT2 is not installed on this device");
         }
         return decompile(binary, Aapt2BinaryManager.mainOffset(context),
-                ServiceLocator.get().filesDirs().cacheDir(),
+                FeaturePortsHolder.get().filesDirs().cacheDir(),
                 input, logger, control, texts.get().noResources());
     }
 
@@ -106,7 +106,7 @@ public final class Aapt2ResourceDecompiler {
             throw new IOException("Decompile output folder is unavailable");
         }
         return decompileInternal(binary, Aapt2BinaryManager.mainOffset(context),
-                ServiceLocator.get().filesDirs().cacheDir(),
+                FeaturePortsHolder.get().filesDirs().cacheDir(),
                 input, decompiledFolder, new File(decompiledFolder, "res"), false,
                 logger, control, texts.get().noResources());
     }

@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
@@ -34,7 +34,7 @@ final public class ApkDecompileStaging {
 
     /** Creates a new empty staging directory under the app cache. */
     public static File create(Context context) throws IOException {
-        File root = new File(ServiceLocator.get().filesDirs().cacheDir(), STAGE_DIR);
+        File root = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), STAGE_DIR);
         File dir = new File(root, UUID.randomUUID().toString());
         if (!dir.mkdirs() && !dir.isDirectory()) {
             throw new IOException("Cannot create decompile staging dir: " + dir);

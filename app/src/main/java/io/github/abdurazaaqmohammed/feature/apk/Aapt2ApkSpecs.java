@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 
 /**
  * Discovers the density, language and ABI values that actually exist in an APK,
@@ -48,7 +48,7 @@ final public class Aapt2ApkSpecs {
         if (apk == null || !apk.isFile()) throw new IOException("APK is unavailable");
         LinkedHashSet<String> densities = new LinkedHashSet<>();
         LinkedHashSet<String> languages = new LinkedHashSet<>();
-        Set<String> abis = new HashSet<>(ServiceLocator.get().apkOptAbiRules().availableAbis(apk));
+        Set<String> abis = new HashSet<>(FeaturePortsHolder.get().apkOptAbiRules().availableAbis(apk));
 
         readResourceConfigs(apk, densities, languages);
         // resources.arsc is authoritative, but some tools also leave qualified

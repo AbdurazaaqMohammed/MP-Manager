@@ -11,6 +11,7 @@ import java.util.Date;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 
 /**
  * Ring-buffer diagnostic log for the office preview path. One file under the
@@ -34,7 +35,7 @@ public final class OfficeDiagnosticLog {
         try {
             Context app = context != null ? context.getApplicationContext() : null;
             if (app == null) {
-                app = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appContext();
+                app = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().appContext();
             }
             if (app == null) return;
             String line = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.ROOT)

@@ -5,7 +5,7 @@ import android.content.Context;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 import java.util.ArrayList;
@@ -17,7 +17,7 @@ public class ProfileManager {
     private final UiStorePort.Store prefs;
 
     public ProfileManager(Context context) {
-        this.prefs = ServiceLocator.get().uiStore().open("command_helper");
+        this.prefs = FeaturePortsHolder.get().uiStore().open("command_helper");
     }
 
     public List<Profile> getProfiles() {

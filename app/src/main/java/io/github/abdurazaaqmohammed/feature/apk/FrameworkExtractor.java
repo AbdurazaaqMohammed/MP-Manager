@@ -24,7 +24,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -156,7 +156,7 @@ public final class FrameworkExtractor {
         if (!frameworks.isDirectory() && !frameworks.mkdirs() && !frameworks.isDirectory()) {
             throw new UnavailableException("Cannot create the frameworks directory.");
         }
-        File cacheDir = ServiceLocator.get().filesDirs().cacheDir();
+        File cacheDir = FeaturePortsHolder.get().filesDirs().cacheDir();
         if (cacheDir == null || (!cacheDir.isDirectory() && !cacheDir.mkdirs() && !cacheDir.isDirectory())) {
             throw new UnavailableException("Cannot create the framework download cache directory.");
         }
@@ -363,6 +363,6 @@ public final class FrameworkExtractor {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return FeaturePortsHolder.get().uiPrefs();
     }
 }

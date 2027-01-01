@@ -1,11 +1,11 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import java.io.IOException;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import okhttp3.HttpUrl;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 /** WebDAV over HTTP(S): a collection URL plus optional basic-auth credentials. */
 final class WebDavNetworkProtocol implements NetworkProtocol {
@@ -19,17 +19,17 @@ final class WebDavNetworkProtocol implements NetworkProtocol {
 
     @Override
     public int labelRes() {
-        return R.string.webdav_client;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "webdav_client");
     }
 
     @Override
     public int addressHintRes() {
-        return R.string.network_webdav_address;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_webdav_address");
     }
 
     @Override
     public int helpRes() {
-        return R.string.network_webdav_help;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_webdav_help");
     }
 
     @Override
@@ -44,7 +44,7 @@ final class WebDavNetworkProtocol implements NetworkProtocol {
 
     @Override
     public RemoteClient connect(NetworkProfile profile) throws IOException {
-        return ServiceLocator.get().netRemoteClientPort()
+        return FeaturePortsHolder.get().netRemoteClientPort()
                 .webdav(profile.address, profile.username, profile.password);
     }
 

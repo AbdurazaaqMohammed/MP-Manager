@@ -11,6 +11,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 
 public class ProfileManager {
 
@@ -111,10 +112,10 @@ public class ProfileManager {
     }
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().sidebarPins();
     }
 
     private static UiStorePort uiStore() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore();
+        return io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().uiStore();
     }
 }

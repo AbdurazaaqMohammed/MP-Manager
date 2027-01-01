@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system.appops;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import android.content.Context;
@@ -43,6 +42,8 @@ import static io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsChannelRule
 import static io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsChannelRules.resolveElevatedChannel;
 import static io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsOpNames.humanizeOpKey;
 import static io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsOpNames.mapPermToOp;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 public class AppOpsEngine {
     public static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsTexts> texts = () -> { throw new IllegalStateException("AppOpsTexts not bound"); };
@@ -214,7 +215,7 @@ public class AppOpsEngine {
         try {
             Intent launchIntent = new Intent(Intent.ACTION_MAIN);
             launchIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> resolveInfos = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().queryIntentActivities(launchIntent, 0);
+            List<ResolveInfo> resolveInfos = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().queryIntentActivities(launchIntent, 0);
             for (ResolveInfo ri : resolveInfos) {
                 if (ri.activityInfo != null && ri.activityInfo.packageName != null) {
                     launchablePackages.add(ri.activityInfo.packageName);
@@ -225,7 +226,7 @@ public class AppOpsEngine {
         List<PackageInfo> installedPackages;
         try {
             // Using 0 flags instead of GET_PERMISSIONS avoids parsing all permissions for hundreds of apps
-            installedPackages = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackages(0);
+            installedPackages = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().getInstalledPackages(0);
         } catch (Exception e) {
             installedPackages = new ArrayList<>();
         }
@@ -236,7 +237,7 @@ public class AppOpsEngine {
             boolean isSystem = (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
             boolean isEnabled = pi.applicationInfo.enabled;
             boolean isHidden = !launchablePackages.contains(pi.packageName);
-            CharSequence labelSeq = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().loadApplicationLabel(pi.applicationInfo);
+            CharSequence labelSeq = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().loadApplicationLabel(pi.applicationInfo);
             String label = labelSeq != null ? labelSeq.toString() : pi.packageName;
             if (TextUtils.isEmpty(label)) label = pi.packageName;
 
@@ -256,20 +257,20 @@ public class AppOpsEngine {
         PackageInfo pi;
         try {
             if (Build.VERSION.SDK_INT >= 28) {
-                pi = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNING_CERTIFICATES);
+                pi = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNING_CERTIFICATES);
             } else {
-                pi = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNATURES);
+                pi = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNATURES);
             }
         } catch (Exception e) {
             try {
-                pi = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS);
+                pi = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS);
             } catch (Exception ex) {
                 return data;
             }
         }
 
         if (pi.applicationInfo != null) {
-            data.label = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().loadApplicationLabel(pi.applicationInfo).toString();
+            data.label = io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().loadApplicationLabel(pi.applicationInfo).toString();
             data.uid = pi.applicationInfo.uid;
             data.targetSdk = pi.applicationInfo.targetSdkVersion;
             data.minSdk = (Build.VERSION.SDK_INT >= 24) ? pi.applicationInfo.minSdkVersion : 0;
@@ -638,52 +639,51 @@ public class AppOpsEngine {
     }
 
     private static void addGranularAppOps(Context context, AppOpsDetailData data, Map<String, String[]> opsMap, Map<String, String> uidOpsMap) {
-        // AppOps labels and descriptions dictionary: labels and descriptions
-        // resolve through string resources so both follow the app language.
-        // The array holds [labelRes, descRes].
-        Map<String, int[]> knownOps = new HashMap<>();
-        knownOps.put("RUN_ANY_IN_BACKGROUND", new int[]{R.string.app_op_label_run_any_in_background, R.string.app_op_desc_run_any_in_background});
-        knownOps.put("WAKE_LOCK", new int[]{R.string.app_op_label_wake_lock, R.string.app_op_desc_wake_lock});
-        knownOps.put("READ_CLIPBOARD", new int[]{R.string.app_op_label_read_clipboard, R.string.app_op_desc_read_clipboard});
-        knownOps.put("WRITE_CLIPBOARD", new int[]{R.string.app_op_label_write_clipboard, R.string.app_op_desc_write_clipboard});
-        knownOps.put("SYSTEM_ALERT_WINDOW", new int[]{R.string.app_op_label_system_alert_window, R.string.app_op_desc_system_alert_window});
-        knownOps.put("START_FOREGROUND", new int[]{R.string.app_op_label_start_foreground, R.string.app_op_desc_start_foreground});
-        knownOps.put("TAKE_AUDIO_FOCUS", new int[]{R.string.app_op_label_take_audio_focus, R.string.app_op_desc_take_audio_focus});
-        knownOps.put("ACCESS_NOTIFICATIONS", new int[]{R.string.app_op_label_access_notifications, R.string.app_op_desc_access_notifications});
-        knownOps.put("LEGACY_STORAGE", new int[]{R.string.app_op_label_legacy_storage, R.string.app_op_desc_legacy_storage});
-        knownOps.put("ACCESS_RESTRICTED_SETTINGS", new int[]{R.string.app_op_label_access_restricted_settings, R.string.app_op_desc_access_restricted_settings});
-        knownOps.put("READ_DEVICE_IDENTIFIERS", new int[]{R.string.app_op_label_read_device_identifiers, R.string.app_op_desc_read_device_identifiers});
-        knownOps.put("MANAGE_ONGOING_CALLS", new int[]{R.string.app_op_label_manage_ongoing_calls, R.string.app_op_desc_manage_ongoing_calls});
-        knownOps.put("FOREGROUND_SERVICE_SPECIAL_USE", new int[]{R.string.app_op_label_foreground_service_special_use, R.string.app_op_desc_foreground_service_special_use});
-        knownOps.put("USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER", new int[]{R.string.app_op_label_use_icc_auth_with_device_identifier, R.string.app_op_desc_use_icc_auth_with_device_identifier});
-        knownOps.put("SCHEDULE_EXACT_ALARM", new int[]{R.string.app_op_label_schedule_exact_alarm, R.string.app_op_desc_schedule_exact_alarm});
-        knownOps.put("GET_USAGE_STATS", new int[]{R.string.app_op_label_get_usage_stats, R.string.app_op_desc_get_usage_stats});
-        knownOps.put("VIBRATE", new int[]{R.string.app_op_label_vibrate, R.string.app_op_desc_vibrate});
+        // AppOps labels and descriptions dictionary: they resolve by string
+        // entry name so both follow the app language. The array holds names.
+        Map<String, String[]> knownOps = new HashMap<>();
+        knownOps.put("RUN_ANY_IN_BACKGROUND", new String[]{"app_op_label_run_any_in_background", "app_op_desc_run_any_in_background"});
+        knownOps.put("WAKE_LOCK", new String[]{"app_op_label_wake_lock", "app_op_desc_wake_lock"});
+        knownOps.put("READ_CLIPBOARD", new String[]{"app_op_label_read_clipboard", "app_op_desc_read_clipboard"});
+        knownOps.put("WRITE_CLIPBOARD", new String[]{"app_op_label_write_clipboard", "app_op_desc_write_clipboard"});
+        knownOps.put("SYSTEM_ALERT_WINDOW", new String[]{"app_op_label_system_alert_window", "app_op_desc_system_alert_window"});
+        knownOps.put("START_FOREGROUND", new String[]{"app_op_label_start_foreground", "app_op_desc_start_foreground"});
+        knownOps.put("TAKE_AUDIO_FOCUS", new String[]{"app_op_label_take_audio_focus", "app_op_desc_take_audio_focus"});
+        knownOps.put("ACCESS_NOTIFICATIONS", new String[]{"app_op_label_access_notifications", "app_op_desc_access_notifications"});
+        knownOps.put("LEGACY_STORAGE", new String[]{"app_op_label_legacy_storage", "app_op_desc_legacy_storage"});
+        knownOps.put("ACCESS_RESTRICTED_SETTINGS", new String[]{"app_op_label_access_restricted_settings", "app_op_desc_access_restricted_settings"});
+        knownOps.put("READ_DEVICE_IDENTIFIERS", new String[]{"app_op_label_read_device_identifiers", "app_op_desc_read_device_identifiers"});
+        knownOps.put("MANAGE_ONGOING_CALLS", new String[]{"app_op_label_manage_ongoing_calls", "app_op_desc_manage_ongoing_calls"});
+        knownOps.put("FOREGROUND_SERVICE_SPECIAL_USE", new String[]{"app_op_label_foreground_service_special_use", "app_op_desc_foreground_service_special_use"});
+        knownOps.put("USE_ICC_AUTH_WITH_DEVICE_IDENTIFIER", new String[]{"app_op_label_use_icc_auth_with_device_identifier", "app_op_desc_use_icc_auth_with_device_identifier"});
+        knownOps.put("SCHEDULE_EXACT_ALARM", new String[]{"app_op_label_schedule_exact_alarm", "app_op_desc_schedule_exact_alarm"});
+        knownOps.put("GET_USAGE_STATS", new String[]{"app_op_label_get_usage_stats", "app_op_desc_get_usage_stats"});
+        knownOps.put("VIBRATE", new String[]{"app_op_label_vibrate", "app_op_desc_vibrate"});
 
         // Additional standard platform ops seen in the wild; each entry
         // carries an English label plus a localized description.
-        knownOps.put("ACCEPT_HANDOVER", new int[]{R.string.app_op_label_accept_handover, R.string.app_op_desc_accept_handover});
-        knownOps.put("ACCESS_MEDIA_LOCATION", new int[]{R.string.app_op_label_access_media_location, R.string.app_op_desc_access_media_location});
-        knownOps.put("READ_CELL_BROADCASTS", new int[]{R.string.app_op_label_read_cell_broadcasts, R.string.app_op_desc_read_cell_broadcasts});
-        knownOps.put("RECEIVE_EMERGENCY_BROADCAST", new int[]{R.string.app_op_label_receive_emergency_broadcast, R.string.app_op_desc_receive_emergency_broadcast});
-        knownOps.put("START_MEDIA_PLAYBACK", new int[]{R.string.app_op_label_start_media_playback, R.string.app_op_desc_start_media_playback});
-        knownOps.put("TURN_SCREEN_ON", new int[]{R.string.app_op_label_turn_screen_on, R.string.app_op_desc_turn_screen_on});
-        knownOps.put("USE_SIP", new int[]{R.string.app_op_label_use_sip, R.string.app_op_desc_use_sip});
-        knownOps.put("ADD_VOICEMAIL", new int[]{R.string.app_op_label_add_voicemail, R.string.app_op_desc_add_voicemail});
-        knownOps.put("READ_PHONE_NUMBERS", new int[]{R.string.app_op_label_read_phone_numbers, R.string.app_op_desc_read_phone_numbers});
-        knownOps.put("MANAGE_IPSEC", new int[]{R.string.app_op_label_manage_ipsec, R.string.app_op_desc_manage_ipsec});
-        knownOps.put("PROCESS_OUTGOING_CALLS", new int[]{R.string.app_op_label_process_outgoing_calls, R.string.app_op_desc_process_outgoing_calls});
-        knownOps.put("UWB_RANGING", new int[]{R.string.app_op_label_uwb_ranging, R.string.app_op_desc_uwb_ranging});
-        knownOps.put("READ_INSTALL_SESSIONS", new int[]{R.string.app_op_label_read_install_sessions, R.string.app_op_desc_read_install_sessions});
+        knownOps.put("ACCEPT_HANDOVER", new String[]{"app_op_label_accept_handover", "app_op_desc_accept_handover"});
+        knownOps.put("ACCESS_MEDIA_LOCATION", new String[]{"app_op_label_access_media_location", "app_op_desc_access_media_location"});
+        knownOps.put("READ_CELL_BROADCASTS", new String[]{"app_op_label_read_cell_broadcasts", "app_op_desc_read_cell_broadcasts"});
+        knownOps.put("RECEIVE_EMERGENCY_BROADCAST", new String[]{"app_op_label_receive_emergency_broadcast", "app_op_desc_receive_emergency_broadcast"});
+        knownOps.put("START_MEDIA_PLAYBACK", new String[]{"app_op_label_start_media_playback", "app_op_desc_start_media_playback"});
+        knownOps.put("TURN_SCREEN_ON", new String[]{"app_op_label_turn_screen_on", "app_op_desc_turn_screen_on"});
+        knownOps.put("USE_SIP", new String[]{"app_op_label_use_sip", "app_op_desc_use_sip"});
+        knownOps.put("ADD_VOICEMAIL", new String[]{"app_op_label_add_voicemail", "app_op_desc_add_voicemail"});
+        knownOps.put("READ_PHONE_NUMBERS", new String[]{"app_op_label_read_phone_numbers", "app_op_desc_read_phone_numbers"});
+        knownOps.put("MANAGE_IPSEC", new String[]{"app_op_label_manage_ipsec", "app_op_desc_manage_ipsec"});
+        knownOps.put("PROCESS_OUTGOING_CALLS", new String[]{"app_op_label_process_outgoing_calls", "app_op_desc_process_outgoing_calls"});
+        knownOps.put("UWB_RANGING", new String[]{"app_op_label_uwb_ranging", "app_op_desc_uwb_ranging"});
+        knownOps.put("READ_INSTALL_SESSIONS", new String[]{"app_op_label_read_install_sessions", "app_op_desc_read_install_sessions"});
 
         // MIUI OEM specific ops
-        knownOps.put("MIUIOP(10008)", new int[]{R.string.app_op_label_miui_autostart, R.string.app_op_desc_miui_autostart});
-        knownOps.put("MIUIOP(10017)", new int[]{R.string.app_op_label_miui_shortcut, R.string.app_op_desc_miui_shortcut});
-        knownOps.put("MIUIOP(10020)", new int[]{R.string.app_op_label_miui_show_when_locked, R.string.app_op_desc_miui_show_when_locked});
-        knownOps.put("MIUIOP(10032)", new int[]{R.string.app_op_label_miui_phone_state, R.string.app_op_desc_miui_phone_state});
-        knownOps.put("MIUIOP(10033)", new int[]{R.string.app_op_label_miui_post_local_notification, R.string.app_op_desc_miui_post_local_notification});
-        knownOps.put("MIUIOP(10037)", new int[]{R.string.app_op_label_miui_get_oaid, R.string.app_op_desc_miui_get_oaid});
-        knownOps.put("MIUIOP(10053)", new int[]{R.string.app_op_label_miui_service_link, R.string.app_op_desc_miui_service_link});
+        knownOps.put("MIUIOP(10008)", new String[]{"app_op_label_miui_autostart", "app_op_desc_miui_autostart"});
+        knownOps.put("MIUIOP(10017)", new String[]{"app_op_label_miui_shortcut", "app_op_desc_miui_shortcut"});
+        knownOps.put("MIUIOP(10020)", new String[]{"app_op_label_miui_show_when_locked", "app_op_desc_miui_show_when_locked"});
+        knownOps.put("MIUIOP(10032)", new String[]{"app_op_label_miui_phone_state", "app_op_desc_miui_phone_state"});
+        knownOps.put("MIUIOP(10033)", new String[]{"app_op_label_miui_post_local_notification", "app_op_desc_miui_post_local_notification"});
+        knownOps.put("MIUIOP(10037)", new String[]{"app_op_label_miui_get_oaid", "app_op_desc_miui_get_oaid"});
+        knownOps.put("MIUIOP(10053)", new String[]{"app_op_label_miui_service_link", "app_op_desc_miui_service_link"});
 
         // Iterate through all ops found for the package in opsMap or uidOpsMap
         Set<String> allOps = new HashSet<>();
@@ -709,8 +709,8 @@ public class AppOpsEngine {
 
             if (knownOps.containsKey(opKey)) {
                 int[] info = knownOps.get(opKey);
-                label = context.getString(info[0]);
-                desc = context.getString(info[1]);
+                label = ResIds.string(context, info[0]);
+                desc = ResIds.string(context, info[1]);
             } else if (opKey.startsWith("MIUIOP(")) {
                 label = "MIUI Op " + opKey.substring(7, opKey.length() - 1);
                 desc = label;
@@ -731,8 +731,8 @@ public class AppOpsEngine {
                 }
             }
             if (!alreadyAdded) {
-                String label = context.getString(entry.getValue()[0]);
-                String desc = context.getString(entry.getValue()[1]);
+                String label = ResIds.string(context, entry.getValue()[0]);
+                String desc = ResIds.string(context, entry.getValue()[1]);
                 data.appOps.add(new AppOpsDetailData.AppOpEntry(opKey, label, desc, "default", "", ""));
             }
         }
@@ -749,34 +749,34 @@ public class AppOpsEngine {
      * and return null, so the row simply shows no second line.
      */
     private static String permissionDescription(Context context, String simpleName) {
-        int key;
+        String keyName;
         switch (simpleName) {
-            case "CHANGE_COMPONENT_ENABLED_STATE": key = R.string.perm_desc_declared_by_apk; break;
-            case "PACKAGE_USAGE_STATS": key = R.string.perm_desc_package_usage_stats; break;
-            case "REQUEST_INSTALL_PACKAGES": key = R.string.perm_desc_request_install_packages; break;
-            case "SCHEDULE_EXACT_ALARM": key = R.string.perm_desc_schedule_exact_alarm; break;
-            case "SYSTEM_ALERT_WINDOW": key = R.string.perm_desc_system_alert_window; break;
-            case "MANAGE_EXTERNAL_STORAGE": key = R.string.perm_desc_manage_external_storage; break;
-            case "WRITE_SETTINGS": key = R.string.perm_desc_write_settings; break;
-            case "ACCESS_COARSE_LOCATION": key = R.string.perm_desc_coarse_location; break;
-            case "ACCESS_FINE_LOCATION": key = R.string.perm_desc_fine_location; break;
-            case "CAMERA": key = R.string.perm_desc_camera; break;
-            case "POST_NOTIFICATIONS": key = R.string.perm_desc_post_notifications; break;
-            case "READ_EXTERNAL_STORAGE": key = R.string.perm_desc_storage; break;
-            case "READ_MEDIA_IMAGES": case "READ_MEDIA_VIDEO": case "READ_MEDIA_AUDIO": key = R.string.perm_desc_media_read; break;
-            case "READ_PHONE_STATE": key = R.string.perm_desc_phone_state; break;
-            case "RECORD_AUDIO": key = R.string.perm_desc_record_audio; break;
-            case "WRITE_EXTERNAL_STORAGE": key = R.string.perm_desc_storage; break;
-            case "READ_CONTACTS": case "WRITE_CONTACTS": key = R.string.perm_desc_contacts; break;
-            case "READ_CALENDAR": case "WRITE_CALENDAR": key = R.string.perm_desc_calendar; break;
-            case "READ_CALL_LOG": case "WRITE_CALL_LOG": key = R.string.perm_desc_call_log; break;
-            case "READ_SMS": case "RECEIVE_SMS": case "SEND_SMS": case "RECEIVE_MMS": key = R.string.perm_desc_sms; break;
-            case "BODY_SENSORS": key = R.string.perm_desc_sensors; break;
-            case "ACTIVITY_RECOGNITION": key = R.string.perm_desc_activity_recognition; break;
-            case "BLUETOOTH_SCAN": case "BLUETOOTH_CONNECT": key = R.string.perm_desc_bluetooth; break;
+            case "CHANGE_COMPONENT_ENABLED_STATE": keyName = "perm_desc_declared_by_apk"; break;
+            case "PACKAGE_USAGE_STATS": keyName = "perm_desc_package_usage_stats"; break;
+            case "REQUEST_INSTALL_PACKAGES": keyName = "perm_desc_request_install_packages"; break;
+            case "SCHEDULE_EXACT_ALARM": keyName = "perm_desc_schedule_exact_alarm"; break;
+            case "SYSTEM_ALERT_WINDOW": keyName = "perm_desc_system_alert_window"; break;
+            case "MANAGE_EXTERNAL_STORAGE": keyName = "perm_desc_manage_external_storage"; break;
+            case "WRITE_SETTINGS": keyName = "perm_desc_write_settings"; break;
+            case "ACCESS_COARSE_LOCATION": keyName = "perm_desc_coarse_location"; break;
+            case "ACCESS_FINE_LOCATION": keyName = "perm_desc_fine_location"; break;
+            case "CAMERA": keyName = "perm_desc_camera"; break;
+            case "POST_NOTIFICATIONS": keyName = "perm_desc_post_notifications"; break;
+            case "READ_EXTERNAL_STORAGE": keyName = "perm_desc_storage"; break;
+            case "READ_MEDIA_IMAGES": case "READ_MEDIA_VIDEO": case "READ_MEDIA_AUDIO": keyName = "perm_desc_media_read"; break;
+            case "READ_PHONE_STATE": keyName = "perm_desc_phone_state"; break;
+            case "RECORD_AUDIO": keyName = "perm_desc_record_audio"; break;
+            case "WRITE_EXTERNAL_STORAGE": keyName = "perm_desc_storage"; break;
+            case "READ_CONTACTS": case "WRITE_CONTACTS": keyName = "perm_desc_contacts"; break;
+            case "READ_CALENDAR": case "WRITE_CALENDAR": keyName = "perm_desc_calendar"; break;
+            case "READ_CALL_LOG": case "WRITE_CALL_LOG": keyName = "perm_desc_call_log"; break;
+            case "READ_SMS": case "RECEIVE_SMS": case "SEND_SMS": case "RECEIVE_MMS": keyName = "perm_desc_sms"; break;
+            case "BODY_SENSORS": keyName = "perm_desc_sensors"; break;
+            case "ACTIVITY_RECOGNITION": keyName = "perm_desc_activity_recognition"; break;
+            case "BLUETOOTH_SCAN": case "BLUETOOTH_CONNECT": keyName = "perm_desc_bluetooth"; break;
             default: return null;
         }
-        return context.getString(key);
+        return ResIds.string(context, keyName);
     }
 
     private static String getOpMode(Map<String, String[]> opsMap, String op) {
@@ -921,7 +921,7 @@ public class AppOpsEngine {
         if (out.contains("success")) return true;
         // No clear verdict in the output: trust the package manager.
         try {
-            io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, 0);
+            io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkPackageSource().getInstalledPackageInfo(packageName, 0);
             return false;
         } catch (PackageManager.NameNotFoundException gone) {
             return true;
@@ -936,6 +936,6 @@ public class AppOpsEngine {
 
     /** Privilege-channel port from the composition root. */
     private static PrivilegeChannelPrefsPort pcChannelPrefs() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().privilegeChannelPrefs();
+        return io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().privilegeChannelPrefs();
     }
 }

@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.apk.PermissionCategoryRules;
 import io.github.abdurazaaqmohammed.domain.apk.PermissionRiskRules;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 /**
  * Classifies APK requested permissions by risk level (High, Medium, Normal) and
@@ -38,20 +38,20 @@ public final class ApkPermissionAnalysis {
     public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.ApkPermissionAnalysisTexts> supplier) { texts = supplier; }
 
     public enum Risk {
-        HIGH(R.string.perm_risk_high),
-        MEDIUM(R.string.perm_risk_medium),
-        NORMAL(R.string.perm_risk_normal);
+        HIGH("perm_risk_high"),
+        MEDIUM("perm_risk_medium"),
+        NORMAL("perm_risk_normal");
 
         @StringRes
-        private final int labelRes;
+        private final String labelName;
 
-        Risk(@StringRes int labelRes) {
-            this.labelRes = labelRes;
+        Risk(String labelName) {
+            this.labelName = labelName;
         }
 
         @NonNull
         public String getLabel(@NonNull Context context) {
-            return context.getString(labelRes);
+            return ResIds.string(context, labelName);
         }
     }
 
@@ -273,9 +273,9 @@ public final class ApkPermissionAnalysis {
             } catch (Exception ignored) {
             }
         }
-        Integer curatedRes = ApkPermissionCatalog.CURATED_DESCRIPTIONS.get(perm);
-        if (curatedRes != null) {
-            return context.getString(curatedRes);
+        String curatedName = ApkPermissionCatalog.CURATED_DESCRIPTIONS.get(perm);
+        if (curatedName != null) {
+            return ResIds.string(context, curatedName);
         }
         if (perm.startsWith("android.permission.FOREGROUND_SERVICE_")) {
             return texts.get().descForegroundService();
@@ -411,9 +411,9 @@ public final class ApkPermissionAnalysis {
             } catch (Exception ignored) {
             }
         }
-        Integer curatedRes = ApkPermissionCatalog.CURATED_DESCRIPTIONS.get(perm);
-        if (curatedRes != null) {
-            return context.getString(curatedRes);
+        String curatedName = ApkPermissionCatalog.CURATED_DESCRIPTIONS.get(perm);
+        if (curatedName != null) {
+            return ResIds.string(context, curatedName);
         }
         return null;
     }

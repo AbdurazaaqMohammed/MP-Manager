@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
@@ -222,7 +222,7 @@ public final class AppReinstaller {
         AppExecutors.io().execute(() -> {
             boolean done = false;
             try {
-                done = ServiceLocator.get().apkExtractPackageInstallQuery()
+                done = FeaturePortsHolder.get().apkExtractPackageInstallQuery()
                         .uninstallAppSilently(packageName);
             } catch (Throwable t) {
                 Log.w(TAG, "Silent uninstall failed", t);
@@ -256,7 +256,7 @@ public final class AppReinstaller {
                         Thread.currentThread().interrupt();
                         return;
                     }
-                    boolean stillThere = ServiceLocator.get().apkExtractPackageInstallQuery()
+                    boolean stillThere = FeaturePortsHolder.get().apkExtractPackageInstallQuery()
                             .isPackageInstalled(packageName);
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         if (!stillThere && onDone != null) onDone.run();

@@ -7,7 +7,7 @@ import android.util.Base64;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 
@@ -30,7 +30,7 @@ public final class NetworkProfileStore {
     private final Context context;
     public NetworkProfileStore(Context context) {
         this.context = context.getApplicationContext();
-        preferences = ServiceLocator.get().uiStore().open("network_profiles");
+        preferences = FeaturePortsHolder.get().uiStore().open("network_profiles");
     }
 
     private SecretKey key() throws Exception {
@@ -122,6 +122,6 @@ public final class NetworkProfileStore {
     }
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().sidebarPins();
     }
 }

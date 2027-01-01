@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.apk.tools;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionCounts;
@@ -17,6 +16,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 /** Permission analyzer adapter returning domain rows and localized labels. */
 public final class ApkPermissionQueryImpl implements ApkPermissionQuery {
@@ -65,10 +65,10 @@ public final class ApkPermissionQueryImpl implements ApkPermissionQuery {
 
     @Override
     public String riskLabel(ApkPermissionRisk risk) {
-        int res = R.string.perm_risk_normal;
-        if (risk == ApkPermissionRisk.HIGH) res = R.string.perm_risk_high;
-        else if (risk == ApkPermissionRisk.MEDIUM) res = R.string.perm_risk_medium;
-        return appContext != null ? appContext.getString(res) : (risk != null ? risk.name() : "");
+        String name = "perm_risk_normal";
+        if (risk == ApkPermissionRisk.HIGH) name = "perm_risk_high";
+        else if (risk == ApkPermissionRisk.MEDIUM) name = "perm_risk_medium";
+        return appContext != null ? ResIds.string(appContext, name) : (risk != null ? risk.name() : "");
     }
 
     private static List<ApkPermissionItem> fromFeatureEntries(List<ApkPermissionAnalysis.Entry> entries) {

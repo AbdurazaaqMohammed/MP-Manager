@@ -23,7 +23,7 @@ import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
@@ -109,7 +109,7 @@ public final class Aapt2Optimizer {
             }
             throw new IOException("AAPT2 is not installed on this device");
         }
-        return optimize(binary, ServiceLocator.get().filesDirs().cacheDir(), input, options,
+        return optimize(binary, FeaturePortsHolder.get().filesDirs().cacheDir(), input, options,
                 Aapt2BinaryManager.mainOffset(context), bridge);
     }
 
@@ -211,7 +211,7 @@ public final class Aapt2Optimizer {
     static void signOutput(Context context, File output, ApkSigningApi.SigningKey signer,
                            ProgressManager pm) throws Exception {
         if (pm != null) pm.control().checkpoint();
-        File dir = new File(ServiceLocator.get().filesDirs().cacheDir(), "aapt2-sign-" + UUID.randomUUID());
+        File dir = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), "aapt2-sign-" + UUID.randomUUID());
         if (!dir.mkdir()) throw new IOException("Cannot create signing workspace");
         File sidecar = null;
         boolean sidecarCreated = false;

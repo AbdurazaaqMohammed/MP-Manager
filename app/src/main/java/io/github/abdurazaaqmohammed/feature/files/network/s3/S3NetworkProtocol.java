@@ -2,13 +2,13 @@ package io.github.abdurazaaqmohammed.feature.files.network.s3;
 
 import java.io.IOException;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocol;
 import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
 import okhttp3.HttpUrl;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 /**
  * S3-compatible object storage (AWS S3, Cloudflare R2, MinIO) using
@@ -31,17 +31,17 @@ public final class S3NetworkProtocol implements NetworkProtocol {
 
     @Override
     public int labelRes() {
-        return R.string.network_s3;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_s3");
     }
 
     @Override
     public int addressHintRes() {
-        return R.string.network_s3_address;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_s3_address");
     }
 
     @Override
     public int helpRes() {
-        return R.string.network_s3_help;
+        return ResIds.id(FeaturePortsHolder.get().appContext(), "string", "network_s3_help");
     }
 
     @Override
@@ -58,7 +58,7 @@ public final class S3NetworkProtocol implements NetworkProtocol {
     @Override
     public RemoteClient connect(NetworkProfile profile) throws IOException {
         Target target = parse(profile.address);
-        return ServiceLocator.get().netRemoteClientPort().s3(target.endpoint(), target.bucket(),
+        return FeaturePortsHolder.get().netRemoteClientPort().s3(target.endpoint(), target.bucket(),
                 target.prefix(), profile.domain, profile.username, profile.password);
     }
 

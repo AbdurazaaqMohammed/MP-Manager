@@ -10,7 +10,7 @@ import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.util.io.StoragePathChecks;
 
 import java.io.File;
@@ -113,11 +113,11 @@ public final class ApkIconHelper {
 
     private static Drawable loadFromPlainApk(Context context, String path) {
         try {
-            PackageInfo pi = ServiceLocator.get().apkPackageSource()
+            PackageInfo pi = FeaturePortsHolder.get().apkPackageSource()
                     .getArchivePackageInfo(path, PackageManager.GET_ACTIVITIES);
             if (pi == null || pi.applicationInfo == null) return null;
             ApplicationInfo ai = pi.applicationInfo;
-            return ServiceLocator.get().apkPackageSource().loadApplicationIcon(ai, path);
+            return FeaturePortsHolder.get().apkPackageSource().loadApplicationIcon(ai, path);
         } catch (Exception ignored) { return null; }
     }
 
@@ -171,7 +171,7 @@ public final class ApkIconHelper {
             if (firstApkEntry == null) return null;
             File tmp = null;
             try {
-                File dir = new File(ServiceLocator.get().filesDirs().cacheDir(), "apk_icon_tmp");
+                File dir = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), "apk_icon_tmp");
                 dir.mkdirs();
                 tmp = File.createTempFile("inner_", ".apk", dir);
                 InputStream is = null;
@@ -200,7 +200,7 @@ public final class ApkIconHelper {
 
     private static File diskCacheFile(Context context, String path, long mtime, long size) {
         try {
-            File dir = new File(ServiceLocator.get().filesDirs().cacheDir(), "apk_icon_cache");
+            File dir = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), "apk_icon_cache");
             dir.mkdirs();
             String key = path + "|" + mtime + "|" + size;
             MessageDigest md = MessageDigest.getInstance("SHA-256");

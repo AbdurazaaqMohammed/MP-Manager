@@ -4,8 +4,7 @@ import android.content.Context;
 
 import com.google.gson.reflect.TypeToken;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 
@@ -24,7 +23,7 @@ public final class AppDetailsConfig {
 
     /** Opens the named preference file that holds the order and hidden keys. */
     private static UiStorePort.Store openStore() {
-        return ServiceLocator.get().uiStore().open(PREF_NAME);
+        return FeaturePortsHolder.get().uiStore().open(PREF_NAME);
     }
 
     // Item category
@@ -35,15 +34,11 @@ public final class AppDetailsConfig {
 
     public static class ConfigItem {
         public final String id;
-        public final int labelResId;
-        public final int defaultIconResId;
         public final ItemCategory category;
         public final boolean isExpandablePath;
 
-        public ConfigItem(String id, int labelResId, int defaultIconResId, ItemCategory category, boolean isExpandablePath) {
+        public ConfigItem(String id, ItemCategory category, boolean isExpandablePath) {
             this.id = id;
-            this.labelResId = labelResId;
-            this.defaultIconResId = defaultIconResId;
             this.category = category;
             this.isExpandablePath = isExpandablePath;
         }
@@ -51,50 +46,50 @@ public final class AppDetailsConfig {
 
     public static final List<ConfigItem> ALL_ITEMS = Arrays.asList(
             // --- Basic Details ---
-            new ConfigItem("detail:version", R.string.version_name, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:apk_size", R.string.apk_size, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:signature", R.string.signature, R.drawable.baseline_check_circle_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:first_install", R.string.first_install_date, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:last_updated", R.string.last_updated_date, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:apk_dir", R.string.apk_dir, R.drawable.folder_24px, ItemCategory.DETAIL, true),
-            new ConfigItem("detail:data_dir", R.string.data_dir, R.drawable.folder_24px, ItemCategory.DETAIL, true),
-            new ConfigItem("detail:ext_data", R.string.ext_data_dir, R.drawable.folder_24px, ItemCategory.DETAIL, true),
-            new ConfigItem("detail:target_sdk", R.string.target_sdk, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:min_sdk", R.string.min_sdk, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:installer", R.string.installer, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:initiator", R.string.install_initiator, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:origin", R.string.install_origin, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
-            new ConfigItem("detail:status", R.string.status_label, R.drawable.baseline_info_24, ItemCategory.DETAIL, false),
+            new ConfigItem("detail:version", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:apk_size", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:signature", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:first_install", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:last_updated", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:apk_dir", ItemCategory.DETAIL, true),
+            new ConfigItem("detail:data_dir", ItemCategory.DETAIL, true),
+            new ConfigItem("detail:ext_data", ItemCategory.DETAIL, true),
+            new ConfigItem("detail:target_sdk", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:min_sdk", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:installer", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:initiator", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:origin", ItemCategory.DETAIL, false),
+            new ConfigItem("detail:status", ItemCategory.DETAIL, false),
 
             // --- Standard Actions ---
-            new ConfigItem("action:extract", R.string.extract_apk, R.drawable.save_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:share", R.string.share_apk, R.drawable.baseline_share_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:play_store", R.string.open_in_play_store, R.drawable.baseline_open_in_new_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:launch", R.string.launch, R.drawable.baseline_open_in_new_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:app_info", R.string.app_info, R.drawable.baseline_info_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:uninstall", R.string.uninstall, R.drawable.baseline_delete_24, ItemCategory.ACTION, false),
+            new ConfigItem("action:extract", ItemCategory.ACTION, false),
+            new ConfigItem("action:share", ItemCategory.ACTION, false),
+            new ConfigItem("action:play_store", ItemCategory.ACTION, false),
+            new ConfigItem("action:launch", ItemCategory.ACTION, false),
+            new ConfigItem("action:app_info", ItemCategory.ACTION, false),
+            new ConfigItem("action:uninstall", ItemCategory.ACTION, false),
 
             // --- Extraction & Extra Actions (formerly under toggles) ---
-            new ConfigItem("action:extract_icon", R.string.extract_icon, R.drawable.image_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:extract_res", R.string.extract_resources, R.drawable.inventory_2_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:extract_dex", R.string.extract_dex, R.drawable.baseline_folder_zip_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:extract_manifest", R.string.extract_manifest, R.drawable.baseline_text_snippet_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:extract_base", R.string.extract_base_apk, R.drawable.apk_document_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:extract_split", R.string.choose_split_apk, R.drawable.baseline_arrow_drop_down_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:extract_libs", R.string.extract_libs, R.drawable.baseline_folder_zip_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:launch_activity", R.string.launch_activity, R.drawable.baseline_open_in_new_24, ItemCategory.ACTION, false),
+            new ConfigItem("action:extract_icon", ItemCategory.ACTION, false),
+            new ConfigItem("action:extract_res", ItemCategory.ACTION, false),
+            new ConfigItem("action:extract_dex", ItemCategory.ACTION, false),
+            new ConfigItem("action:extract_manifest", ItemCategory.ACTION, false),
+            new ConfigItem("action:extract_base", ItemCategory.ACTION, false),
+            new ConfigItem("action:extract_split", ItemCategory.ACTION, false),
+            new ConfigItem("action:extract_libs", ItemCategory.ACTION, false),
+            new ConfigItem("action:launch_activity", ItemCategory.ACTION, false),
 
             // --- Folder Open Actions ---
-            new ConfigItem("action:open_apk_dir", R.string.open_apk_dir, R.drawable.folder_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:open_data_dir", R.string.open_data_dir, R.drawable.folder_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:open_ext_data_dir", R.string.open_ext_data_dir, R.drawable.folder_24px, ItemCategory.ACTION, false),
+            new ConfigItem("action:open_apk_dir", ItemCategory.ACTION, false),
+            new ConfigItem("action:open_data_dir", ItemCategory.ACTION, false),
+            new ConfigItem("action:open_ext_data_dir", ItemCategory.ACTION, false),
 
             // --- Elevated Actions ---
-            new ConfigItem("action:clear_data", R.string.clear_app_data, R.drawable.baseline_delete_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:force_stop", R.string.force_stop, R.drawable.stop_circle_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:enable_app", R.string.enable_app, R.drawable.baseline_check_circle_24, ItemCategory.ACTION, false),
-            new ConfigItem("action:disable_app", R.string.disable_app, R.drawable.visibility_off_24px, ItemCategory.ACTION, false),
-            new ConfigItem("action:uninstall_root", R.string.uninstall_roots, R.drawable.baseline_delete_24, ItemCategory.ACTION, false)
+            new ConfigItem("action:clear_data", ItemCategory.ACTION, false),
+            new ConfigItem("action:force_stop", ItemCategory.ACTION, false),
+            new ConfigItem("action:enable_app", ItemCategory.ACTION, false),
+            new ConfigItem("action:disable_app", ItemCategory.ACTION, false),
+            new ConfigItem("action:uninstall_root", ItemCategory.ACTION, false)
     );
 
     // Default hidden items: the toggled functions + seldom needed fields

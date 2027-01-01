@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayOptions;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
@@ -38,7 +38,7 @@ public class ApkOverlayToolsConversion {
 
     public static OverlayOptions.AdvWidget copyAdvWidget(OverlayOptions.AdvWidget w) {
         if (w == null) return null;
-        return toAdvWidget(ServiceLocator.get().apkToolsOverlayInjector().copyWidget(toWidgetSpec(w)));
+        return toAdvWidget(FeaturePortsHolder.get().apkToolsOverlayInjector().copyWidget(toWidgetSpec(w)));
     }
 
     public static OverlayToastSpec toToastSpec(OverlayOptions.ToastOptions s) {

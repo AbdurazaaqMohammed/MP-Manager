@@ -17,7 +17,7 @@ import java.io.RandomAccessFile;
 import java.security.MessageDigest;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.privilege.internal.NativeToolManager;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
@@ -103,7 +103,7 @@ public final class Aapt2BinaryManager {
 
     private static String baseUrl(Context context) {
         try {
-            String custom = ServiceLocator.get().appSettingsPrefs().getString("aapt2_url", "").trim();
+            String custom = FeaturePortsHolder.get().appSettingsPrefs().getString("aapt2_url", "").trim();
             if (!custom.isEmpty()) return custom;
         } catch (Exception ignored) {
         }
@@ -116,7 +116,7 @@ public final class Aapt2BinaryManager {
     }
 
     private static File cacheFile(Context context, Abi abi) {
-        return new File(new File(ServiceLocator.get().filesDirs().noBackupFilesDir(),
+        return new File(new File(FeaturePortsHolder.get().filesDirs().noBackupFilesDir(),
                 "aapt2/" + abi.abi), BINARY_NAME);
     }
 
@@ -174,8 +174,8 @@ public final class Aapt2BinaryManager {
             throw new IOException("Cannot create AAPT2 storage directory");
         }
 
-        File archive = File.createTempFile("aapt2-", ".tar.xz", ServiceLocator.get().filesDirs().cacheDir());
-        File extracted = File.createTempFile("aapt2-bin-", ".part", ServiceLocator.get().filesDirs().cacheDir());
+        File archive = File.createTempFile("aapt2-", ".tar.xz", FeaturePortsHolder.get().filesDirs().cacheDir());
+        File extracted = File.createTempFile("aapt2-bin-", ".part", FeaturePortsHolder.get().filesDirs().cacheDir());
         try {
             CancellableHttp.download(baseUrl(context), archive, MAX_ARCHIVE, control,
                     progress == null ? null : progress::onProgress);

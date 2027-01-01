@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 /**
@@ -76,7 +76,7 @@ public final class ApkEditorSwitchTargets {
 
         if (!TextUtils.isEmpty(firstDexPath)) {
             File dexFile = new File(firstDexPath);
-            if (ServiceLocator.get().dexWorkspaceRepository().workspaceFor(dexFile) != null) return null;
+            if (FeaturePortsHolder.get().dexWorkspaceRepository().workspaceFor(dexFile) != null) return null;
             File parent = dexFile.getParentFile();
             if (parent != null) {
                 File arsc = findLocalArscCandidate(parent);

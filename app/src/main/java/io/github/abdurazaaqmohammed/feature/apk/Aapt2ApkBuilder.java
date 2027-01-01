@@ -21,7 +21,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -81,7 +81,7 @@ public final class Aapt2ApkBuilder {
             throw new IOException("Cannot replace existing output: " + output.getPath());
         }
         long offset = Aapt2BinaryManager.mainOffset(context);
-        File work = new File(ServiceLocator.get().filesDirs().cacheDir(), "aapt2-build-" + UUID.randomUUID());
+        File work = new File(FeaturePortsHolder.get().filesDirs().cacheDir(), "aapt2-build-" + UUID.randomUUID());
         if (!work.mkdirs() && !work.isDirectory()) {
             throw new IOException("Cannot create AAPT2 build workspace");
         }
@@ -312,7 +312,7 @@ public final class Aapt2ApkBuilder {
         } catch (IOException missing) {
             // Fall through to whatever frameworks are already downloaded.
         }
-        File dir = ServiceLocator.get().apkExtractFrameworkResources().frameworksDirectory();
+        File dir = FeaturePortsHolder.get().apkExtractFrameworkResources().frameworksDirectory();
         File[] files = dir.listFiles();
         List<File> downloaded = new ArrayList<>();
         if (files != null) {

@@ -5,7 +5,7 @@ import android.content.Context;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 import java.lang.reflect.Type;
@@ -24,7 +24,7 @@ public final class OrganizerStore {
     private static final Type LIST_TYPE = new TypeToken<List<OrganizerRule>>() {}.getType();
 
     public OrganizerStore(Context context) {
-        prefs = ServiceLocator.get().uiStore().open(PREF);
+        prefs = FeaturePortsHolder.get().uiStore().open(PREF);
     }
 
     public List<OrganizerRule> load() {

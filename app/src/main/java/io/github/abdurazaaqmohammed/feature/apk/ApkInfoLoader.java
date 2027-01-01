@@ -9,7 +9,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoCacheStore;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoSnapshot;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPackageSourcePort;
@@ -98,7 +98,7 @@ public final class ApkInfoLoader {
     }
 
     private static ApkInfoCacheStore cacheStore() {
-        return ServiceLocator.get().apkToolsInfoCache();
+        return FeaturePortsHolder.get().apkToolsInfoCache();
     }
 
     private void publishCached(ApkInfoSnapshot s) {
@@ -142,7 +142,7 @@ public final class ApkInfoLoader {
         Drawable cached = ApkIconHelper.getApkIcon(context, path);
         if (cached != null) return cached;
         try {
-            PackageInfo pi = ServiceLocator.get().apkPackageSource()
+            PackageInfo pi = FeaturePortsHolder.get().apkPackageSource()
                     .getArchivePackageInfo(path, 0);
             if (pi == null || pi.applicationInfo == null) return null;
             return loadIcon(pi.applicationInfo, path);
@@ -155,7 +155,7 @@ public final class ApkInfoLoader {
     /** Cold path reuses the already parsed ApplicationInfo — no second parse. */
     private Drawable loadIcon(ApplicationInfo ai, String sourceDir) {
         try {
-            return ServiceLocator.get().apkPackageSource().loadApplicationIcon(ai, sourceDir);
+            return FeaturePortsHolder.get().apkPackageSource().loadApplicationIcon(ai, sourceDir);
         } catch (Exception e) {
             Log.d(ApkInfoCache.PERF_TAG, "icon load failed: " + e.getMessage());
             return null;
@@ -166,7 +166,7 @@ public final class ApkInfoLoader {
         long started = SystemClock.elapsedRealtime();
         Basic basic = new Basic();
         long t = SystemClock.elapsedRealtime();
-        ApkPackageSourcePort source = ServiceLocator.get().apkPackageSource();
+        ApkPackageSourcePort source = FeaturePortsHolder.get().apkPackageSource();
         PackageInfo packageInfo;
         try {
             // Flags 0 is sufficient for label/icon/version/package/SDK rows.
@@ -231,7 +231,7 @@ public final class ApkInfoLoader {
         submit(() -> {
             long t0 = SystemClock.elapsedRealtime();
             try {
-                ApkSignatureDetails details = ServiceLocator.get().apkToolsSecurityInspection().analyzeSignature(apk);
+                ApkSignatureDetails details = FeaturePortsHolder.get().apkToolsSecurityInspection().analyzeSignature(apk);
                 if (live()) {
                     boolean ok = details != null && !isNullSignatureFallback(details);
                     String label = details == null ? "Unknown" : details.statusLabel();
@@ -253,7 +253,7 @@ public final class ApkInfoLoader {
         submit(() -> {
             long t0 = SystemClock.elapsedRealtime();
             try {
-                ApkSecurityInspection security = ServiceLocator.get().apkToolsSecurityInspection();
+                ApkSecurityInspection security = FeaturePortsHolder.get().apkToolsSecurityInspection();
                 boolean p = security.isProtected(apk);
                 String summary = p ? security.protectionSummary(apk) : null;
                 if (live()) {
