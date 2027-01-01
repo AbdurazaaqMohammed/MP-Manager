@@ -266,6 +266,9 @@ public class FileLineCapsRatchetTest {
     /** Main source roots of every module that carries sources. */
     private static List<Path> sourceRoots() {
         Path cwd = Path.of("").toAbsolutePath();
+        for (Path p = cwd; p != null; p = p.getParent()) {
+            if (p.resolve("settings.gradle").toFile().isFile()) { cwd = p; break; }
+        }
         List<Path> roots = new ArrayList<>();
         for (String module : new String[] {"app", "mp-core", "mp-data", "mp-ui"}) {
             Path p = cwd.resolve(module + "/src/main/java");

@@ -67,7 +67,7 @@ public class StringGovernanceTest {
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
         for (Path p = dir; p != null; p = p.getParent()) {
-            if (p.resolve("app/src/main/res/values/strings.xml").toFile().exists()) return p;
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
         }
         throw new IllegalStateException("repo root with app/src/main/res not found from " + dir);
     }
@@ -118,9 +118,10 @@ public class StringGovernanceTest {
     private static Set<String> referencedKeys(Path repo) throws IOException {
         Set<String> refs = new HashSet<>();
         List<Path> sources = new ArrayList<>();
-        Path app = repo.resolve("app/src");
-        if (Files.isDirectory(app)) {
-            try (Stream<Path> s = Files.walk(app)) {
+        for (String module : new String[] {"app", "mp-ui", "mp-core", "mp-data"}) {
+            Path src = repo.resolve(module + "/src");
+            if (!Files.isDirectory(src)) continue;
+            try (Stream<Path> s = Files.walk(src)) {
                 // .java/.kt contribute R.string refs; every .xml (layouts,
                 // manifests AND values arrays whose <item>@string/x</item>
                 // entries are real references) contributes @string refs.
@@ -142,7 +143,7 @@ public class StringGovernanceTest {
 
     @Test
     public void noOrphanTranslations() throws IOException {
-        Path res = repoRoot().resolve("app/src/main/res");
+        Path res = repoRoot().resolve("mp-ui/src/main/res");
         Set<String> base = defaultKeys(res);
         assertFalse("default strings must not be empty", base.isEmpty());
         List<String> violations = new ArrayList<>();
@@ -178,7 +179,7 @@ public class StringGovernanceTest {
 
     @Test
     public void formatArgParityMatchesEnglish() throws IOException {
-        Path res = repoRoot().resolve("app/src/main/res");
+        Path res = repoRoot().resolve("mp-ui/src/main/res");
         Map<String, String> english = stringValues(res.resolve("values"));
         assertFalse("default strings must not be empty", english.isEmpty());
         Map<String, Set<String>> englishArgs = new HashMap<>();
@@ -222,7 +223,7 @@ public class StringGovernanceTest {
     @Test
     public void noUnreferencedDefaultStrings() throws IOException {
         Path repo = repoRoot();
-        Path res = repo.resolve("app/src/main/res");
+        Path res = repo.resolve("mp-ui/src/main/res");
         Set<String> refs = referencedKeys(repo);
         assertFalse("reference scan found nothing — scanner broken", refs.isEmpty());
         Set<String> unused = new HashSet<>(defaultKeys(res));
@@ -238,7 +239,7 @@ public class StringGovernanceTest {
 
     @Test
     public void duplicateValueBudgetDoesNotGrow() throws IOException {
-        Path res = repoRoot().resolve("app/src/main/res");
+        Path res = repoRoot().resolve("mp-ui/src/main/res");
         Map<String, List<String>> byValue = new HashMap<>();
         int keyCount = 0;
         try (Stream<Path> s = Files.list(res.resolve("values"))) {

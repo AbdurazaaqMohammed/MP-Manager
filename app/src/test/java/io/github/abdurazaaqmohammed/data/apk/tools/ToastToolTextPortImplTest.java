@@ -117,7 +117,7 @@ public class ToastToolTextPortImplTest {
     }
 
     private static Map<String, String> stringResources() throws IOException {
-        String xml = read(repoRoot().resolve("app/src/main/res/values/strings.xml"));
+        String xml = read(repoRoot().resolve("mp-ui/src/main/res/values/strings.xml"));
         Map<String, String> out = new HashMap<>();
         Matcher matcher = STRING_DEF.matcher(xml);
         while (matcher.find()) out.put(matcher.group(1), matcher.group(2));
@@ -130,7 +130,7 @@ public class ToastToolTextPortImplTest {
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
         for (Path p = dir; p != null; p = p.getParent()) {
-            if (p.resolve("app/src/main/res/values/strings.xml").toFile().exists()) return p;
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
         }
         throw new IllegalStateException("repo root with app/src/main/res not found from " + dir);
     }

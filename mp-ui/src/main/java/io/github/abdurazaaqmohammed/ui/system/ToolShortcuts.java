@@ -141,7 +141,7 @@ public final class ToolShortcuts {
         });
     }
 
-    private static void pin(Activity activity, String id, String title, String subtitle, int icon) {
+    public static void pin(Activity activity, String id, String title, String subtitle, int icon) {
         if (Build.VERSION.SDK_INT < 26) {
             feedback(activity, R.string.plugin_shortcut_old_android);
             return;

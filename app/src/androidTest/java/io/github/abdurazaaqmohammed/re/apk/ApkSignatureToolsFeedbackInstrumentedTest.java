@@ -17,10 +17,13 @@ import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +35,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogPort;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -96,7 +101,7 @@ public class ApkSignatureToolsFeedbackInstrumentedTest {
 
     @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
         ApkSignatureTools tools = new ApkSignatureTools(
-                host, host.dialogUtil, host.uiHelper, true);
+                host, new HostDialogPort(host), true);
         Method feedback = ApkSignatureTools.class.getDeclaredMethod(
                 "feedback", CharSequence.class);
         feedback.setAccessible(true);
@@ -117,7 +122,7 @@ public class ApkSignatureToolsFeedbackInstrumentedTest {
         }
         try {
             ApkSignatureTools tools = new ApkSignatureTools(
-                    host, host.dialogUtil, host.uiHelper, true);
+                    host, new HostDialogPort(host), true);
             instrumentation.runOnMainSync(() -> tools.removeSignature(garbage));
             pollUntil(() -> findTextInHost(context.getString(
                     R.string.failed_to_remove_signature)) != null,
@@ -194,5 +199,34 @@ public class ApkSignatureToolsFeedbackInstrumentedTest {
             }
         }
         assertTrue("Preferences restored", edit.commit());
+    }
+
+    /**
+     * Port adapter for the live host. Feedback anchors at the bottom
+     * bar through {@code host.feedback}, the same path production uses.
+     * Dialog launch methods are no-ops because these tests assert only
+     * feedback text via {@code findTextInHost}.
+     */
+    private static final class HostDialogPort implements ApkSignatureDialogPort {
+
+        private final MainActivity host;
+
+        HostDialogPort(MainActivity host) {
+            this.host = host;
+        }
+
+        @Override public void showSignatureInfo(ReHost context, File apkFile) { }
+
+        @Override public void showSignatureKeyDialog(ReHost context, File apk, boolean flag) { }
+
+        @Override public void showSignFeedback(ReHost context, CharSequence message) {
+            host.feedback(message);
+        }
+
+        @Override public MaterialAlertDialogBuilder getDialogBuilder() {
+            return host.hostDialogBuilder();
+        }
+
+        @Override public void showStyledDialog(MaterialAlertDialogBuilder builder) { }
     }
 }

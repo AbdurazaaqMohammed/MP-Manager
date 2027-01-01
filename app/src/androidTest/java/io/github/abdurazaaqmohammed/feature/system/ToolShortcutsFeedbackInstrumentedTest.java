@@ -95,7 +95,7 @@ public class ToolShortcutsFeedbackInstrumentedTest {
 
     @Test public void pinShowsFeedback() throws Exception {
         ToolRegistry.ToolItem tool = new ToolRegistry.ToolItem(
-                "probe_tool", "ProbeTool", "Probe subtitle", R.drawable.tools_24px, "Probe");
+                "probe_tool", "ProbeTool", "Probe subtitle", "archive_24px", "Probe");
         instrumentation.runOnMainSync(() -> ToolShortcuts.pin(host, tool));
 
         pollUntil(() -> findTextInHost(context.getString(R.string.plugin_shortcut_done)) != null

@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.system;
 import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
-import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
+
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -668,11 +668,10 @@ public class ToolsHubActivity extends BaseActivity {
                 h.badge.setVisibility(View.GONE);
                 h.card.setOnLongClickListener(v -> {
                     showToolMenu(v, SidebarToolSelectionPort.CUSTOM_TOOL_PREFIX + plugin.id(),
-                            () -> ToolShortcuts.pin(ToolsHubActivity.this, new ToolRegistry.ToolItem(
-                                    plugin.id(), plugin.title(ToolsHubActivity.this),
+                            () -> ToolShortcuts.pin(ToolsHubActivity.this, plugin.id(),
+                                    plugin.title(ToolsHubActivity.this),
                                     plugin.subtitle(ToolsHubActivity.this),
-                                    plugin.iconRes(ToolsHubActivity.this),
-                                    plugin.category(ToolsHubActivity.this))));
+                                    plugin.iconRes(ToolsHubActivity.this)));
                     return true;
                 });
                 h.card.setOnClickListener(v -> startActivity(new Intent(ToolsHubActivity.this, ToolRunnerActivity.class)
@@ -689,7 +688,8 @@ public class ToolsHubActivity extends BaseActivity {
                 h.badge.setVisibility(needsPack ? View.VISIBLE : View.GONE);
                 h.card.setOnClickListener(v -> openTool(item));
                 h.card.setOnLongClickListener(v -> {
-                    showToolMenu(v, item.id(), () -> ToolShortcuts.pin(ToolsHubActivity.this, toShortcutItem(item)));
+                    showToolMenu(v, item.id(), () -> ToolShortcuts.pin(ToolsHubActivity.this,
+                            item.id(), item.title(), item.subtitle(), item.iconRes()));
                     return true;
                 });
             }
@@ -698,10 +698,7 @@ public class ToolsHubActivity extends BaseActivity {
             return rows.size();
         }
     }
-    private static ToolRegistry.ToolItem toShortcutItem(ToolInfo item) {
-        return new ToolRegistry.ToolItem(item.id(), item.title(), item.subtitle(),
-                item.iconRes(), item.category());
-    }
+
     private static class HeaderHolder extends RecyclerView.ViewHolder {
         final TextView label;
         HeaderHolder(@NonNull View itemView) {

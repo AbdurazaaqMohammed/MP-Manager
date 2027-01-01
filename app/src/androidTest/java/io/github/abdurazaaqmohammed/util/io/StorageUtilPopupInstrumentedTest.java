@@ -38,6 +38,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.files.SidebarAdapter;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
@@ -102,7 +103,19 @@ public class StorageUtilPopupInstrumentedTest {
         LinearLayout container = new LinearLayout(host);
         instrumentation.runOnMainSync(() -> {
             ((ViewGroup) host.findViewById(android.R.id.content)).addView(container);
-            StorageUtil.populateStorageUI(host, container);
+            SidebarAdapter adapter =
+                    (SidebarAdapter) ((androidx.recyclerview.widget.RecyclerView)
+                            host.findViewById(R.id.sidebarList)).getAdapter();
+            assertNotNull("Sidebar adapter present", adapter);
+            adapter.setCollapsedState("storage", false);
+            adapter.refreshStorage(infos);
+            for (int i = 0; i < adapter.getItemCount(); i++) {
+                SidebarAdapter.SidebarEntry entry = adapter.getEntry(i);
+                if (entry != null && entry.type() == SidebarAdapter.EntryType.STORAGE) {
+                    container.addView(adapter.getView(i, null, container));
+                    break;
+                }
+            }
         });
         pollUntil(() -> container.getChildCount() > 0, "Storage rows populated");
 

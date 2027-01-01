@@ -18,9 +18,9 @@ import java.nio.file.Files;
 public class FontPreviewDialogInvariantTest {
 
     private static final String FILE_OPENER =
-            "app/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileOpener.java";
+            "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileOpener.java";
     private static final String FONT_PREVIEW_STRINGS =
-            "app/src/main/res/values/strings_font_preview.xml";
+            "mp-ui/src/main/res/values/strings_font_preview.xml";
 
     @Test
     public void fontPreviewParsesTypefaceAndSfntOffUiThread() throws Exception {

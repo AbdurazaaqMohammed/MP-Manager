@@ -58,7 +58,11 @@ public class DesignRulesComplianceTest {
     /** Total exempted lines cap across rules 1-5. */
     private static final int SHORTCUT_EXEMPTION_CAP = 24;
 
-    private static final String FIRST_PARTY = "app/src/main/java/io/github/abdurazaaqmohammed";
+    private static final List<String> FIRST_PARTY = List.of(
+            "app/src/main/java/io/github/abdurazaaqmohammed",
+            "mp-data/src/main/java/io/github/abdurazaaqmohammed",
+            "mp-core/src/main/java/io/github/abdurazaaqmohammed",
+            "mp-ui/src/main/java/io/github/abdurazaaqmohammed");
 
     /** Vendored trees that must never enter the scan. */
     private static final List<String> VENDORED = List.of(
@@ -94,10 +98,10 @@ public class DesignRulesComplianceTest {
     /** Layout attribute colors: recorded intentional literals per UI_STANDARD §15.6. */
     private static final Set<String> COLOR_LAYOUT_ALLOWED_FILES = Set.of(
             // UI_STANDARD §8 video scrims.
-            "app/src/main/res/layout/activity_media_player.xml",
+            "mp-ui/src/main/res/layout/activity_media_player.xml",
             // Index letter badges: intentional literal badge colors, unchanged since API 21.
-            "app/src/main/res/layout-v21/method_list.xml",
-            "app/src/main/res/layout-v21/string_list.xml");
+            "mp-ui/src/main/res/layout-v21/method_list.xml",
+            "mp-ui/src/main/res/layout-v21/string_list.xml");
 
     /**
      * Composition ratchets (rules 6-8): shrink-only counts of hand-rolled
@@ -177,9 +181,9 @@ public class DesignRulesComplianceTest {
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
         for (Path p = dir; p != null; p = p.getParent()) {
-            if (p.resolve("app/src/main/res/values/strings.xml").toFile().exists()) return p;
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
         }
-        throw new IllegalStateException("repo root with app/src/main/res not found from " + dir);
+        throw new IllegalStateException("repo root with settings.gradle not found from " + dir);
     }
 
     private static String read(Path p) throws IOException {
@@ -252,46 +256,48 @@ public class DesignRulesComplianceTest {
     private static Scan doScan() throws IOException {
         Path repo = repoRoot();
         Scan s = new Scan();
-        Path root = repo.resolve(FIRST_PARTY);
-        try (Stream<Path> walk = Files.walk(root)) {
-            for (Path p : walk.filter(p -> p.toString().endsWith(".java")
-                    || p.toString().endsWith(".kt")).toArray(Path[]::new)) {
-                String rel = root.relativize(p).toString().replace('\\', '/');
-                if (vendored(rel)) continue;
-                s.sourceFiles++;
-                String txt = read(p);
-                String[] lines = txt.split("\n", -1);
-                // The "su" rule matches code positions only.
-                String[] codeLines = stripComments(txt);
-                for (int i = 0; i < lines.length; i++) {
-                    String line = lines[i];
-                    int lineNo = i + 1;
-                    boolean exempt = shortcutExempted(lines, i);
-                    if (!exempt) {
-                        collect(s.toast, TOAST_RX, line, rel, lineNo);
-                        collect(s.dialogs, DIALOG_RX, line, rel, lineNo);
-                        collect(s.su, SU_RX, codeLines[i], rel, lineNo);
-                        collect(s.conc, CONC_RX, line, rel, lineNo);
-                        collect(s.colorJava, COLOR_JAVA_RX, line, rel, lineNo);
-                        if (rel.startsWith("ui/")) {
-                            collect(s.buttons, BUTTON_RX, line, rel, lineNo);
-                            collect(s.fieldRows, FIELD_ROW_RX, line, rel, lineNo);
-                            collect(s.boldOverrides, BOLD_OVERRIDE_RX, line, rel, lineNo);
-                        }
-                    } else {
-                        // Count only lines that would violate without the
-                        // marker; markers inside allowed owner files are free.
-                        String rule = firstMarkerDependentRule(line, rel);
-                        if (rule != null) {
-                            s.shortcutExempted.add(rule + " " + rel + ":" + lineNo
-                                    + ": " + line.trim());
+        for (String firstParty : FIRST_PARTY) {
+            Path root = repo.resolve(firstParty);
+            try (Stream<Path> walk = Files.walk(root)) {
+                for (Path p : walk.filter(p -> p.toString().endsWith(".java")
+                        || p.toString().endsWith(".kt")).toArray(Path[]::new)) {
+                    String rel = root.relativize(p).toString().replace('\\', '/');
+                    if (vendored(rel)) continue;
+                    s.sourceFiles++;
+                    String txt = read(p);
+                    String[] lines = txt.split("\n", -1);
+                    // The "su" rule matches code positions only.
+                    String[] codeLines = stripComments(txt);
+                    for (int i = 0; i < lines.length; i++) {
+                        String line = lines[i];
+                        int lineNo = i + 1;
+                        boolean exempt = shortcutExempted(lines, i);
+                        if (!exempt) {
+                            collect(s.toast, TOAST_RX, line, rel, lineNo);
+                            collect(s.dialogs, DIALOG_RX, line, rel, lineNo);
+                            collect(s.su, SU_RX, codeLines[i], rel, lineNo);
+                            collect(s.conc, CONC_RX, line, rel, lineNo);
+                            collect(s.colorJava, COLOR_JAVA_RX, line, rel, lineNo);
+                            if (rel.startsWith("ui/")) {
+                                collect(s.buttons, BUTTON_RX, line, rel, lineNo);
+                                collect(s.fieldRows, FIELD_ROW_RX, line, rel, lineNo);
+                                collect(s.boldOverrides, BOLD_OVERRIDE_RX, line, rel, lineNo);
+                            }
+                        } else {
+                            // Count only lines that would violate without the
+                            // marker; markers inside allowed owner files are free.
+                            String rule = firstMarkerDependentRule(line, rel);
+                            if (rule != null) {
+                                s.shortcutExempted.add(rule + " " + rel + ":" + lineNo
+                                        + ": " + line.trim());
+                            }
                         }
                     }
                 }
             }
         }
         List<Path> layoutDirs = new ArrayList<>();
-        try (Stream<Path> dirs = Files.list(repo.resolve("app/src/main/res"))) {
+        try (Stream<Path> dirs = Files.list(repo.resolve("mp-ui/src/main/res"))) {
             dirs.filter(Files::isDirectory)
                     .filter(d -> d.getFileName().toString().startsWith("layout"))
                     .forEach(layoutDirs::add);

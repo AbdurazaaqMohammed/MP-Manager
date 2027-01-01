@@ -524,7 +524,7 @@ public class ReaderDomainPortPurityTest {
     private static Path findJavaSourceRoot() {
         Path start = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
         for (Path dir = start; dir != null; dir = dir.getParent()) {
-            for (String relative : List.of("src/main/java", "app/src/main/java")) {
+            for (String relative : List.of("src/main/java", "app/src/main/java", "mp-core/src/main/java")) {
                 Path candidate = dir.resolve(relative);
                 if (Files.isDirectory(candidate.resolve(DOMAIN_PACKAGE.replace('.', '/')))) {
                     return candidate;

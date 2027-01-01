@@ -28,6 +28,7 @@ public class DataRepositoryTest {
 
     @Before
     public void resetState() {
+        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindConfig(0, BuildConfig.APPLICATION_ID, false);
         repository.updateStatus(false);
         repository.clearHistory();
     }

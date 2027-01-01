@@ -71,7 +71,7 @@ public class TextActionWindowThemeTest {
 
     @Test
     public void monochromeIconsUseThemeTintInsteadOfHardcodedColors() throws Exception {
-        File drawableDir = locateRepoFile("app/src/main/res/drawable");
+        File drawableDir = locateRepoFile("mp-ui/src/main/res/drawable");
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
 
@@ -92,7 +92,7 @@ public class TextActionWindowThemeTest {
 
     @Test
     public void textActionWindowUsesThemeSurfaceAndBluishWhiteJumpTint() throws Exception {
-        String source = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java");
+        String source = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java");
 
         assertFalse("Must not hardcode white background (-1)", source.contains("backgroundDrawable.setColor(-1)"));
         assertTrue("Should resolve elevated surface via ThemeRegistry", source.contains("ThemeRegistry.elevatedSurfaceColor"));
@@ -102,7 +102,7 @@ public class TextActionWindowThemeTest {
         assertTrue("Should refresh theme on editor color scheme change", source.contains("protected void applyColorScheme()"));
         assertTrue("Should apply ImageTintList on popup buttons", source.contains("ImageViewCompat.setImageTintList"));
 
-        String fragment = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java");
+        String fragment = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java");
         assertTrue(
                 "UnifiedEditorFragment.applyThemeInPlace should refresh TextActionWindow",
                 fragment.contains("currentActionWindow.applyTheme()")
@@ -111,25 +111,25 @@ public class TextActionWindowThemeTest {
 
     @Test
     public void viewersMenusAndDialogsAvoidHardcodedLightOrWhiteTextColors() throws Exception {
-        String arsc = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTextActivity.java");
+        String arsc = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTextActivity.java");
         assertFalse("ArscTextActivity must not fall back to 0xFFFFFFFF", arsc.contains("0xFFFFFFFF"));
         assertTrue("ArscTextActivity should use ThemeRegistry.elevatedSurfaceColor", arsc.contains("ThemeRegistry.elevatedSurfaceColor"));
 
-        String completion = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/views/CustomCompletionLayout.java");
+        String completion = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/views/CustomCompletionLayout.java");
         assertFalse("CustomCompletionLayout must not initialize background to Color.WHITE", completion.contains("gd.setColor(Color.WHITE)"));
         assertTrue("CustomCompletionLayout should use ThemeRegistry.elevatedSurfaceColor", completion.contains("ThemeRegistry.elevatedSurfaceColor"));
 
-        String html = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/html/HtmlViewerActivity.java");
+        String html = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/html/HtmlViewerActivity.java");
         assertFalse("HtmlViewerActivity must not force WebView Color.WHITE unconditionally", html.contains("webView.setBackgroundColor(Color.WHITE)"));
         assertTrue("HtmlViewerActivity should configure WebView darkening", html.contains("setAlgorithmicDarkeningAllowed"));
 
-        String hex = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/hex/HexEditorActivity.java");
+        String hex = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/hex/HexEditorActivity.java");
         assertTrue("HexEditorActivity must tint menu icons", hex.contains("ThemeRegistry.tintMenuIcons(this, menu)"));
 
-        String trans = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java");
+        String trans = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java");
         assertTrue("TranslationModeActivity must tint menu icons", trans.contains("ThemeRegistry.tintMenuIcons(this, menu)"));
 
-        String uiHelper = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/UIHelper.java");
+        String uiHelper = readRepoText("mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/UIHelper.java");
         assertFalse("UIHelper.styleEditText must not hardcode Color.WHITE", uiHelper.contains("editText.setTextColor(Color.WHITE)"));
         assertTrue("UIHelper should use ThemeRegistry.onSurfaceColor", uiHelper.contains("ThemeRegistry.onSurfaceColor"));
     }

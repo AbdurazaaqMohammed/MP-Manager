@@ -4,11 +4,19 @@ import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -23,14 +31,21 @@ public class NetworkProtocolRegistryTest {
         assertEquals(List.of("webdav", "smb", "sftp", "s3"), ids.subList(0, 4));
     }
 
+    /**
+     * Plain JUnit has no Android context. Res ids cannot be resolved here.
+     * The test checks the entry names instead. Each name must exist as a
+     * default mp-ui string.
+     */
     @Test
-    public void builtInsExposeLabelsHintsAndHelp() {
+    public void builtInsExposeLabelsHintsAndHelp() throws IOException {
+        Set<String> defined = definedStringNames();
+        assertFalse("string scan found nothing; scanner broken", defined.isEmpty());
         for (String id : List.of("webdav", "smb", "sftp", "s3")) {
             NetworkProtocol protocol = NetworkProtocolRegistry.require(id);
             assertEquals(id, protocol.id());
-            assertTrue(id + " label", protocol.labelRes() != 0);
-            assertTrue(id + " address hint", protocol.addressHintRes() != 0);
-            assertTrue(id + " help", protocol.helpRes() != 0);
+            assertDefined(defined, id + " label", protocol.labelResName());
+            assertDefined(defined, id + " address hint", protocol.addressHintResName());
+            assertDefined(defined, id + " help", protocol.helpResName());
         }
     }
 
@@ -138,7 +153,9 @@ public class NetworkProtocolRegistryTest {
         NetworkProtocol custom = new NetworkProtocol() {
             @Override public String id() { return id; }
             @Override public int labelRes() { return 1; }
+            @Override public String labelResName() { return "unit_label"; }
             @Override public int addressHintRes() { return 2; }
+            @Override public String addressHintResName() { return "unit_address"; }
             @Override public void validate(NetworkProfile profile) {
                 if (!profile.address.startsWith("unit://")) throw new IllegalArgumentException("bad address");
             }
@@ -181,6 +198,35 @@ public class NetworkProtocolRegistryTest {
         assertEquals("Unknown network protocol", validate.getMessage());
     }
 
+    /** Fails unless a default string resource carries the given name. */
+    private static void assertDefined(Set<String> defined, String what, String name) {
+        assertTrue(what + " has no resource name", name != null && !name.isEmpty());
+        assertTrue(what + " resource " + name + " is missing from mp-ui default strings",
+                defined.contains(name));
+    }
+
+    /** Collects {@code <string>} names from mp-ui/src/main/res/values. */
+    private static Set<String> definedStringNames() throws IOException {
+        Path values = repoRoot().resolve("mp-ui/src/main/res/values");
+        Pattern def = Pattern.compile("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", Pattern.DOTALL);
+        Set<String> names = new HashSet<>();
+        try (Stream<Path> files = Files.list(values)) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".xml")).toArray(Path[]::new)) {
+                Matcher m = def.matcher(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+                while (m.find()) names.add(m.group(1));
+            }
+        }
+        return names;
+    }
+
+    private static Path repoRoot() {
+        Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
+        for (Path p = dir; p != null; p = p.getParent()) {
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
+        }
+        throw new IllegalStateException("repo root not found from " + dir);
+    }
+
     private static NetworkProfile profile(String protocol, String address) {
         NetworkProfile profile = new NetworkProfile();
         profile.protocol = protocol;
@@ -192,7 +238,9 @@ public class NetworkProtocolRegistryTest {
         return new NetworkProtocol() {
             @Override public String id() { return id; }
             @Override public int labelRes() { return 0; }
+            @Override public String labelResName() { return null; }
             @Override public int addressHintRes() { return 0; }
+            @Override public String addressHintResName() { return null; }
             @Override public void validate(NetworkProfile profile) { }
             @Override public RemoteClient connect(NetworkProfile profile) { return null; }
             @Override public String canonicalAddress(NetworkProfile profile) { return ""; }

@@ -25,12 +25,12 @@ public class FloatingMenuRowThemeTest {
 
     private static final String ROW_DRAWABLE = "drawable/rounded_corner_ripple.xml";
 
-    /** Locates app/src/main/res whether tests run from the module or repo root. */
+    /** Locates mp-ui/src/main/res whether tests run from the module or repo root. */
     private static Path resDir() {
         Path cwd = Paths.get("").toAbsolutePath();
         Path[] candidates = {
-                cwd, cwd.resolve("app"),
-                cwd.getParent() == null ? null : cwd.getParent().resolve("app")
+                cwd, cwd.resolve("mp-ui"),
+                cwd.getParent() == null ? null : cwd.getParent().resolve("mp-ui")
         };
         for (Path candidate : candidates) {
             if (candidate != null && candidate.resolve("src/main/res/layout-v21/floating_menu_items.xml")

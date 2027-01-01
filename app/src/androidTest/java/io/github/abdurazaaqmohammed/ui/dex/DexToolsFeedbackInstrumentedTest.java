@@ -82,7 +82,7 @@ public class DexToolsFeedbackInstrumentedTest {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        dexTools = new DexTools(host, null, true, null, new DexDialogApiImpl(host, true));
+        dexTools = new DexTools(host, true, null, new DexDialogApiImpl(host, true));
     }
 
     @After public void tearDown() throws Exception {

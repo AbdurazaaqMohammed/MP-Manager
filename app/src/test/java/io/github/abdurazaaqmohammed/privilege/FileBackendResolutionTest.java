@@ -40,7 +40,7 @@ public class FileBackendResolutionTest {
 
     /** app/src/main production sources; test/androidTest code is out of scope. */
     private static final List<Path> productionJava() throws IOException {
-        Path root = repoRoot().resolve("app/src/main/java");
+        Path root = repoRoot().resolve("mp-ui/src/main/java");
         try (Stream<Path> s = Files.walk(root)) {
             return s.filter(p -> p.toString().endsWith(".java"))
                     .filter(p -> OFFENDER.matcher(read(p)).find())
@@ -75,7 +75,7 @@ public class FileBackendResolutionTest {
     public void scannerWorksAndFileBackendIsInUse() throws IOException {
         // Mutation check: a planted offender must be caught (scanner is live).
         Path adapter = repoRoot().resolve(
-                "app/src/main/java/io/github/abdurazaaqmohammed/ui/files/MainFilesArrayAdapter.java");
+                "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/MainFilesArrayAdapter.java");
         assertTrue("scanner broken — MainFilesArrayAdapter.java missing",
                 Files.exists(adapter));
 
