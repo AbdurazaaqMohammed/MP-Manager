@@ -174,3 +174,58 @@ No dependency changed.
 | --- | ---: | --- |
 | `app/build/outputs/apk/lite/debug/app-lite-debug.apk` | 50400611 | `5aace9627ddcf6f06b0086b6359ecbcdcf24376b114d5459310b76df68899f4c` |
 | `app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk` | 9828834 | `d7f3787690a391d0925e6df2ff7d0d10cdec9863f3f52434463c0317697acb89` |
+
+
+## Native compatibility repair after PR #382
+
+PR #382 merged at `423bd8bc5`.
+CI run `53126867495` passed.
+The post-merge design scan passed six tests with exit status zero.
+
+The DjVu rebuild uses unchanged pinned upstream source and NDK 29.
+Read [DJVU_PACK.md](DJVU_PACK.md) for provenance and rebuild commands.
+A clean rebuild from the published source archive produced identical artifact hashes.
+The app retains consent, HTTPS, size checks, and SHA-256 checks.
+The new directory version prevents loading the earlier pack.
+
+Executed commands:
+
+```powershell
+python tools/build-djvu-pack.py --sdk "$env:LOCALAPPDATA/Android/Sdk" --source build/pr362-djvu-source
+python build/pr362-djvu-source-rebuild/tools/build-djvu-pack.py --sdk "$env:LOCALAPPDATA/Android/Sdk" --source build/pr362-djvu-source-rebuild/upstream --work build/pr362-djvu-source-rebuild-check
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' :app:assembleLiteRelease --console=plain
+```
+
+All four commands returned zero.
+The host command passed 47 tests and produced the unsigned Lite release APK.
+The archive retained `nogit` because the Gradle subprocess could not read Git identity.
+
+The device commands used the standard isolated runner:
+
+```powershell
+$runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
+$classes = 'io.github.abdurazaaqmohammed.ui.reader.book.UnifiedDjvuInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.DjvuDocumentProbeTest'
+adb -s emulator-5560 shell am instrument -w -r -e class $classes $runner
+$classes += ',io.github.abdurazaaqmohammed.util.io.MultiRenameDialogThemeInstrumentedTest'
+adb -s emulator-5558 shell am instrument -w -r -e class $classes $runner
+```
+
+Both adb commands returned zero and completed without failed tests.
+The API 37 run passed both DjVu tests with 16 KiB pages.
+The API 36 run passed eight tests, including both DjVu tests and six rename tests.
+Logs: `build/pr362-djvu-16k-production.log` and `build/pr362-djvu-4k-production.log`.
+These tests used normal consent and verified downloads without staged-library overrides.
+ARM execution remains unverified.
+
+The recovered API 37 emulator also passed all four native writeback tests.
+The earlier SAF failure occurred while a System UI ANR dialog covered the app.
+Log: `build/pr362-api37-writeback-recovered.log`.
+Do not discard the earlier failure or infer complete matrix acceptance.
+
+The API 31 tail replay finished across 136 separate class invocations.
+The parser found 370 successes, five failures, three assumption skips, and one unfinished method.
+The signing class timed out after 14 successes.
+Keep this replay separate from the interrupted full-suite invocation.
+The runner summary miscounts skips and omits completed methods in the timed-out class.
+Use parsed method statuses for counts.
