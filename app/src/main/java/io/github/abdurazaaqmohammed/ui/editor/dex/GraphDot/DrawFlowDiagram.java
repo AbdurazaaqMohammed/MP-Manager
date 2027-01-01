@@ -46,6 +46,7 @@ Special thanks to @Timscriptov for enhancing and fixing some parts of the codes
 */
 public class DrawFlowDiagram {
 	private final String smaliFilePath;
+    private io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot snapshot;
     private final String[] methodsToDraw;
     private final ClassInSmali classInSmali;
 	private String curMethodName;
@@ -57,6 +58,11 @@ public class DrawFlowDiagram {
 		this.curMethodName = null;
 	}
 
+    public DrawFlowDiagram(io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot snapshot, String[] methodsToDraw) {
+        this("", methodsToDraw);
+        this.snapshot = java.util.Objects.requireNonNull(snapshot);
+    }
+
 	public void run() {
 		parseClassInSmali();
 		draw();
@@ -67,9 +73,9 @@ public class DrawFlowDiagram {
 	}
 
 	private void parseClassInSmali() {
-		try  {
-
-			BufferedReader smaliFile = new BufferedReader(new FileReader(smaliFilePath));
+		try (BufferedReader smaliFile = new BufferedReader(snapshot == null
+                ? new FileReader(smaliFilePath)
+                : new java.io.StringReader(snapshot.region(0, snapshot.length()).toString()))) {
 			String line;
 			int lineIndex = 0;
 			while ((line = smaliFile.readLine()) != null) {

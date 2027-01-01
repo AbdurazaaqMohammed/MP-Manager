@@ -750,7 +750,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
 
 
-    // Generate and display a flowchart for the given method
     public void methodFlowChart(final String methodName) {
         final Activity activity = getActivity();
         if (activity == null || activity.isFinishing()) return;
@@ -760,7 +759,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             String title = SmaliHelper.extractSimpleName(fullClassName) + "." + _getTextBefore(methodName, "(");
             String subtitle = "(" + _getTextAfter(methodName, "(");
 
-            // Check if tab already exists to avoid redundant generation
             for (int i = 0; i < dexActivity.tabs.size(); i++) {
                 DexEditorActivity.EditorTab tab = dexActivity.tabs.get(i);
                 if (tab.className.equals(cleanedClassName) && tab.title.equals(title) &&
@@ -772,14 +770,13 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             }
         }
         
-        dismiss(); // Close dialog fragment
+        dismiss();
         AppExecutors.mainHandler().postDelayed(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             AppExecutors.io().execute(new MethodFlowChartTask(activity, methodName)); // Start the flowchart generation task
         }, 200L);
     }
 
-    // Helper method to get the text before a specific delimiter
     public String _getTextBefore(String text, String delimiter) {
         int index = text.indexOf(delimiter);
         return index != -1 ? text.substring(0, index) : "";
@@ -1670,10 +1667,11 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         }
     }
 
-    // Task to generate a method flowchart using viz-js locally
     private class MethodFlowChartTask implements Runnable {
         private final Activity activity;
         private final String methodName;
+        private final DocumentSnapshot sourceSnapshot = navigationSnapshot;
+        private final String sourcePath = smaliFilePath;
 
         public MethodFlowChartTask(Activity activity, String methodName) {
             this.activity = activity;
@@ -1698,7 +1696,9 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             try {
                 ArrayList<String> methodList = new ArrayList<>();
                 methodList.add(methodName);
-                DrawFlowDiagram drawFlowDiagram = new DrawFlowDiagram(smaliFilePath, methodList.toArray(new String[0]));
+                DrawFlowDiagram drawFlowDiagram = sourceSnapshot != null
+                        ? new DrawFlowDiagram(sourceSnapshot, methodList.toArray(new String[0]))
+                        : new DrawFlowDiagram(sourcePath, methodList.toArray(new String[0]));
                 drawFlowDiagram.run();
                 if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
 
