@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.mcp;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignPort;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignaturePort;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpCertificateInfo;
@@ -705,7 +704,7 @@ public final class McpApkTools {
             }
             File buildInput = aligned;
             if (sign) {
-                McpToolOperationResult signResult = ServiceLocator.get().mcpToolApkSign()
+                McpToolOperationResult signResult = ReGatewayHolder.gateway().mcpToolApkSign(ctx.context)
                         .signWithDefaultKey(buildInput, output);
                 if (!signResult.success()) {
                     throw new McpJson.McpToolException("Build failed: " + signResult.errorMessage());
@@ -737,7 +736,7 @@ public final class McpApkTools {
      * memory through su. Optionally rebuilds an unpacked APK right away.
      */
     public JsonObject jiaguDump(JsonObject args) throws McpJson.McpToolException {
-        McpJiaguToolPort jiagu = ServiceLocator.get().mcpToolJiagu();
+        McpJiaguToolPort jiagu = ReGatewayHolder.gateway().mcpToolJiagu(ctx.context);
         String pkg = McpJson.reqStr(args, "package");
         if (!jiagu.isValidPackage(pkg)) {
             throw new McpJson.McpToolException("Invalid package name: " + pkg);
@@ -793,7 +792,7 @@ public final class McpApkTools {
         if (!apk.isFile()) throw new McpJson.McpToolException("APK not found: " + apk);
         String outDirArg = McpJson.str(args, "output_dir", null);
         File outDir = (outDirArg != null && !outDirArg.isEmpty()) ? resolvePath(outDirArg, true) : null;
-        McpJiaguToolPort jiagu = ServiceLocator.get().mcpToolJiagu();
+        McpJiaguToolPort jiagu = ReGatewayHolder.gateway().mcpToolJiagu(ctx.context);
         String dumpDirArg = McpJson.str(args, "dump_dir", null);
         File dumpDir;
         if (dumpDirArg != null && !dumpDirArg.isEmpty()) {
@@ -822,7 +821,7 @@ public final class McpApkTools {
         result.addProperty("output", rebuildResult.outputPath());
         result.addProperty("size", rebuilt.length());
         if (McpJson.bool(args, "sign", true)) {
-            McpApkSignPort signer = ServiceLocator.get().mcpToolApkSign();
+            McpApkSignPort signer = ReGatewayHolder.gateway().mcpToolApkSign(ctx.context);
             File signed = new File(signer.defaultSignedPath(rebuilt));
             McpToolOperationResult signResult =
                     signer.signWithDefaultKey(rebuilt, signed);
@@ -845,7 +844,7 @@ public final class McpApkTools {
             input = resolvePath(pathArg, true);
         }
         if (!input.isFile()) throw new McpJson.McpToolException("APK not found: " + input);
-        McpApkSignPort signer = ServiceLocator.get().mcpToolApkSign();
+        McpApkSignPort signer = ReGatewayHolder.gateway().mcpToolApkSign(ctx.context);
         File output = new File(signer.defaultSignedPath(input));
         McpToolOperationResult signResult = signer.signWithDefaultKey(input, output);
         if (!signResult.success()) {
@@ -944,7 +943,7 @@ public final class McpApkTools {
             input = resolvePath(pathArg, false);
         }
         if (!input.isFile()) throw new McpJson.McpToolException("APK not found: " + input);
-        McpApkSignaturePort signaturePort = ServiceLocator.get().mcpToolApkSignature();
+        McpApkSignaturePort signaturePort = ReGatewayHolder.gateway().mcpToolApkSignature();
         McpSignatureInfo sig = signaturePort.inspectSignature(input);
         JsonObject result = new JsonObject();
         result.addProperty("apk", input.getPath());
@@ -1368,7 +1367,7 @@ public final class McpApkTools {
     }
 
     private static String describeSignature(File apk) {
-        return ServiceLocator.get().mcpToolApkSignature().describeSignature(apk);
+        return ReGatewayHolder.gateway().mcpToolApkSignature().describeSignature(apk);
     }
 
     private static JsonArray toJsonArray(List<String> lines) {

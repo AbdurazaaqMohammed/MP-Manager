@@ -18,9 +18,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpNativeRePort;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.nativelib.InstructionDecoder;
 import java.util.Locale;
 
@@ -41,7 +41,7 @@ public class McpNativeTools {
     private final McpToolContext ctx;
     private final java.util.function.Supplier<McpNativeRePort> rePort;
 
-    public McpNativeTools(McpToolContext ctx) { this(ctx, () -> ServiceLocator.get().mcpNativeRe()); }
+    public McpNativeTools(McpToolContext ctx) { this(ctx, () -> ReGatewayHolder.gateway().nativeRe()); }
     McpNativeTools(McpToolContext ctx, java.util.function.Supplier<McpNativeRePort> rePort) { this.ctx = ctx; this.rePort = rePort; }
     private McpNativeRePort re() { return rePort.get(); }
 
