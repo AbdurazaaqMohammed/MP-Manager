@@ -176,6 +176,15 @@ public class AdbLinkTest {
     }
 
     @Test
+    public void failedStreamReplacesAStaleConnection() {
+        AdbLink link = link();
+        link.pair(0, "123456");
+        assertThrows(IOException.class, () -> link.open("shell:x"));
+        assertEquals(2, client.connects);
+        assertEquals(AdbLink.State.CONNECTED, link.state());
+    }
+
+    @Test
     public void forgetDeletesTheKey() {
         AdbLink link = link();
         link.pair(0, "123456");

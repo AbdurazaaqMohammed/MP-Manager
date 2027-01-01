@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
@@ -170,12 +171,19 @@ public class ShizukuFile extends File {
             }
             // Guard against listing a file as a folder or running two separate shell spawns
             // for symlinks or traversable parents: single-pass command handles both.
-            ShizukuShell.Result r = ShizukuShell.exec(LsListingSupport.buildSingleCallLsOrProbeCommand(path));
+            String command = LsListingSupport.buildSingleCallLsOrProbeCommand(path);
+            ShizukuShell.Result r = ShizukuShell.exec(command);
+            // Listing changes nothing, so a lost connection allows one more try.
+            if (r.exitCode == -1 && AdbAccess.reset()) r = ShizukuShell.exec(command);
             if (r.exitCode == 4 || r.stdout == null) {
                 return new ShizukuListingCache.FetchResult(null, false);
             }
             LsListingSupport.ParsedListing parsed = LsListingSupport.parseSinglePassOutput(path, r.stdout, true);
-            if (parsed.files == null && !r.success && !parsed.traversableFallback) {
+            // A failed command with no entries is an error, not an empty folder.
+            boolean failed = !r.success && !parsed.traversableFallback
+                    && (parsed.files == null || parsed.files.length == 0);
+            AdbAccess.setReadError(failed ? r.stderr : null);
+            if (failed) {
                 return new ShizukuListingCache.FetchResult(null, false);
             }
             return new ShizukuListingCache.FetchResult(parsed.files, parsed.traversableFallback);

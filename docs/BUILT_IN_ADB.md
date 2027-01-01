@@ -38,6 +38,11 @@ Some system versions restrict more folders.
 
 The app stores two flags and one encrypted key. It does not store the pairing code or an address.
 
+## Failed reads
+
+A failed read is not an empty folder. The app connects again and tries one time more.
+If that fails, the ADB window shows the error.
+
 ## Writes
 
 The app writes to a temporary file beside the target first. It replaces the target only after the size matches.
