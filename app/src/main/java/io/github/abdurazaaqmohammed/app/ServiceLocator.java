@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.app;
-
 import android.content.Context;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -9,7 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-
 import io.github.abdurazaaqmohammed.data.editor.SearchHistoryStoreAdapter;
 import io.github.abdurazaaqmohammed.data.editor.dex.ClassTreeDexImageRepository;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexImageCompiler;
@@ -32,14 +29,12 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 import io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules;
 import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
-
 /**
  * Minimal service locator (convention only, no DI framework per user choice).
  * Features fetch repositories here instead of `new`-ing utils everywhere.
  * Backed by existing utils classes until data/repo/* facades land.
  */
 public final class ServiceLocator {
-
     private static volatile ServiceLocator instance;
     private final Context appContext;
     private volatile DexWorkspaceRepository dexWorkspaceRepository;
@@ -50,7 +45,6 @@ public final class ServiceLocator {
     private volatile File textSessionDir;
     private volatile String textSessionSourceKey;
     private volatile TextSessionRepository textSessionStore;
-
     private ServiceLocator(Context context) {
         this.appContext = context.getApplicationContext();
     }
@@ -69,6 +63,8 @@ public final class ServiceLocator {
         return instance;
     }
 
+    private final io.github.abdurazaaqmohammed.domain.editor.dex.ClassExportPort classExport = new io.github.abdurazaaqmohammed.data.editor.dex.ClassExportFileAdapter();
+    public io.github.abdurazaaqmohammed.domain.editor.dex.ClassExportPort classExport() { return classExport; }
     public Context appContext() { return appContext; }
     public io.github.abdurazaaqmohammed.domain.settings.InstalledExtraPacks installedExtraPacks() { return new io.github.abdurazaaqmohammed.data.settings.InstalledExtraPacksFileAdapter(() -> io.github.abdurazaaqmohammed.feature.reader.DjvuPack.libdjvuFile(appContext).getParentFile(), () -> io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(appContext, "native-re", new java.io.File(appContext.getNoBackupFilesDir(), "native-re")), io.github.abdurazaaqmohammed.feature.reader.DjvuPack.LIBDJVU_NAME, io.github.abdurazaaqmohammed.feature.reader.DjvuPack.JNI_NAME); }
     public io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesStore translationEntriesStore() { return new io.github.abdurazaaqmohammed.data.editor.text.TranslationEntriesStoreAdapter(appContext.getContentResolver()); }
@@ -461,6 +457,10 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.feature.apk.tools.ApkEditorSwitchToolsImpl(appContext);
     }
 
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools apkToolsEndpoints() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkEndpointToolsImpl(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.apk.tools.FlutterInspect apkToolsFlutterInspect() {
         return new io.github.abdurazaaqmohammed.data.apk.tools.FlutterInspectImpl(appContext);
     }
@@ -752,5 +752,4 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort webPreviewViewportPort() {
         return new io.github.abdurazaaqmohammed.data.viewer.web.WebPreviewViewportPortImpl();
     }
-
 }

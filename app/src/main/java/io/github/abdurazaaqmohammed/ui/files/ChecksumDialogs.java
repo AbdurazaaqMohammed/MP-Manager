@@ -6,7 +6,6 @@ import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -31,16 +30,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FilterInputStream;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,7 +44,6 @@ import java.util.Map;
 import java.util.concurrent.Future;
 
 
-import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -396,127 +390,8 @@ public class ChecksumDialogs {
                 .create());
     }
 
-    /** Buttons that write a conventional .sfv (CRC32) / .md5 manifest for the
-     *  checked files into their common folder. */
     private void addGenerateSection(LinearLayout container, List<File> files) {
-        ResponsiveButtonBar row = new ResponsiveButtonBar(context);
-        row.setPadding(0, dp(8), 0, 0);
-        MaterialButton sfvBtn = UiButtons.create(context, R.string.checksum_generate_sfv, UiButtons.Variant.OUTLINED);
-        UiButtons.configureCompactPill(sfvBtn);
-        sfvBtn.setOnClickListener(v -> generateChecksumFile(files, true));
-        MaterialButton md5Btn = UiButtons.create(context, R.string.checksum_generate_md5, UiButtons.Variant.OUTLINED);
-        UiButtons.configureCompactPill(md5Btn);
-        md5Btn.setOnClickListener(v -> generateChecksumFile(files, false));
-        row.addView(sfvBtn);
-        row.addView(md5Btn);
-        container.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-    }
-
-    /**
-     * Writes "folder.sfv"/"folder.md5" next to the files. All files must share
-     * one folder so manifest entries are plain names; when the target already
-     * exists the user confirms the overwrite. The target manifest itself is
-     * never an entry — hashing the file that is about to be replaced would
-     * embed a permanently wrong checksum.
-     */
-    private void generateChecksumFile(List<File> files, boolean sfv) {
-        File dir = files.get(0).getParentFile();
-        boolean sameDir = dir != null;
-        if (sameDir) {
-            for (File f : files) {
-                if (!dir.equals(f.getParentFile())) { sameDir = false; break; }
-            }
-        }
-        if (!sameDir) {
-            feedback(R.string.checksum_same_folder_required);
-            return;
-        }
-        File target = new File(dir, dir.getName() + (sfv ? ".sfv" : ".md5"));
-        List<File> hashed = new ArrayList<>();
-        for (File f : files) if (!f.equals(target)) hashed.add(f);
-        if (hashed.isEmpty()) return;
-        for (File file : hashed) {
-            if (!HashUtil.canGenerateEntry(file.getName(), sfv)) {
-                feedback(context.getString(
-                        R.string.checksum_unsupported_filename, file.getName()));
-                return;
-            }
-        }
-        Runnable write = () -> startManifestGeneration(hashed, target, sfv);
-        if (target.exists()) {
-            dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
-                    .setTitle(target.getName())
-                    .setMessage(context.getString(R.string.checksum_overwrite_confirm, target.getName()))
-                    .setPositiveButton(R.string.checksum_overwrite, (d, w) -> write.run())
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .create());
-        } else {
-            write.run();
-        }
-    }
-
-    private void startManifestGeneration(List<File> files, File target, boolean sfv) {
-        ProgressManager pm = new ProgressManager(context, false)
-                .setOperation(R.string.checksums)
-                .setText(context.getString(R.string.checksum_generating, target.getName()))
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            try {
-                String text = sfv
-                        ? HashUtil.generateSfv(files, pm.control(), (done, total) -> {
-                            pm.setProgress(done, total);
-                            pm.setItems(done, total);
-                        })
-                        : HashUtil.generateMd5(files, pm.control(), (done, total) -> {
-                            pm.setProgress(done, total);
-                            pm.setItems(done, total);
-                        });
-                pm.control().checkpoint();
-                writeManifestFile(target, text);
-                MAIN.post(() -> {
-                    if (pm.isCancelling() || context.isFinishing() || context.isDestroyed()) return;
-                    feedback(context.getString(R.string.checksum_generated, target.getName()));
-                    // The manifest lands in the currently browsed folder: refresh
-                    // so it shows up without a manual reload.
-                    if (context instanceof ReHost h) h.refreshPaneAfterChange(true, null);
-                });
-            } catch (Exception e) {
-                if (!TransferCancelledException.isCancellation(e)) {
-                    new ErrorUtil(context).showError(e);
-                }
-            } finally {
-                pm.onFinished();
-                pm.dismiss();
-            }
-        });
-        pm.bindFuture(future);
-    }
-
-    /**
-     * Plain write first; when the folder is not app-writable and an elevated
-     * file-ops backend is enabled, the manifest is written to a temp file and
-     * pushed through the session API instead.
-     */
-    private void writeManifestFile(File target, String text) throws IOException {
-        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        try (OutputStream out = new FileOutputStream(target)) {
-            out.write(bytes);
-        } catch (IOException plainFailure) {
-            if (!PrivilegeManager.Files.fileOpsOn(context)) throw plainFailure;
-            File tmp = File.createTempFile("mp_checksum_", null, context.getCacheDir());
-            try {
-                try (OutputStream out = new FileOutputStream(tmp)) {
-                    out.write(bytes);
-                }
-                PrivilegeManager.Files.uploadFile(context, tmp, target.getAbsolutePath());
-            } finally {
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
-            }
-        }
+        new ChecksumSaveController(context).addGenerateSection(container, files);
     }
 
     private void addVerifyRow(LinearLayout container, HashUtil.CheckResult r) {
@@ -586,6 +461,10 @@ public class ChecksumDialogs {
      * manifest itself was a staged copy from an elevated folder.
      */
     public void showHashVerifyDialog(File checksumFile, File baseDir) {
+        showHashVerifyDialog(checksumFile, baseDir, checksumFile.getName());
+    }
+
+    public void showHashVerifyDialog(File checksumFile, File baseDir, String originalChecksumName) {
         ProgressManager pm = new ProgressManager(context, false)
                 .setOperation(R.string.checksums)
                 .setText(context.getString(R.string.verify_progress))
@@ -595,7 +474,7 @@ public class ChecksumDialogs {
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 List<HashUtil.CheckResult> results = HashUtil.verifyChecksumFile(checksumFile,
-                        entryOpener(context, baseDir), pm.control(), (done, total) -> {
+                        originalChecksumName, entryOpener(context, baseDir), pm.control(), (done, total) -> {
                             pm.setProgress(done, total);
                             pm.setItems(done, total);
                         });
@@ -657,8 +536,8 @@ public class ChecksumDialogs {
                     try {
                         ArchivePasswordPrompt.extractEntry(context, archive, manifestEntryPath, tmp);
                         List<HashUtil.ManifestEntry> entries;
-                        try (BufferedReader br = HashUtil.openManifestReader(new FileInputStream(tmp))) {
-                            entries = HashUtil.parseManifest(algorithm, br);
+                        try (InputStream in = new FileInputStream(tmp)) {
+                            entries = HashUtil.parseChecksumFile(algorithm, in, manifestEntryPath);
                         }
                         results = HashUtil.verifyEntries(algorithm, entries, rel -> {
                             pm.control().checkpoint();

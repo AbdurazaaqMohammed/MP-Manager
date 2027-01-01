@@ -111,10 +111,14 @@ public class ChecksumDialogsFeedbackInstrumentedTest {
     }
 
     @Test public void differentFoldersGuardShowsFeedback() throws Exception {
-        ChecksumDialogs dialogs = new ChecksumDialogs(
-                host, new io.github.abdurazaaqmohammed.ui.common.util.DialogUtil(host));
-        Method generate = ChecksumDialogs.class.getDeclaredMethod(
-                "generateChecksumFile", java.util.List.class, boolean.class);
+        Class<?> controllerClass = Class.forName(
+                "io.github.abdurazaaqmohammed.ui.files.ChecksumSaveController");
+        java.lang.reflect.Constructor<?> ctor = controllerClass.getDeclaredConstructor(
+                android.app.Activity.class);
+        ctor.setAccessible(true);
+        Object controller = ctor.newInstance(host);
+        Method generate = controllerClass.getDeclaredMethod(
+                "generateChecksumFile", java.util.List.class, String.class);
         generate.setAccessible(true);
         java.io.File cache = context.getCacheDir();
         java.util.List<java.io.File> files = java.util.List.of(
@@ -122,7 +126,7 @@ public class ChecksumDialogsFeedbackInstrumentedTest {
                 new java.io.File(cache, "d2/b.txt"));
         instrumentation.runOnMainSync(() -> {
             try {
-                generate.invoke(dialogs, files, false);
+                generate.invoke(controller, files, "sfv");
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

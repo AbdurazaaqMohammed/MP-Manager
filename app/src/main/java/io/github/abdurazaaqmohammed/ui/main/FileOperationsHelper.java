@@ -1630,20 +1630,17 @@ public class FileOperationsHelper {
             ll.<TextView>findViewById(R.id.addToZipText).setText(context.rss.getString(R.string.confirm_add_to_zip_f, summarizeItems(items), zipFile.getName()));
 
             AutoCompleteTextView compressLevelInput = ll.findViewById(R.id.compress_level);
-            List<String> compressionLevels = new ArrayList<>();
-            for (CompressionLevel cl : CompressionLevel.values()) compressionLevels.add(cl.name());
-            List<String> compressionLabels = new ArrayList<>();
+            List<String> compressionLevels = CompressionLevelLabels.zipLevels();
+            List<String> compressionLabels = new ArrayList<>(compressionLevels.size());
             for (String level : compressionLevels) {
-                compressionLabels.add(CompressionLevelLabels.label(context, level));
+                compressionLabels.add(CompressionLevelLabels.zipLabel(context, level));
             }
             compressLevelInput.setAdapter(new ArrayAdapter<>(context, R.layout.dropdownitem, compressionLabels));
-            String storedCompressLevel = settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
-            int storedCompressIndex = compressionLevels.indexOf(storedCompressLevel);
-            compressLevelInput.setText(compressionLabels.get(storedCompressIndex >= 0 ? storedCompressIndex
-                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
-            int[] pickedLevel = {compressionLevels.indexOf(storedCompressLevel) >= 0
-                    ? compressionLevels.indexOf(storedCompressLevel)
-                    : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())};
+            String storedCompressLevel = CompressionLevelLabels.normalizeZipLevel(
+                    settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
+            int storedCompressIndex = Math.max(0, compressionLevels.indexOf(storedCompressLevel));
+            compressLevelInput.setText(compressionLabels.get(storedCompressIndex), false);
+            int[] pickedLevel = {storedCompressIndex};
             compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> {
                 pickedLevel[0] = position2;
                 settings.putString("compressLevel", compressionLevels.get(position2));
@@ -1676,7 +1673,8 @@ public class FileOperationsHelper {
                         // visible text, which is no longer a valid enum name.
                         String level = (pickedLevel[0] >= 0 && pickedLevel[0] < compressionLevels.size())
                                 ? compressionLevels.get(pickedLevel[0])
-                                : settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name());
+                                : CompressionLevelLabels.normalizeZipLevel(
+                                        settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
                         if (!compressionLevels.contains(level)) {
                             level = CompressionLevel.NO_COMPRESSION.name();
                         }
@@ -2396,8 +2394,74 @@ public class FileOperationsHelper {
         deleteZipEntry(transferControl(), entryToDelete);
     }
 
+    /**
+     * Confirmation, prompt and progress dialogs for archive entry delete and extract.
+     */
     public void deleteZipEntry(TransferControl control, ZipEntryInfo... entryToDelete) throws IOException {
-        FileOperationDialogHelper.deleteZipEntry(this, control, entryToDelete);
+        if (entryToDelete == null || entryToDelete.length == 0) return;
+        File f = entryToDelete[0].getZipFile();
+        if (!ArchiveBrowseUtil.isZipLike(f))
+            throw new IOException("Entries can only be deleted inside zip archives");
+        if (ArchiveStagingStore.shouldStage(context, f)) {
+            MainActivity.ArchiveParent outer = context.archiveParentOf(f.getAbsolutePath());
+            ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
+                    context.getCacheDir(),
+                    f,
+                    outer != null && outer.outerZip() != null ? outer.outerZip().getAbsolutePath() : null,
+                    outer != null ? outer.entryPath() : null);
+            for (ZipEntryInfo info : entryToDelete) {
+                if (control != null) control.checkpoint();
+                if (info == null || info.getFullPath() == null) continue;
+                session.stageDelete(info.getFullPath(), info.isDirectory());
+            }
+            final int pending = session.pendingCount();
+            context.handler.post(() -> {
+                context.refreshPanesViewingArchive(f);
+                if (pending > 0) {
+                    feedback(context.getString(R.string.archive_staged_notice, pending));
+                }
+            });
+            return;
+        }
+        // Selected entries carry names from the per-entry decoder; zip4j
+        // decodes with one archive-wide charset and may spell the same entry
+        // differently (mixed-charset archives). Matching through the
+        // local-header offset ties the two views together without trusting
+        // either spelling.
+        List<String> toDelete = new ArrayList<>();
+        try (ZipFile zf = ZipCompat.openZip(f, ArchiveBrowseUtil.getCachedPassword(f))) {
+            ZipTransferControl zipControl = control != null ? ZipTransferControl.attach(zf, control) : null;
+            try {
+                if (control != null) control.checkpoint();
+                Map<String, String> zip4jNamesByKey = new HashMap<>();
+                for (FileHeader fh : zf.getFileHeaders()) {
+                    if (control != null) control.checkpoint();
+                    zip4jNamesByKey.put(ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader()),
+                            fh.getFileName());
+                }
+                for (FileHeader fh : ZipCompat.listHeaders(f)) {
+                    if (control != null) control.checkpoint();
+                    String name = fh.getFileName().replace('\\', '/');
+                    for (ZipEntryInfo info : entryToDelete) {
+                        String target = info.getFullPath();
+                        if (target == null) continue;
+                        if (info.isDirectory() && !target.endsWith("/")) target += "/";
+                        if (name.equals(target) || (info.isDirectory() && name.startsWith(target))) {
+                            String key = ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader());
+                            String zip4jName = zip4jNamesByKey.get(key);
+                            toDelete.add(zip4jName != null ? zip4jName : name);
+                            break;
+                        }
+                    }
+                }
+                if (control != null) control.checkpoint();
+                if (toDelete.isEmpty()) return;
+                zf.removeFiles(toDelete);
+            } finally {
+                if (zipControl != null) zipControl.detach();
+            }
+        }
+        context.loadZipFolderInPane(f, adapter.currentZipPath, adapter.pane1, false);
     }
 
     /**
@@ -2452,7 +2516,149 @@ public class FileOperationsHelper {
     }
 
     public void extractArchive(File archive) {
-        FileOperationDialogHelper.extractArchive(this, archive);
+        // Extract into the opposite pane, like copy/move. Fall back to the
+        // archive's own folder when the opposite pane has no usable folder:
+        // not loaded yet, browsing an archive (the pane folder is the archive
+        // file itself), or a remote/FTP pane this writer cannot reach.
+        File sourceParent = archive.getParentFile();
+        File otherFolder = context.paneFolder(!adapter.pane1);
+        boolean useOther = otherFolder != null
+                && !(otherFolder instanceof RemoteFile)
+                && !(otherFolder instanceof FTPFileWrapper)
+                && !otherFolder.isFile();
+        File parent = useOther ? otherFolder : sourceParent;
+        boolean destPane1 = useOther ? !adapter.pane1 : adapter.pane1;
+        String baseName = archive.getName();
+        String folderName = baseName;
+        // ".tar.zst" and friends are in ArchiveBrowseUtil's strip list, so
+        // zstd archives get a proper folder name too; lastIndexOf covers the rest.
+        String stripped = ArchiveBrowseUtil.stripCompressorExtension(baseName);
+        int dot = baseName.lastIndexOf('.');
+        if (!stripped.equals(baseName)) folderName = stripped;
+        else if (dot > 0) folderName = baseName.substring(0, dot);
+        else folderName = baseName;
+        // "Extract here" inside a provider location: the writers below need a
+        // real folder, so the archive is extracted into a temp dir and the
+        // results are streamed into the provider afterwards.
+        final boolean destIsSaf = SafFs.isSaf(parent);
+        final SafFile safDest = destIsSaf ? (SafFile) parent : null;
+        File realDestParent = destIsSaf ? new File(context.getCacheDir(), "saf_extract") : parent;
+        if (destIsSaf) {
+            //noinspection ResultOfMethodCallIgnored
+            realDestParent.mkdirs();
+        }
+        File destDir = FileUtils.getUnusedFile(new File(realDestParent, folderName));
+        AppExecutors.io().execute(() -> {
+            char[] password = null;
+            File staged = null;
+            ProgressManager pm = null;
+            try {
+                // Stage root/SAF archives once so both password probing and
+                // extraction share the same readable copy without leaking duplicates.
+                File readable = archive;
+                if (PrivilegeManager.Staging.needsStaging(context, archive)) {
+                    staged = PrivilegeManager.Staging.stageForRead(
+                            context, archive.getAbsolutePath());
+                    readable = staged;
+                }
+                // Ask for a password BEFORE showing any progress UI, so
+                // cancelling the prompt means nothing was ever started.
+                boolean encrypted = ArchiveUtil.needsPassword(readable);
+                if (encrypted) {
+                    char[] cached = ArchiveBrowseUtil.getCachedPassword(archive);
+                    if (cached != null && cached.length > 0) {
+                        password = cached;
+                    } else {
+                        password = ArchivePasswordPrompt.prompt(context, false);
+                        if (password == null) return;
+                    }
+                }
+                if (!destDir.isDirectory() && !destDir.mkdirs() && !destIsSaf
+                        && PrivilegeManager.Files.needsElevated(context, destDir.getAbsolutePath())) {
+                    PrivilegeManager.Files.mkdir(context, destDir.getAbsolutePath(), true);
+                }
+                pm = new ProgressManager(context, false);
+                pm.bindThread(Thread.currentThread());
+                pm.showCount(true);
+                pm.setControllable(true);
+                int totalEntries = archiveEntryCount(readable);
+                long totalBytes = archiveUncompressedSize(readable);
+                pm.setOperation(R.string.op_extracting);
+                pm.setDualProgress(true);
+                pm.setShowItemCounterInTitle(true);
+                pm.setIncrementItemsOnFile(true);
+                pm.setDisplayBasePath(destDir);
+                pm.setFile(archive);
+                pm.setPaths(archive, destDir);
+                pm.setProgress(0, totalEntries);
+                pm.setBytes(0L, totalBytes);
+                pm.setText(context.rss.getString(R.string.extracting_to_folder, destDir.getName()));
+                pm.show();
+                FileUtils.TransferListener listener = pm.listener();
+                boolean keepTime = ServiceLocator.get().appSettingsPrefs().getBoolean("preserve_mtime", true);
+                while (true) {
+                    try {
+                        ArchiveUtil.extract(readable, destDir, keepTime, password, listener);
+                        if (password != null && password.length > 0) {
+                            ArchiveBrowseUtil.putCachedPassword(archive, password);
+                        }
+                        break;
+                    } catch (Exception e) {
+                        // Missing or wrong password: prompt and retry until it
+                        // succeeds or the user cancels. On a retry the previous
+                        // password was wrong - say so.
+                        if (!ArchiveUtil.isPasswordError(e)) throw e;
+                        password = ArchivePasswordPrompt.prompt(context, password != null);
+                        if (password == null) {
+                            FileUtils.deleteTree(destDir, null);
+                            return;
+                        }
+                        // A retry restarts the byte and entry counters from zero.
+                        pm.setProgress(0, totalEntries);
+                        pm.setBytes(0L, totalBytes);
+                    }
+                }
+                if (destIsSaf) {
+                    File[] kids = destDir.listFiles();
+                    if (kids != null) {
+                        for (File kid : kids) SafFs.copyFromRecursive(kid, safDest, listener);
+                    }
+                    FileUtils.deleteTree(destDir, null);
+                }
+                pm.setProgress(totalEntries, totalEntries);
+                pm.setBytes(totalBytes, totalBytes);
+                pm.onFinished();
+                pm.dismiss();
+                if (destIsSaf) {
+                    context.handler.post(() -> context.loadFolderInPane(safDest, destPane1, false));
+                } else {
+                    context.handler.post(() -> context.highlightAndFocusItem(destPane1, destDir.getName()));
+                }
+            } catch (Exception e) {
+                if (pm != null) {
+                    pm.onFinished();
+                    pm.dismiss();
+                }
+                // A cancelled extraction leaves a half-written tree behind, so
+                // it is removed: the user asked to stop, not to keep a mess.
+                FileUtils.deleteTree(destDir, null);
+                if (TransferCancelledException.isCancellation(e)) {
+                    // The partial folder is gone; refresh so it leaves the list.
+                    context.handler.post(context::reloadCurrentFolder);
+                } else {
+                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                }
+            } finally {
+                if (pm != null) {
+                    pm.onFinished();
+                    pm.dismiss();
+                }
+                if (staged != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    staged.delete();
+                }
+            }
+        });
     }
 
     /** Entry count for the extraction progress bar; 1 when the archive cannot be read cheaply. */

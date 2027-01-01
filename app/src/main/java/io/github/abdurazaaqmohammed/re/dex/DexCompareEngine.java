@@ -1098,14 +1098,9 @@ public final class DexCompareEngine {
     }
 
     private static boolean restrictionsEqual(Set<HiddenApiRestriction> a, Set<HiddenApiRestriction> b) {
-        if (a.size() != b.size()) return false;
-        // EnumSet iterates in ordinal order on both sides
-        Iterator<HiddenApiRestriction> ia = a.iterator();
-        Iterator<HiddenApiRestriction> ib = b.iterator();
-        while (ia.hasNext()) {
-            if (ia.next() != ib.next()) return false;
-        }
-        return true;
+        if (a == b) return true;
+        if (a == null || b == null || a.size() != b.size()) return false;
+        return a.containsAll(b) && b.containsAll(a);
     }
 
     private static boolean listEquals(List<String> a, List<String> b) {

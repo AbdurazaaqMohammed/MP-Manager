@@ -4831,7 +4831,6 @@
     <string name="translation_import_invalid_file">В выбранном файле не найдено действительных записей перевода.</string>
     <string name="accent_follow_system">Система</string>
     <string name="accent_monochrome">Монохромный</string>
-    <string name="accent_disabled_in_black">Отключено в чистом черном цвете</string>
     <string name="monet_style_soft">Мягкий</string>
     <string name="monet_style_tonal">Тональный</string>
     <string name="monet_style_vibrant">Яркий</string>

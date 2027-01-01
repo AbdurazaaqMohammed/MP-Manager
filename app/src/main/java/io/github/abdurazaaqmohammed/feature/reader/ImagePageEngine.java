@@ -16,6 +16,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.util.image.ImageContainerNormalizer;
 
 /** Fixed-page comic engine: CBZ (ZIP) and CBR (RAR via the bundled junrar). */
 public final class ImagePageEngine implements ReaderEngine {
@@ -141,10 +142,37 @@ public final class ImagePageEngine implements ReaderEngine {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(page.getAbsolutePath(), options);
+            if (options.outWidth <= 0 || options.outHeight <= 0) {
+                byte[] repaired = readRepairedBytes(page);
+                if (repaired != null) {
+                    BitmapFactory.decodeByteArray(repaired, 0, repaired.length, options);
+                }
+            }
             int w = options.outWidth > 0 ? options.outWidth : 1;
             int h = options.outHeight > 0 ? options.outHeight : 1;
             aspects.add(new int[]{w, h});
         }
+    }
+
+    private static byte[] readRepairedBytes(File file) {
+        if (file == null || !file.isFile() || file.length() <= 0
+                || file.length() > 64L * 1024 * 1024) return null;
+        byte[] data = new byte[(int) file.length()];
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+            int offset = 0;
+            while (offset < data.length) {
+                int n = in.read(data, offset, data.length - offset);
+                if (n <= 0) break;
+                offset += n;
+            }
+            if (offset != data.length) return null;
+        } catch (java.io.IOException e) {
+            return null;
+        }
+        if (!ImageContainerNormalizer.isWebP(data)) return null;
+        byte[] normalized = ImageContainerNormalizer.normalize(data);
+        byte[] stripped = ImageContainerNormalizer.stripMetadata(normalized);
+        return stripped != normalized ? stripped : normalized;
     }
 
     private static void copy(InputStream in, OutputStream out) throws java.io.IOException {
@@ -188,13 +216,23 @@ public final class ImagePageEngine implements ReaderEngine {
         if (targetWidthPx > 0) {
             options.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+            if (options.outWidth <= 0) {
+                byte[] repaired = readRepairedBytes(file);
+                if (repaired != null) {
+                    BitmapFactory.decodeByteArray(repaired, 0, repaired.length, options);
+                }
+            }
             int sample = 1;
             int width = options.outWidth;
             while (width / (sample * 2) >= targetWidthPx && sample < 32) sample *= 2;
             options.inSampleSize = sample;
             options.inJustDecodeBounds = false;
         }
-        return BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+        Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+        if (decoded != null) return decoded;
+        byte[] repaired = readRepairedBytes(file);
+        return repaired == null ? null
+                : BitmapFactory.decodeByteArray(repaired, 0, repaired.length, options);
     }
 
     @Override

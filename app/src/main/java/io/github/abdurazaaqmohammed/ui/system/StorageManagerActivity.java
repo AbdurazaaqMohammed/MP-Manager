@@ -9,15 +9,12 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.media.ThumbnailUtils;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.LruCache;
-import android.util.Size;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -74,6 +71,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
+import io.github.abdurazaaqmohammed.util.media.VideoThumbnailExtractor;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity;
@@ -747,10 +745,7 @@ public class StorageManagerActivity extends BaseActivity {
                 return BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
             }
             if ("Videos".equals(bucket)) {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    return ThumbnailUtils.createVideoThumbnail(file, new Size(144, 144), null);
-                }
-                return ThumbnailUtils.createVideoThumbnail(file.getAbsolutePath(), MediaStore.Images.Thumbnails.MINI_KIND);
+                return VideoThumbnailExtractor.loadThumbnail(file.getAbsolutePath(), 192);
             }
         } catch (Exception ignored) {
         }

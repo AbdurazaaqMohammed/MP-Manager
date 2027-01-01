@@ -499,9 +499,6 @@ public final class ThemeRegistry {
     /** Localized label of the currently selected color scheme. "Automatic"
      *  means no overlay is applied and the base theme's own colors show. */
     public static String currentAccentLabel(Context context) {
-        if (isPureBlackTheme(context)) {
-            return context.getString(R.string.accent_disabled_in_black);
-        }
         String current = null;
         try {
             current = ServiceLocator.get().appSettingsPrefs()
@@ -677,37 +674,57 @@ public final class ThemeRegistry {
             // theme and persist it.
             saved = themePalette(context);
         }
-        if (!isPureBlackTheme(context)) {
-            Map<String, Integer> roles = null;
-            if (isMonochromeAccent(context)) {
-                roles = MonetPalette.generateMonochrome(isDarkTheme(context));
-            } else {
-                int seed = effectiveSeedForApi(resolveUserAccent(context));
-                if (seed != 0) {
-                    roles = MonetPalette.generate(seed, isDarkTheme(context), getMonetStyle(context));
-                }
-            }
-            if (roles != null) {
-                boolean changed = !hadSaved;
-                if (!changed) {
-                    for (Map.Entry<String, Integer> entry : roles.entrySet()) {
-                        if (!entry.getValue().equals(saved.get(entry.getKey()))) {
-                            changed = true;
-                            break;
-                        }
-                    }
-                }
-                if (changed) {
-                    saved.putAll(roles);
-                    savePalette(context, saved);
-                }
-                return saved;
+        boolean changed = !hadSaved;
+        Map<String, Integer> roles = null;
+        if (isMonochromeAccent(context)) {
+            roles = MonetPalette.generateMonochrome(isDarkTheme(context));
+        } else {
+            int seed = effectiveSeedForApi(resolveUserAccent(context));
+            if (seed != 0) {
+                roles = MonetPalette.generate(seed, isDarkTheme(context), getMonetStyle(context));
             }
         }
-        if (!hadSaved && !saved.isEmpty()) {
+        if (roles != null) {
+            if (!changed) {
+                for (Map.Entry<String, Integer> entry : roles.entrySet()) {
+                    if (!entry.getValue().equals(saved.get(entry.getKey()))) {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            saved.putAll(roles);
+        }
+        // Pure Black keeps its surfaces black: the accent recolors the primary,
+        // secondary and tertiary roles but never the background layers.
+        if (isPureBlackTheme(context)) {
+            changed |= forcePureBlackSurfaces(saved);
+        }
+        if (changed && !saved.isEmpty()) {
             savePalette(context, saved);
         }
         return saved;
+    }
+
+    /** Surface and background roles that stay black in the Pure Black theme. */
+    private static final String[] PURE_BLACK_SURFACE_TOKENS = {
+            "colorSurface", "colorSurfaceDim", "colorSurfaceBright",
+            "colorSurfaceContainerLowest", "colorSurfaceContainerLow",
+            "colorSurfaceContainer", "colorSurfaceContainerHigh",
+            "colorSurfaceContainerHighest", "colorSurfaceVariant",
+    };
+
+    /**
+     * Forces the surface and background roles to pure black.
+     * Returns true when at least one value changed.
+     */
+    private static boolean forcePureBlackSurfaces(Map<String, Integer> colors) {
+        boolean changed = false;
+        for (String token : PURE_BLACK_SURFACE_TOKENS) {
+            Integer previous = colors.put(token, Color.BLACK);
+            if (!Integer.valueOf(Color.BLACK).equals(previous)) changed = true;
+        }
+        return changed;
     }
 
     /** Base table supplied by the active theme, before any accent. */
@@ -768,21 +785,17 @@ public final class ThemeRegistry {
      * any owned loader on Automatic/System so platform dynamic colors show.
      */
     public static void applyAccent(Activity activity) {
-        if (isPureBlackTheme(activity)) {
-            try {
-                ThemePackPalette.clear(activity);
-            } catch (RuntimeException ignored) {
-            }
-            return;
-        }
         boolean dark = isDarkTheme(activity);
+        boolean pureBlack = isPureBlackTheme(activity);
         if (isMonochromeAccent(activity)) {
             Map<String, Integer> mono = MonetPalette.generateMonochrome(dark);
+            if (pureBlack) forcePureBlackSurfaces(mono);
             if (!ThemePackPalette.apply(activity, mono, null)) {
                 Resources.Theme theme = activity.getTheme();
                 if (theme != null) {
                     theme.applyStyle(dark ? AccentOverlays.MONOCHROME_DARK
                             : AccentOverlays.MONOCHROME_LIGHT, true);
+                    applyPureBlackSurfaces(theme, pureBlack);
                 }
             }
             return;
@@ -796,17 +809,32 @@ public final class ThemeRegistry {
             return;
         }
         Map<String, Integer> monet = MonetPalette.generate(seed, dark, getMonetStyle(activity));
+        if (pureBlack) forcePureBlackSurfaces(monet);
         if (!ThemePackPalette.apply(activity, monet, seed)) {
-            applyClosestAccent(activity, seed);
+            applyClosestAccent(activity, seed, pureBlack);
         }
     }
 
-    private static void applyClosestAccent(Activity activity, int argb) {
+    private static void applyClosestAccent(Activity activity, int argb, boolean pureBlack) {
         int idx = closestPresetIndex(argb);
         boolean dark = isDarkTheme(activity);
         int overlay = AccentOverlays.RES[idx][dark ? 1 : 0];
         Resources.Theme theme = activity.getTheme();
         if (overlay != 0 && theme != null) theme.applyStyle(overlay, true);
+        applyPureBlackSurfaces(theme, pureBlack);
+    }
+
+    /**
+     * Restacks the pure-black surface overlay after a static accent overlay.
+     * The static overlays repaint every surface with tinted darks; Pure Black
+     * requires the window, surfaces and containers to stay pure black while
+     * only icons, text and accent roles change.
+     */
+    private static void applyPureBlackSurfaces(Resources.Theme theme, boolean pureBlack) {
+        if (!pureBlack || theme == null) return;
+        if (AccentOverlays.PURE_BLACK_SURFACES != 0) {
+            theme.applyStyle(AccentOverlays.PURE_BLACK_SURFACES, true);
+        }
     }
 
     public static String appliedBaseId(Context context) {
@@ -1476,6 +1504,11 @@ public final class ThemeRegistry {
                         isDarkTheme(app) ? 1 : 0];
                 if (overlay != 0) wrapper.getTheme().applyStyle(overlay, true);
             }
+            // Overlay windows and popups keep Pure Black surfaces too.
+            if (isPureBlackTheme(app)
+                    && AccentOverlays.PURE_BLACK_SURFACES != 0) {
+                wrapper.getTheme().applyStyle(AccentOverlays.PURE_BLACK_SURFACES, true);
+            }
             return wrapper;
         } catch (Exception e) {
             return app;
@@ -1536,17 +1569,19 @@ public final class ThemeRegistry {
         } catch (Exception ignored) {
         }
         Map<String, Integer> colors = themePalette(context);
-        if (!isPureBlackTheme(context)) {
-            if (ACCENT_MONOCHROME.equalsIgnoreCase(normalized)) {
-                colors.putAll(MonetPalette.generateMonochrome(isDarkTheme(context)));
-            } else {
-                int seed = effectiveSeedForApi("custom".equals(normalized) ? customArgb
-                        : normalized == null ? 0 : presetArgb(normalized.startsWith("preset:")
-                                ? normalized.substring("preset:".length()) : normalized));
-                if (seed != 0) {
-                    colors.putAll(MonetPalette.generate(seed, isDarkTheme(context), resolvedStyle));
-                }
+        if (ACCENT_MONOCHROME.equalsIgnoreCase(normalized)) {
+            colors.putAll(MonetPalette.generateMonochrome(isDarkTheme(context)));
+        } else {
+            int seed = effectiveSeedForApi("custom".equals(normalized) ? customArgb
+                    : normalized == null ? 0 : presetArgb(normalized.startsWith("preset:")
+                            ? normalized.substring("preset:".length()) : normalized));
+            if (seed != 0) {
+                colors.putAll(MonetPalette.generate(seed, isDarkTheme(context), resolvedStyle));
             }
+        }
+        // Pure Black recolors the accent roles only; surfaces stay black.
+        if (isPureBlackTheme(context)) {
+            forcePureBlackSurfaces(colors);
         }
         savePalette(context, colors);
         reload(context);

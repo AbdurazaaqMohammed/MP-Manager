@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -19,6 +20,8 @@ import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -45,6 +48,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.web.WebPreviewStatusBar;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -85,6 +89,7 @@ public class MarkdownPreviewActivity extends BaseActivity {
 
     private Toolbar toolbar;
     private ProgressBar progressBar;
+    private WebPreviewStatusBar statusBar;
     private WebView webView;
     private File file;
     private String originalPath;
@@ -139,6 +144,10 @@ public class MarkdownPreviewActivity extends BaseActivity {
         root.addView(progressBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dpPx(3)));
 
+        statusBar = new WebPreviewStatusBar(this, this::loadAndRender);
+        root.addView(statusBar.getView(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         webView = new WebView(this);
         root.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -179,7 +188,7 @@ public class MarkdownPreviewActivity extends BaseActivity {
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
         try {
             WebView.setWebContentsDebuggingEnabled(false);
@@ -204,6 +213,7 @@ public class MarkdownPreviewActivity extends BaseActivity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 progressBar.setVisibility(View.VISIBLE);
+                statusBar.reset();
             }
 
             @Override
@@ -238,9 +248,36 @@ public class MarkdownPreviewActivity extends BaseActivity {
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request != null && !request.isForMainFrame()) return;
-                String desc = Build.VERSION.SDK_INT >= 24 ? String.valueOf(error.getDescription()) : "";
-                feedback(getString(R.string.cannot_open_item) + (desc.isEmpty() ? "" : ": " + desc));
+                String desc = Build.VERSION.SDK_INT >= 24 && error != null
+                        ? String.valueOf(error.getDescription()) : "";
+                boolean main = request == null || request.isForMainFrame();
+                statusBar.recordResourceError(request == null || request.getUrl() == null
+                        ? null : request.getUrl().toString(), desc, main);
+                if (main) {
+                    feedback(getString(R.string.cannot_open_item)
+                            + (desc.isEmpty() ? "" : ": " + desc));
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                            WebResourceResponse errorResponse) {
+                if (request == null || errorResponse == null) return;
+                boolean main = request.isForMainFrame();
+                String url = request.getUrl() == null ? null : request.getUrl().toString();
+                int status = errorResponse.getStatusCode();
+                statusBar.recordHttpError(status, url, main);
+                if (main) {
+                    feedback(getString(R.string.cannot_open_item) + ": HTTP " + status);
+                }
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                if (handler != null) handler.cancel();
+                boolean main = error != null && error.getUrl() != null
+                        && error.getUrl().equals(webView.getUrl());
+                statusBar.recordSslError(error == null ? null : error.getUrl(), main);
             }
         });
 
@@ -277,6 +314,7 @@ public class MarkdownPreviewActivity extends BaseActivity {
 
     private void loadAndRender() {
         progressBar.setVisibility(View.VISIBLE);
+        if (statusBar != null) statusBar.reset();
         AppExecutors.io().execute(() -> {
             String markdown;
             boolean truncated = false;

@@ -175,7 +175,7 @@ final class CompareDexCanvasBridge {
                                 activity.getString(R.string.copied_to_clipboard,
                                         activity.getString(R.string.copy_diff)));
                     } else {
-                        CompareDexDiffRenderHelper.showSelectableDiffDialog(activity);
+                        CompareDexActivity.showSelectableDiffDialog(activity);
                     }
                 })
                 .show();

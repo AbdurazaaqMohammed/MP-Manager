@@ -2,6 +2,7 @@
 
 Status: open repair backlog.
 Date: 2026-12-30.
+Updated: 2027-01-01.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
 
 This document records work that remains after the PR review.
@@ -108,6 +109,179 @@ Commit `64d7d9ed3` gives each ARSC test a separate file outside the cache.
 All eight ARSC dialog tests passed in the final group.
 Keep the original shared-process failures separate from this result.
 Read the [review record](PR_365_367_REVIEW.md) for commands, counts, and limits.
+
+### PRs #374 through #376
+
+PRs #374, #375, and #376 are merged at `dd283c500`, `3c8153949`, and `43a2686e6`.
+These PRs do not complete the open repairs F01 through F10.
+Use the executed evidence below for the review scope only.
+
+The review used two emulators.
+`emulator-5556` ran Android 7.0, API 24, x86_64.
+`emulator-5558` ran Android 12, API 31, x86_64, with a 1080x1920 screen.
+The API 24 device skips tests that require API 29 or later.
+
+PR #374 fixes:
+
+- Sync the canvas wrapper visibility with the canvas view.
+- Preserve scroll on option changes and use line jumps on equal rows.
+- Include the last line in Select All and use theme colors.
+- Keep RecyclerView tests in unified mode and add `CompareDexCanvasInstrumentedTest`.
+- Passed checks: `CompareDexCanvasInstrumentedTest` and `CompareDexJumpInstrumentedTest` (5 tests).
+- Passed checks: related compare tests (12 tests).
+- Passed checks: JVM compliance tests and the line-count ratchet.
+
+PR #376 fixes:
+
+- Merge the main-branch translation keyboard fix.
+- Detect visible IME insets after the dialog window resizes above the keyboard.
+- Remove the obsolete picker body helper from `FilePickerDialogCapHelper`.
+- Update the wrapped path visibility assertion in `TranslationExportImeInstrumentedTest`.
+- Passed checks: `TranslationExportImeInstrumentedTest` (1 test).
+- Passed checks: `KeyboardUtilBoundedScrollInstrumentedTest` and `BottomBarShortcutPickerDialogInstrumentedTest`.
+- Open failures: `FilePickerDialogInstrumentedTest` and `SettingsControllerDialogInstrumentedTest`.
+- These two failures also occur on the main baseline.
+
+PR #375 fixes:
+
+- Make the tar symlink assertion portable on Windows hosts.
+- Update `HexEditorDialogsInstrumentedTest` and `ChecksumDialogsFeedbackInstrumentedTest` for the new contracts.
+- Lower 12 frozen line caps after line-count reductions.
+- Passed checks: full JVM suite at `1f9a26c5b` (4,279 tests, 0 failures, 12 skips).
+- Passed checks: focused reruns of the two repaired instrumented tests (2 tests).
+- A 33-test group passed except four known ImageViewer failures.
+- Open failures: `DexJumpDialogInstrumentedTest` (3), `ImageViewerComicModeInstrumentedTest` (1), and `ImageViewerDialogsInstrumentedTest` (3).
+- These failures belong to the existing F05, F07, and F09 work.
+
+Do not treat these results as complete application acceptance.
+The full device matrix still requires its prerequisites.
+
+### PRs #377 and #378
+
+PRs #377 and #378 are merged at `a0c87e97c` and `5ff7403ca`.
+These PRs do not complete the open repairs F01 through F10.
+Use the executed evidence below for the review scope only.
+
+The review used `emulator-5556`, Android 7.0, API 24, x86_64, with a 1080x2400 screen.
+The device skips tests that require API 29 or later.
+The review did not execute the complete device suite.
+
+PR #377 fixes:
+
+- Fix the endpoint dialog neutral button compile error.
+- Read DEX bytes before dexlib2 parsing to accept ZIP streams.
+- Keep the endpoint report dialog open after export.
+- Export endpoint reports on a background executor with unused file names.
+- Merge `main` into the PR branch before the merge.
+
+PR #377 checks:
+
+- Passed checks: full JVM suite at `5ff7403ca` (4,306 tests, 0 failures, 12 skips).
+- Passed checks: `check-ui-system.py` (0 violations) and `check-ste100.py` (0 long sentences).
+- Passed checks: endpoint extractor, classifier, ARSC reader, adapter, menu, design, and line-cap tests.
+- Passed checks: endpoint scan of a 6.5 MB APK.
+- The scan found 7 URLs, 11 endpoints, 2 DEX files, and 26,590 ARSC strings.
+- Passed checks: URL filter, search, progress dialog, clipboard copy, and export.
+- Scope limit: the review did not exercise the MCP tool on the device.
+- Scope limit: the review did not wait for the 44.86 MB sample APK scan to finish.
+- Scope limit: the review did not run instrumentation tests for the endpoint dialog.
+
+PR #378 fixes:
+
+- Extract ARSC drawer and toolbar helpers to meet the frozen line caps.
+- Shrink the frozen caps for `ArscTextActivity` and `DexEditorActivity`.
+- Dismiss the toolbar title popup through the activity lifecycle.
+- Use RTL-aware text direction and screen coordinates for the title popup.
+- Refresh the title popup state on theme changes.
+- Merge the updated PR head into `main` after the review merge.
+
+PR #378 checks:
+
+- Passed checks: full JVM suite at `5ff7403ca` (4,306 tests, 0 failures, 12 skips).
+- Passed checks: `check-ui-system.py` (0 violations) and `git diff --check`.
+- Passed checks: design, architecture, and line-cap tests.
+- Passed checks: ARSC text drawer switch to DEX Editor Plus and back.
+- Passed checks: the parked ARSC editor kept the edit, title, cursor, and undo history.
+- Passed checks: title popup quick-tap copy, auto-dismiss, hold pin, and timer restart.
+- Passed checks: the ARSC drawer returned to the table and discarded the edit.
+- Scope limit: the review did not execute the API 29 editor instrumentation tests.
+- Scope limit: the review did not execute an RTL layout check on the device.
+- Scope limit: the review did not execute theme-change checks on the device.
+
+### PR #379 review scope
+
+[PR #379](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/379) changes Cortex terminal output, font controls, and session service lifetime.
+This review leaves F01 through F10 open.
+The terminal service checks do not verify the F01 background-operation service or native writeback.
+
+Review repairs:
+
+- Resolve the main-branch conflict after the terminal helper extraction changed.
+- Inflate the font dialog from XML with the builder context.
+- Restore the previous font preview on dismissal and save only after Done.
+- Render the final output frame while the user reads scrollback.
+- Keep Unicode pairs intact during backspace, overwrite, and split input.
+- Count combining marks and wide characters for tab stops.
+- Forward backspace controls to the transcript to keep chunk boundaries independent.
+- Promote the terminal service during creation before processing a pending release.
+- Permit service startup retries after rejection.
+- Give the reconnect status a 48dp minimum target.
+- Reject failed Git output before building the release archive path.
+
+Executed evidence:
+
+| Check | Exit status | Result |
+| --- | ---: | --- |
+| Focused JVM command below | 0 | 60 tests, no failures or skips |
+| Full JVM and APK command below | 0 | 4,318 tests, no failures, 12 skips; both APKs built |
+| Focused device command below | 0 | Nine tests: eight passed, one assumption skip; two runs |
+| Release command below, first attempt | 1 | APK packaged; archive rejected an invalid Windows path |
+| Release command below, after archive repair | 0 | Unsigned Lite release APK and archive completed |
+| UI audit command below | 0 | Zero violations across two layouts and seven Java files |
+| STE100 command below | 0 | Zero sentences above 20 words |
+| `git diff --check` | 0 | No whitespace errors |
+
+The final device run checked foreground service status and successful retry after a controlled startup rejection.
+The first device run used the earlier service assertions.
+The device used `emulator-5556`, Android 12, API 31, x86_64.
+Both APK metadata files identified the isolated `.editorregression` packages before installation.
+Cortex requires ARM, so the real PTY test skipped on this device.
+The review did not verify real shell output, saturated paste interruption, or background shell survival.
+The review did not verify API 37 service policy, 16 KiB native support, or the complete UI matrix.
+The review did not execute the complete device suite.
+
+Run commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.domain.system.linux.TerminalRulesTest' --tests 'io.github.abdurazaaqmohammed.feature.system.linux.AnsiStripperTest' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+$env:ANDROID_SERIAL = 'emulator-5556'
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.system.linux.CortexShellUiInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.TerminalSessionServiceInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.CortexPtyInstrumentedTest' --console=plain
+.\gradlew.bat :app:assembleLiteRelease --console=plain
+python tools/check-ui-system.py --files app/src/main/AndroidManifest.xml app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/AnsiStripper.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/CortexPtySession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexShellActivity.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalSession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalStore.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/TerminalSessionService.java app/src/main/res/layout/activity_cortex_shell.xml app/src/main/res/layout/dialog_cortex_font_size.xml app/src/main/res/values/strings_cortex_terminal.xml
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md
+git diff --check
+```
+
+The first compile found a conflict-resolution call mismatch; the corrected build passed.
+The release archive used `nogit` because the Gradle subprocess could not read Git identity.
+The release APK lacks a signature because this environment has no release signing credentials.
+Design review: the repair reuses shared controls and execution helpers, preserves module boundaries, and keeps Java files below their caps.
+The dead-code scan found no remaining terminal references to the removed fields or helper.
+No dependency changed.
+Local command logs use the `pr379-` prefix under the Windows temporary directory.
+Gradle XML reports supply the test counts; the device console prints an inconsistent completion count.
+Keep the XML counts as the evidence.
+
+### PR #380 review scope
+
+Read [PR_380_REVIEW.md](PR_380_REVIEW.md) for the repairs, commands, counts, and limits.
+The export tests passed on API 24 and API 31.
+The full JVM suite passed 4,324 tests per flavor, with 12 skips.
+These checks do not close F01 through F10.
+A new API 31 baseline reproduced stale contracts and the symbol settings callback defect.
+The baseline logs are under `build/pr362-baseline`.
+The baseline contains incomplete classes and does not establish complete application acceptance.
 
 ## 3. Repair order
 

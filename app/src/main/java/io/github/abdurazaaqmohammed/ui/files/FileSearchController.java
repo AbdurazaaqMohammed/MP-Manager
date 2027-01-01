@@ -103,6 +103,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -2713,8 +2714,209 @@ public class FileSearchController {
         }
     }
 
-    private void showContentHitsDialog(List<ContentHit> hits, String query, boolean regex, boolean matchCase) {
-        FileSearchFilterDialogHelper.showContentHitsDialog(this, hits, query, regex, matchCase);
+    private void showContentHitsDialog(final List<ContentHit> hits,
+            String query, boolean regex, boolean matchCase) {
+        LinkedHashMap<String, XmlFileGroup> groupsMap = new LinkedHashMap<>();
+        for (ContentHit hit : hits) {
+            String path = (hit.displayPath() != null && !hit.displayPath().isEmpty()) ? hit.displayPath() : hit.file().getName();
+            XmlFileGroup group = groupsMap.get(path);
+            if (group == null) {
+                group = new XmlFileGroup(path);
+                groupsMap.put(path, group);
+            }
+            group.hits.add(hit);
+        }
+        List<XmlFileGroup> allGroups = new ArrayList<>(groupsMap.values());
+        List<XmlFileGroup> filteredGroups = new ArrayList<>(allGroups);
+
+        MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
+        Context dialogContext = builder.getContext();
+
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout header = new LinearLayout(dialogContext);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = dp(16);
+        header.setPadding(pad, pad, pad, dp(8));
+
+        TextView titleText = new TextView(dialogContext);
+        titleText.setText(activity.getString(R.string.search_results_count, filteredGroups.size()));
+        titleText.setTextSize(18);
+        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.applyTo(titleText);
+        titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        header.addView(titleText);
+
+        MaterialButton filterBtn = UiButtons.createIcon(
+                dialogContext, R.drawable.baseline_search_24, dialogContext.getString(R.string.filter));
+        header.addView(filterBtn);
+        root.addView(header);
+
+        TextInputLayout filterField = MpFields.outlinedText(
+                dialogContext, dialogContext.getString(R.string.filter), null, false);
+        EditText searchInput = filterField.getEditText();
+        if (searchInput != null) {
+            searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+            AppFont.applyTo(searchInput);
+        }
+        filterField.setVisibility(View.GONE);
+        root.addView(filterField);
+
+        filterBtn.setOnClickListener(v -> {
+            if (filterField.getVisibility() == View.VISIBLE) {
+                filterField.setVisibility(View.GONE);
+                if (searchInput != null) searchInput.setText("");
+            } else {
+                filterField.setVisibility(View.VISIBLE);
+                if (searchInput != null) searchInput.requestFocus();
+            }
+        });
+
+        RecyclerView list = new RecyclerView(dialogContext);
+        list.setLayoutManager(new LinearLayoutManager(dialogContext));
+        LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f);
+        list.setLayoutParams(listParams);
+        root.addView(list);
+
+        ResponsiveButtonBar bottomBar = UiButtons.createResponsiveBar(dialogContext, true);
+
+        MaterialButton clearBtn = UiButtons.create(dialogContext, R.string.clear, 0, UiButtons.Variant.TEXT);
+        UiButtons.configureCompactPill(clearBtn);
+        UiButtons.applyErrorStyle(clearBtn, false);
+        bottomBar.addView(clearBtn);
+
+        MaterialButton closeBtn = UiButtons.create(dialogContext, R.string.close, 0, UiButtons.Variant.TONAL);
+        UiButtons.configureCompactPill(closeBtn);
+        bottomBar.addView(closeBtn);
+
+        root.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = builder
+                .setView(root)
+                .create();
+
+        clearBtn.setOnClickListener(v -> {
+            shouldRestoreSearchDialogOnResume = false;
+            lastXmlHits = null;
+            lastXmlQuery = null;
+            dialog.dismiss();
+        });
+
+        closeBtn.setOnClickListener(v -> {
+            shouldRestoreSearchDialogOnResume = false;
+            dialog.dismiss();
+        });
+
+        activeSearchDialog = dialog;
+        shouldRestoreSearchDialogOnResume = true;
+
+        dialog.setOnDismissListener(d -> {
+            if (activeSearchDialog == dialog) {
+                activeSearchDialog = null;
+            }
+        });
+        RecyclerView.Adapter<?> adapter = new RecyclerView.Adapter<>() {
+            @NonNull
+            @Override
+            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                LinearLayout row = new LinearLayout(dialogContext);
+                row.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                int pad = (int) (12 * activity.getResources().getDisplayMetrics().density + 0.5f);
+                row.setPadding(pad, dp(8), pad, dp(8));
+
+                ImageView icon = new ImageView(dialogContext);
+                int iconSize = (int) (24 * activity.getResources().getDisplayMetrics().density + 0.5f);
+                LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(iconSize, iconSize);
+                iconParams.rightMargin = (int) (12 * activity.getResources().getDisplayMetrics().density + 0.5f);
+                icon.setLayoutParams(iconParams);
+                icon.setImageResource(R.drawable.code_24px);
+                icon.setColorFilter(0xFF3860AF);
+                row.addView(icon);
+
+                LinearLayout textCol = new LinearLayout(dialogContext);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout.LayoutParams colParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                textCol.setLayoutParams(colParams);
+
+                TextView title = new TextView(dialogContext);
+                title.setTextSize(14);
+                title.setTypeface(null, Typeface.BOLD);
+                AppFont.applyTo(title);
+                title.setSingleLine(true);
+                title.setEllipsize(TextUtils.TruncateAt.START);
+
+                TextView sub = new TextView(dialogContext);
+                sub.setTextSize(12);
+                sub.setTextColor(MaterialColors.getColor(
+                        sub, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
+                AppFont.applyTo(sub);
+                sub.setSingleLine(true);
+                sub.setEllipsize(TextUtils.TruncateAt.START);
+
+                textCol.addView(title);
+                textCol.addView(sub);
+                row.addView(textCol);
+
+                return new RecyclerView.ViewHolder(row) {
+                };
+            }
+
+            @Override
+            public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                XmlFileGroup group = filteredGroups.get(position);
+                LinearLayout row = (LinearLayout) holder.itemView;
+                LinearLayout textCol = (LinearLayout) row.getChildAt(1);
+                TextView title = (TextView) textCol.getChildAt(0);
+                TextView sub = (TextView) textCol.getChildAt(1);
+
+                String countSuffix = group.hits.size() > 1 ? " (" + group.hits.size() + ")" : "";
+                title.setText(group.fileName + countSuffix);
+                sub.setText(group.directoryPath);
+
+                row.setOnClickListener(v -> {
+                    if (!group.hits.isEmpty()) {
+                        openContentHit(group.hits.get(0), query, regex, matchCase);
+                    }
+                });
+            }
+
+            @Override
+            public int getItemCount() {
+                return filteredGroups.size();
+            }
+        };
+        list.setAdapter(adapter);
+
+        if (searchInput != null) searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(Editable s) {
+                String q = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
+                filteredGroups.clear();
+                for (XmlFileGroup g : allGroups) {
+                    if (q.isEmpty() || g.fileName.toLowerCase(Locale.ROOT).contains(q)
+                            || g.directoryPath.toLowerCase(Locale.ROOT).contains(q)) {
+                        filteredGroups.add(g);
+                    }
+                }
+                titleText.setText(activity.getString(R.string.search_results_count, filteredGroups.size()));
+                adapter.notifyDataSetChanged();
+            }
+        });
+
+        activity.dialogUtil.styleAlertDialog(dialog);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(
+                    (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.94f),
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     void openContentHit(ContentHit hit, String query, boolean regex, boolean matchCase) {

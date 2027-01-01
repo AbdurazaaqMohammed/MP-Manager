@@ -4842,7 +4842,6 @@ Layout Inspector
     <string name="translation_import_invalid_file">No se encontraron entradas de traducción válidas en el archivo seleccionado.</string>
     <string name="accent_follow_system">Sistema</string>
     <string name="accent_monochrome">Monocromo</string>
-    <string name="accent_disabled_in_black">Discapacitado en negro puro</string>
     <string name="monet_style_soft">Suave</string>
     <string name="monet_style_tonal">Tonal</string>
     <string name="monet_style_vibrant">Vibrante</string>

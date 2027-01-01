@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer.compare;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.compare.CompareTextViewMath;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineDiff;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineIgnoreMode;
@@ -10,9 +11,15 @@ import io.github.abdurazaaqmohammed.domain.compare.rules.CompareRules;
 import io.github.abdurazaaqmohammed.domain.compare.text.LoadedText;
 import io.github.abdurazaaqmohammed.domain.compare.text.TextComparePort;
 import io.github.abdurazaaqmohammed.domain.compare.text.TextDiffHunk;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffColumnSelection;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffHorizontalScrollController;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapScrollerView;
@@ -26,35 +33,53 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.InputType;
+import android.text.Selection;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.github.difflib.text.DiffRow;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Future;
 
 /**
@@ -186,8 +211,8 @@ public class CompareTextActivity extends BaseActivity {
         diffAdapter.setUnified(isUnified());
         diffListView.setLayoutManager(new LinearLayoutManager(this));
         diffListView.setAdapter(diffAdapter);
-        CompareTextActivityMergeHelperSelection.setupDiffZoomAndSelection(this);
-        CompareTextActivityMergeHelperMenus.setupSearchBar(this);
+        setupDiffZoomAndSelection();
+        setupSearchBar();
 
         names1 = labelOf(getIntent(), "label1", getIntent().getStringExtra("file1"));
         names2 = labelOf(getIntent(), "label2", getIntent().getStringExtra("file2"));
@@ -730,16 +755,547 @@ public class CompareTextActivity extends BaseActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        CompareTextActivityMergeHelperMenus.prepareOptionsMenu(this, menu);
+        prepareOptionsMenu(menu);
         return super.onPrepareOptionsMenu(menu);
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (CompareTextActivityMergeHelperMenus.onOptionsItemSelected(this, item)) {
+        // Handles compare text menu items; unhandled items fall through to super.
+        int id = item.getItemId();
+        if (id == android.R.id.home) {
+            finish();
+            return true;
+        }
+        if (id == R.id.action_compare_text_exit) {
+            finish();
+            return true;
+        }
+        if (id == R.id.action_view_auto) {
+            item.setChecked(true);
+            setViewMode(ViewMode.AUTO);
+            return true;
+        }
+        if (id == R.id.action_view_side) {
+            item.setChecked(true);
+            setViewMode(ViewMode.SIDE_BY_SIDE);
+            return true;
+        }
+        if (id == R.id.action_view_unified) {
+            item.setChecked(true);
+            setViewMode(ViewMode.UNIFIED);
+            return true;
+        }
+        if (id == R.id.action_ignore_none) {
+            item.setChecked(true);
+            setIgnoreMode(LineIgnoreMode.NONE);
+            return true;
+        }
+        if (id == R.id.action_ignore_trim) {
+            item.setChecked(true);
+            setIgnoreMode(LineIgnoreMode.TRIM);
+            return true;
+        }
+        if (id == R.id.action_ignore_whitespace) {
+            item.setChecked(true);
+            setIgnoreMode(LineIgnoreMode.WHITESPACE);
+            return true;
+        }
+        if (id == R.id.action_ignore_whitespace_empty) {
+            item.setChecked(true);
+            setIgnoreMode(LineIgnoreMode.WHITESPACE_EMPTY);
+            return true;
+        }
+        if (id == R.id.action_match_case) {
+            matchCase = !matchCase;
+            item.setChecked(matchCase);
+            rebuildDiff();
+            return true;
+        }
+        if (id == R.id.action_word_wrap) {
+            wordWrap = !wordWrap;
+            item.setChecked(wordWrap);
+            ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+                    .putBoolean(PREF_WORD_WRAP, wordWrap).apply();
+            if (selectionOverlay != null) selectionOverlay.clearSelection();
+            diffCanvasView.setWordWrap(wordWrap);
+            if (diffScroll != null) diffScroll.setWordWrap(wordWrap);
+            diffAdapter.notifyDataSetChanged();
+            return true;
+        }
+        if (id == R.id.action_filter_all) {
+            item.setChecked(true);
+            setFilterMode(LineFilterMode.ALL);
+            return true;
+        }
+        if (id == R.id.action_filter_differences) {
+            item.setChecked(true);
+            setFilterMode(LineFilterMode.DIFFERENT);
+            return true;
+        }
+        if (id == R.id.action_filter_same) {
+            item.setChecked(true);
+            setFilterMode(LineFilterMode.SAME);
+            return true;
+        }
+        if (id == R.id.action_export_diff) {
+            exportDiff();
+            return true;
+        }
+        if (id == R.id.action_diff_search) {
+            openSearchBar();
+            return true;
+        }
+        if (id == R.id.action_diff_jump) {
+            showJumpDialog();
+            return true;
+        }
+        if (id == R.id.action_prev_diff) {
+            gotoPreviousDifference();
+            return true;
+        }
+        if (id == R.id.action_next_diff) {
+            gotoNextDifference();
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    void prepareOptionsMenu(Menu menu) {
+        MenuItem auto = menu.findItem(R.id.action_view_auto);
+        MenuItem side = menu.findItem(R.id.action_view_side);
+        MenuItem unified = menu.findItem(R.id.action_view_unified);
+        if (auto != null) auto.setChecked(viewMode == ViewMode.AUTO);
+        if (side != null) side.setChecked(viewMode == ViewMode.SIDE_BY_SIDE);
+        if (unified != null) unified.setChecked(viewMode == ViewMode.UNIFIED);
+
+        MenuItem ignoreNone = menu.findItem(R.id.action_ignore_none);
+        MenuItem ignoreTrim = menu.findItem(R.id.action_ignore_trim);
+        MenuItem ignoreWs = menu.findItem(R.id.action_ignore_whitespace);
+        MenuItem ignoreWsEmpty = menu.findItem(R.id.action_ignore_whitespace_empty);
+        if (ignoreNone != null) ignoreNone.setChecked(ignoreMode == LineIgnoreMode.NONE);
+        if (ignoreTrim != null) ignoreTrim.setChecked(ignoreMode == LineIgnoreMode.TRIM);
+        if (ignoreWs != null) ignoreWs.setChecked(ignoreMode == LineIgnoreMode.WHITESPACE);
+        if (ignoreWsEmpty != null) ignoreWsEmpty.setChecked(ignoreMode == LineIgnoreMode.WHITESPACE_EMPTY);
+
+        MenuItem filterAll = menu.findItem(R.id.action_filter_all);
+        MenuItem filterDiff = menu.findItem(R.id.action_filter_differences);
+        MenuItem filterSame = menu.findItem(R.id.action_filter_same);
+        if (filterAll != null) filterAll.setChecked(filterMode == LineFilterMode.ALL);
+        if (filterDiff != null) filterDiff.setChecked(filterMode == LineFilterMode.DIFFERENT);
+        if (filterSame != null) filterSame.setChecked(filterMode == LineFilterMode.SAME);
+
+        MenuItem match = menu.findItem(R.id.action_match_case);
+        if (match != null) match.setChecked(matchCase);
+        MenuItem wrap = menu.findItem(R.id.action_word_wrap);
+        if (wrap != null) wrap.setChecked(wordWrap);
+
+        MenuItem prevDiff = menu.findItem(R.id.action_prev_diff);
+        MenuItem nextDiff = menu.findItem(R.id.action_next_diff);
+        if (prevDiff != null) prevDiff.setEnabled(!diffPositions.isEmpty());
+        if (nextDiff != null) nextDiff.setEnabled(!diffPositions.isEmpty());
+    }
+
+    void showJumpDialog() {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                getString(R.string.enter_line_to_jump_to),
+                "1…" + visibleLines.size(), false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        AppFont.applyTo(input);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(R.string.jump_to_line)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, null);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            CharSequence text = input.getText();
+            if (TextUtils.isEmpty(text)) {
+                field.setError(getString(R.string.enter_line_to_jump_to));
+                return;
+            }
+            try {
+                int index = CompareTextViewMath.defaultInstance.parseJumpLineIndex(
+                        text, visibleLines.size());
+                scrollToDiffLine(index);
+                dialog.dismiss();
+            } catch (NumberFormatException e) {
+                field.setError(getString(R.string.value_is_out_of_range));
+            }
+        });
+    }
+
+    void setupSearchBar() {
+        findViewById(R.id.text_search_next).setOnClickListener(v -> stepSearch(1));
+        findViewById(R.id.text_search_prev).setOnClickListener(v -> stepSearch(-1));
+        findViewById(R.id.text_search_close).setOnClickListener(v -> closeSearchBar());
+        findViewById(R.id.text_search_history).setOnClickListener(v -> showSearchHistory(v));
+        searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            stepSearch(1);
+            return true;
+        });
+    }
+
+    /** Shows the search bar, pre-filled with the last searched string. */
+    void openSearchBar() {
+        searchBar.setVisibility(View.VISIBLE);
+        List<SearchHistoryStore.Item> history =
+                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
+        String last = history.isEmpty() ? "" : history.get(0).query;
+        searchInput.setText(last);
+        searchInput.setSelection(last.length());
+        searchInput.requestFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    void closeSearchBar() {
+        searchBar.setVisibility(View.GONE);
+        lastSearchIndex = -1;
+        activeSearchQuery = "";
+        diffCanvasView.setSearchQuery("", matchCase);
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+    }
+
+    void showSearchHistory(View anchor) {
+        List<SearchHistoryStore.Item> history =
+                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
+        if (history.isEmpty()) {
+            feedback(R.string.history);
+            return;
+        }
+        SearchHistoryDropdown.show(this, anchor, history, new SearchHistoryDropdown.Listener() {
+            @Override
+            public void onSelect(String query) {
+                searchInput.setText(query);
+                searchInput.setSelection(query.length());
+                stepSearch(1);
+            }
+
+            @Override
+            public void onChanged(List<SearchHistoryStore.Item> items) {
+                ServiceLocator.get().searchHistoryStore().save(
+                        SearchHistoryStore.KEY_COMPARE_TEXT, items);
+            }
+        });
+    }
+
+    /** Moves to the next ({@code direction} &gt; 0) or previous match, wrapping around. */
+    void stepSearch(int direction) {
+        String query = searchInput.getText() == null
+                ? "" : searchInput.getText().toString().trim();
+        if (TextUtils.isEmpty(query) || visibleLines.isEmpty()) {
+            feedback(R.string.no_matches_found);
+            return;
+        }
+        if (!query.equals(activeSearchQuery)) {
+            activeSearchQuery = query;
+            lastSearchIndex = direction > 0 ? -1 : visibleLines.size();
+            diffCanvasView.setSearchQuery(query, matchCase);
+            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_TEXT, query);
+        }
+        String needle = matchCase ? query : query.toLowerCase(Locale.ROOT);
+        int found = CompareTextViewMath.defaultInstance.findNextMatch(
+                visibleLines, needle, matchCase, lastSearchIndex, direction);
+        if (found < 0) {
+            feedback(R.string.no_matches_found);
+            return;
+        }
+        lastSearchIndex = found;
+        scrollToDiffLine(found);
+    }
+
+    /** Wires canvas zoom, row selection overlay, and the shared horizontal scroll controller. */
+    void setupDiffZoomAndSelection() {
+        io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay.attach(diffCanvasView);
+        diffCanvasView.setWordWrap(wordWrap);
+        diffCanvasView.setZoomScale(zoomScale);
+        diffCanvasView.setOnZoomChangeListener((scale, finished) -> {
+            zoomScale = scale;
+            if (diffScroll != null) diffScroll.setZoomScale(scale);
+            if (finished) {
+                persistZoomScale(scale);
+            }
+        });
+        diffCanvasView.setOnLineLongPressListener((leftPane, lineIndex, lineNumber,
+                                                   lineText, hunkIndex) ->
+                showSideLineActionsDialog(leftPane, lineIndex, lineNumber, lineText, hunkIndex));
+
+        TypedValue highlightTv = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.textColorHighlight, highlightTv, true)) {
+            if (highlightTv.resourceId != 0) {
+                selectionHighlightColor = ContextCompat.getColor(this, highlightTv.resourceId);
+            } else if (highlightTv.data != 0) {
+                selectionHighlightColor = highlightTv.data;
+            }
+        }
+        selectionOverlay = findViewById(R.id.text_diff_selection_overlay);
+        if (selectionOverlay != null) {
+            selectionOverlay.attach(diffListView, createSelectionHost());
+        }
+
+        diffScroll = new DiffHorizontalScrollController(this, diffListView, true,
+                new DiffHorizontalScrollController.Host() {
+                    @Override
+                    public void applyScrollToHolder(@NonNull RecyclerView.ViewHolder holder, int scrollX) {
+                        if (holder instanceof DiffAdapter.UnifiedHolder unified) {
+                            if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
+                            if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
+                        }
+                    }
+
+                    @Override
+                    public boolean isDraggingSelection() {
+                        return selectionOverlay != null && selectionOverlay.isDragging();
+                    }
+
+                    @Override
+                    public void cancelSelectionGesture() {
+                        if (selectionOverlay != null) selectionOverlay.cancelPendingGesture();
+                    }
+
+                    @Override
+                    public void hideSelectionActionMode() {
+                        if (selectionOverlay != null) selectionOverlay.hideActionModeTemporarily(2500);
+                    }
+
+                    @Override
+                    public void revealSelectionActionMode() {
+                        if (selectionOverlay != null && !selectionOverlay.isDragging()) {
+                            selectionOverlay.revealActionMode();
+                        }
+                    }
+
+                    @Override
+                    public void onAfterScrollApplied() {
+                        if (selectionOverlay != null) selectionOverlay.invalidate();
+                    }
+
+                    @Override
+                    public void onZoomChanged(float scale, boolean finished) {
+                        zoomScale = scale;
+                        diffCanvasView.setZoomScale(scale);
+                        applyZoomToVisibleUnifiedRows(scale);
+                        if (selectionOverlay != null) selectionOverlay.invalidate();
+                        if (finished) {
+                            persistZoomScale(scale);
+                            if (diffListView != null) diffListView.requestLayout();
+                        }
+                    }
+                });
+        diffScroll.setUnified(true);
+        diffScroll.setZoomScale(zoomScale);
+        diffScroll.setWordWrap(wordWrap);
+    }
+
+    private void applyZoomToVisibleUnifiedRows(float scale) {
+        if (diffListView == null) return;
+        int containerW = diffListView.getWidth();
+        int count = diffListView.getChildCount();
+        for (int i = 0; i < count; i++) {
+            RecyclerView.ViewHolder holder = diffListView.getChildViewHolder(diffListView.getChildAt(i));
+            if (holder instanceof DiffAdapter.UnifiedHolder u) {
+                DiffHorizontalScrollController.applyUnifiedZoom(
+                        u.numOld, u.markerOld, u.textOld,
+                        u.numNew, u.markerNew, u.textNew,
+                        scale, containerW, maxUnifiedLineNumber);
+            }
+        }
+    }
+
+    DiffSelectionOverlayView.Host createSelectionHost() {
+        return new DiffSelectionOverlayView.Host() {
+            @Override
+            public int getRowCount() {
+                return visibleLines.size();
+            }
+
+            @Override
+            public boolean isUnifiedMode() {
+                return true;
+            }
+
+            @Override
+            public boolean isLineAvailable(int row, int side, int subLine) {
+                if (row < 0 || row >= visibleLines.size() || side != DiffColumnSelection.SIDE_UNIFIED) {
+                    return false;
+                }
+                return CompareTextViewMath.defaultInstance.isUnifiedSubLineAvailable(
+                        visibleLines.get(row).tag, subLine);
+            }
+
+            @NonNull
+            @Override
+            public String getLineText(int row, int side, int subLine) {
+                if (row < 0 || row >= visibleLines.size()) return "";
+                LineDiff line = visibleLines.get(row);
+                String txt = subLine == 1 ? line.newLine : line.oldLine;
+                return DualDiffCanvasView.sanitizeDisplayText(txt);
+            }
+
+            @Nullable
+            @Override
+            public TextView findRowTextView(@NonNull RecyclerView.ViewHolder holder, int side, int subLine) {
+                if (holder instanceof DiffAdapter.UnifiedHolder u) {
+                    return subLine == 1 ? u.textNew : u.textOld;
+                }
+                return null;
+            }
+
+            @Override
+            public int detectSideAt(@NonNull RecyclerView.ViewHolder holder, float xInRecycler) {
+                return DiffColumnSelection.SIDE_UNIFIED;
+            }
+
+            @Override
+            public int detectSubLineAt(@NonNull RecyclerView.ViewHolder holder, int side, float yInRecycler) {
+                if (holder instanceof DiffAdapter.UnifiedHolder u) {
+                    return CompareTextViewMath.defaultInstance.detectUnifiedSubLine(
+                            yInRecycler, u.itemView.getTop(), u.rowOld.getBottom(),
+                            u.rowNew.getVisibility() == View.VISIBLE,
+                            u.rowOld.getVisibility() == View.VISIBLE);
+                }
+                return 0;
+            }
+
+            @Override
+            public void refreshVisibleSelection() {
+                diffAdapter.refreshVisibleSelection(diffListView);
+            }
+
+            @Override
+            public void onCopySelected(@NonNull String text) {
+                copyTextWithNotice(text, getString(
+                        R.string.copied_to_clipboard, getString(android.R.string.copy)));
+            }
+
+            @Override
+            public void onShareSelected(@NonNull String text) {
+                Intent share = new Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(share, getString(R.string.share)));
+            }
+        };
+    }
+
+    void showSideLineActionsDialog(boolean leftPane,
+                                   int lineIndex, int lineNumber,
+                                   @NonNull String sanitizedLine, int hunkIndex) {
+        if (isFinishing() || isDestroyed()) return;
+        List<String> sideLines = leftPane ? rawLeftPaneLines : rawRightPaneLines;
+        String exactLine = (lineIndex >= 0 && lineIndex < sideLines.size())
+                ? sideLines.get(lineIndex) : sanitizedLine;
+        TextDiffHunk hunk = (hunkIndex >= 0 && hunkIndex < visibleHunks.size())
+                ? visibleHunks.get(hunkIndex) : null;
+        boolean hasDiffBlock = hunk != null && hunk.tag != DiffRow.Tag.EQUAL;
+        String blockText = exactLine;
+        if (hasDiffBlock) {
+            String slice = CompareTextViewMath.defaultInstance.blockTextSlice(
+                    sideLines, leftPane ? hunk.leftStart : hunk.rightStart,
+                    leftPane ? hunk.leftEnd : hunk.rightEnd);
+            if (slice != null) {
+                blockText = slice;
+            } else {
+                hasDiffBlock = false;
+            }
+        }
+        String sideLabel = leftPane ? names1 : names2;
+        String title = TextUtils.isEmpty(sideLabel) ? getString(R.string.compare_text) : sideLabel;
+        final boolean showBlockOption = hasDiffBlock;
+        final String finalBlockText = blockText;
+        List<String> labels = new ArrayList<>(3);
+        labels.add(getString(R.string.copy_line));
+        if (showBlockOption) {
+            labels.add(getString(R.string.copy_diff));
+        }
+        labels.add(getString(R.string.select_copy_text));
+
+        AlertDialog dialog = BaseDialog.builder(this)
+                .setTitle(title)
+                .setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
+                    if (which == 0) {
+                        copyTextWithNotice(exactLine,
+                                getString(R.string.copied_to_clipboard, getString(R.string.copy_line)));
+                    } else if (showBlockOption && which == 1) {
+                        copyTextWithNotice(finalBlockText,
+                                getString(R.string.copied_to_clipboard, getString(R.string.copy_diff)));
+                    } else {
+                        showSelectableTextDialog(showBlockOption ? finalBlockText : exactLine, title);
+                    }
+                })
+                .show();
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+    }
+
+    private void showSelectableTextDialog(@NonNull String content, @NonNull String title) {
+        if (isFinishing() || isDestroyed()) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dialogContext = builder.getContext();
+        TextView tv = new TextView(dialogContext);
+        int pad = Math.round(12 * getResources().getDisplayMetrics().density);
+        tv.setPadding(pad, pad, pad, pad);
+        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setTextSize(11f);
+        tv.setTextColor(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF));
+        tv.setTextIsSelectable(true);
+        tv.setText(new SpannableString(content), TextView.BufferType.SPANNABLE);
+
+        HorizontalScrollView hScroll = new HorizontalScrollView(dialogContext);
+        hScroll.setFillViewport(true);
+        hScroll.addView(tv);
+        ScrollView vScroll = new ScrollView(dialogContext);
+        vScroll.addView(hScroll);
+
+        AlertDialog dialog = builder
+                .setTitle(title)
+                .setView(vScroll)
+                .setNeutralButton(R.string.translation_select_all, null)
+                .setPositiveButton(android.R.string.copy, (d, w) -> {
+                    int start = tv.getSelectionStart();
+                    int end = tv.getSelectionEnd();
+                    CharSequence text = tv.getText();
+                    String toCopy = (start >= 0 && end > start && text != null)
+                            ? text.subSequence(start, end).toString()
+                            : (text != null ? text.toString() : "");
+                    copyTextWithNotice(toCopy,
+                            getString(R.string.copied_to_clipboard, getString(android.R.string.copy)));
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            tv.requestFocus();
+            CharSequence text = tv.getText();
+            if (text instanceof Spannable sp) {
+                Selection.selectAll(sp);
+            }
+        });
+    }
+
+    private void copyTextWithNotice(@NonNull String text, @NonNull String notice) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("text_compare", text));
+        }
+        feedback(notice);
     }
 
     void setViewMode(ViewMode mode) {

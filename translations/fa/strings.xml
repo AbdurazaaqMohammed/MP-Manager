@@ -5173,7 +5173,6 @@
     <string name="translation_import_invalid_file">هیچ ورودی ترجمه معتبری در فایل انتخابی یافت نشد</string>
     <string name="accent_follow_system">دستگاه</string>
     <string name="accent_monochrome">تک رنگ</string>
-    <string name="accent_disabled_in_black">غیر فعال در رنگ مشکی خالص</string>
     <string name="monet_style_soft">نرم</string>
     <string name="monet_style_tonal">تونال</string>
     <string name="monet_style_vibrant">پر جنب و جوش</string>

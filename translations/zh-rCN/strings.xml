@@ -2275,7 +2275,6 @@ Layout Inspector
     <string name="translation_dict_dir_failed">无法创建词典文件夹</string>
     <string name="accent_follow_system">跟随系统</string>
     <string name="accent_monochrome">单色</string>
-    <string name="accent_disabled_in_black">纯黑模式下已禁用</string>
     <string name="monet_style_soft">柔和</string>
     <string name="monet_style_tonal">标准</string>
     <string name="monet_style_vibrant">鲜艳</string>
@@ -4781,4 +4780,26 @@ Layout Inspector
     <string name="cortex_runtime_missing">Cortex 此版本中缺少运行时库</string>
     <string name="cortex_unsupported">该设备无法运行 Cortex：它需要 64 位或 32 位 ARM CPU 和 Android 7.0 或更高版本</string>
     <string name="cortex_exit_code">退出代码 %1$d</string>
+    <string name="checksum_generate_crc32">生成 .crc32</string>
+    <string name="checksum_generate_sha1">生成 .sha1</string>
+    <string name="checksum_generate_sha256">生成 .sha256</string>
+    <string name="checksum_generate_sha512">生成 .sha512</string>
+    <string name="hex_search_match_position">第 %1$d 个，共 %2$d 个</string>
+    <string name="hex_search_matches">%1$d 个匹配项</string>
+    <string name="hex_search_matches_capped">%1$d+ 个匹配项</string>
+    <string name="hex_search_no_matches">没有匹配项</string>
+    <string name="hex_search_scanning">正在搜索…</string>
+    <string name="web_resources_load_failed">部分在线资源无法加载（%1$d）。请检查网络连接并重试。</string>
+    <string name="web_retry_hint">点按“重试”以重新加载页面。</string>
+    <string name="web_ssl_error">无法建立安全连接。</string>
+    <string name="apk_endpoints_title">提取 API 端点</string>
+    <string name="apk_endpoints_scanning">正在扫描 DEX 与资源字符串…</string>
+    <string name="apk_endpoints_category_endpoint">端点</string>
+    <string name="apk_endpoints_search_hint">搜索 URL、端点、类或方法…</string>
+    <string name="apk_endpoints_summary">%1$d 个 URL · %2$d 个端点 · %3$d 个 DEX 文件 · %4$d 个 ARSC 字符串</string>
+    <string name="apk_endpoints_visible_count">显示 %1$d / %2$d</string>
+    <string name="apk_endpoints_more_evidence">另有 %1$d 条</string>
+    <string name="replace_line">替换行</string>
+    <string name="export_java_requires_android_7">Java 导出需要 Android 7.0 或更高版本</string>
+    <string name="export_target_is_directory">无法导出：%1$s 是文件夹</string>
 </resources>

@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">貼り付け</string>
     <string name="cortex_term_no_clipboard">クリップボードにはテキストがありません</string>
     <string name="cortex_term_paste_confirm">クリップボードには %1$d 行が保持されます。そのまま送信しますか？</string>
-    <string name="cortex_term_silent">シェルは行を取得しましたが、何も書き戻しませんでした。シェルは終了した可能性があります。 Ctrl-C を押すか、ターミナルを再度開きます。</string>
-    <string name="cortex_term_write_failed">端末が入力を拒否しました。シェルが終了した可能性があります</string>
+    <string name="cortex_term_write_failed">ターミナルが入力を受け付けませんでした。Ctrl-C を押してから、もう一度行を送信してください。</string>
     <string name="cortex_term_need_install">Linuxはまだインストールされていません</string>
     <string name="cortex_term_menu_new">新しいセッション</string>
     <string name="cortex_term_menu_bottom">一番下までスクロール</string>
     <string name="cortex_term_menu_clear_screen">画面をクリアする</string>
-    <string name="cortex_term_font_smaller">A− ・文字を小さくする</string>
-    <string name="cortex_term_font_larger">A+ · 大きな文字</string>
+    <string name="cortex_term_font_size">ターミナルの文字サイズ</string>
     <string name="cortex_term_cursor_back">カーソルを後方に移動</string>
     <string name="cortex_term_cursor_forward">カーソルを前に移動</string>
     <string name="cortex_term_history_previous">前のコマンド</string>

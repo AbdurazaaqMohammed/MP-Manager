@@ -7,6 +7,8 @@ import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackageAdapter;
+import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
 import io.github.abdurazaaqmohammed.domain.apk.extract.CachedPackageSnapshot;
@@ -20,11 +22,15 @@ import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.ui.apk.ExtractOptionAdapter;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -33,11 +39,18 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.text.CompareUtils;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -52,17 +65,28 @@ import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.tabs.TabLayout;
 import com.reandroid.apk.APKLogger;
 
@@ -75,12 +99,15 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.domain.apk.ExtractSizeRules;
+import io.github.abdurazaaqmohammed.ui.common.components.CompressionSelector;
+import net.lingala.zip4j.model.enums.CompressionLevel;
 
 public class APKExtractorActivity extends BaseActivity {
     private final AppRecyclerViewAdapter[] appAdapter = new AppRecyclerViewAdapter[2];
@@ -254,7 +281,116 @@ public class APKExtractorActivity extends BaseActivity {
             getWindow().setNavigationBarContrastEnforced(true);
         }
 
-        findViewById(R.id.settingsButton).setOnClickListener(v -> ApkExtractSettingsDialogHelper.showSettingsDialog(this));
+        findViewById(R.id.settingsButton).setOnClickListener(v -> showSettingsDialog());
+    }
+
+    private void showSettingsDialog() {
+        MaterialAlertDialogBuilder settingsBuilder = BaseDialog.builder(this);
+        android.content.Context settingsDialogContext = settingsBuilder.getContext();
+        ScrollView settingsMenu = (ScrollView) LayoutInflater.from(settingsDialogContext).inflate(R.layout.extractor_settings, null);
+
+        CompoundButton signToggle = settingsMenu.findViewById(R.id.signToggle);
+        signToggle.setChecked(signApk);
+        signToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked) {
+                styleAlertDialog(BaseDialog.builder(this)
+                        .setTitle(rss.getString(R.string.warning))
+                        .setMessage(rss.getString(R.string.warn_sign))
+                        .setNegativeButton(rss.getString(android.R.string.cancel), (dialog, which) -> {
+                            signToggle.setChecked(signApk = false);
+                            dialog.dismiss();
+                        })
+                        .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                            signApk = true;
+                            dialog.dismiss();
+                        })
+                        .create());
+            }
+        });
+
+        UiStorePort.Store defaultSettings =
+                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+        CheckBox autosignBox = settingsMenu.findViewById(R.id.autosign);
+        autosignBox.setChecked(defaultSettings.getBoolean("autosign", true));
+        autosignBox.setOnCheckedChangeListener((buttonView, isChecked) -> defaultSettings.edit().putBoolean("autosign", isChecked).apply());
+        settingsMenu.findViewById(R.id.sign_settings).setOnClickListener(v1 -> SignatureKeyDialog.show(this));
+
+        CompoundButton antisplitToggle = settingsMenu.findViewById(R.id.antisplitToggle);
+        if (LegacyUtils.aboveSdk20) {
+            antisplitToggle.setChecked(antisplit);
+            antisplitToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                antisplit = isChecked;
+                signToggle.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+            });
+        } else {
+            antisplit = false;
+            antisplitToggle.setVisibility(View.GONE);
+        }
+
+        CompoundButton pkgNameToggle = settingsMenu.findViewById(R.id.pkgNameToggle);
+        pkgNameToggle.setChecked(saveWithPkgName);
+        pkgNameToggle.setOnCheckedChangeListener((buttonView, isChecked) -> saveWithPkgName = isChecked);
+
+        try {
+            AutoCompleteTextView dateFormatTv = settingsMenu.findViewById(R.id.dateFormatTv);
+            TextView dateFormatPreview = settingsMenu.findViewById(R.id.dateFormatPreview);
+            if (dateFormatTv != null) {
+                List<String> presets = new ArrayList<>(Arrays.asList("default", "locale", "yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy HH:mm", "MM/dd/yyyy hh:mm a", "yyyy-MM-dd", "dd MMM yyyy HH:mm", "HH:mm dd-MM-yyyy"));
+                if (dateFormat != null && !presets.contains(dateFormat)) presets.add(dateFormat);
+                dateFormatTv.setText(dateFormat == null ? "default" : dateFormat, false);
+                dateFormatTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, presets));
+                Runnable updatePreview = () -> {
+                    if (dateFormatPreview != null) {
+                        String cur = dateFormatTv.getText() == null ? "default" : dateFormatTv.getText().toString().trim();
+                        if (cur.isEmpty()) cur = "default";
+                        dateFormatPreview.setText(formatDate(System.currentTimeMillis(), cur));
+                    }
+                };
+                updatePreview.run();
+                dateFormatTv.setOnItemClickListener((p, v2, pos, id) -> {
+                    dateFormat = presets.get(pos);
+                    updatePreview.run();
+                    refreshDateStrings();
+                    reloadListView();
+                });
+                dateFormatTv.addTextChangedListener(new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                    @Override public void afterTextChanged(Editable s) {
+                        String cur = s.toString().trim();
+                        if (cur.isEmpty()) cur = "default";
+                        dateFormat = cur;
+                        if (dateFormatPreview != null) dateFormatPreview.setText(formatDate(System.currentTimeMillis(), cur));
+                        refreshDateStrings();
+                        reloadListView();
+                    }
+                });
+            }
+        } catch (Exception ignored) { }
+
+
+
+        try {
+            AutoCompleteTextView compressTv = settingsMenu.findViewById(R.id.compressLevelTv);
+            if (compressTv != null) {
+                UiStorePort.Store defSettings = ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences");
+                CompressionSelector.bindApk(compressTv,
+                        defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()),
+                        level -> defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, level).apply());
+            }
+        } catch (Exception ignored) { }
+
+        TextView title = new TextView(settingsDialogContext);
+        AppFont.applyTo(title);
+        title.setText(rss.getString(R.string.settings));
+        title.setTextSize(25);
+        AlertDialog settingsDialog = settingsBuilder
+                .setCustomTitle(title)
+                .setView(settingsMenu)
+                .setPositiveButton(rss.getString(R.string.close), (dialog, which) -> dialog.dismiss())
+                .create();
+        KeyboardUtil.resizeForIme(settingsDialog);
+        styleAlertDialog(settingsDialog);
     }
 
     void reloadListView() {
@@ -604,11 +740,313 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     public AppActions buildAppActions(PackageDetails ai) {
-        return ApkExtractOptionDialogHelper.buildAppActions(this, ai);
+        AppActions out = new AppActions();
+        List<String> displayList = out.displayList;
+        List<Integer> iconList = out.iconList;
+        List<Integer> actionIds = out.actionIds;
+
+        displayList.add(getString(R.string.extract_apk));
+        iconList.add(ai.isSplit && !antisplit ? R.drawable.archive_24px : R.drawable.save_24px);
+        actionIds.add(0);
+
+        displayList.add(getString(R.string.share_apk));
+        iconList.add(R.drawable.baseline_share_24);
+        actionIds.add(1);
+
+        displayList.add(getString(R.string.open_in_play_store));
+        iconList.add(R.drawable.baseline_open_in_new_24);
+        actionIds.add(111);
+
+        displayList.add(getString(R.string.launch));
+        iconList.add(R.drawable.baseline_open_in_new_24);
+        actionIds.add(100);
+
+        displayList.add(getString(R.string.app_info));
+        iconList.add(R.drawable.baseline_info_24);
+        actionIds.add(101);
+
+        displayList.add(getString(R.string.uninstall));
+        iconList.add(R.drawable.baseline_delete_24);
+        actionIds.add(102);
+
+        if (showExtractRes) {
+            displayList.add(getString(R.string.extract_resources));
+            iconList.add(R.drawable.inventory_2_24px);
+            actionIds.add(2);
+        }
+        if (showExtractDex) {
+            displayList.add(getString(R.string.extract_dex));
+            iconList.add(R.drawable.baseline_folder_zip_24);
+            actionIds.add(3);
+        }
+        if (showExtractManifest) {
+            displayList.add(getString(R.string.extract_manifest));
+            iconList.add(R.drawable.baseline_text_snippet_24);
+            actionIds.add(4);
+        }
+        if (showExtractBase) {
+            displayList.add(getString(R.string.extract_base_apk));
+            iconList.add(R.drawable.apk_document_24px);
+            actionIds.add(5);
+        }
+        if (showExtractLibs) {
+            displayList.add(getString(R.string.extract_libs));
+            iconList.add(R.drawable.baseline_folder_zip_24);
+            actionIds.add(6);
+        }
+        if (showExtractIcon) {
+            displayList.add(getString(R.string.extract_icon));
+            iconList.add(R.drawable.image_24px);
+            actionIds.add(7);
+        }
+
+        if(showLaunchActivities) {
+            displayList.add(getString(R.string.launch_activity));
+            iconList.add(R.drawable.baseline_open_in_new_24);
+            actionIds.add(107);
+        }
+        if (ai.isSplit) {
+            if (showExtractSplit) {
+                displayList.add(getString(R.string.choose_split_apk));
+                iconList.add(R.drawable.baseline_arrow_drop_down_24);
+                actionIds.add(103);
+            }
+            if(antisplit) {
+                displayList.add(getString(R.string.save_split_apks));
+                iconList.add(R.drawable.archive_24px);
+                actionIds.add(106);
+            } else {
+                displayList.add(getString(R.string.antisplit_merge_and_save));
+                iconList.add(R.drawable.baseline_compress_24);
+                actionIds.add(104);
+            }
+
+            displayList.add(getString(R.string.antisplit_merge_and_share));
+            iconList.add(R.drawable.baseline_share_24);
+            actionIds.add(105);
+        }
+
+        if (ai.apkDir != null && !ai.apkDir.isEmpty()) {
+            displayList.add(getString(R.string.open_apk_dir));
+            iconList.add(R.drawable.folder_24px);
+            actionIds.add(108);
+        }
+        if (ai.dataDir != null && !ai.dataDir.isEmpty()) {
+            displayList.add(getString(R.string.open_data_dir));
+            iconList.add(R.drawable.folder_24px);
+            actionIds.add(109);
+        }
+        if (ai.extDataDir != null && !ai.extDataDir.isEmpty()) {
+            displayList.add(getString(R.string.open_ext_data_dir));
+            iconList.add(R.drawable.folder_24px);
+            actionIds.add(110);
+        }
+
+        if (ServiceLocator.get().apkExtractPackageInstallQuery().isRootExtractorAvailable()) {
+            displayList.add(getString(R.string.clear_app_data));
+            iconList.add(R.drawable.baseline_delete_24);
+            actionIds.add(200);
+
+            displayList.add(getString(R.string.force_stop));
+            iconList.add(R.drawable.stop_circle_24px);
+            actionIds.add(201);
+
+            displayList.add(getString(R.string.enable_app));
+            iconList.add(R.drawable.baseline_check_circle_24);
+            actionIds.add(202);
+
+            displayList.add(getString(R.string.disable_app));
+            iconList.add(R.drawable.visibility_off_24px);
+            actionIds.add(203);
+
+            displayList.add(getString(R.string.uninstall_roots));
+            iconList.add(R.drawable.baseline_delete_24);
+            actionIds.add(204);
+        }
+
+        return out;
     }
 
     public void handleAppAction(int actionId, PackageDetails ai, AppRecyclerViewAdapter adapter) {
-        ApkExtractOptionDialogHelper.handleAppAction(this, actionId, ai, adapter);
+        int groupPosition = adapter == null ? -1 : adapter.filteredAppInfoList.indexOf(ai);
+        if (actionId == 0 || actionId == 1 || (actionId >= 104 && actionId <= 106)) {
+            if (groupPosition < 0) return;
+        }
+
+        if (actionId == 0) extract(groupPosition, antisplit, true);
+        else if (actionId == 1) share(groupPosition, antisplit);
+        else if (actionId < 100) {
+            if (groupPosition < 0) return;
+            adapter.selectedItems.clear();
+            adapter.selectedItems.add(ai.packageName);
+            performAction(actionId, adapter);
+            adapter.clearSelection();
+        } else {
+            String packageName = ai.packageName;
+            switch (actionId) {
+                    case 100: // Launch
+                        if (!ServiceLocator.get().apkExtractPackageInstallQuery().launchApp(packageName))
+                            feedback(getString(R.string.cannot_launch_app));
+                        break;
+                    case 111: // Open in Play Store
+                        ServiceLocator.get().apkExtractPackageInstallQuery().openPlayStore(packageName);
+                        break;
+                    case 101: // App Info
+                        ServiceLocator.get().apkExtractPackageInstallQuery().openAppInfoSettings(packageName);
+                        break;
+                    case 102: // Uninstall
+                        ServiceLocator.get().apkExtractPackageInstallQuery().requestUninstall(packageName);
+                        break;
+                    case 103: // Choose split APK
+                        List<File> siblingApks = ServiceLocator.get().apkExtractPackageInstallQuery()
+                                .listSiblingApks(new File(ai.filePath));
+                        ArrayList<File> splitting = new ArrayList<>();
+                        ArrayList<String> splitties = new ArrayList<>();
+                        for (File f : siblingApks) {
+                            if (f == null) continue;
+                            splitting.add(f);
+                            splitties.add(f.getName());
+                        }
+                        CharSequence[] displayArr = new CharSequence[splitties.size()];
+                        styleAlertDialog(BaseDialog.builder(this)
+                                .setSingleChoiceItems(splitties.toArray(displayArr), -1, (dialog, which) -> {
+                                    if (ask) {
+                                        File f = superSplit = splitting.get(which);
+                                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                                .addCategory(Intent.CATEGORY_OPENABLE)
+                                                .setType("application/vnd.android.package-archive")
+                                                .putExtra(Intent.EXTRA_TITLE, f.getName()), 5010);
+                                    }
+                                }).create());
+                        break;
+                    case 104: // Antisplit merge and save
+                        extract(groupPosition, true, true);
+                        break;
+                    case 105: // Antisplit merge and share
+                        share(groupPosition, true);
+                        break;
+                    case 106: // Antisplit =true save split apk as apks
+                        extract(groupPosition, false, true);
+                        break;
+                    case 108:
+                        openInFileManager(ai.apkDir);
+                        break;
+                    case 109:
+                        openInFileManager(ai.dataDir);
+                        break;
+                    case 110:
+                        openInFileManager(ai.extDataDir);
+                        break;
+                    case 107: // Launch activity
+                        try {
+                            List<String> activities = ServiceLocator.get().apkExtractPackageInstallQuery()
+                                    .getPackageActivities(ai.packageName);
+                            if (activities.isEmpty()) feedback(getString(R.string.no_launch_activities));
+
+                            else {
+                                final List<String> labelsList = new ArrayList<>(activities);
+
+                                MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+
+                                View dialogView = getLayoutInflater().inflate(R.layout.dialog_label_search, null);
+                                EditText searchEt = dialogView.findViewById(R.id.searchEt);
+
+                                builder.setView(dialogView);
+
+                                AlertDialog dialog = builder.create();
+
+                                RecyclerView lv = dialogView.findViewById(R.id.listView);
+                                lv.setLayoutManager(new LinearLayoutManager(this));
+                                lv.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+                                ListAdapter<String, RecyclerView.ViewHolder> finalAdapter = new ListAdapter<>(
+                                        new DiffUtil.ItemCallback<String>() {
+                                            @Override
+                                            public boolean areItemsTheSame(@NonNull String a, @NonNull String b) {
+                                                return a.equals(b);
+                                            }
+
+                                            @Override
+                                            public boolean areContentsTheSame(@NonNull String a, @NonNull String b) {
+                                                return a.equals(b);
+                                            }
+                                        }) {
+                                    @NonNull
+                                    @Override
+                                    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                                        View v = APKExtractorActivity.this.getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false);
+                                        android.util.TypedValue tv = new android.util.TypedValue();
+                                        if (APKExtractorActivity.this.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
+                                            v.setBackgroundResource(tv.resourceId);
+                                        }
+                                        return new RecyclerView.ViewHolder(v) {};
+                                    }
+
+                                    @Override
+                                    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                                        String selected = getItem(position);
+                                        TextView tv = holder.itemView.findViewById(android.R.id.text1);
+                                        tv.setText(selected);
+                                        holder.itemView.setOnClickListener(v -> {
+                                            dialog.dismiss();
+                                            ServiceLocator.get().apkExtractPackageInstallQuery()
+                                                    .launchActivity(packageName, selected);
+                                        });
+                                    }
+                                };
+                                lv.setAdapter(finalAdapter);
+                                finalAdapter.submitList(new ArrayList<>(labelsList));
+
+                                searchEt.addTextChangedListener(new TextWatcher() {
+                                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                                    @Override public void afterTextChanged(Editable s) {
+                                        String q = s.toString().toLowerCase().trim();
+                                        ArrayList<String> filtered = new ArrayList<>();
+                                        if (q.isEmpty()) filtered.addAll(labelsList);
+                                        else for (String label : labelsList) if (label.toLowerCase().contains(q)) filtered.add(label);
+                                        finalAdapter.submitList(filtered);
+                                    }
+                                });
+
+                                dialog.show();
+                                DialogUtil.keepButtonsHorizontal(dialog);
+                                applyDialogChrome(dialog);
+                            }
+                        } catch (Exception e) { new ErrorUtil(this).showError(e); }
+                        break;
+                    case 200: // Clear app data (root)
+                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                                .setTitle(R.string.clear_app_data)
+                                .setMessage(getString(R.string.clear_all_data_for, ai.name))
+                                .setPositiveButton(R.string.clear_app_data, (d, w) -> executeRootAction("Clear data", () -> ServiceLocator.get().apkExtractPackageInstallQuery().clearAppData(packageName), packageName))
+                                .setNegativeButton(android.R.string.cancel, null)));
+                        break;
+                    case 201: // Force stop (root)
+                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                                .setTitle(R.string.force_stop)
+                                .setMessage(getString(R.string.force_stop_x, ai.name))
+                                .setPositiveButton(R.string.force_stop, (d, w) -> executeRootAction("Force stop", () -> ServiceLocator.get().apkExtractPackageInstallQuery().forceStopApp(packageName), packageName))
+                                .setNegativeButton(android.R.string.cancel, null)));
+                        break;
+                    case 202: // Enable app (root)
+                        executeRootAction("Enable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, true), packageName);
+                        break;
+                    case 203: // Disable app (root)
+                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                                .setTitle(R.string.disable_app)
+                                .setMessage(getString(R.string.disable_x, ai.name))
+                                .setPositiveButton(R.string.disable, (d, w) -> executeRootAction("Disable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, false), packageName))
+                                .setNegativeButton(android.R.string.cancel, null)));
+                        break;
+                    case 204: // uninstall (root)
+                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                                .setTitle(R.string.root_uninstall)
+                                .setMessage(rss.getString(R.string.uninstall_root, ai.name))
+                                .setPositiveButton(rss.getString(R.string.uninstall), (d, w) -> executeRootAction("Uninstall", () -> ServiceLocator.get().apkExtractPackageInstallQuery().uninstallRoot(packageName), packageName))
+                                .setNegativeButton(android.R.string.cancel, null)));
+                        break;
+            }
+        }
     }
 
     void feedback(CharSequence message) {
@@ -1606,7 +2044,46 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     private void requireSigningAuth(SigningConfigCallback callback, Runnable onAbandoned) {
-        ApkExtractSettingsDialogHelper.requireSigningAuth(this, callback, onAbandoned);
+        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
+        UiStorePort.Store prefs =
+                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+        ApkSigningConfig base = analysis.loadSavedSigningConfig();
+        String keyPath = base.keyPath;
+        if (keyPath == null || keyPath.isEmpty()) {
+            onAbandoned.run();
+            return;
+        }
+        File keyFile = new File(keyPath);
+        boolean isDebugKey = keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
+        if (!isDebugKey && !keyFile.isFile()) {
+            feedback(getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
+            onAbandoned.run();
+            return;
+        }
+        if (!analysis.requiresPassword(keyPath)) {
+            String password = isDebugKey ? "android" : base.password;
+            callback.onAuthenticated(copySigningConfig(base, password));
+            return;
+        }
+        if (prefs.getBoolean("useBiometrics", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            String storedPass = storedPassword(prefs);
+            String verified = storedPass == null ? null
+                    : analysis.resolveVerifiedPassword(keyPath, storedPass);
+            if (verified != null) {
+                authenticateWithBiometrics(base, verified, callback, onAbandoned);
+                return;
+            }
+            requestSigningPassword(base, callback, onAbandoned);
+            return;
+        }
+        String storedPass = prefs.getBoolean("save_password", false) ? storedPassword(prefs) : "";
+        String verified = storedPass == null ? null
+                : analysis.resolveVerifiedPassword(keyPath, storedPass);
+        if (verified != null) {
+            callback.onAuthenticated(copySigningConfig(base, verified));
+            return;
+        }
+        requestSigningPassword(base, callback, onAbandoned);
     }
 
     static ApkSigningConfig copySigningConfig(ApkSigningConfig base, String password) {
@@ -1622,12 +2099,103 @@ public class APKExtractorActivity extends BaseActivity {
 
     private void authenticateWithBiometrics(ApkSigningConfig base, String verifiedPass,
                                             SigningConfigCallback callback, Runnable onAbandoned) {
-        ApkExtractSettingsDialogHelper.authenticateWithBiometrics(this, base, verifiedPass, callback, onAbandoned);
+        BiometricPrompt biometricPrompt = new BiometricPrompt(this, ContextCompat.getMainExecutor(this),
+                new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                        super.onAuthenticationError(errorCode, errString);
+                        APKExtractorActivity.this.feedback(APKExtractorActivity.this.getString(R.string.sig_auth_error, errString));
+                        onAbandoned.run();
+                    }
+
+                    @Override
+                    public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                        super.onAuthenticationSucceeded(result);
+                        callback.onAuthenticated(copySigningConfig(base, verifiedPass));
+                    }
+
+                    @Override
+                    public void onAuthenticationFailed() {
+                        super.onAuthenticationFailed();
+                        APKExtractorActivity.this.feedback(APKExtractorActivity.this.getString(R.string.sig_auth_failed));
+                    }
+                });
+        BiometricPrompt.PromptInfo.Builder auth = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle(getString(R.string.auth_sign))
+                .setSubtitle(getString(R.string.auth_sign_msg));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            auth.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
+                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+        } else {
+            auth.setDeviceCredentialAllowed(true);
+        }
+        biometricPrompt.authenticate(auth.build());
     }
 
     private void requestSigningPassword(ApkSigningConfig base, SigningConfigCallback callback,
                                         Runnable onAbandoned) {
-        ApkExtractSettingsDialogHelper.requestSigningPassword(this, base, callback, onAbandoned);
+        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
+        UiStorePort.Store prefs =
+                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        android.content.Context dialogContext = builder.getContext();
+        EditText pwInput = new EditText(dialogContext);
+        pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pwInput.setHint(getString(R.string.enter_password));
+        MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
+        cbRemember.setText(getString(R.string.remember_password));
+        cbRemember.setChecked(prefs.getBoolean("save_password", false));
+        LinearLayout layout = new LinearLayout(dialogContext);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(48, 24, 48, 24);
+        layout.addView(UiFields.wrap(dialogContext, pwInput, null, 0));
+        layout.addView(cbRemember);
+        boolean[] handled = {false};
+        Runnable abandonOnce = () -> {
+            if (!handled[0]) {
+                handled[0] = true;
+                onAbandoned.run();
+            }
+        };
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(getString(R.string.enter_password))
+                .setView(layout)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
+                .setOnCancelListener(d -> abandonOnce.run()));
+        applyDialogChrome(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
+            if (TextUtils.isEmpty(password)) {
+                pwInput.setError(getString(R.string.no_password_entered));
+                feedback(getString(R.string.no_password_entered));
+                return;
+            }
+            File keyFile = new File(base.keyPath);
+            if (!keyFile.isFile()) {
+                feedback(getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
+                abandonOnce.run();
+                dialog.dismiss();
+                return;
+            }
+            String verified = analysis.resolveVerifiedPassword(base.keyPath, password);
+            if (verified == null) {
+                pwInput.setError(getString(R.string.invalid_password));
+                feedback(getString(R.string.invalid_password));
+                pwInput.requestFocus();
+                return;
+            }
+            handled[0] = true;
+            boolean remember = cbRemember.isChecked();
+            prefs.edit().putBoolean("save_password", remember).apply();
+            if (remember) {
+                prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(verified)).apply();
+            } else {
+                prefs.edit().remove("keyPass").apply();
+            }
+            dialog.dismiss();
+            callback.onAuthenticated(copySigningConfig(base, verified));
+        });
     }
 
     private void share(boolean antisplit, List<Integer> itemsToProcess) {

@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">Tempel</string>
     <string name="cortex_term_no_clipboard">Papan klip tidak memuat teks</string>
     <string name="cortex_term_paste_confirm">Papan klip menampung garis %1$d. Kirimkan apa adanya?</string>
-    <string name="cortex_term_silent">Shell mengambil garis itu tetapi tidak membalas apa pun - itu mungkin telah berakhir. Tekan Ctrl-C atau buka kembali terminal.</string>
-    <string name="cortex_term_write_failed">Terminal menolak masukan; cangkangnya mungkin telah berakhir</string>
+    <string name="cortex_term_write_failed">Terminal tidak menerima masukan. Tekan Ctrl-C, lalu kirim baris itu lagi.</string>
     <string name="cortex_term_need_install">Linux belum diinstal</string>
     <string name="cortex_term_menu_new">Sesi baru</string>
     <string name="cortex_term_menu_bottom">Gulir ke bawah</string>
     <string name="cortex_term_menu_clear_screen">Layar jernih</string>
-    <string name="cortex_term_font_smaller">A− · Teks lebih kecil</string>
-    <string name="cortex_term_font_larger">A+ · Teks lebih besar</string>
+    <string name="cortex_term_font_size">Ukuran teks terminal</string>
     <string name="cortex_term_cursor_back">Pindahkan kursor ke belakang</string>
     <string name="cortex_term_cursor_forward">Pindahkan kursor ke depan</string>
     <string name="cortex_term_history_previous">Perintah sebelumnya</string>

@@ -1572,7 +1572,6 @@
     <string name="arsc_translation_applied">Застосовано змін до рядків: %1$d</string>
     <string name="accent_follow_system">Системний</string>
     <string name="accent_monochrome">Монохромний</string>
-    <string name="accent_disabled_in_black">Вимкнено в темі «Чистий чорний»</string>
     <string name="monet_style_soft">Мʼякий</string>
     <string name="monet_style_tonal">Тональний</string>
     <string name="monet_style_vibrant">Яскравий</string>

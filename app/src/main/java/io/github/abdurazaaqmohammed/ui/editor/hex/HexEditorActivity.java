@@ -36,7 +36,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.AutoCompleteTextView;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -80,7 +79,6 @@ import java.util.zip.CRC32;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.util.hash.BytePatternSearch;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -246,17 +244,6 @@ public class HexEditorActivity extends BaseActivity {
         }
     };
 
-    // Search panel state
-    private void closeSearchPanel() {
-        if (searchValue != null) searchValue.setText("");
-        lastPattern = null;
-        lastMatchPos = -1;
-        View focus = getCurrentFocus();
-        if (focus != null) focus.clearFocus();
-        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-        if (imm != null && focus != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
-    }
-
     /** Tap anywhere outside an open side panel dismisses it along with the keyboard. */
     private static boolean isTouchInside(View view, MotionEvent ev) {
         android.graphics.Rect bounds = new android.graphics.Rect();
@@ -275,40 +262,10 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     private View searchPanel, inspectorPanel;
-    private EditText searchValue, replaceValue;
-    private AutoCompleteTextView searchType, replaceType;
-    private CheckBox searchBigEndian, replaceBigEndian, inspectorBigEndian;
-    private int searchTypeIndex, replaceTypeIndex;
-    private byte[] lastPattern;
-    private long lastMatchPos = -1;
+    private CheckBox inspectorBigEndian;
+    private HexSearchController searchController;
     private TextView[] inspectorValues;
     private TextView inspectorRawHex;
-
-    private static final List<String> DATA_TYPES = Arrays.asList(
-            "Hex Text", "ASCII String", "Unicode String", "UTF-8 String", "GBK String",
-            "Signed Byte", "Unsigned Byte", "Signed Short", "Unsigned Short",
-            "Signed Int", "Unsigned Int", "Signed Long", "Unsigned Long", "Float", "Double");
-
-    private static final int TYPE_HEX_TEXT = 0, TYPE_ASCII = 1, TYPE_UNICODE = 2, TYPE_UTF8 = 3, TYPE_GBK = 4,
-            TYPE_SBYTE = 5, TYPE_UBYTE = 6, TYPE_SSHORT = 7, TYPE_USHORT = 8,
-            TYPE_SINT = 9, TYPE_UINT = 10, TYPE_SLONG = 11, TYPE_ULONG = 12, TYPE_FLOAT = 13, TYPE_DOUBLE = 14;
-
-    private static boolean endianApplies(int type) {
-        return switch (type) {
-            case TYPE_UNICODE, TYPE_SSHORT, TYPE_USHORT, TYPE_SINT, TYPE_UINT,
-                 TYPE_SLONG, TYPE_ULONG, TYPE_FLOAT, TYPE_DOUBLE -> true;
-            default -> false;
-        };
-    }
-
-    private static int typeSize(int type) {
-        return switch (type) {
-            case TYPE_SSHORT, TYPE_USHORT, TYPE_UNICODE -> 2;
-            case TYPE_SINT, TYPE_UINT, TYPE_FLOAT -> 4;
-            case TYPE_SLONG, TYPE_ULONG, TYPE_DOUBLE -> 8;
-            default -> 1;
-        };
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -439,7 +396,7 @@ public class HexEditorActivity extends BaseActivity {
 
         searchPanel = findViewById(R.id.searchPanel);
         inspectorPanel = findViewById(R.id.inspectorPanel);
-        setupSearch();
+        searchController = new HexSearchController(this, searchPanel);
         setupInspector();
 
         updateStatus();
@@ -462,50 +419,6 @@ public class HexEditorActivity extends BaseActivity {
         EditorLongPressHints.showIfNeeded(this, "hex_editor", R.string.hex_editor,
                 EditorLongPressHints.minimizeHint(),
                 EditorLongPressHints.hint(R.string.lp_target_hex_byte, R.string.lp_action_hex_select));
-    }
-
-    private void setupSearch() {
-        searchValue = searchPanel.findViewById(R.id.searchValue);
-        searchType = searchPanel.findViewById(R.id.searchType);
-        searchBigEndian = searchPanel.findViewById(R.id.searchBigEndian);
-        replaceValue = searchPanel.findViewById(R.id.replaceValue);
-        replaceType = searchPanel.findViewById(R.id.replaceType);
-        replaceBigEndian = searchPanel.findViewById(R.id.replaceBigEndian);
-
-        setupDropdown(searchType, false, idx -> {
-            searchTypeIndex = idx;
-            searchBigEndian.setEnabled(endianApplies(idx));
-        });
-        searchBigEndian.setEnabled(endianApplies(searchTypeIndex));
-        setupDropdown(replaceType, true, idx -> {
-            replaceTypeIndex = idx;
-            replaceBigEndian.setEnabled(endianApplies(idx));
-        });
-        replaceBigEndian.setEnabled(endianApplies(replaceTypeIndex));
-
-        View closeBtn = searchPanel.findViewById(R.id.btnCloseSearch);
-        if (closeBtn != null) closeBtn.setOnClickListener(v -> closeSearchPanel());
-        searchPanel.findViewById(R.id.btnSearchNext).setOnClickListener(v -> findNext());
-        searchPanel.findViewById(R.id.btnSearchPrev).setOnClickListener(v -> findPrev());
-        searchPanel.findViewById(R.id.btnDoReplace).setOnClickListener(v -> replaceCurrentMatch());
-
-        searchValue.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE
-                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
-                findNext();
-                return true;
-            }
-            return false;
-        });
-
-        View headerRow = searchPanel.findViewById(R.id.replaceHeaderRow);
-        View replaceArea = searchPanel.findViewById(R.id.replaceArea);
-        TextView arrow = searchPanel.findViewById(R.id.replaceExpandArrow);
-        headerRow.setOnClickListener(v -> {
-            boolean expanding = replaceArea.getVisibility() != View.VISIBLE;
-            replaceArea.setVisibility(expanding ? View.VISIBLE : View.GONE);
-            arrow.setText(expanding ? "▾" : "▸");
-        });
     }
 
     @Override
@@ -542,32 +455,6 @@ public class HexEditorActivity extends BaseActivity {
 
     static void applyDialogChrome(AlertDialog dialog) {
         DialogUtil.applyAppFont(dialog);
-    }
-
-    private interface TypeSelectedListener {
-        void onTypeSelected(int index);
-    }
-
-    private void setupDropdown(AutoCompleteTextView dropdown, boolean isReplace, TypeSelectedListener listener) {
-        int initialIdx = isReplace ? replaceTypeIndex : searchTypeIndex;
-        dropdown.setText(DATA_TYPES.get(initialIdx), false);
-        dropdown.setInputType(android.text.InputType.TYPE_NULL);
-        dropdown.setFocusable(false);
-        dropdown.setFocusableInTouchMode(false);
-        dropdown.setLongClickable(false);
-        dropdown.setClickable(true);
-        dropdown.setOnClickListener(v -> {
-            int currentIdx = isReplace ? replaceTypeIndex : searchTypeIndex;
-            AlertDialog shownDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
-                    .setTitle(isReplace ? R.string.replace_data_type : R.string.data_type)
-                    .setSingleChoiceItems(DATA_TYPES.toArray(new CharSequence[0]), currentIdx, (dialog, which) -> {
-                        dropdown.setText(DATA_TYPES.get(which), false);
-                        listener.onTypeSelected(which);
-                        dialog.dismiss();
-                    })
-                    .setNegativeButton(android.R.string.cancel, null));
-            applyDialogChrome(shownDialog);
-        });
     }
 
     private void setupHeader() {
@@ -706,7 +593,7 @@ public class HexEditorActivity extends BaseActivity {
      * un-structural path stay in the fast {@link #mods} map; anything else bakes
      * the state into chunks once and splices there.
      */
-    private void splice(long pos, long oldLen, byte[] data) {
+    private synchronized void splice(long pos, long oldLen, byte[] data) {
         if (oldLen < 0) oldLen = 0;
         pos = Math.max(0, Math.min(pos, size));
         long end = Math.min(pos + oldLen, size);
@@ -786,7 +673,7 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     /** Reads [start, end) efficiently: bulk reads per chunk, byte-wise only where needed. */
-    private byte[] readRange(long start, long end) {
+    synchronized byte[] readRange(long start, long end) {
         start = Math.max(0, start);
         end = Math.min(end, size);
         if (end <= start) return new byte[0];
@@ -854,6 +741,7 @@ public class HexEditorActivity extends BaseActivity {
 
         history.pushNibble(cursorPos, (byte) oldVal, (byte) newVal, wasHigh);
         splice(cursorPos, 1, new byte[]{(byte) newVal});
+        if (searchController != null) searchController.onDocumentChanged();
         nibbleHigh = !nibbleHigh;
         refreshRows(cursorPos, cursorPos);
         // Advance to the next byte only after the low (2nd) character was entered so both characters of the current byte can be edited
@@ -865,6 +753,7 @@ public class HexEditorActivity extends BaseActivity {
         if (readOnly || busy || !history.canUndo()) return;
         HexHistory.EditOp e = history.undo();
         splice(e.pos(), e.after().length, e.before());
+        if (searchController != null) searchController.onDocumentChanged();
         if (!history.canUndo() && !pendingRootWrite) resetChunks();
         nibbleHigh = true;
         if (adapter != null) adapter.notifyDataSetChanged();
@@ -875,6 +764,7 @@ public class HexEditorActivity extends BaseActivity {
         if (readOnly || busy || !history.canRedo()) return;
         HexHistory.EditOp e = history.redo();
         splice(e.pos(), e.before().length, e.after());
+        if (searchController != null) searchController.onDocumentChanged();
         nibbleHigh = true;
         if (adapter != null) adapter.notifyDataSetChanged();
         setCursor(e.pos(), true);
@@ -1233,6 +1123,7 @@ public class HexEditorActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     splice(start, count, new byte[0]);
+                    if (searchController != null) searchController.onDocumentChanged();
                     history.push(start, before, new byte[0]);
                     nibbleHigh = true;
                     clearSelection();
@@ -1261,7 +1152,91 @@ public class HexEditorActivity extends BaseActivity {
      * each field interpreted in hex or decimal.
      */
     private void showSelectRangeDialog() {
-        HexEditorStatusDialogHelper.showSelectRangeDialog(this);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        Context dc = builder.getContext();
+        LinearLayout container = new LinearLayout(dc);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        container.setPadding(pad, pad, pad, 0);
+
+        final EditText etStart = new EditText(dc);
+        etStart.setHint(getString(R.string.hex_start_offset));
+        AppFont.applyTo(etStart);
+        final EditText etLength = new EditText(dc);
+        etLength.setHint(getString(R.string.hex_length));
+        AppFont.applyTo(etLength);
+
+        final CheckBox cbStartLen = new CheckBox(dc);
+        cbStartLen.setText(R.string.hex_use_start_plus_length);
+        cbStartLen.setChecked(true);
+        final CheckBox cbHex = new CheckBox(dc);
+        cbHex.setText(R.string.hex_hexadecimal);
+        cbHex.setChecked(true);
+
+        container.addView(UiFields.wrap(dc, etStart, null, 0));
+        container.addView(UiFields.wrap(dc, etLength, null, 0));
+        container.addView(cbStartLen);
+        container.addView(cbHex);
+
+        final boolean[] reformatting = {false};
+        etStart.setText(formatOffset(cursorPos, true));
+        etLength.setText("1");
+
+        // Reformat both fields when the number base changes so a half-typed
+        // address survives the toggle.
+        cbHex.setOnCheckedChangeListener((b, hex) -> {
+            if (reformatting[0]) return;
+            try {
+                long start = parseOffset(etStart.getText().toString(), !hex);
+                long len = parseOffset(etLength.getText().toString(), !hex);
+                reformatting[0] = true;
+                etStart.setText(formatOffset(start, hex));
+                etLength.setText(formatOffset(len, hex));
+                reformatting[0] = false;
+            } catch (Exception ignored) {
+            }
+        });
+
+        // Switching between length and end converts the value so the visible
+        // range stays the same (start=100, len=8 becomes end=107).
+        cbStartLen.setOnCheckedChangeListener((b, useLength) -> {
+            if (reformatting[0]) return;
+            try {
+                boolean hex = cbHex.isChecked();
+                long start = parseOffset(etStart.getText().toString(), hex);
+                long value = parseOffset(etLength.getText().toString(), hex);
+                long converted = useLength ? value - start + 1 : start + value - 1;
+                if (converted < 0) converted = 0;
+                reformatting[0] = true;
+                etLength.setText(formatOffset(converted, hex));
+                etLength.setHint(getString(useLength ? R.string.hex_length : R.string.hex_end_offset));
+                reformatting[0] = false;
+            } catch (Exception ignored) {
+            }
+        });
+
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
+                .setTitle(getString(R.string.hex_select_range))
+                .setView(container)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    try {
+                        boolean hex = cbHex.isChecked();
+                        long start = parseOffset(etStart.getText().toString(), hex);
+                        long end = cbStartLen.isChecked()
+                                ? start + parseOffset(etLength.getText().toString(), hex) - 1
+                                : parseOffset(etLength.getText().toString(), hex);
+                        if (start < 0 || end < start) {
+                            feedback(getString(R.string.hex_invalid_range));
+                            return;
+                        }
+                        setSelectionRange(start, end);
+                        setCursor(start, true);
+                    } catch (Exception e) {
+                        feedback(getString(R.string.hex_invalid_range));
+                    }
+                }));
+        applyDialogChrome(dialog);
     }
 
     static String formatOffset(long value, boolean hex) {
@@ -1356,138 +1331,6 @@ public class HexEditorActivity extends BaseActivity {
         return v;
     }
 
-    private byte[] buildPattern(int type, String text, boolean bigEndian) throws Exception {
-        if (text == null || TextUtils.isEmpty(text.trim())) throw new IllegalArgumentException("Empty search value");
-        switch (type) {
-            case TYPE_HEX_TEXT: {
-                String hex = text.replaceAll("[^0-9a-fA-F]", "");
-                if (hex.isEmpty() || hex.length() % 2 != 0) throw new IllegalArgumentException("Invalid hex");
-                return toBytes(hex);
-            }
-            case TYPE_ASCII: return text.getBytes(StandardCharsets.ISO_8859_1);
-            case TYPE_UNICODE: return text.getBytes(bigEndian ? StandardCharsets.UTF_16BE : StandardCharsets.UTF_16LE);
-            case TYPE_UTF8: return text.getBytes(StandardCharsets.UTF_8);
-            case TYPE_GBK: try {return text.getBytes("GBK");} catch (Exception e) {return text.getBytes(StandardCharsets.UTF_8);}
-            default: {
-                long v = parseNumberForType(type, text);
-                int len = typeSize(type);
-                byte[] out = new byte[len];
-                putValue(out, 0, v, len, bigEndian);
-                return out;
-            }
-        }
-    }
-
-    private static void putValue(byte[] out, int off, long val, int len, boolean bigEndian) {
-        for (int i = 0; i < len; i++)
-            out[off + i] = (byte) ((val >> (8 * (bigEndian ? len - 1 - i : i))) & 0xFF);
-    }
-
-    private long parseNumberForType(int type, String text) throws NumberFormatException {
-        String t = text.trim();
-        switch (type) {
-            case TYPE_SBYTE: return Byte.parseByte(t);
-            case TYPE_UBYTE: {long v = Long.parseLong(t); if (v < 0 || v > 255) throw new NumberFormatException(); return v;}
-            case TYPE_SSHORT: return Short.parseShort(t);
-            case TYPE_USHORT: {long v = Long.parseLong(t); if (v < 0 || v > 65535) throw new NumberFormatException(); return v;}
-            case TYPE_SINT: return Integer.parseInt(t);
-            case TYPE_UINT: {BigInteger bi = new BigInteger(t); BigInteger max = BigInteger.valueOf(4294967295L); if (bi.signum() < 0 || bi.compareTo(max) > 0) throw new NumberFormatException(); return bi.longValue();}
-            case TYPE_SLONG: return Long.parseLong(t);
-            case TYPE_ULONG: {BigInteger bi = new BigInteger(t); BigInteger max = new BigInteger("18446744073709551615"); if (bi.signum() < 0 || bi.compareTo(max) > 0) throw new NumberFormatException(); return bi.longValue();}
-            case TYPE_FLOAT: return Float.floatToIntBits(Float.parseFloat(t));
-            case TYPE_DOUBLE: return Double.doubleToLongBits(Double.parseDouble(t));
-            default: throw new IllegalArgumentException("Not a numeric type");
-        }
-    }
-
-    private boolean ensureSearchPattern() {
-        lastPattern = null;
-        try {
-            lastPattern = buildPattern(searchTypeIndex, searchValue.getText().toString(), searchBigEndian.isChecked());
-            return true;
-        } catch (Exception e) {
-            feedback(getString(R.string.hex_invalid_search, DATA_TYPES.get(searchTypeIndex)));
-            return false;
-        }
-    }
-
-    private void findNext() {
-        if (!ensureSearchPattern()) return;
-        scan(cursorPos + 1, true);
-    }
-
-    private void findPrev() {
-        if (!ensureSearchPattern()) return;
-        scan(cursorPos - 1, false);
-    }
-
-    private void scan(long start, boolean forward) {
-        if (busy) return;
-        busy = true;
-        final byte[] pattern = lastPattern;
-        final long startPos = start < 0 ? (forward ? 0 : Math.max(0, size - pattern.length)) : start;
-        final long totalToScan = Math.max(1L, forward ? (size - startPos) : startPos);
-        final ProgressManager pm = new ProgressManager(this, false)
-                .setOperation(R.string.search)
-                .setText(getString(R.string.search) + "…")
-                .setCancellable(true)
-                .setHideable(false)
-                .setBytes(0L, totalToScan)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            long found = -1L;
-            Throwable error = null;
-            try {
-                found = BytePatternSearch.find(this::readRange, size, pattern, startPos,
-                        forward, () -> pm.isCancelling() || isDestroyed(),
-                        scanned -> pm.setBytes(Math.min(scanned, totalToScan), totalToScan));
-            } catch (Throwable t) {
-                error = t;
-            }
-            final long f = found;
-            final Throwable finalError = error;
-            pm.onFinished();
-            pm.dismiss();
-            AppExecutors.runOnUiIfAlive(HexEditorActivity.this, () -> {
-                busy = false;
-                if (pm.isCancelling() || isFinishing() || isDestroyed()) return;
-                if (finalError != null) {
-                    new ErrorUtil(this).showError(finalError instanceof Exception ex ? ex : new RuntimeException(finalError));
-                    return;
-                }
-                if (f >= 0) {
-                    lastMatchPos = f;
-                    setCursor(f, true);
-                } else {
-                    feedback(getString(R.string.hex_not_found));
-                }
-            });
-        });
-        pm.bindFuture(future);
-    }
-
-    private void replaceCurrentMatch() {
-        if (readOnly || busy) { feedback(R.string.hex_read_only); return; }
-        if (!ensureSearchPattern()) return;
-        long target = lastMatchPos >= 0 ? lastMatchPos : cursorPos;
-        if (target + lastPattern.length > size) {
-            feedback(getString(R.string.hex_not_found));
-            return;
-        }
-        byte[] repl;
-        try {
-            repl = buildPattern(replaceTypeIndex, replaceValue.getText().toString(), replaceBigEndian.isChecked());
-        } catch (Exception e) {
-            feedback(getString(R.string.hex_invalid_replace, DATA_TYPES.get(replaceTypeIndex)));
-            return;
-        }
-        byte[] before = readRange(target, target + lastPattern.length);
-        if (!Arrays.equals(before, lastPattern)) { feedback(R.string.hex_not_found); return; }
-        replaceBytesAt(target, lastPattern.length, repl);
-        lastMatchPos = target;
-        findNext();
-    }
-
     /**
      * Replaces the bytes starting at {@code pos} with {@code data} of any length:
      * shorter data shrinks the file, longer data grows it. The change is undoable
@@ -1497,7 +1340,7 @@ public class HexEditorActivity extends BaseActivity {
         replaceBytesAt(pos, Math.min(data.length, Math.max(0, size - pos)), data);
     }
 
-    private void replaceBytesAt(long pos, long oldLength, byte[] data) {
+    void replaceBytesAt(long pos, long oldLength, byte[] data) {
         if (readOnly || busy) { feedback(R.string.hex_read_only); return; }
         if (data.length > MAX_MENU_BYTES || oldLength > MAX_MENU_BYTES) {
             feedback(getString(R.string.hex_selection_too_large, MAX_MENU_BYTES / (1024 * 1024)));
@@ -1507,6 +1350,7 @@ public class HexEditorActivity extends BaseActivity {
         pos = Math.max(0, Math.min(pos, size));
         byte[] before = readRange(pos, pos + oldLength);
         splice(pos, before.length, data);
+        if (searchController != null) searchController.onDocumentChanged();
         history.push(pos, before, data);
         nibbleHigh = true;
         if (adapter != null) {
@@ -1728,6 +1572,7 @@ public class HexEditorActivity extends BaseActivity {
                 pageCache = new HexPageCache(raf.getChannel());
                 originalSize = raf.length();
                 resetChunks();
+                if (searchController != null) searchController.onDocumentChanged();
                 pendingRootWrite = completion.error != null && rootOriginalPath != null;
                 history.clear();
             }
@@ -1777,6 +1622,7 @@ public class HexEditorActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     resetChunks();
+                    if (searchController != null) searchController.onDocumentChanged();
                     history.clear();
                     nibbleHigh = true;
                     clearSelection();
@@ -1906,6 +1752,53 @@ public class HexEditorActivity extends BaseActivity {
         }
     }
 
+    long searchDocumentSize() {
+        return size;
+    }
+
+    long searchCursor() {
+        return cursorPos;
+    }
+
+    boolean searchReadOnly() {
+        return readOnly;
+    }
+
+    boolean searchBusy() {
+        return busy;
+    }
+
+    void notifySearchHighlightsChanged() {
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    void searchJumpTo(long pos) {
+        long old = cursorPos;
+        cursorPos = Math.max(0, Math.min(pos, Math.max(0, size - 1)));
+        nibbleHigh = true;
+        boolean windowChanged = viewport.ensureVisible(cursorPos);
+        if (windowChanged) {
+            if (adapter != null) adapter.notifyDataSetChanged();
+            layoutManager.scrollToPositionWithOffset(viewport.position(cursorPos),
+                    (int) (getResources().getDisplayMetrics().density * 80));
+        } else {
+            refreshRows(old, cursorPos);
+            if (recycler != null) recycler.smoothScrollToPosition(viewport.position(cursorPos));
+        }
+        updateStatus();
+        notifySearchHighlightsChanged();
+    }
+
+    private int getSearchMatchColor() {
+        return MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorTertiaryContainer, 0xFFFFF59D);
+    }
+
+    private int getOnSearchMatchColor() {
+        return MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnTertiaryContainer, Color.BLACK);
+    }
+
     private String getHexMinimizeTitle() {
         if (file == null) return null;
         String name = file.getName();
@@ -1941,7 +1834,8 @@ public class HexEditorActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
-        if (inspectorPanel != null && inspectorPanel.getVisibility() == View.VISIBLE) inspectorPanel.setVisibility(View.GONE);
+        if (searchController != null && searchController.isPanelVisible()) searchController.closePanel();
+        else if (inspectorPanel != null && inspectorPanel.getVisibility() == View.VISIBLE) inspectorPanel.setVisibility(View.GONE);
         else confirmDiscardAndFinish();
     }
 
@@ -1965,6 +1859,7 @@ public class HexEditorActivity extends BaseActivity {
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         if (id == 0x4d5045) enableEditing();
+        else if (id == R.id.action_search) searchController.togglePanel();
         else if (id == R.id.action_undo) undo();
         else if (id == R.id.action_redo) redo();
         else if (id == R.id.action_save) saveChanges();
@@ -2040,6 +1935,7 @@ public class HexEditorActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        if (searchController != null) searchController.destroy();
         saveState.detach(saveObserver);
         dismissSaveProgress(activeSaveProgress);
         super.onDestroy();
@@ -2086,6 +1982,10 @@ public class HexEditorActivity extends BaseActivity {
             for (int i = 0; i < 8; i++) values[i] = readByte(rowStart + i);
 
             holder.offsetCell.setText(HexFormatRules.defaultInstance.formatRowOffsetHex(rowStart));
+            int textColor = MaterialColors.getColor(HexEditorActivity.this,
+                    com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+            int matchColor = getSearchMatchColor();
+            int onMatchColor = getOnSearchMatchColor();
 
             long selCol = cursorPos - rowStart;
             for (int i = 0; i < 8; i++) {
@@ -2100,10 +2000,21 @@ public class HexEditorActivity extends BaseActivity {
                     continue;
                 }
                 cell.setText(HEX_BYTES[values[i]]);
+                cell.setTextColor(textColor);
+                long byteOffset = rowStart + i;
+                boolean currentMatch = searchController != null
+                        && searchController.isCurrentMatch(byteOffset);
+                boolean match = searchController != null
+                        && searchController.isHighlighted(byteOffset);
                 if (i == selCol) {
                     cell.setBackgroundColor(getPrimaryContainerColor());
-                } else if (isByteSelected(rowStart + i)) {
+                } else if (isByteSelected(byteOffset)) {
                     cell.setBackgroundColor(getSelectionColor());
+                } else if (currentMatch) {
+                    cell.setBackgroundColor(getPrimaryColor());
+                    cell.setTextColor(getOnPrimaryColor());
+                } else if (match) {
+                    cell.setBackgroundColor(matchColor);
                 } else {
                     cell.setBackground(null);
                 }
@@ -2115,8 +2026,18 @@ public class HexEditorActivity extends BaseActivity {
                 asciiBuilder.append(v >= 0x20 && v <= 0x7E ? (char) v : '.');
             }
             SpannableString ascii = new SpannableString(asciiBuilder.toString());
-            // Selection spans first so the cursor span (set below) stays on top
-            // where both cover the same character.
+            // Highlight matches below selection and cursor spans.
+            for (int i = 0; i < 8; i++) {
+                if (values[i] == -1 || searchController == null) continue;
+                long byteOffset = rowStart + i;
+                if (searchController.isHighlighted(byteOffset)) {
+                    boolean current = searchController.isCurrentMatch(byteOffset);
+                    ascii.setSpan(new BackgroundColorSpan(current ? getPrimaryColor() : matchColor),
+                            i, i + 1, 0);
+                    ascii.setSpan(new ForegroundColorSpan(current ? getOnPrimaryColor() : onMatchColor),
+                            i, i + 1, 0);
+                }
+            }
             if (selStart >= 0 && selEnd >= rowStart && selStart <= rowStart + 7) {
                 int from = (int) Math.max(0, selStart - rowStart);
                 int to = (int) Math.min(8, selEnd - rowStart + 1);

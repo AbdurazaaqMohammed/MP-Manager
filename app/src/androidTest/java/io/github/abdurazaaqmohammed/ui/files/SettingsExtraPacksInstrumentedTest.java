@@ -21,6 +21,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.settings.InstalledExtraPacksFileAdapter;
 import io.github.abdurazaaqmohammed.domain.settings.InstalledExtraPacks;
+import io.github.abdurazaaqmohammed.feature.files.SettingsController;
 import io.github.abdurazaaqmohammed.feature.reader.DjvuPack;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
@@ -52,7 +53,7 @@ public class SettingsExtraPacksInstrumentedTest {
         write("cortex/rootfs/bin/sh");
         write("cortex/rootfs/usr/bin/apt");
         List<Runnable> actions = new ArrayList<>();
-        SettingsExtraPacksHelper.addInstalledExtras(context, packs, () -> {},
+        SettingsController.addInstalledExtras(context, packs, () -> {},
                 (name, size, confirm) -> confirm.run(), (name, ok, refresh) -> {},
                 (name, size, delete) -> actions.add(delete));
         assertTrue(actions.isEmpty());
@@ -69,7 +70,7 @@ public class SettingsExtraPacksInstrumentedTest {
         List<Runnable> confirmations = new ArrayList<>();
         int[] feedback = {0};
         int[] refreshes = {0};
-        SettingsExtraPacksHelper.addInstalledExtras(context, packs, () -> refreshes[0]++,
+        SettingsController.addInstalledExtras(context, packs, () -> refreshes[0]++,
                 (name, size, confirm) -> confirmations.add(confirm),
                 (name, ok, refresh) -> {
                     assertTrue(ok);

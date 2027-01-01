@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">Colar</string>
     <string name="cortex_term_no_clipboard">A área de transferência não contém texto</string>
     <string name="cortex_term_paste_confirm">A área de transferência contém linhas %1$d. Enviá-los como estão?</string>
-    <string name="cortex_term_silent">O shell pegou a linha, mas não respondeu nada - pode ter terminado. Pressione Ctrl-C ou reabra o terminal.</string>
-    <string name="cortex_term_write_failed">O terminal recusou a entrada; o shell pode ter terminado</string>
+    <string name="cortex_term_write_failed">O terminal não aceitou a entrada. Pressione Ctrl-C e envie a linha novamente.</string>
     <string name="cortex_term_need_install">Linux ainda não está instalado</string>
     <string name="cortex_term_menu_new">Nova sessão</string>
     <string name="cortex_term_menu_bottom">Role para baixo</string>
     <string name="cortex_term_menu_clear_screen">Limpar tela</string>
-    <string name="cortex_term_font_smaller">A− · Texto menor</string>
-    <string name="cortex_term_font_larger">A+ · Texto maior</string>
+    <string name="cortex_term_font_size">Tamanho do texto do terminal</string>
     <string name="cortex_term_cursor_back">Mover o cursor para trás</string>
     <string name="cortex_term_cursor_forward">Mover o cursor para frente</string>
     <string name="cortex_term_history_previous">Comando anterior</string>

@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -62,6 +63,7 @@ import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
 import net.lingala.zip4j.model.enums.CompressionLevel;
+import io.github.abdurazaaqmohammed.ui.common.components.CompressionSelector;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -305,16 +307,10 @@ public class ApkManifestEditor {
         try {
             AutoCompleteTextView compressTv = root.findViewById(R.id.compressLevelTv);
             if (compressTv == null) return;
-            List<String> levels = new ArrayList<>();
-            for (CompressionLevel cl
-                    : CompressionLevel.values()) levels.add(cl.name());
-            UiStorePort.Store defSettings =
-                    ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
-            compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY,
-                    CompressionLevel.NORMAL.name()), false);
-            compressTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, levels));
-            compressTv.setOnItemClickListener((parent, view, position, id) ->
-                    defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(position)).apply());
+            UiStorePort.Store defSettings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+            CompressionSelector.bindApk(compressTv,
+                    defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()),
+                    level -> defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, level).apply());
         } catch (Exception ignored) { }
     }
 
@@ -1348,7 +1344,40 @@ public class ApkManifestEditor {
                                       List<XMLEntry> entries,
                                       XMLEntry entry,
                                       Runnable onEdited) {
-        new ApkManifestDialogHelper(this).showEntryEditDialog(apkFile, entries, entry, onEdited);
+
+        boolean inline = isInlinedElement(entry);
+        // Inlined lines are edited as raw text: their value slot is empty.
+        String current = inline ? entry.getTag() : entry.getValue();
+        String rawValue = current != null ? current.replace(DISABLED_PREFIX, "") : "";
+        boolean wasDisabled = isDisabledEntry(entry);
+
+        EditText input = new EditText(context);
+        input.setText(rawValue);
+        uiHelper.styleEditText(input);
+
+        AlertDialog d = dialogUtil.getDialogBuilder()
+                .setTitle(rss.getString(R.string.me_edit_prefix, entry.getMiddleTag().trim()))
+                .setView(UiFields.wrap(context, input, null, 16))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dlg, w) -> {
+                    String newVal = input.getText().toString();
+                    if (inline) {
+                        entry.setTag(newVal);
+                        // A stripped disabled marker only had somewhere to live
+                        // when the line carries the name it applies to.
+                        if (wasDisabled && newVal.contains("android:name=\"")) {
+                            String name = inlineAttrValue(newVal, "android:name");
+                            if (name != null && !name.isEmpty() && !name.startsWith(DISABLED_PREFIX)) {
+                                setInlineAttr(entry, "android:name", DISABLED_PREFIX + name);
+                            }
+                        }
+                    } else {
+                        entry.setValue(wasDisabled && !newVal.startsWith(DISABLED_PREFIX) ? DISABLED_PREFIX + newVal : newVal);
+                    }
+                    if (onEdited != null) onEdited.run();
+                })
+                .create();
+        dialogUtil.styleAlertDialog(d);
     }
 
     private List<XMLEntry> decodeManifest(File apkFile) {

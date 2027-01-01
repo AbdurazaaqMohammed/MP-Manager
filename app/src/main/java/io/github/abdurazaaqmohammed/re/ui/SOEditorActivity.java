@@ -78,11 +78,13 @@ import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
 import io.github.abdurazaaqmohammed.re.dart.DartObjectPool;
+import io.github.abdurazaaqmohammed.re.search.SoSearchEngine;
 import io.github.abdurazaaqmohammed.re.strings.MultiEncodingStringScanner;
 import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
 import io.github.abdurazaaqmohammed.re.elf.ElfCacheStore;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
+import io.github.abdurazaaqmohammed.re.elf.ElfDynamicEditor;
 import io.github.abdurazaaqmohammed.re.elf.ElfSavePipeline;
 import io.github.abdurazaaqmohammed.re.elf.ElfStructureData;
 import io.github.abdurazaaqmohammed.re.elf.ElfStructureReader;
@@ -95,6 +97,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -1133,16 +1136,53 @@ public class SOEditorActivity extends BaseActivity {
         applyStringFilterToMode(list, sstrFilterMode);
     }
 
+    /**
+     * Apply string filter mode to the given list.
+     *
+     * @param list  the list to filter in-place
+     * @param mode  the filter mode constant
+     */
     private static void applyStringFilterToMode(List<StringEntry> list, int mode) {
-        SOEditorFormatHelper.applyStringFilterToMode(list, mode);
+        switch (mode) {
+            case SSTR_FILTER_WITH_VA:
+                list.removeIf(s -> !s.hasVa);
+                break;
+            case SSTR_FILTER_OFF_ONLY:
+                list.removeIf(s -> s.hasVa);
+                break;
+            case SSTR_FILTER_ALL:
+            default:
+                break;
+        }
     }
 
     private void applyStringSort(List<StringEntry> list) {
         applyStringSortMode(list, sstrSortMode, sstrSortReverse);
     }
 
+    /**
+     * Apply string sort mode to the given list.
+     *
+     * @param list     the list to sort in-place
+     * @param sortMode the sort mode constant
+     * @param reverse  whether to reverse the sort order
+     */
     private static void applyStringSortMode(List<StringEntry> list, int sortMode, boolean reverse) {
-        SOEditorFormatHelper.applyStringSortMode(list, sortMode, reverse);
+        Comparator<StringEntry> c;
+        switch (sortMode) {
+            case SSTR_SORT_CONTENT:
+                c = (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.text, b.text);
+                break;
+            case SSTR_SORT_SIZE:
+                c = Comparator.comparingInt(s -> s.size);
+                break;
+            case SSTR_SORT_ADDRESS:
+            default:
+                c = Comparator.comparingLong(s -> s.hasVa ? s.va : s.offset);
+                break;
+        }
+        if (reverse) c = c.reversed();
+        Collections.sort(list, c);
     }
 
     private void scheduleStringSearch(String query) {
@@ -1169,8 +1209,23 @@ public class SOEditorActivity extends BaseActivity {
         });
     }
 
+    /**
+     * Filter strings by a lowercase query.
+     *
+     * @param base the base list to filter
+     * @param query the lowercase query string
+     * @return a new list containing matching entries
+     */
     private static List<StringEntry> filterStringsByQuery(List<StringEntry> base, String query) {
-        return SOEditorFormatHelper.filterStringsByQuery(base, query);
+        String q = query.toLowerCase(Locale.ROOT);
+        List<StringEntry> out = new ArrayList<>();
+        for (int i = 0, n = base.size(); i < n; i++) {
+            StringEntry s = base.get(i);
+            if (s.textLower.contains(q) || s.addrHexLower.contains(q)) {
+                out.add(s);
+            }
+        }
+        return out;
     }
 
     private void renderStringList(List<StringEntry> list) {
@@ -1883,8 +1938,19 @@ public class SOEditorActivity extends BaseActivity {
         }
     }
 
+    /**
+     * Check if an ELF structure entry matches a lowercase search query.
+     *
+     * @param e         the structure entry to check
+     * @param lowerQuery the lowercase search query
+     * @return true if the entry matches the query
+     */
     private static boolean matchesStructureEntry(ElfStructureData.Entry e, String lowerQuery) {
-        return SOEditorFormatHelper.matchesStructureEntry(e, lowerQuery);
+        if (e == null) return false;
+        String hay = e.searchText();
+        if (hay.contains(lowerQuery)) return true;
+        return lowerQuery.startsWith("0x") && lowerQuery.length() > 2
+                && hay.contains(lowerQuery.substring(2));
     }
 
     private void addExtraSection(int onSurface, int onSurfaceVariant) {
@@ -2470,8 +2536,49 @@ public class SOEditorActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(content);
         b.setView(scroll);
+        if (soPath != null && e != null
+                && (e.category == ElfStructureData.CAT_LIBRARIES
+                || e.category == 100 + ElfStructureData.EXTRA_DYNAMIC)) {
+            b.setNeutralButton(R.string.so_editor_action_edit, (d, w) -> {
+                d.dismiss();
+                SoDynamicEditDialogs.open(this, new File(soPath), e, this::queueDynamicPatch);
+            });
+        }
         b.setPositiveButton(R.string.so_editor_close, (d, w) -> d.dismiss());
         showDialog(b);
+    }
+
+    private boolean queueDynamicPatch(ElfDynamicEditor.PreparedPatch prepared) {
+        if (prepared == null || soPath == null) return false;
+        try {
+            File source = new File(soPath);
+            long start = prepared.offset;
+            long end = start + prepared.replacement.length;
+            List<ElfPatch> overlapping = new ArrayList<>();
+            for (ElfPatch existing : patchQueue.all()) {
+                if (existing.offset < end && start < existing.endOffset()) {
+                    overlapping.add(existing);
+                }
+            }
+            for (ElfPatch existing : overlapping) {
+                patchQueue.remove(existing.id);
+                recordPatchRemove(existing);
+            }
+            ElfPatch patch = patchQueue.add(source, start,
+                    prepared.replacement, prepared.label);
+            recordPatchAdd(patch);
+            updateSaveButtonState();
+            updateOverlaySaveButton();
+            if (currentTab == TAB_STRUCTURE) renderStructureTab();
+            renderChangesList();
+            MpFeedback.show(this, getString(R.string.so_editor_patch_added, patch.label),
+                    bottomBar);
+            return true;
+        } catch (Exception e) {
+            MpFeedback.show(this, getString(R.string.so_editor_patch_add_failed,
+                    Exceptions.briefMessage(e)), bottomBar);
+            return false;
+        }
     }
 
     private void updateSaveButtonState() {
@@ -4197,28 +4304,18 @@ public class SOEditorActivity extends BaseActivity {
         if (searchEmptyView != null) searchEmptyView.setVisibility(View.GONE);
 
         final String path = soPath;
+        final List<DartObjectPool.DartStringEntry> dartStrings = cachedDartStrings;
+        final io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodec codec =
+                ServiceLocator.get().soHexCodec();
+        final io.github.abdurazaaqmohammed.domain.editor.so.SoNumericRules numericRules =
+                ServiceLocator.get().soNumericRules();
+        final String invalidHex = getString(R.string.so_editor_search_invalid_hex);
         AppExecutors.io().execute(() -> {
             try (RandomAccessFile localRaf = new RandomAccessFile(new File(path), "r");
                  ElfParser localElf = new ElfParser(localRaf)) {
-                List<SearchResult> results = new ArrayList<>();
-                switch (type) {
-                    case SEARCH_TYPE_ASSEMBLY:
-                        results = searchAssembly(localElf, query, matchOperandsOnly);
-                        break;
-                    case SEARCH_TYPE_IMMEDIATE:
-                        results = searchImmediate(localElf, query);
-                        break;
-                    case SEARCH_TYPE_TEXT_BYTES:
-                        results = searchTextBytes(localElf, query);
-                        break;
-                    case SEARCH_TYPE_HEX:
-                        results = searchHex(localElf, query);
-                        break;
-                    case SEARCH_TYPE_INTEGER:
-                        results = searchInteger(localElf, query);
-                        break;
-                }
-                final List<SearchResult> finalResults = results;
+                List<SoSearchEngine.Result> results = SoSearchEngine.search(localElf, query, type,
+                        matchOperandsOnly, codec, numericRules, dartStrings, invalidHex);
+                final List<SoSearchEngine.Result> finalResults = results;
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     if (searchProgress != null) searchProgress.setVisibility(View.GONE);
                     allSearchResults = finalResults;
@@ -4240,250 +4337,14 @@ public class SOEditorActivity extends BaseActivity {
         });
     }
 
-    private List<SearchResult> searchAssembly(ElfParser localElf, String query, boolean matchOperandsOnly) throws Exception {
-        List<SearchResult> results = new ArrayList<>();
-        String q = query.toLowerCase(Locale.ROOT);
-        ElfParser.Section[] sections = localElf.sections();
-        for (ElfParser.Section sec : sections) {
-            if (sec.name == null) continue;
-            if (!sec.name.equals(".text") && !sec.name.equals(".plt")
-                    && !sec.name.equals(".plt.sec")) continue;
-            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
-            if (data == null || data.length == 0) continue;
-
-            // Simple linear scan for ASCII-printable instruction-like sequences
-            // This is a best-effort disassembly-independent search
-            long secVaddr = sec.addr;
-            for (int i = 0; i < data.length - 2; i++) {
-                // Look for printable ASCII sequences that could be disassembly text
-                boolean printable = true;
-                for (int j = 0; j < 4 && i + j < data.length; j++) {
-                    byte b = data[i + j];
-                    if (b < 0x20 || b > 0x7E) { printable = false; break; }
-                }
-                if (!printable) continue;
-
-                int end = i;
-                while (end < data.length && end - i < 64) {
-                    byte b = data[end];
-                    if (b < 0x20 || b > 0x7E) break;
-                    end++;
-                }
-                String candidate = new String(data, i, end - i,
-                        java.nio.charset.StandardCharsets.US_ASCII);
-                String lower = candidate.toLowerCase(Locale.ROOT);
-                boolean matches;
-                if (matchOperandsOnly) {
-                    // Match against operand portion (after first space/tab/comma)
-                    int opIdx = lower.indexOf(' ');
-                    if (opIdx < 0) opIdx = lower.indexOf('\t');
-                    String operandPart = opIdx >= 0 ? lower.substring(opIdx).trim() : lower;
-                    matches = operandPart.contains(q);
-                } else {
-                    matches = lower.contains(q);
-                }
-                if (matches) {
-                    SearchResult r = new SearchResult();
-                    r.display = candidate.trim();
-                    r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + i : 0)
-                            + " · " + sec.name;
-                    r.va = secVaddr != 0 ? secVaddr + i : -1;
-                    r.offset = sec.offset + i;
-                    r.section = sec.name;
-                    r.type = SEARCH_TYPE_ASSEMBLY;
-                    results.add(r);
-                    if (results.size() >= SEARCH_MAX_RESULTS) return results;
-                }
-                i = end;
-            }
-        }
-        return results;
+    private static final class SearchGroup {
+        FunctionEntry function;
+        String title;
+        String subtitle;
+        final List<SoSearchEngine.Result> results = new ArrayList<>();
     }
 
-    private List<SearchResult> searchImmediate(ElfParser localElf, String query) throws Exception {
-        List<SearchResult> results = new ArrayList<>();
-        String q = query.toLowerCase(Locale.ROOT);
-        ElfParser.Section[] sections = localElf.sections();
-        for (ElfParser.Section sec : sections) {
-            if (sec.name == null) continue;
-            if (!sec.name.equals(".text")) continue;
-            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
-            if (data == null || data.length == 0) continue;
-
-            long secVaddr = sec.addr;
-            for (int i = 0; i < data.length; i++) {
-                // Scan for #imm patterns in disassembly-like bytes (best effort)
-                // Look for hex immediate patterns like #0x10 or #16
-                // This is a simplified byte-level scan for common immediate encodings
-                if (data[i] == '#') {
-                    int end = i + 1;
-                    while (end < data.length && end - i < 12) {
-                        byte b = data[end];
-                        if ((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f')
-                                || (b >= 'A' && b <= 'F') || b == 'x' || b == 'X'
-                                || b == '-') {
-                            end++;
-                        } else break;
-                    }
-                    String imm = new String(data, i + 1, end - i - 1,
-                            java.nio.charset.StandardCharsets.US_ASCII);
-                    if (imm.toLowerCase(Locale.ROOT).contains(q)) {
-                        SearchResult r = new SearchResult();
-                        r.display = "#" + imm;
-                        r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + i : 0)
-                                + " · " + sec.name;
-                        r.va = secVaddr != 0 ? secVaddr + i : -1;
-                        r.offset = sec.offset + i;
-                        r.section = sec.name;
-                        r.type = SEARCH_TYPE_IMMEDIATE;
-                        results.add(r);
-                        if (results.size() >= SEARCH_MAX_RESULTS) return results;
-                    }
-                    i = end;
-                }
-            }
-        }
-        return results;
-    }
-
-    private List<SearchResult> searchTextBytes(ElfParser localElf, String query) throws Exception {
-        List<SearchResult> results = new ArrayList<>();
-        byte[] queryBytes = query.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        if (queryBytes.length == 0) return results;
-
-        // Include cached Dart snapshot strings (isolate + VM + pool metadata) first when searching text.
-        List<DartObjectPool.DartStringEntry> pool = cachedDartStrings;
-        if (pool != null && !pool.isEmpty()) {
-            String qLower = query.toLowerCase(Locale.ROOT);
-            for (int pi = 0; pi < pool.size() && results.size() < SEARCH_MAX_RESULTS; pi++) {
-                DartObjectPool.DartStringEntry de = pool.get(pi);
-                String ds = de != null ? de.value : null;
-                if (ds != null && ds.toLowerCase(Locale.ROOT).contains(qLower)) {
-                    SearchResult r = new SearchResult();
-                    r.display = ds.length() > 120 ? ds.substring(0, 120) : ds;
-                    String srcName = de.isVm ? "dart_vm" : "dart_iso";
-                    r.subtitle = (de.va >= 0 ? "VA " + formatHex(de.va) : "OFF " + formatHex(de.fileOffset >= 0 ? de.fileOffset : pi))
-                            + " · " + srcName + (de.directPoolOffsets.length > 0 ? " · pool=" + de.directPoolOffsets.length : "");
-                    r.va = de.va;
-                    r.offset = de.fileOffset >= 0 ? de.fileOffset : pi;
-                    r.section = srcName;
-                    r.type = SEARCH_TYPE_TEXT_BYTES;
-                    results.add(r);
-                }
-            }
-        }
-
-        ElfParser.Section[] sections = localElf.sections();
-        for (ElfParser.Section sec : sections) {
-            if (results.size() >= SEARCH_MAX_RESULTS) break;
-            if (sec.name == null || sec.size <= 0) continue;
-            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
-            if (data == null || data.length == 0) continue;
-
-            long secVaddr = sec.addr;
-            int idx = 0;
-            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, queryBytes, idx)) >= 0) {
-                int end = Math.min(idx + queryBytes.length + 32, data.length);
-                String preview = new String(data, idx, end - idx,
-                        java.nio.charset.StandardCharsets.UTF_8);
-                SearchResult r = new SearchResult();
-                r.display = preview.trim();
-                r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + idx : 0)
-                        + " · " + sec.name;
-                r.va = secVaddr != 0 ? secVaddr + idx : -1;
-                r.offset = sec.offset + idx;
-                r.section = sec.name;
-                r.type = SEARCH_TYPE_TEXT_BYTES;
-                results.add(r);
-                if (results.size() >= SEARCH_MAX_RESULTS) break;
-                idx += 1;
-            }
-        }
-        return results;
-    }
-
-    private List<SearchResult> searchHex(ElfParser localElf, String query) throws Exception {
-        List<SearchResult> results = new ArrayList<>();
-        byte[] pattern;
-        try {
-            pattern = ServiceLocator.get().soHexCodec().parseHexBytes(query);
-        } catch (IllegalArgumentException e) {
-            throw new Exception(getString(R.string.so_editor_search_invalid_hex), e);
-        }
-
-        ElfParser.Section[] sections = localElf.sections();
-        for (ElfParser.Section sec : sections) {
-            if (sec.name == null || sec.size <= 0) continue;
-            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
-            if (data == null || data.length == 0) continue;
-
-            long secVaddr = sec.addr;
-            int idx = 0;
-            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
-                StringBuilder sb = new StringBuilder();
-                int end = Math.min(idx + pattern.length, data.length);
-                for (int j = idx; j < end; j++) {
-                    sb.append(String.format(Locale.US, "%02X ", data[j] & 0xFF));
-                }
-                SearchResult r = new SearchResult();
-                r.display = sb.toString().trim();
-                r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + idx : 0)
-                        + " · " + sec.name;
-                r.va = secVaddr != 0 ? secVaddr + idx : -1;
-                r.offset = sec.offset + idx;
-                r.section = sec.name;
-                r.type = SEARCH_TYPE_HEX;
-                results.add(r);
-                if (results.size() >= SEARCH_MAX_RESULTS) return results;
-                idx += 1;
-            }
-        }
-        return results;
-    }
-
-    private List<SearchResult> searchInteger(ElfParser localElf, String query) throws Exception {
-        List<SearchResult> results = new ArrayList<>();
-        long value;
-        try {
-            value = ServiceLocator.get().soNumericRules().parseIntegerInRange(query, Long.MIN_VALUE, Long.MAX_VALUE);
-        } catch (IllegalArgumentException e) {
-            throw new Exception("Invalid integer: " + query);
-        }
-
-        int width = ServiceLocator.get().soNumericRules().integerByteWidth(value);
-        byte[] pattern = ServiceLocator.get().soNumericRules().toLittleEndianBytes(value, width);
-
-        ElfParser.Section[] sections = localElf.sections();
-        for (ElfParser.Section sec : sections) {
-            if (sec.name == null || sec.size <= 0) continue;
-            byte[] data = localElf.readBytes(sec.offset, (int) Math.min(sec.size, 16 * 1024 * 1024));
-            if (data == null || data.length == 0) continue;
-
-            long secVaddr = sec.addr;
-            int idx = 0;
-            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
-                StringBuilder sb = new StringBuilder();
-                int end = Math.min(idx + width, data.length);
-                for (int j = idx; j < end; j++) {
-                    sb.append(String.format(Locale.US, "%02X ", data[j] & 0xFF));
-                }
-                SearchResult r = new SearchResult();
-                r.display = sb.toString().trim() + " (" + value + ")";
-                r.subtitle = "VA " + formatHex(secVaddr != 0 ? secVaddr + idx : 0)
-                        + " · " + sec.name;
-                r.va = secVaddr != 0 ? secVaddr + idx : -1;
-                r.offset = sec.offset + idx;
-                r.section = sec.name;
-                r.type = SEARCH_TYPE_INTEGER;
-                results.add(r);
-                if (results.size() >= SEARCH_MAX_RESULTS) return results;
-                idx += 1;
-            }
-        }
-        return results;
-    }
-
-    private void renderSearchResults(List<SearchResult> results) {
+    private void renderSearchResults(List<SoSearchEngine.Result> results) {
         if (searchResultsContainer == null) return;
         searchResultsContainer.removeAllViews();
         int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
@@ -4501,12 +4362,111 @@ public class SOEditorActivity extends BaseActivity {
         searchResultsContainer.setVisibility(View.VISIBLE);
 
         int limit = Math.min(results.size(), SEARCH_MAX_RESULTS);
-        for (int i = 0; i < limit; i++) {
-            searchResultsContainer.addView(makeSearchResultRow(results.get(i), onSurface, onSurfaceVariant));
+        if (limit < results.size()) results = new ArrayList<>(results.subList(0, limit));
+        for (SearchGroup group : groupSearchResults(results)) {
+            searchResultsContainer.addView(
+                    makeSearchGroupHeader(group, onSurfaceVariant));
+            for (SoSearchEngine.Result r : group.results) {
+                searchResultsContainer.addView(makeSearchResultRow(r, onSurface, onSurfaceVariant));
+            }
         }
     }
 
-    private LinearLayout makeSearchResultRow(SearchResult r, int onSurface, int onSurfaceVariant) {
+    private List<SearchGroup> groupSearchResults(List<SoSearchEngine.Result> results) {
+        Map<String, SearchGroup> map = new LinkedHashMap<>();
+        for (SoSearchEngine.Result r : results) {
+            FunctionEntry fe = isCodeSection(r.section)
+                    ? findFunctionByAddress(r.va) : null;
+            SearchGroup group;
+            if (fe != null) {
+                String key = "f:" + fe.va;
+                group = map.get(key);
+                if (group == null) {
+                    group = new SearchGroup();
+                    group.function = fe;
+                    String fn = fe.name == null || fe.name.isEmpty()
+                            ? formatHex(fe.va) : fe.name;
+                    group.title = getString(R.string.so_editor_search_group_function, fn);
+                    map.put(key, group);
+                }
+            } else {
+                String sec = r.section == null || r.section.isEmpty()
+                        ? getString(R.string.so_editor_search_group_unknown) : r.section;
+                String key = "s:" + sec;
+                group = map.get(key);
+                if (group == null) {
+                    group = new SearchGroup();
+                    group.title = getString(R.string.so_editor_search_group_section, sec);
+                    map.put(key, group);
+                }
+            }
+            group.results.add(r);
+        }
+        List<SearchGroup> groups = new ArrayList<>(map.values());
+        for (SearchGroup group : groups) {
+            group.subtitle = group.function != null
+                    ? getString(R.string.so_editor_search_group_function_meta,
+                    formatHex(group.function.va), group.results.size())
+                    : getString(R.string.so_editor_search_group_section_meta,
+                    group.results.size());
+        }
+        return groups;
+    }
+
+    private static boolean isCodeSection(String section) {
+        if (section == null) return false;
+        return section.equals(".text") || section.equals(".plt")
+                || section.equals(".plt.sec") || section.equals(".plt.got")
+                || section.equals(".init") || section.equals(".fini");
+    }
+
+    private LinearLayout makeSearchGroupHeader(SearchGroup group, int onSurfaceVariant) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(16), dp(12), dp(16), dp(4));
+
+        TextView title = new TextView(this);
+        title.setText(group.title);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(title);
+
+        TextView sub = new TextView(this);
+        sub.setText(group.subtitle);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        sub.setTextColor(onSurfaceVariant);
+        AppFont.applyTo(sub);
+        header.addView(title);
+        header.addView(sub);
+        return header;
+    }
+
+    private void openSearchResult(SoSearchEngine.Result r) {
+        if (r == null || soPath == null) return;
+        FunctionEntry fe = isCodeSection(r.section)
+                ? findFunctionByAddress(r.va) : null;
+        if (fe != null) {
+            int tab = (r.type == SoSearchEngine.TYPE_ASSEMBLY
+                    || r.type == SoSearchEngine.TYPE_IMMEDIATE)
+                    ? FunctionDetailActivity.TAB_DISASSEMBLY
+                    : FunctionDetailActivity.TAB_HEX;
+            openFunctionDetail(fe, tab, false);
+            return;
+        }
+        try {
+            Intent intent = new Intent(this, HexEditorActivity.class)
+                    .putExtra("path", soPath)
+                    .putExtra("offset", Math.max(0L, r.offset));
+            putWritebackMetadata(intent);
+            startActivity(intent);
+        } catch (Exception e) {
+            MpFeedback.show(this, getString(R.string.so_editor_search_nav_failed,
+                    Exceptions.briefMessage(e)), null);
+        }
+    }
+
+    private LinearLayout makeSearchResultRow(SoSearchEngine.Result r, int onSurface, int onSurfaceVariant) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -4535,10 +4495,7 @@ public class SOEditorActivity extends BaseActivity {
         row.addView(tvDisplay);
         row.addView(tvSub);
 
-        row.setOnClickListener(v -> {
-            // Navigate to the result location
-            MpFeedback.show(this, "Jump to " + r.subtitle, null);
-        });
+        row.setOnClickListener(v -> openSearchResult(r));
 
         return row;
     }
@@ -5544,22 +5501,22 @@ public class SOEditorActivity extends BaseActivity {
     // Search tab (additive feature)
     // ========================================================================
 
-    private static final int SEARCH_TYPE_ASSEMBLY = 0;
-    private static final int SEARCH_TYPE_IMMEDIATE = 1;
-    private static final int SEARCH_TYPE_TEXT_BYTES = 2;
-    private static final int SEARCH_TYPE_HEX = 3;
-    private static final int SEARCH_TYPE_INTEGER = 4;
+    private static final int SEARCH_TYPE_ASSEMBLY = SoSearchEngine.TYPE_ASSEMBLY;
+    private static final int SEARCH_TYPE_IMMEDIATE = SoSearchEngine.TYPE_IMMEDIATE;
+    private static final int SEARCH_TYPE_TEXT_BYTES = SoSearchEngine.TYPE_TEXT_BYTES;
+    private static final int SEARCH_TYPE_HEX = SoSearchEngine.TYPE_HEX;
+    private static final int SEARCH_TYPE_INTEGER = SoSearchEngine.TYPE_INTEGER;
 
     private static final String PREF_SEARCH_HISTORY = "so_editor_search_history";
     private static final int MAX_SEARCH_HISTORY = 20;
 
-    private List<SearchResult> allSearchResults = new ArrayList<>();
-    private List<SearchResult> filteredSearchResults = new ArrayList<>();
+    private List<SoSearchEngine.Result> allSearchResults = new ArrayList<>();
+    private List<SoSearchEngine.Result> filteredSearchResults = new ArrayList<>();
     private int searchType = SEARCH_TYPE_ASSEMBLY;
     private boolean matchOperandsOnly = false;
     private String currentSearchQuery = "";
 
-    private static final int SEARCH_MAX_RESULTS = 1000;
+    private static final int SEARCH_MAX_RESULTS = SoSearchEngine.MAX_RESULTS;
 
     // Search tab UI (built lazily when the Search tab is first opened)
     private LinearLayout searchTriggerBar;
@@ -5571,15 +5528,6 @@ public class SOEditorActivity extends BaseActivity {
     private TextView searchEmptyView;
     private ProgressBar searchProgress;
     private boolean searchTabBuilt = false;
-
-    public static final class SearchResult {
-        public String display;
-        public String subtitle;
-        public long va;
-        public long offset;
-        public String section;
-        public int type;
-    }
 
     public static final class StringEntry {
         public String text;

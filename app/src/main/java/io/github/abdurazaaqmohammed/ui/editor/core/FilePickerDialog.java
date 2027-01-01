@@ -199,7 +199,7 @@ public class FilePickerDialog {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
                     .setPositiveButton(android.R.string.ok, null));
-            FilePickerDialogCapHelper.applyChrome(ad);
+            DialogUtil.applyAppFont(ad);
             ad.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v1 -> {
                 File inputPath = new File(input.getText().toString());
                 if (isAccessibleDirectory(inputPath)) {
@@ -255,7 +255,9 @@ public class FilePickerDialog {
         } catch (Exception ignored) { }
         sortButton.setOnLongClickListener(v -> { refresh(); return true; });
         dialog.show();
-        FilePickerDialogCapHelper.applyChrome(dialog);
+        // Inflated dialog title/message/buttons bypass the activity inflater's
+        // app-font factory, so apply it explicitly. No-op without a custom font.
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void vFocusHelper(View decor) {
@@ -461,7 +463,7 @@ public class FilePickerDialog {
                     reloadCurrent();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        FilePickerDialogCapHelper.applyChrome(sortDialog);
+        DialogUtil.applyAppFont(sortDialog);
     }
 
     private void reloadCurrent() {

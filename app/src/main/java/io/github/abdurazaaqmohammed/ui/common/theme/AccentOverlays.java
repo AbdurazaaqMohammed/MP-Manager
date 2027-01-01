@@ -22,5 +22,9 @@ final class AccentOverlays {
     static final int MONOCHROME_LIGHT = R.style.ThemeOverlay_Accent_Monochrome_Light;
     static final int MONOCHROME_DARK = R.style.ThemeOverlay_Accent_Monochrome_Dark;
 
+    /** Forces every surface and background role back to pure black. Applied
+     *  after an accent overlay so Pure Black keeps its black backgrounds. */
+    static final int PURE_BLACK_SURFACES = R.style.ThemeOverlay_MPManager_PureBlackSurfaces;
+
     private AccentOverlays() { }
 }

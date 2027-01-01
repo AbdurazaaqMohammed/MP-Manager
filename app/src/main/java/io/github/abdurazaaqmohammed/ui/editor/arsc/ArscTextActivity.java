@@ -36,7 +36,6 @@ import com.reandroid.arsc.container.SpecTypePair;
 import com.reandroid.arsc.model.ResourceEntry;
 
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +43,7 @@ import java.util.UUID;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
@@ -54,6 +54,7 @@ import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 import androidx.appcompat.view.ContextThemeWrapper;
 
 import com.google.android.material.color.MaterialColors;
+
 
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.EditorKeyEvent;
@@ -68,9 +69,9 @@ public class ArscTextActivity extends BaseActivity {
 
     private static final class Session {
         final ArscDataPort data;
-        final TypeBlock block;
+        TypeBlock block;
         final SpecTypePair typeInfo;
-        final String title;
+        String title;
         final String highlight;
         EditorSession editorSession;
 
@@ -100,7 +101,13 @@ public class ArscTextActivity extends BaseActivity {
     public static void discardSession(Intent intent) {
         if (intent == null) return;
         String key = intent.getStringExtra("arscTextSession");
-        if (key != null) sessions.remove(key);
+        if (key != null) {
+            Session removed = sessions.remove(key);
+            if (removed != null && removed.editorSession != null) {
+                removed.editorSession.close();
+                removed.editorSession = null;
+            }
+        }
     }
 
     private void feedback(CharSequence message) {
@@ -117,6 +124,7 @@ public class ArscTextActivity extends BaseActivity {
     private TypeBlock block;
     private SpecTypePair typeInfo;
     private MaterialToolbar toolbar;
+    private ArscTextDrawerHelper drawer;
     private UnifiedEditorFragment fragment;
     private ImageButton btnUndo;
     private ImageButton btnRedo;
@@ -220,6 +228,7 @@ public class ArscTextActivity extends BaseActivity {
         // ARSC edits remain in the live fragment until Apply, so never recreate it for a theme.
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyInPlace(this);
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyEditorChrome(this);
+        if (drawer != null) drawer.onThemeChanged();
         if (fragment != null) fragment.applyThemeInPlace();
     }
 
@@ -242,8 +251,6 @@ public class ArscTextActivity extends BaseActivity {
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(title == null ? "Text" : title);
         toolbar.setSubtitle(data.arscFile() == null ? "" : data.arscFile().getName());
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> onBackPressed());
         LinearLayout barButtons = new LinearLayout(this);
         barButtons.setOrientation(LinearLayout.HORIZONTAL);
         barButtons.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -285,7 +292,11 @@ public class ArscTextActivity extends BaseActivity {
         FrameLayout holder = new FrameLayout(this);
         holder.setId(R.id.arsc_text_editor_container);
         main.addView(holder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(main);
+
+        drawer = ArscTextDrawerHelper.attach(this, toolbar, main, getIntent(),
+                data.arscFile(), data.apkFile(), () -> textReady,
+                () -> feedback(R.string.loading), this::confirmExit);
+        setContentView(drawer.rootView());
         fragment = UnifiedEditorFragment.newInstance(null, "ArscText", null, UnifiedEditorFragment.TYPE_TEXT);
         getSupportFragmentManager().beginTransaction().replace(R.id.arsc_text_editor_container, fragment).commit();
         getSupportFragmentManager().executePendingTransactions();
@@ -339,14 +350,25 @@ public class ArscTextActivity extends BaseActivity {
         final TypeBlock tb = block;
         currentHighlight = highlight;
         ParkedArscTextState parked = takeParkedState(ParkedArscTextState.class);
-        if (parked != null && parked.draftText != null) {
+        if (parked != null && (parked.editorSession != null || parked.draftText != null)) {
+            if (parked.title != null && toolbar != null) {
+                toolbar.setTitle(parked.title);
+                if (session != null) session.title = parked.title;
+            }
             selHandler.post(() -> {
                 if (isFinishing() || isDestroyed() || fragment == null) return;
                 loadingText = true;
-                EditorSession es = null;
+                EditorSession es = parked.editorSession;
                 try {
-                    es = sessionFor(session, parked.draftText, parked.dirty);
-                    fragment.attachSessionAndProject(es, parked.draftText, true);
+                    CharSequence textToShow = parked.draftText;
+                    if (es != null) {
+                        if (session != null) session.editorSession = es;
+                        DocumentSnapshot snap = es.document().snapshot();
+                        textToShow = snap.region(0, snap.length());
+                    } else {
+                        es = sessionFor(session, parked.draftText, parked.dirty);
+                    }
+                    fragment.attachSessionAndProject(es, textToShow, true);
                     CodeEditor ed = fragment.getEditor();
                     if (ed != null && parked.cursorLine >= 0 && parked.cursorCol >= 0
                             && parked.cursorLine < ed.getLineCount()) {
@@ -397,23 +419,33 @@ public class ArscTextActivity extends BaseActivity {
             }
         } catch (Exception ignored) {
         }
-        return new ParkedArscTextState(sessionKey, draft, cursorLine, cursorCol,
+        String curTitle = toolbar != null && toolbar.getTitle() != null
+                ? toolbar.getTitle().toString() : null;
+        EditorSession liveSession = fragment != null && fragment.editorSession() != null
+                ? fragment.editorSession()
+                : (session != null ? session.editorSession : null);
+        return new ParkedArscTextState(sessionKey, liveSession, draft, curTitle, cursorLine, cursorCol,
                 bufferDirty, applied, editVersion);
     }
 
     private static final class ParkedArscTextState implements MinimizedEditors.ParkedState {
         final String sessionKey;
+        final EditorSession editorSession;
         final String draftText;
+        final String title;
         final int cursorLine;
         final int cursorCol;
         final boolean dirty;
         final boolean applied;
         final int editVersion;
 
-        ParkedArscTextState(String sessionKey, String draftText, int cursorLine, int cursorCol,
+        ParkedArscTextState(String sessionKey, EditorSession editorSession, String draftText,
+                            String title, int cursorLine, int cursorCol,
                             boolean dirty, boolean applied, int editVersion) {
             this.sessionKey = sessionKey;
+            this.editorSession = editorSession;
             this.draftText = draftText;
+            this.title = title;
             this.cursorLine = cursorLine;
             this.cursorCol = cursorCol;
             this.dirty = dirty;
@@ -423,7 +455,11 @@ public class ArscTextActivity extends BaseActivity {
 
         @Override
         public void discard() {
-            if (sessionKey != null) sessions.remove(sessionKey);
+            Session removed = sessionKey != null ? sessions.remove(sessionKey) : null;
+            EditorSession toClose = editorSession != null
+                    ? editorSession : (removed != null ? removed.editorSession : null);
+            if (toClose != null) toClose.close();
+            if (removed != null) removed.editorSession = null;
         }
     }
 
@@ -546,7 +582,7 @@ public class ArscTextActivity extends BaseActivity {
 
     private void finishWithResult() {
         setEditorResult(applied ? RESULT_OK : RESULT_CANCELED);
-        sessions.remove(getIntent().getStringExtra("arscTextSession"));
+        discardSession(getIntent());
         finish();
     }
 
@@ -567,6 +603,7 @@ public class ArscTextActivity extends BaseActivity {
 
     @Override
     public void onBackPressed() {
+        if (drawer != null && drawer.closeDrawerIfOpen()) return;
         confirmExit();
     }
 
@@ -588,7 +625,9 @@ public class ArscTextActivity extends BaseActivity {
 
     private void openBlockNow(TypeBlock tb, String highlightName) {
         dismissIdPopup();
+        if (drawer != null) drawer.dismissTitlePopup();
         block = tb;
+        if (session != null) session.block = tb;
         currentHighlight = highlightName;
         bufferDirty = false;
         try {
@@ -598,7 +637,9 @@ public class ArscTextActivity extends BaseActivity {
                 if (tb.getPackageBlock() != null) pkg = tb.getPackageBlock().getName();
             } catch (Exception ignored) {
             }
-            toolbar.setTitle(pkg.isEmpty() ? label : pkg + "/" + label);
+            String fullTitle = pkg.isEmpty() ? label : pkg + "/" + label;
+            toolbar.setTitle(fullTitle);
+            if (session != null) session.title = fullTitle;
         } catch (Exception ignored) {
         }
         loadBlockText();
@@ -609,12 +650,12 @@ public class ArscTextActivity extends BaseActivity {
         window.setArscIdHandler(new TextActionWindow.ArscIdHandler() {
             @Override
             public boolean isArscIdAvailable(String selectedText) {
-                return resolveArscEntry(selectedText) != null;
+                return ArscTextNavigationHelper.resolveArscEntry(data, block, selectedText) != null;
             }
 
             @Override
             public void onArscIdClick(String selectedText) {
-                ResourceEntry re = resolveArscEntry(selectedText);
+                ResourceEntry re = ArscTextNavigationHelper.resolveArscEntry(data, block, selectedText);
                 if (re == null) return;
                 try {
                     String hex = re.getHexId();
@@ -626,9 +667,9 @@ public class ArscTextActivity extends BaseActivity {
 
             @Override
             public void onArscGotoIdClick(String selectedText) {
-                ResourceEntry re = resolveArscEntry(selectedText);
+                ResourceEntry re = ArscTextNavigationHelper.resolveArscEntry(data, block, selectedText);
                 if (re == null) return;
-                String name = normalizeArscName(selectedText);
+                String name = ArscTextNavigationHelper.normalizeArscName(selectedText);
                 if (name == null) return;
                 String hex;
                 try {
@@ -657,57 +698,6 @@ public class ArscTextActivity extends BaseActivity {
                 showIdPopup(ed, re, name, hex, configs, anchorLine, anchorCol);
             }
         });
-    }
-
-    private String normalizeArscName(String sel) {
-        if (sel == null) return null;
-        String name = sel.trim();
-        if (name.length() > 1 && name.startsWith("\"") && name.endsWith("\"")) {
-            name = name.substring(1, name.length() - 1).trim();
-        }
-        if (name.isEmpty() || name.length() > 64 || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) return null;
-        return name;
-    }
-
-    private ResourceEntry resolveArscEntry(String sel) {
-        String name = normalizeArscName(sel);
-        if (name == null || data == null || block == null) return null;
-        final String resName = name;
-        ResourceEntry found = null;
-        String blockType = null;
-        try {
-            blockType = block.getTypeName();
-        } catch (Exception ignored) {
-        }
-        try {
-            Iterator<ResourceEntry> it = data.table().getResources();
-            while (it.hasNext()) {
-                ResourceEntry re;
-                try {
-                    re = it.next();
-                } catch (Exception e) {
-                    continue;
-                }
-                if (re == null) continue;
-                String rn;
-                try {
-                    rn = re.getName();
-                } catch (Exception e) {
-                    continue;
-                }
-                if (!resName.equals(rn)) continue;
-                if (found == null) found = re;
-                try {
-                    if (blockType != null && blockType.equals(re.getType())) {
-                        found = re;
-                        break;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return found;
     }
 
     private void ensureMenuSubscribed() {
@@ -793,7 +783,7 @@ public class ArscTextActivity extends BaseActivity {
                 final ArscDataPort.ConfigValue item = cv;
                 row.setOnClickListener(v -> {
                     dismissIdPopup();
-                    gotoConfig(entry, resName, item);
+                    ArscTextNavigationHelper.gotoConfig(entry, resName, item, block, fragment, this::openBlock);
                 });
                 list.addView(row);
             }
@@ -872,79 +862,10 @@ public class ArscTextActivity extends BaseActivity {
         return row;
     }
 
-    private void gotoConfig(ResourceEntry entry, String resName, ArscDataPort.ConfigValue cv) {
-        if (entry == null || cv == null || resName == null) return;
-        TypeBlock target = null;
-        try {
-            if (cv.entry != null) target = cv.entry.getTypeBlock();
-        } catch (Exception ignored) {
-        }
-        if (target != null && sameBlock(target, block)) {
-            jumpToNameInText(resName);
-            return;
-        }
-        if (target != null) {
-            openBlock(target, resName);
-            return;
-        }
-        jumpToNameInText(resName);
-    }
-
-    private boolean sameBlock(TypeBlock a, TypeBlock b) {
-        if (a == b) return true;
-        if (a == null || b == null) return false;
-        try {
-            if (!ServiceLocator.get().arscDataLoader().configLabel(a).equals(ServiceLocator.get().arscDataLoader().configLabel(b))) return false;
-            String pa = "";
-            String pb = "";
-            try {
-                if (a.getPackageBlock() != null) pa = a.getPackageBlock().getName();
-            } catch (Exception ignored) {
-            }
-            try {
-                if (b.getPackageBlock() != null) pb = b.getPackageBlock().getName();
-            } catch (Exception ignored) {
-            }
-            return pa.equals(pb);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void jumpToNameInText(String resName) {
-        if (fragment == null || resName == null) return;
-        CodeEditor ed;
-        try {
-            ed = fragment.getEditor();
-        } catch (Exception e) {
-            return;
-        }
-        if (ed == null) return;
-        String text;
-        try {
-            text = ed.getText().toString();
-        } catch (Exception e) {
-            return;
-        }
-        if (text == null) return;
-        String key = "\"" + resName + "\"";
-        int idx = text.indexOf(key);
-        if (idx < 0) return;
-        int line = 0;
-        for (int i = 0; i < idx; i++) {
-            if (text.charAt(i) == '\n') line++;
-        }
-        int lineStart = text.lastIndexOf('\n', idx) + 1;
-        try {
-            fragment.navigateTo(line, idx - lineStart, key);
-        } catch (Exception ignored) {
-        }
-    }
-
     @Override
     protected void onDestroy() {
         dismissIdPopup();
-        if (shouldDiscardStateOnDestroy()) sessions.remove(getIntent().getStringExtra("arscTextSession"));
+        if (shouldDiscardStateOnDestroy()) discardSession(getIntent());
         try {
             if (fragment != null && fragment.getEditor() != null) fragment.getEditor().release();
         } catch (Exception ignored) {

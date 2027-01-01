@@ -2429,7 +2429,6 @@
     <string name="arsc_translation_applied">تم تطبيق %1$d من التعديلات</string>
     <string name="accent_custom_value">مخصص (%1$s)</string>
     <string name="accent_monochrome">أحادي اللون</string>
-    <string name="accent_disabled_in_black">معطّل في الأسود الخالص</string>
     <string name="monet_style_soft">هادئ</string>
     <string name="monet_style_tonal">متوازن</string>
     <string name="monet_style_vibrant">حيوي</string>
@@ -5283,4 +5282,26 @@
         <item quantity="zero">تم حذف %1$d عنصر</item>
         <item quantity="two">تم حذف %1$d عنصرين</item>
     </plurals>
+<string name="checksum_generate_crc32">إنشاء ملف .crc32</string>
+<string name="checksum_generate_sha1">إنشاء ملف .sha1</string>
+<string name="checksum_generate_sha256">إنشاء ملف .sha256</string>
+<string name="checksum_generate_sha512">إنشاء ملف .sha512</string>
+    <string name="hex_search_match_position">%1$d من %2$d</string>
+    <string name="hex_search_matches">%1$d تطابقات</string>
+    <string name="hex_search_matches_capped">%1$d+ تطابقات</string>
+    <string name="hex_search_no_matches">لا توجد تطابقات</string>
+    <string name="hex_search_scanning">جارٍ البحث…</string>
+    <string name="web_resources_load_failed">تعذر تحميل بعض الموارد عبر الإنترنت (%1$d). تحقق من اتصالك وحاول مجددًا.</string>
+    <string name="web_retry_hint">اضغط على إعادة المحاولة لتحميل الصفحة مجددًا.</string>
+    <string name="web_ssl_error">تعذر إنشاء اتصال آمن.</string>
+    <string name="apk_endpoints_title">استخراج نقاط نهاية API</string>
+    <string name="apk_endpoints_scanning">جارٍ فحص سلاسل DEX والموارد…</string>
+    <string name="apk_endpoints_category_endpoint">نقطة نهاية</string>
+    <string name="apk_endpoints_search_hint">ابحث في الروابط والنقاط النهائية والفئات والطرق…</string>
+    <string name="apk_endpoints_summary">%1$d روابط · %2$d نقاط نهاية · %3$d ملفات DEX · %4$d سلاسل ARSC</string>
+    <string name="apk_endpoints_visible_count">عرض %1$d من %2$d</string>
+    <string name="apk_endpoints_more_evidence">+%1$d أخرى</string>
+    <string name="replace_line">استبدال السطر</string>
+    <string name="export_java_requires_android_7">يتطلب تصدير Java نظام Android 7.0 أو أحدث</string>
+    <string name="export_target_is_directory">تعذر التصدير: %1$s مجلد</string>
 </resources>

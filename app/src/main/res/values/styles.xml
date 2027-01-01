@@ -104,13 +104,13 @@
         <item name="colorOnSurface">#FFF2F2F2</item>
         <item name="colorOnBackground">#FFF2F2F2</item>
         <item name="colorSurfaceDim">@android:color/black</item>
-        <item name="colorSurfaceBright">#FF262626</item>
+        <item name="colorSurfaceBright">@android:color/black</item>
         <item name="colorSurfaceContainerLowest">@android:color/black</item>
-        <item name="colorSurfaceContainerLow">#FF080808</item>
-        <item name="colorSurfaceContainer">#FF0A0A0A</item>
-        <item name="colorSurfaceContainerHigh">#FF141414</item>
-        <item name="colorSurfaceContainerHighest">#FF1F1F1F</item>
-        <item name="colorSurfaceVariant">#FF181818</item>
+        <item name="colorSurfaceContainerLow">@android:color/black</item>
+        <item name="colorSurfaceContainer">@android:color/black</item>
+        <item name="colorSurfaceContainerHigh">@android:color/black</item>
+        <item name="colorSurfaceContainerHighest">@android:color/black</item>
+        <item name="colorSurfaceVariant">@android:color/black</item>
         <item name="colorOnSurfaceVariant">#FF9A9A9A</item>
         <item name="colorOutline">#FF5E5E5E</item>
         <item name="colorOutlineVariant">#FF242424</item>
@@ -296,6 +296,7 @@
          ThemeRegistry.ACCENT_PRESETS / AccentOverlays.RES. -->
     <style name="ThemeOverlay.Accent.Teal.Light" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF006972</item>
+        <item name="android:colorPrimary">#FF006972</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
         <item name="colorPrimaryContainer">#FF9DF0FB</item>
         <item name="colorOnPrimaryContainer">#FF001F23</item>
@@ -347,6 +348,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Teal.Dark" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF81D3DE</item>
+        <item name="android:colorPrimary">#FF81D3DE</item>
         <item name="colorOnPrimary">#FF00363C</item>
         <item name="colorPrimaryContainer">#FF004F56</item>
         <item name="colorOnPrimaryContainer">#FF9DF0FB</item>
@@ -398,6 +400,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Blue.Light" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF495D92</item>
+        <item name="android:colorPrimary">#FF495D92</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
         <item name="colorPrimaryContainer">#FFDAE2FF</item>
         <item name="colorOnPrimaryContainer">#FF001847</item>
@@ -449,6 +452,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Blue.Dark" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FFB2C5FF</item>
+        <item name="android:colorPrimary">#FFB2C5FF</item>
         <item name="colorOnPrimary">#FF172E60</item>
         <item name="colorPrimaryContainer">#FF304578</item>
         <item name="colorOnPrimaryContainer">#FFDAE2FF</item>
@@ -500,6 +504,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Purple.Light" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF65558F</item>
+        <item name="android:colorPrimary">#FF65558F</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
         <item name="colorPrimaryContainer">#FFE9DDFF</item>
         <item name="colorOnPrimaryContainer">#FF201047</item>
@@ -551,6 +556,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Purple.Dark" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FFCFBDFE</item>
+        <item name="android:colorPrimary">#FFCFBDFE</item>
         <item name="colorOnPrimary">#FF36275D</item>
         <item name="colorPrimaryContainer">#FF4D3D75</item>
         <item name="colorOnPrimaryContainer">#FFE9DDFF</item>
@@ -602,6 +608,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Magenta.Light" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF884B6A</item>
+        <item name="android:colorPrimary">#FF884B6A</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
         <item name="colorPrimaryContainer">#FFFFD8E8</item>
         <item name="colorOnPrimaryContainer">#FF380725</item>
@@ -653,6 +660,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Magenta.Dark" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FFFDB0D5</item>
+        <item name="android:colorPrimary">#FFFDB0D5</item>
         <item name="colorOnPrimary">#FF521D3B</item>
         <item name="colorPrimaryContainer">#FF6D3352</item>
         <item name="colorOnPrimaryContainer">#FFFFD8E8</item>
@@ -704,6 +712,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Red.Light" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF904A42</item>
+        <item name="android:colorPrimary">#FF904A42</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
         <item name="colorPrimaryContainer">#FFFFDAD5</item>
         <item name="colorOnPrimaryContainer">#FF3B0906</item>
@@ -755,6 +764,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Red.Dark" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FFFFB4AA</item>
+        <item name="android:colorPrimary">#FFFFB4AA</item>
         <item name="colorOnPrimary">#FF561E18</item>
         <item name="colorPrimaryContainer">#FF73342C</item>
         <item name="colorOnPrimaryContainer">#FFFFDAD5</item>
@@ -806,6 +816,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Monochrome.Light" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FF000000</item>
+        <item name="android:colorPrimary">#FF000000</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
         <item name="colorPrimaryContainer">#FFDFDFDF</item>
         <item name="colorOnPrimaryContainer">#FF1B1B1B</item>
@@ -857,6 +868,7 @@
     </style>
     <style name="ThemeOverlay.Accent.Monochrome.Dark" parent="android:ThemeOverlay">
         <item name="colorPrimary">#FFFFFFFF</item>
+        <item name="android:colorPrimary">#FFFFFFFF</item>
         <item name="colorOnPrimary">#FF1B1B1B</item>
         <item name="colorPrimaryContainer">#FF3B3B3B</item>
         <item name="colorOnPrimaryContainer">#FFFFFFFF</item>
@@ -905,5 +917,24 @@
         <item name="colorOnTertiaryFixedVariant">#FFE2E2E2</item>
         <item name="colorAccent">#FFFFFFFF</item>
         <item name="android:colorAccent">#FFFFFFFF</item>
+    </style>
+    <style name="ThemeOverlay.MPManager.PureBlackSurfaces" parent="android:ThemeOverlay">
+        <!-- Pure Black: every background layer stays pure black; the accent
+             overlays recolor icons, text and accent roles only. Applied after
+             any accent overlay so these values win. -->
+        <item name="colorSurface">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="colorSurfaceDim">@android:color/black</item>
+        <item name="colorSurfaceBright">@android:color/black</item>
+        <item name="colorSurfaceContainerLowest">@android:color/black</item>
+        <item name="colorSurfaceContainerLow">@android:color/black</item>
+        <item name="colorSurfaceContainer">@android:color/black</item>
+        <item name="colorSurfaceContainerHigh">@android:color/black</item>
+        <item name="colorSurfaceContainerHighest">@android:color/black</item>
+        <item name="colorSurfaceVariant">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
     </style>
 </resources>

@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.media.VideoThumbnailExtractor;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 import android.content.Context;
@@ -13,9 +14,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.media.ThumbnailUtils;
 import android.os.Handler;
-import android.provider.MediaStore;
 import android.util.LruCache;
 import android.view.View;
 import android.widget.ImageView;
@@ -245,14 +244,12 @@ public class PickerIconLoader {
 
     private static Bitmap loadVideoThumbnail(String path) {
         String resolvedPath = resolveAccessiblePath(path);
-        try {
-            Bitmap b = ThumbnailUtils.createVideoThumbnail(resolvedPath, MediaStore.Video.Thumbnails.MINI_KIND);
-            if (b != null) return b;
-        } catch (Throwable ignored) {}
+        Bitmap b = VideoThumbnailExtractor.loadThumbnail(resolvedPath,
+                VideoThumbnailExtractor.DEFAULT_MAX_PX);
+        if (b != null) return b;
         if (!resolvedPath.equals(path)) {
-            try {
-                return ThumbnailUtils.createVideoThumbnail(path, MediaStore.Video.Thumbnails.MINI_KIND);
-            } catch (Throwable ignored) {}
+            return VideoThumbnailExtractor.loadThumbnail(path,
+                    VideoThumbnailExtractor.DEFAULT_MAX_PX);
         }
         return null;
     }

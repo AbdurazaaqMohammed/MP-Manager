@@ -4895,7 +4895,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="translation_import_invalid_file">Seçilen dosyada geçerli çeviri girişi bulunamadı</string>
     <string name="accent_follow_system">Sistem</string>
     <string name="accent_monochrome">Tek renkli</string>
-    <string name="accent_disabled_in_black">Saf Siyahta Devre Dışı Bırakıldı</string>
     <string name="monet_style_soft">Yumuşak</string>
     <string name="monet_style_tonal">Tonal</string>
     <string name="monet_style_vibrant">Canlı</string>

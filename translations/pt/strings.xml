@@ -4815,7 +4815,6 @@
     <string name="translation_import_invalid_file">Nenhuma entrada de tradução válida encontrada no arquivo selecionado</string>
     <string name="accent_follow_system">Sistema</string>
     <string name="accent_monochrome">Monocromático</string>
-    <string name="accent_disabled_in_black">Desativado em Preto Puro</string>
     <string name="monet_style_soft">Macio</string>
     <string name="monet_style_tonal">Tonalidade</string>
     <string name="monet_style_vibrant">Vibrante</string>

@@ -239,4 +239,25 @@
     <string name="so_editor_field_replacement_bytes">替换字节</string>
     <string name="so_editor_field_state">状态</string>
     <string name="so_editor_field_label">标签</string>
+    <string name="so_editor_dynamic_edit_decimal_help">当前十进制值：%1$s</string>
+    <string name="so_editor_dynamic_edit_failed">无法编辑动态条目：%1$s</string>
+    <string name="so_editor_dynamic_edit_string_help">最大 %1$d 字节（包括结尾的 NUL 字符）。</string>
+    <string name="so_editor_dynamic_edit_string_hint">文本</string>
+    <string name="so_editor_dynamic_edit_string_label">字符串值</string>
+    <string name="so_editor_dynamic_edit_title">编辑 %1$s</string>
+    <string name="so_editor_dynamic_edit_value_hint">十进制或 0x 十六进制</string>
+    <string name="so_editor_dynamic_edit_value_label">数值</string>
+    <string name="so_editor_dynamic_invalid_type">无法编辑此条目。</string>
+    <string name="so_editor_dynamic_missing_entry">该动态条目已不存在。</string>
+    <string name="so_editor_dynamic_missing_string">动态字符串表不包含此条目的有效字符串。</string>
+    <string name="so_editor_dynamic_not_editable">此动态标记无法原位编辑。</string>
+    <string name="so_editor_dynamic_stale">动态表已更改。请重新加载结构并重试。</string>
+    <string name="so_editor_search_function_disasm_hint">搜索指令、字节或虚拟地址</string>
+    <string name="so_editor_search_function_hex_hint">搜索十六进制字节或文本</string>
+    <string name="so_editor_search_group_function">函数 · %1$s</string>
+    <string name="so_editor_search_group_function_meta">虚拟地址 %1$s · %2$d 个匹配项</string>
+    <string name="so_editor_search_group_section">节区 · %1$s</string>
+    <string name="so_editor_search_group_section_meta">%1$d 个匹配项</string>
+    <string name="so_editor_search_group_unknown">未知节区</string>
+    <string name="so_editor_search_nav_failed">无法打开结果：%1$s</string>
 </resources>

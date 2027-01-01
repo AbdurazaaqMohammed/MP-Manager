@@ -1,50 +1,76 @@
 package io.github.abdurazaaqmohammed.ui.system.linux;
 
+import android.graphics.Paint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.Layout;
+import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.widget.NestedScrollView;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Displays the retained single terminal session. */
 public final class CortexShellActivity extends BaseActivity implements CortexTerminalStore.Observer {
     private static final String STATE_TEXT = "cortex_terminal_text";
     private static final String STATE_DRAFT = "cortex_terminal_draft";
+    /** Limits the transcript in saved state. */
+    private static final int STATE_TEXT_LIMIT = 20_000;
     private static final String STATE_SELECTION_START = "cortex_terminal_selection_start";
     private static final String STATE_SELECTION_END = "cortex_terminal_selection_end";
     private static final String PREFS_TERMINAL = "cortex_terminal";
     private static final String PREF_FONT_SIZE = "cortex_terminal_font_size";
+    /** Range of the text size slider, in scaled pixels. */
+    private static final int FONT_MIN_SP = 10;
+    private static final int FONT_MAX_SP = 18;
+    private static final int FONT_DEFAULT_SP = 12;
     private final CortexTerminalStore store = CortexTerminalStore.get();
     private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
     private final CortexRootfsManager.Listener installListener = status ->
             AppExecutors.runOnUiIfAlive(this, () -> applyInstallStatus(status));
     private TextView statusView;
+    /** True while the status bar is showing a closed shell that a tap can reopen. */
+    private boolean reconnectable;
     private TextView outputView;
     private EditText commandView;
     private NestedScrollView outputScroll;
     private PopupMenu menuPopup;
     private AlertDialog installPrompt;
     private AlertDialog pastePrompt;
+    private AlertDialog fontPrompt;
     private String pendingPaste;
     private String installStatus;
     private int fontSizeSp;
     private boolean attached;
+    /** Rows shown per frame. The transcript keeps more, so the user can still scroll up. */
+    private static final int VIEW_LINES = 300;
     private boolean showsFrame;
-    private String shownOutput;
     private final java.util.List<Runnable> repeatStops = new java.util.ArrayList<>();
 
     @Override protected void onCreate(@Nullable Bundle state) {
@@ -52,15 +78,19 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         // Retain the terminal canvas: page scaffolds add an outer scroll container and form actions.
         // The terminal needs a weighted transcript and fixed keys above the keyboard.
         setContentView(R.layout.activity_cortex_shell);
-        commandView = CortexShellUiHelper.bindInput(this);
-        CortexShellUiHelper.bindButtons(this);
+        commandView = bindInput();
+        bindButtons();
         statusView = findViewById(R.id.cortex_status);
+        statusView.setOnClickListener(v -> {
+            if (reconnectable && attached && !isFinishing()) startSession();
+        });
         outputView = findViewById(R.id.cortex_output);
         outputScroll = findViewById(R.id.cortex_output_scroll);
-        CortexShellUiHelper.tuneOutput(outputView);
-        CortexShellUiHelper.bindActions(this, commandView, outputScroll);
-        fontSizeSp = Math.max(10, Math.min(18, getSharedPreferences(PREFS_TERMINAL, MODE_PRIVATE)
-                .getInt(PREF_FONT_SIZE, 12)));
+        tuneOutput(outputView);
+        bindActions(commandView, outputScroll);
+        fontSizeSp = Math.max(FONT_MIN_SP, Math.min(FONT_MAX_SP,
+                getSharedPreferences(PREFS_TERMINAL, MODE_PRIVATE)
+                .getInt(PREF_FONT_SIZE, FONT_DEFAULT_SP)));
         applyFontSize();
         attached = true;
         store.attach(this, this);
@@ -110,7 +140,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     @Override protected void onSaveInstanceState(Bundle state) {
         saveDraft();
-        state.putString(STATE_TEXT, store.dumpTranscript(100_000));
+        state.putString(STATE_TEXT, store.dumpTranscript(STATE_TEXT_LIMIT));
         state.putString(STATE_DRAFT, store.terminal().draft);
         state.putInt(STATE_SELECTION_START, commandView.getSelectionStart());
         state.putInt(STATE_SELECTION_END, commandView.getSelectionEnd());
@@ -137,6 +167,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             installPrompt.dismiss();
         }
         if (pastePrompt != null) pastePrompt.dismiss();
+        if (fontPrompt != null) fontPrompt.dismiss();
         super.onDestroy();
     }
 
@@ -160,20 +191,17 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     @Override public void onOutputReady() {
         if (!attached) return;
-        boolean follow = CortexShellUiHelper.isAtBottom(outputScroll, outputView);
+        boolean follow = isAtBottom(outputScroll, outputView);
         renderActive();
-        if (follow) CortexShellUiHelper.scrollToBottom(outputScroll);
+        if (follow) scrollToBottom(outputScroll);
     }
 
     private void renderActive() {
-        String delta = showsFrame ? store.renderDelta(300) : null;
+        String delta = showsFrame ? store.renderDelta(VIEW_LINES) : null;
         if (delta != null) {
             if (!delta.isEmpty()) outputView.append(delta);
-            shownOutput = null;
         } else {
-            String text = store.render(300);
-            if (!text.equals(shownOutput)) outputView.setText(text);
-            shownOutput = text;
+            outputView.setText(store.render(VIEW_LINES));
         }
         showsFrame = true;
         store.markFrame();
@@ -226,7 +254,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     void clearTranscript() {
         store.clear();
         showsFrame = false;
-        shownOutput = null;
         renderActive();
     }
 
@@ -259,8 +286,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     void applyTerminalSize() {
         CortexTerminalSession active = store.terminal();
-        int[] size = CortexShellUiHelper.measureTerminalSize(outputScroll, outputView, active.rows, active.cols);
-        if (CortexShellUiHelper.shouldResizeTerminal(size, active.rows, active.cols)) {
+        int[] size = measureTerminalSize(outputScroll, outputView, active.rows, active.cols);
+        if (shouldResizeTerminal(size, active.rows, active.cols)) {
             store.resize(size[0], size[1], size[2], size[3]);
         }
     }
@@ -271,21 +298,18 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             menu.add(0, 1, 0, R.string.cortex_term_menu_new);
             menu.add(0, 2, 1, R.string.cortex_term_menu_bottom);
             menu.add(0, 3, 2, R.string.cortex_term_menu_clear_screen);
-            menu.add(0, 4, 3, R.string.cortex_term_font_smaller).setEnabled(fontSizeSp > 10);
-            menu.add(0, 5, 4, R.string.cortex_term_font_larger).setEnabled(fontSizeSp < 18);
+            menu.add(0, 4, 3, R.string.cortex_term_font_size);
         }, item -> {
             switch (item.getItemId()) {
                 case 1:
                     clearCommandInput();
                     showsFrame = false;
-                    shownOutput = null;
                     store.restart();
                     refreshStatus();
                     break;
-                case 2: CortexShellUiHelper.scrollToBottom(outputScroll); break;
+                case 2: scrollToBottom(outputScroll); break;
                 case 3: clearTranscript(); break;
-                case 4: changeFontSize(-1); break;
-                case 5: changeFontSize(1); break;
+                case 4: showFontSizeDialog(); break;
                 default: return false;
             }
             return true;
@@ -296,15 +320,199 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (menuPopup != null) menuPopup.dismiss();
         menuPopup = null;
     }
-    private void changeFontSize(int delta) {
-        fontSizeSp = Math.max(10, Math.min(18, fontSizeSp + delta));
-        getSharedPreferences(PREFS_TERMINAL, MODE_PRIVATE).edit().putInt(PREF_FONT_SIZE, fontSizeSp).apply();
+    private void showFontSizeDialog() {
+        if (isFinishing()) return;
+        int opened = fontSizeSp;
+        AlertDialog.Builder builder = BaseDialog.builder(this);
+        View box = getLayoutInflater().cloneInContext(builder.getContext())
+                .inflate(R.layout.dialog_cortex_font_size, null);
+        TextView value = box.findViewById(R.id.cortex_font_value);
+        AppFont.applyTo(value);
+        value.setText(getString(R.string.subtitle_size_value, fontSizeSp));
+        ((ViewGroup) box.findViewById(R.id.cortex_font_slider)).addView(MpFields.integerSlider(
+                builder.getContext(), FONT_MIN_SP, FONT_MAX_SP, fontSizeSp, size -> {
+            setFontSize(size);
+            value.setText(getString(R.string.subtitle_size_value, size));
+        }));
+        boolean[] committed = {false};
+        AlertDialog dialog = builder.setTitle(R.string.cortex_term_font_size).setView(box)
+                .setPositiveButton(R.string.done, (d, which) -> {
+                    committed[0] = true;
+                    commitFontSize();
+                }).setNegativeButton(R.string.cancel, null).create();
+        fontPrompt = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (!committed[0]) setFontSize(opened);
+            outputScroll.post(this::applyTerminalSize);
+            fontPrompt = null;
+        });
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        DialogUtil.applyAppFont(dialog);
+    }
+    private void setFontSize(int size) {
+        fontSizeSp = Math.max(FONT_MIN_SP, Math.min(FONT_MAX_SP, size));
         applyFontSize();
+    }
+    private void commitFontSize() {
+        getSharedPreferences(PREFS_TERMINAL, MODE_PRIVATE).edit().putInt(PREF_FONT_SIZE, fontSizeSp).apply();
         outputScroll.post(this::applyTerminalSize);
     }
     private void applyFontSize() {
         outputView.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp);
         commandView.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp);
+    }
+
+    /** Binds terminal controls without owning transcript or history state. */
+    private EditText bindInput() {
+        ViewGroup shell = findViewById(R.id.cortex_input_shell);
+        shell.removeAllViews();
+        TextInputLayout field = MpFields.outlinedText(this, getString(R.string.cortex_command_hint), null, true);
+        field.setId(R.id.cortex_input_field);
+        EditText input = field.getEditText();
+        input.setId(R.id.cortex_command);
+        input.setMinLines(1);
+        input.setMaxLines(5);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        if (android.os.Build.VERSION.SDK_INT >= 26) input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        input.setTypeface(Typeface.MONOSPACE); // Command text is terminal data.
+        shell.addView(field, new ViewGroup.LayoutParams(-1, -2));
+        return input;
+    }
+
+    private void bindButtons() {
+        int[] ids = {R.id.cortex_interrupt, R.id.cortex_key_tab, R.id.cortex_key_escape,
+                R.id.cortex_paste, R.id.cortex_clear, R.id.cortex_key_left, R.id.cortex_key_right,
+                R.id.cortex_history_up, R.id.cortex_history_down, R.id.cortex_send};
+        for (int id : ids) {
+            MaterialButton old = findViewById(id);
+            ViewGroup parent = (ViewGroup) old.getParent();
+            MaterialButton button = UiButtons.create(this, old.getText(), id == R.id.cortex_send
+                    ? UiButtons.Variant.PRIMARY : UiButtons.Variant.OUTLINED);
+            button.setId(id);
+            button.setContentDescription(old.getContentDescription());
+            button.setTextSize(12);
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setPaddingRelative(4, 0, 4, 0);
+            AppFont.applyTo(button);
+            int index = parent.indexOfChild(old);
+            ViewGroup.LayoutParams params = old.getLayoutParams();
+            parent.removeViewAt(index);
+            parent.addView(button, index, params);
+        }
+    }
+
+    private void tuneOutput(TextView output) {
+        output.setTypeface(Typeface.MONOSPACE); // Transcript text is terminal data.
+        output.setIncludeFontPadding(false);
+        output.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
+        output.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+    }
+
+    private void bindActions(EditText input, NestedScrollView scroll) {
+        findViewById(R.id.cortex_back).setOnClickListener(v -> finish());
+        findViewById(R.id.cortex_menu_more).setOnClickListener(v -> showTopMenu());
+        findViewById(R.id.cortex_send).setOnClickListener(v -> submitCommand());
+        findViewById(R.id.cortex_interrupt).setOnClickListener(v -> interruptShell());
+        findViewById(R.id.cortex_clear).setOnClickListener(v -> clearCommandInput());
+        findViewById(R.id.cortex_key_tab).setOnClickListener(v -> sendKey("\t"));
+        findViewById(R.id.cortex_key_escape).setOnClickListener(v -> sendKey("\033"));
+        findViewById(R.id.cortex_paste).setOnClickListener(v -> pasteClipboard(input));
+        bindRepeat(findViewById(R.id.cortex_key_left), () -> moveCursor(input, -1));
+        bindRepeat(findViewById(R.id.cortex_key_right), () -> moveCursor(input, 1));
+        bindRepeat(findViewById(R.id.cortex_history_up), () -> recallHistory(-1));
+        bindRepeat(findViewById(R.id.cortex_history_down), () -> recallHistory(1));
+        input.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            public void afterTextChanged(Editable text) { refreshClearKey(); }
+        });
+        input.setOnEditorActionListener((view, action, event) -> {
+            boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && !event.isShiftPressed();
+            if (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_GO
+                    || action == EditorInfo.IME_ACTION_DONE || enter) {
+                if (input.isEnabled() && (event == null || event.getAction() == KeyEvent.ACTION_DOWN)) submitCommand();
+                return true;
+            }
+            return false;
+        });
+        scroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyTerminalSize());
+    }
+
+    private void bindRepeat(View key, Runnable step) {
+        Runnable[] repeat = new Runnable[1];
+        repeat[0] = () -> {
+            if (!isTerminalAttached()) return;
+            step.run();
+            AppExecutors.mainHandler().postDelayed(repeat[0], 80);
+        };
+        Runnable stop = () -> AppExecutors.mainHandler().removeCallbacks(repeat[0]);
+        addRepeatStop(stop);
+        key.setOnClickListener(v -> step.run());
+        key.setOnLongClickListener(v -> {
+            stop.run();
+            if (isTerminalAttached()) {
+                step.run();
+                AppExecutors.mainHandler().postDelayed(repeat[0], 80);
+            }
+            return true;
+        });
+        key.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL
+                    || event.getX() < 0 || event.getX() >= v.getWidth()
+                    || event.getY() < 0 || event.getY() >= v.getHeight()) stop.run();
+            return false;
+        });
+    }
+
+    private void moveCursor(EditText input, int delta) {
+        int start = Math.max(0, input.getSelectionStart());
+        int end = Math.max(0, input.getSelectionEnd());
+        input.requestFocus();
+        int caret = start != end ? (delta < 0 ? Math.min(start, end) : Math.max(start, end))
+                : Math.max(0, Math.min(input.length(), start + delta));
+        input.setSelection(caret);
+    }
+
+    private void pasteClipboard(EditText input) {
+        ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = manager == null ? null : manager.getPrimaryClip();
+        CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(this);
+        String block = text == null ? "" : text.toString().replace("\r\n", "\n").replace('\r', '\n');
+        while (block.endsWith("\n")) block = block.substring(0, block.length() - 1);
+        if (block.trim().isEmpty()) {
+            MpFeedback.show(this, getString(R.string.cortex_term_no_clipboard), null);
+        } else if (block.indexOf('\n') >= 0) confirmPaste(block);
+        else {
+            int a = Math.max(0, input.getSelectionStart());
+            int b = Math.max(0, input.getSelectionEnd());
+            input.getText().replace(Math.min(a, b), Math.max(a, b), block);
+        }
+    }
+
+    private void scrollToBottom(NestedScrollView scroll) {
+        scroll.post(() -> { if (scroll.getChildCount() > 0) scroll.scrollTo(0, scroll.getChildAt(0).getHeight()); });
+    }
+    private boolean isAtBottom(NestedScrollView scroll, TextView output) {
+        return scroll.getChildCount() == 0 || scroll.getHeight() <= 0
+                || scroll.getChildAt(0).getHeight() - scroll.getScrollY() - scroll.getHeight() <= output.getLineHeight() * 3;
+    }
+    private int[] measureTerminalSize(NestedScrollView scroll, TextView output, int rows, int cols) {
+        int width = scroll.getWidth() - scroll.getPaddingStart() - scroll.getPaddingEnd();
+        int height = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
+        float cell = output.getPaint().measureText("M");
+        if (width <= 0 || height <= 0 || cell <= 0 || output.getLineHeight() <= 0) return new int[]{rows, cols, 0, 0};
+        return new int[]{Math.max(4, Math.min(200, height / output.getLineHeight())),
+                Math.max(20, Math.min(400, (int) (width / cell))), width, height};
+    }
+    private boolean shouldResizeTerminal(int[] size, int rows, int cols) {
+        return size[2] > 0 && size[3] > 0 && (size[1] != cols
+                || Math.abs(size[0] - rows) * 10 >= Math.max(rows, 1) * 6);
     }
 
     private void showInstallPrompt() {
@@ -372,6 +580,14 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         statusView.setText(message);
         statusView.setVisibility(message == null ? View.GONE : View.VISIBLE);
         boolean ready = installed && supported && shipped && !active.opening;
+        // A closed shell is one tap away from a new one: underline the bar so it reads as a link.
+        reconnectable = ready && !live;
+        statusView.setClickable(reconnectable);
+        statusView.setFocusable(reconnectable);
+        int paintFlags = statusView.getPaintFlags();
+        statusView.setPaintFlags(reconnectable
+                ? (paintFlags | Paint.UNDERLINE_TEXT_FLAG)
+                : (paintFlags & ~Paint.UNDERLINE_TEXT_FLAG));
         // Keep draft editing available when the terminal cannot accept commands.
         commandView.setEnabled(true);
         findViewById(R.id.cortex_send).setEnabled(ready);

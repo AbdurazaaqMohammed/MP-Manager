@@ -449,6 +449,9 @@
     <string name="html_menu_view_source">View source</string>
     <string name="html_menu_open_external">Open in browser</string>
     <string name="html_source_truncated">truncated, file is larger than the preview limit</string>
+    <string name="web_resources_load_failed">Some online resources could not load (%1$d). Check your connection and try again.</string>
+    <string name="web_retry_hint">Tap Retry to load the page again.</string>
+    <string name="web_ssl_error">A secure connection could not be established.</string>
     <string name="html_warn_proceed">I understand, open it</string>
     <string name="html_warning_title">Security warning</string>
     <string name="html_warning_message">You are about to render an HTML file in the built-in browser.\n\nThis file is UNTRUSTED content. Although the preview disables JavaScript, cookies and storage, the browser engine itself can be exploited by a malicious page to run code, read files or steal data. This risk is much higher on older Android versions, whose system WebView no longer receives security updates.\n\nOnly continue if you trust the source of this file. When in doubt, open it as text instead.</string>
@@ -1648,7 +1651,6 @@ Strings are sent to the external service you configured.</string>
     <string name="arsc_translation_applied">Applied %1$d string change(s)</string>
     <string name="accent_follow_system">System</string>
     <string name="accent_monochrome">Monochrome</string>
-    <string name="accent_disabled_in_black">Disabled in Pure Black</string>
     <string name="monet_style_soft">Soft</string>
     <string name="monet_style_tonal">Tonal</string>
     <string name="monet_style_vibrant">Vibrant</string>
@@ -1936,6 +1938,11 @@ Strings are sent to the external service you configured.</string>
     <string name="editor_saved_root">Saved (root write-back OK)</string>
     <string name="hex_file_not_found">File not found</string>
     <string name="hex_invalid_search">Invalid search value for %1$s</string>
+    <string name="hex_search_scanning">Searching…</string>
+    <string name="hex_search_no_matches">No matches</string>
+    <string name="hex_search_matches">%1$d matches</string>
+    <string name="hex_search_matches_capped">%1$d+ matches</string>
+    <string name="hex_search_match_position">%1$d of %2$d</string>
     <string name="hex_not_found">Not found</string>
     <string name="hex_invalid_replace">Invalid replace value for %1$s</string>
     <string name="hex_read_only">File is read-only</string>
@@ -2405,6 +2412,7 @@ Strings are sent to the external service you configured.</string>
     <string name="cut_line">Cut line</string>
     <string name="delete_line">Delete line</string>
     <string name="empty_line">Empty line</string>
+    <string name="replace_line">Replace line</string>
     <string name="replace_line_with_clipboard">Replace line (with clipboard)</string>
     <string name="duplicate_line">Duplicate line</string>
     <string name="convert_to_uppercase">Convert to uppercase</string>
@@ -3650,6 +3658,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="icon_tap_toggles_selection">Tap file icon to select/deselect (tap name to open)</string>
     <string name="checksum_generate_sfv">Generate .sfv (CRC32)</string>
     <string name="checksum_generate_md5">Generate .md5</string>
+    <string name="checksum_generate_sha1">Generate .sha1</string>
+    <string name="checksum_generate_sha256">Generate .sha256</string>
+    <string name="checksum_generate_sha512">Generate .sha512</string>
+    <string name="checksum_generate_crc32">Generate .crc32</string>
     <string name="checksum_generating">Generating %1$s…</string>
     <string name="checksum_generated">Checksum file created: %1$s</string>
     <string name="checksum_overwrite_confirm">%1$s already exists. Overwrite?</string>
@@ -4601,4 +4613,13 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="cortex_runtime_missing">Cortex runtime libraries are missing from this build</string>
     <string name="cortex_unsupported">This device cannot run Cortex: it needs a 64-bit or 32-bit ARM CPU and Android 7.0 or newer</string>
     <string name="cortex_exit_code">exit code %1$d</string>
+    <string name="apk_endpoints_title">Extract API Endpoints</string>
+    <string name="apk_endpoints_scanning">Scanning DEX and resource strings…</string>
+    <string name="apk_endpoints_category_endpoint">Endpoint</string>
+    <string name="apk_endpoints_search_hint">Search URLs, endpoints, classes or methods…</string>
+    <string name="apk_endpoints_summary">%1$d URLs · %2$d endpoints · %3$d DEX files · %4$d ARSC strings</string>
+    <string name="apk_endpoints_visible_count">Showing %1$d of %2$d</string>
+    <string name="apk_endpoints_more_evidence">+%1$d more</string>
+    <string name="export_java_requires_android_7">Java export requires Android 7.0 or newer</string>
+    <string name="export_target_is_directory">Cannot export: \"%1$s\" is a folder</string>
 </resources>

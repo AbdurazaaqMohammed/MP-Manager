@@ -2,8 +2,6 @@ package io.github.abdurazaaqmohammed.ui.viewer.image;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Matrix;
 import android.graphics.drawable.BitmapDrawable;
 
 import androidx.exifinterface.media.ExifInterface;
@@ -16,10 +14,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableLoadListener;
@@ -49,28 +45,14 @@ import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
  */
 public final class ImageViewerPortAdapter implements ImageViewerPort {
 
-    private static final String[] EXIF_TAGS = {
-            ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL,
-            ExifInterface.TAG_DATETIME, ExifInterface.TAG_EXPOSURE_TIME,
-            ExifInterface.TAG_F_NUMBER, ExifInterface.TAG_ISO_SPEED_RATINGS,
-            ExifInterface.TAG_FOCAL_LENGTH, ExifInterface.TAG_FLASH,
-            ExifInterface.TAG_WHITE_BALANCE, ExifInterface.TAG_APERTURE_VALUE,
-            ExifInterface.TAG_GPS_LATITUDE, ExifInterface.TAG_GPS_LONGITUDE,
-            ExifInterface.TAG_GPS_ALTITUDE, ExifInterface.TAG_GPS_DATESTAMP,
-            ExifInterface.TAG_IMAGE_WIDTH, ExifInterface.TAG_IMAGE_LENGTH,
-            ExifInterface.TAG_ORIENTATION, ExifInterface.TAG_SOFTWARE,
-            ExifInterface.TAG_ARTIST, ExifInterface.TAG_COPYRIGHT,
-            ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_DATETIME_ORIGINAL,
-            ExifInterface.TAG_EXIF_VERSION, ExifInterface.TAG_FLASH_ENERGY,
-            ExifInterface.TAG_IMAGE_DESCRIPTION, ExifInterface.TAG_USER_COMMENT
-    };
-
     private final Context appContext;
     private final ImageViewerHelperAdapter helperAdapter = new ImageViewerHelperAdapter();
+    private final ImageViewerRasterSupport rasterSupport;
 
     public ImageViewerPortAdapter(Context context) {
         Context app = context == null ? null : context.getApplicationContext();
         this.appContext = app != null ? app : context;
+        this.rasterSupport = new ImageViewerRasterSupport(this.appContext);
     }
 
     // ------------------------------------------------------------- format checks
@@ -136,24 +118,8 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
     public int[] readImageDimensions(String path) {
         if (path == null) return null;
         try {
-            if (SvgRenderer.isSvgName(path)) {
-                return SvgRenderer.measureFile(path);
-            }
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, bounds);
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-            int w = bounds.outWidth;
-            int h = bounds.outHeight;
-            try {
-                if (swapsAxes(exifOrientation(path))) {
-                    int swap = w;
-                    w = h;
-                    h = swap;
-                }
-            } catch (Exception ignored) {
-            }
-            return new int[]{w, h};
+            if (SvgRenderer.isSvgName(path)) return SvgRenderer.measureFile(path);
+            return rasterSupport.readDimensions(path);
         } catch (Exception e) {
             return null;
         }
@@ -163,8 +129,7 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
     public ImageSourceInfo readImageInfo(File file) {
         if (file == null) return null;
         String path = file.getAbsolutePath();
-        boolean svg = SvgRenderer.isSvgName(path);
-        if (svg) {
+        if (SvgRenderer.isSvgName(path)) {
             int[] size = SvgRenderer.measureFile(path);
             int w = size != null && size.length >= 2 ? Math.max(0, size[0]) : 0;
             int h = size != null && size.length >= 2 ? Math.max(0, size[1]) : 0;
@@ -172,61 +137,25 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
                     w, h, w, h, ExifInterface.ORIENTATION_NORMAL, true, false,
                     Collections.emptyMap(), null);
         }
-
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(path, bounds);
-        int w = Math.max(0, bounds.outWidth);
-        int h = Math.max(0, bounds.outHeight);
-        int orientation = ExifInterface.ORIENTATION_NORMAL;
-        boolean exifAvailable = false;
-        Map<String, String> tags = new LinkedHashMap<>();
-        float[] gps = null;
-        try {
-            ExifInterface exif = new ExifInterface(path);
-            exifAvailable = true;
-            orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL);
-            for (String tag : EXIF_TAGS) {
-                String value = exif.getAttribute(tag);
-                if (value != null && !value.isEmpty()) tags.put(tag, value);
-            }
-            float[] latLong = new float[2];
-            if (exif.getLatLong(latLong)) gps = latLong;
-        } catch (Exception ignored) {
-        }
-        int orientedW = w;
-        int orientedH = h;
-        if (swapsAxes(orientation)) {
-            orientedW = h;
-            orientedH = w;
-        }
-        return new ImageSourceInfo(path, bounds.outMimeType, extensionOf(file.getName()),
-                w, h, orientedW, orientedH, orientation, false, exifAvailable, tags, gps);
+        return rasterSupport.readInfo(file);
     }
 
     // ------------------------------------------------------------ raster decode
 
     @Override
     public Bitmap decodeFile(File file) {
-        if (file == null) return null;
-        try (InputStream in = FileUtils.getInputStream(file)) {
-            return BitmapFactory.decodeStream(in);
-        } catch (Exception e) {
-            return null;
-        }
+        return file == null ? null : rasterSupport.decodeFile(file);
     }
 
     @Override
     public Bitmap decodeStream(InputStream input) {
-        return input == null ? null : BitmapFactory.decodeStream(input);
+        return input == null ? null : rasterSupport.decodeStream(input);
     }
 
     @Override
     public Bitmap decodeBytes(byte[] data, int maxSizePx) {
-        if (data == null || data.length == 0) return null;
-        if (maxSizePx > 0) return BitmapUtils.decodeSampled(data, maxSizePx);
-        return BitmapFactory.decodeByteArray(data, 0, data.length);
+        return data == null || data.length == 0 ? null
+                : rasterSupport.decodeBytes(data, maxSizePx);
     }
 
     @Override
@@ -235,41 +164,7 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
         if (SvgRenderer.isSvgName(path)) {
             return SvgRenderer.decodeViewerBitmap(path, maxSize);
         }
-        if (maxSize <= 0) return null;
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(path, bounds);
-        int sample = 1;
-        int largest = Math.max(bounds.outWidth, bounds.outHeight);
-        while (largest / (sample * 2) >= maxSize && sample < 16) {
-            sample *= 2;
-        }
-        BitmapFactory.Options opts = new BitmapFactory.Options();
-        opts.inSampleSize = sample;
-        opts.inPreferredConfig = Bitmap.Config.RGB_565;
-        Bitmap bitmap = null;
-        try {
-            bitmap = BitmapFactory.decodeFile(path, opts);
-        } catch (OutOfMemoryError e) {
-            opts.inSampleSize = sample * 2;
-            try {
-                bitmap = BitmapFactory.decodeFile(path, opts);
-            } catch (OutOfMemoryError ignored) {
-                return null;
-            }
-        }
-        if (bitmap == null) return null;
-        try {
-            Matrix matrix = orientationMatrix(exifOrientation(path));
-            if (matrix != null) {
-                Bitmap rotated = Bitmap.createBitmap(bitmap, 0, 0,
-                        bitmap.getWidth(), bitmap.getHeight(), matrix, true);
-                if (rotated != bitmap) bitmap.recycle();
-                bitmap = rotated;
-            }
-        } catch (Exception ignored) {
-        }
-        return bitmap;
+        return rasterSupport.decodeSampled(path, maxSize);
     }
 
     @Override
@@ -439,14 +334,16 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
     public LivePhotoInfo detectLivePhoto(File imageFile) {
         LivePhotoDetector.Info info = LivePhotoDetector.detect(imageFile);
         if (info == null) return null;
-        return new LivePhotoInfo(info.videoOffset, info.sidecarFile, info.mime);
+        return new LivePhotoInfo(info.videoOffset, info.sidecarFile, info.mime,
+                info.videoLength, info.containerEntry);
     }
 
     @Override
     public void extractLivePhotoVideo(File imageFile, LivePhotoInfo info, File outFile)
             throws IOException {
         LivePhotoDetector.Info delegateInfo = info == null ? null
-                : new LivePhotoDetector.Info(info.videoOffset, info.sidecarFile, info.mime);
+                : new LivePhotoDetector.Info(info.videoOffset, info.sidecarFile, info.mime,
+                        info.videoLength, info.containerEntry);
         LivePhotoDetector.extractEmbeddedVideo(imageFile, delegateInfo, outFile);
     }
 
@@ -491,50 +388,6 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
         } catch (Throwable t) {
             return new DrawableLoadResult(null, null, null, String.valueOf(t.getMessage()), null);
         }
-    }
-
-    private static int exifOrientation(String path) throws IOException {
-        return new ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION,
-                ExifInterface.ORIENTATION_NORMAL);
-    }
-
-    private static boolean swapsAxes(int orientation) {
-        return orientation == ExifInterface.ORIENTATION_ROTATE_90
-                || orientation == ExifInterface.ORIENTATION_ROTATE_270
-                || orientation == ExifInterface.ORIENTATION_TRANSPOSE
-                || orientation == ExifInterface.ORIENTATION_TRANSVERSE;
-    }
-
-    private static Matrix orientationMatrix(int orientation) {
-        Matrix matrix = new Matrix();
-        switch (orientation) {
-            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
-                matrix.postScale(-1, 1);
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_180:
-                matrix.postRotate(180);
-                break;
-            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
-                matrix.postScale(1, -1);
-                break;
-            case ExifInterface.ORIENTATION_TRANSPOSE:
-                matrix.postRotate(90);
-                matrix.postScale(-1, 1);
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_90:
-                matrix.postRotate(90);
-                break;
-            case ExifInterface.ORIENTATION_TRANSVERSE:
-                matrix.postRotate(270);
-                matrix.postScale(-1, 1);
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_270:
-                matrix.postRotate(270);
-                break;
-            default:
-                return null;
-        }
-        return matrix;
     }
 
     private static String extensionOf(String name) {

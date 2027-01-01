@@ -4815,7 +4815,6 @@
     <string name="translation_import_invalid_file">選択したファイルに有効な翻訳エントリが見つかりません</string>
     <string name="accent_follow_system">システム</string>
     <string name="accent_monochrome">モノクロ</string>
-    <string name="accent_disabled_in_black">ピュアブラックで無効化</string>
     <string name="monet_style_soft">柔らかい</string>
     <string name="monet_style_tonal">調性</string>
     <string name="monet_style_vibrant">活気に満ちた</string>
