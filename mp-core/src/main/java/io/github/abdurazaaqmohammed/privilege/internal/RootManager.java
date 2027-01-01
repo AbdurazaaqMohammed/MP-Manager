@@ -62,6 +62,8 @@ public class RootManager {
     final PersistentRootShell queryShell;
     private final RootModeGates modeGates = new RootModeGates(this);
     private final RootShellRunner shellRunner = new RootShellRunner(this);
+    private final RootBatchOps batchOps = new RootBatchOps(this);
+    private final RootDirListing dirListing = new RootDirListing(this);
     private final RootPmOps pmOps = new RootPmOps(this);
     private final RootListCache listCacheOps = new RootListCache(this);
     private final RootFileQueries fileQueries = new RootFileQueries(this);
@@ -139,6 +141,25 @@ public class RootManager {
     public static boolean isRebootModeValid(String mode) {
         return RootShellRules.defaultInstance.isRebootModeValid(mode);
     }
+
+    public void copyAllPreserving(List<CopyOp> ops) throws IOException { batchOps.copyAllPreserving(ops); }
+    public void copyAllPreserving(List<CopyOp> ops, ShellProgress.Listener progress) throws IOException { batchOps.copyAllPreserving(ops, progress); }
+    public void copyAllPreserving(List<CopyOp> ops, ShellProgress.Listener progress, TransferControl control) throws IOException { batchOps.copyAllPreserving(ops, progress, control); }
+    public void moveAll(List<CopyOp> ops, ShellProgress.Listener progress) throws IOException { batchOps.moveAll(ops, progress); }
+    public void moveAll(List<CopyOp> ops, ShellProgress.Listener progress, TransferControl control) throws IOException { batchOps.moveAll(ops, progress, control); }
+    public List<String> deleteAll(List<String> paths) throws IOException { return batchOps.deleteAll(paths); }
+    public List<String> deleteAll(List<String> paths, ShellProgress.Listener progress) throws IOException { return batchOps.deleteAll(paths, progress); }
+    public List<String> deleteAll(List<String> paths, ShellProgress.Listener progress, TransferControl control) throws IOException { return batchOps.deleteAll(paths, progress, control); }
+    public List<String> deleteTree(List<String> paths, ShellProgress.Listener progress) throws IOException { return batchOps.deleteTree(paths, progress); }
+    public List<String> deleteTree(List<String> paths, ShellProgress.Listener progress, TransferControl control) throws IOException { return batchOps.deleteTree(paths, progress, control); }
+    public int countDirs(List<String> paths) { return batchOps.countDirs(paths); }
+    public FileUtils.Measure measure(List<String> paths) { return batchOps.measure(paths); }
+    public FileUtils.MeasureSet measureSet(List<String> paths) { return batchOps.measureSet(paths); }
+
+    File[] listRootFilesFresh(String dirPath) { return dirListing.listRootFilesFresh(dirPath); }
+    public File[] listAppDataDirsExplicit(String dirPath) { return dirListing.listAppDataDirsExplicit(dirPath); }
+    public File[] listRootFilesPortable(String dirPath) { return dirListing.listRootFilesPortable(dirPath); }
+    public File[] listRootFilesDetailed(String dirPath) { return dirListing.listRootFilesDetailed(dirPath); }
 
     public void uninstallSilent(String packageName) throws IOException { pmOps.uninstallSilent(packageName); }
     public void clearAppData(String packageName) throws IOException { pmOps.clearAppData(packageName); }
@@ -230,369 +251,25 @@ public class RootManager {
 
 
 
-    /**
-     * Runs every copy in one shell process. Copying item by item cost one
-     * {@code su} spawn each, all serialised behind the same lock, so even a
-     * handful of small files felt slow.
-     *
-     * <p>Each op appends a {@link ShellProgress} marker with the running totals,
-     * so the batch stays a single process while the UI still gets a number after
-     * every item instead of one jump at the end.
-     */
-    public void copyAllPreserving(List<CopyOp> ops) throws IOException {
-        copyAllPreserving(ops, null);
-    }
 
-    public void copyAllPreserving(List<CopyOp> ops, ShellProgress.Listener progress) throws IOException {
-        copyAllPreserving(ops, progress, null);
-    }
 
-    /**
-     * Copies a batch, with a pause / cancel token attached to the shell.
-     */
-    public void copyAllPreserving(List<CopyOp> ops, ShellProgress.Listener progress,
-                                   TransferControl control) throws IOException {
-        runBatch(ops, progress, control, false);
-    }
 
-    /**
-     * Moves a whole selection in one {@code su} round trip.
-     *
-     * <p>{@code mv} is a rename on the same filesystem — instant, whatever the
-     * size of the tree — and falls back to copy+unlink by itself across
-     * filesystems, which is exactly move semantics. The previous approach
-     * (copy preserving + delete) streamed every byte even for a rename inside
-     * one folder.</p>
-     */
-    public void moveAll(List<CopyOp> ops, ShellProgress.Listener progress) throws IOException {
-        moveAll(ops, progress, null);
-    }
 
-    /**
-     * Moves a batch, with a pause / cancel token attached to the shell.
-     */
-    public void moveAll(List<CopyOp> ops, ShellProgress.Listener progress,
-                        TransferControl control) throws IOException {
-        runBatch(ops, progress, control, true);
-    }
 
-    /**
-     * Shared batch core for {@code copyAllPreserving} and {@code moveAll}.
-     * {@code move} selects the {@code mv -f} verb, the source critical-path
-     * guard and the filesystem-truth failure check; the emitted command
-     * sequence is identical to the previous per-method bodies.
-     */
-    private void runBatch(List<CopyOp> ops, ShellProgress.Listener progress,
-                          TransferControl control, boolean move) throws IOException {
-        if (ops == null || ops.isEmpty()) return;
-        // The batch reports its own process id first, so the app can signal it.
-        StringBuilder cmd = new StringBuilder(ShellProgress.reportPid());
-        int count = 0;
-        int timeout = 0;
-        int filesDone = 0;
-        long bytesDone = 0L;
-        for (CopyOp op : ops) {
-            String src = op.src;
-            String dest = op.dest;
-            if (src == null || dest == null || src.isEmpty() || dest.isEmpty() || src.equals(dest)) continue;
-            if (move && PathGuards.isPathBlocked(src)) {
-                throw new IOException("Blocked: refusing to move critical path: " + src);
-            }
-            cmd.append(" && ");
-            if (op.destExists && op.directory && !PathGuards.isPathBlocked(dest)) {
-                cmd.append("rm -rf -- ").append(ShellQuote.escapeShellArg(dest)).append(" && ");
-            }
-            String parent = new File(dest).getParent();
-            if (parent != null) cmd.append("mkdir -p ").append(ShellQuote.escapeShellArg(parent)).append(" && ");
-            cmd.append(move ? "mv -f -- " : op.directory ? "cp -rpf -- " : "cp -pf -- ")
-                    .append(ShellQuote.escapeShellArg(src)).append(' ').append(ShellQuote.escapeShellArg(dest));
-            filesDone += Math.max(0, op.files);
-            bytesDone += Math.max(0L, op.bytes);
-            cmd.append(ShellProgress.report(filesDone, bytesDone));
-            count++;
-            // The batch is killed when this expires and its work is thrown
-            // away, so the budget must cover what the payload really needs:
-            // per-item handling plus a conservative 10 MB/s of transfer time.
-            timeout += (int) Math.max(op.directory ? 120 : 60, op.bytes / (10L * 1024 * 1024));
-        }
-        if (count == 0) return;
-        ShellResult result = executeFs(cmd.toString(), Math.max(60, timeout), progress, control);
-        if (!result.isSuccess() && !(move && moveCompletedDespiteError(ops))) {
-            throw new IOException((move ? "move failed: " : "copy failed: ") + result.error());
-        }
-        invalidateListCache();
-    }
 
-    /**
-     * True when a "failed" {@code mv} batch actually landed.
-     *
-     * <p>{@code mv} across filesystems copies, unlinks the source and can still
-     * exit non-zero afterwards (a failed preserve step, a late stat error), and
-     * on a full disk it may fail while a partial destination sits next to an
-     * intact source. The exit code alone cannot tell those apart, and treating
-     * a completed move as failed makes the caller's fallback recycle the good
-     * destination and re-copy from a source that no longer exists — observed as
-     * a moved file "disappearing" into the recycle bin. Trusting the filesystem
-     * state is the only reliable signal: every source gone and every
-     * destination present means the batch succeeded.
-     */
-    private boolean moveCompletedDespiteError(List<CopyOp> ops) {
-        if (ops == null || ops.isEmpty()) return false;
-        for (CopyOp op : ops) {
-            String src = op.src;
-            String dest = op.dest;
-            if (src == null || dest == null || src.isEmpty() || dest.isEmpty() || src.equals(dest)) continue;
-            // Complete only when the source is gone AND the destination is there.
-            // A partial failure (source intact, partial destination) and a batch
-            // that never started both read as "not moved" and stay failures.
-            if (exists(src) || !exists(dest)) return false;
-        }
-        return true;
-    }
 
-    /**
-     * Removes every path in one shell process. Deleting a selection item by
-     * item cost one {@code su} spawn each, all serialised behind the same lock,
-     * so even a handful of empty files felt slow.
-     *
-     * <p>Paths are removed in chunks rather than all at once: {@code rm} is
-     * cheap to invoke inside an already-running shell, and a marker per chunk
-     * is what gives the dialog a moving counter. Failures no longer abort the
-     * batch (they are reported through the marker stream), so a single
-     * undeletable path cannot leave the rest of the selection behind.
-     *
-     * @return the paths that were actually removed.
-     */
-    public List<String> deleteAll(List<String> paths) throws IOException {
-        return deleteAll(paths, null);
-    }
 
-    public List<String> deleteAll(List<String> paths, ShellProgress.Listener progress) throws IOException {
-        return deleteAll(paths, progress, null);
-    }
 
-    /**
-     * Deletes a batch, with a pause / cancel token attached to the shell.
-     */
-    public List<String> deleteAll(List<String> paths, ShellProgress.Listener progress,
-                                  TransferControl control) throws IOException {
-        List<String> targets = new ArrayList<>();
-        for (String path : paths) {
-            if (path == null || path.isEmpty()) continue;
-            if (PathGuards.isPathBlocked(path))
-                throw new IOException("Blocked: refusing to delete critical path: " + path);
-            targets.add(path);
-        }
-        if (targets.isEmpty()) return targets;
 
-        List<String> allTargets = targets;
-        int[] sharedDone = {0};
-        targets = deleteSharedPaths(targets, progress, control, sharedDone, false);
-        if (targets.isEmpty()) {
-            invalidateListCache();
-            return allTargets;
-        }
 
-        final int chunk = 32;
-        final AtomicBoolean failed =
-                new AtomicBoolean(false);
-        ShellProgress.Listener relay = new ShellProgress.Listener() {
-            @Override
-            public void onProgress(int filesDone, long bytesDone) {
-                if (progress != null) progress.onProgress(filesDone, bytesDone);
-            }
 
-            @Override
-            public void onFailure() {
-                failed.set(true);
-                if (progress != null) progress.onFailure();
-            }
-        };
 
-        StringBuilder cmd = new StringBuilder(ShellProgress.reportPid());
-        int done = 0;
-        for (int i = 0; i < targets.size(); i += chunk) {
-            int end = Math.min(targets.size(), i + chunk);
-            cmd.append(" ; rm -rf --");
-            for (int j = i; j < end; j++) cmd.append(' ').append(ShellQuote.escapeShellArg(targets.get(j)));
-            cmd.append(ShellProgress.reportFailure());
-            done = sharedDone[0] + end;
-            cmd.append(ShellProgress.reportAlways(done, 0L));
-        }
-        ShellResult result = executeFs(cmd.toString(), Math.max(30, targets.size() * 30), relay, control);
-        if (failed.get() || !result.isSuccess()) {
-            throw new IOException("delete failed: " + result.error());
-        }
-        invalidateListCache();
-        return allTargets;
-    }
-
-    /** Leave public-storage deletions in the app's FUSE view; root-only paths stay native. */
-    private List<String> deleteSharedPaths(List<String> paths, ShellProgress.Listener progress,
-                                          TransferControl control, int[] done, boolean countDirs) {
-        List<String> remaining = new ArrayList<>();
-        FileUtils.TransferListener listener = new FileUtils.TransferListener() {
-            @Override public void onFile(File source, File destination) {
-                if (countDirs) {
-                    if (progress != null) progress.onProgress(++done[0], 0L);
-                    else done[0]++;
-                }
-            }
-            @Override public void onBytes(long count) {
-            }
-            @Override public void checkpoint() {
-                if (control != null) control.checkpoint();
-            }
-        };
-        for (String path : paths) {
-            if (control != null) control.checkpoint();
-            File file = new File(path);
-            if (SharedStorageCompat.canDeleteThroughApp(file) && FileUtils.deleteTreeParallel(file, listener)) {
-                if (!countDirs) {
-                    if (progress != null) progress.onProgress(++done[0], 0L);
-                    else done[0]++;
-                }
-            } else {
-                remaining.add(path);
-            }
-        }
-        return remaining;
-    }
-
-    /**
-     * Deletes each path recursively, reporting progress as it goes.
-     *
-     * <p>Fallback when mpio cannot start: count a root's entries, then delete
-     * that root in one rm invocation. Public storage stays in the app's FUSE
-     * view and reports each successful unlink. Counters use the same entry unit
-     * as mpio, without replaying successful roots or spawning rm per directory.
-     *
-     * <p>Markers here carry the entry delta per root; the relay turns them
-     * back into a running total for the caller.
-     *
-     * @return the paths that were removed.
-     */
-    public List<String> deleteTree(List<String> paths, ShellProgress.Listener progress) throws IOException {
-        return deleteTree(paths, progress, null);
-    }
-
-    /**
-     * Deletes each path recursively, with a pause / cancel token attached.
-     */
-    public List<String> deleteTree(List<String> paths, ShellProgress.Listener progress,
-                                   TransferControl control) throws IOException {
-        List<String> targets = new ArrayList<>();
-        for (String path : paths) {
-            if (path == null || path.isEmpty()) continue;
-            if (PathGuards.isPathBlocked(path))
-                throw new IOException("Blocked: refusing to delete critical path: " + path);
-            targets.add(path);
-        }
-        if (targets.isEmpty()) return targets;
-
-        final int[] done = {0};
-        List<String> allTargets = targets;
-        targets = deleteSharedPaths(targets, progress, control, done, true);
-        if (targets.isEmpty()) {
-            invalidateListCache();
-            return allTargets;
-        }
-        final AtomicBoolean failed =
-                new AtomicBoolean(false);
-        ShellProgress.Listener relay = new ShellProgress.Listener() {
-            @Override
-            public void onProgress(int delta, long bytesDone) {
-                if (delta > 0) done[0] += delta;
-                if (progress != null) progress.onProgress(done[0], 0L);
-            }
-
-            @Override
-            public void onFailure() {
-                failed.set(true);
-                if (progress != null) progress.onFailure();
-            }
-        };
-
-        StringBuilder cmd = new StringBuilder(ShellProgress.reportPid());
-        for (String path : targets) {
-            // Delete through the /data/media alias (see {@link #delete}): the
-            // FUSE view often rejects even the root shell inside Android/data.
-            String arg = ShellQuote.escapeShellArg(emulatedAlias(path));
-            // Count the entries once and unlink in one command. A per-directory
-            // rm process (and a final repeat sweep) was very slow for large trees.
-            cmd.append(" ; n=$(find ").append(arg).append(" 2>/dev/null | wc -l)")
-                    .append(" ; rm -rf -- ").append(arg)
-                    .append(" ; [ $? -eq 0 ] && [ ! -e ").append(arg).append(" ] && [ ! -L ").append(arg)
-                    .append(" ] && echo @@MPPROG \"$n\" 0 || echo @@MPFAIL");
-        }
-        ShellResult result = executeFs(cmd.toString(), Math.max(120, targets.size() * 60), relay, control);
-        if (failed.get() || !result.isSuccess()) throw new IOException("delete failed: " + result.error());
-        invalidateListCache();
-        return allTargets;
-    }
-
-    /**
-     * Number of directories under {@code paths}, which is the unit
-     * {@link #deleteTree} reports in.
-     */
-    public int countDirs(List<String> paths) {
-        if (paths == null || paths.isEmpty()) return 0;
-        StringBuilder cmd = new StringBuilder("echo @@MPDIRS $(");
-        cmd.append("find");
-        // Same alias {@link #deleteTree} walks, so the dialog is sized by the
-        // same tree the delete actually sees.
-        for (String p : paths) cmd.append(' ').append(ShellQuote.escapeShellArg(emulatedAlias(p)));
-        cmd.append(" -type d 2>/dev/null | wc -l)");
-        ShellResult r = executeFs(cmd.toString(), Math.max(30, paths.size() * 20));
-        return ShellMarkerOps.parseCountMarker(r, "@@MPDIRS");
-    }
 
     static int parseCountMarker(ShellResult r, String marker) {
         return ShellMarkerOps.parseCountMarker(r, marker);
     }
 
-    /**
-     * Counts files and totals bytes across {@code paths} using the root shell,
-     * because the app process cannot list them.
-     *
-     * <p>{@code du -sk} is used rather than {@code -sb}: every Android toolbox
-     * ships {@code -s} and {@code -k}, while {@code -b} is not universal, and a
-     * progress denominator does not need byte-exact disk usage.
-     */
-    public FileUtils.Measure measure(List<String> paths) {
-        return measureSet(paths).total;
-    }
 
-    /**
-     * Same as {@link #measure} but also returns one entry per input path, so a
-     * batch copy can attribute a known share of the work to each item.
-     *
-     * <p>The per-path lines cost one extra {@code du} + {@code find} each, all
-     * inside the single shell process that already had to be spawned.
-     */
-    public FileUtils.MeasureSet measureSet(List<String> paths) {
-        if (paths == null || paths.isEmpty()) {
-            return new FileUtils.MeasureSet(new FileUtils.Measure(1, 0L), new ArrayList<>());
-        }
-        StringBuilder cmd = new StringBuilder("echo @@MPM $(");
-        cmd.append("du -sk");
-        for (String p : paths) cmd.append(' ').append(ShellQuote.escapeShellArg(p));
-        cmd.append(" 2>/dev/null | awk '{s+=$1} END {print s*1024+0}') $(");
-        cmd.append("find");
-        for (String p : paths) cmd.append(' ').append(ShellQuote.escapeShellArg(p));
-        cmd.append(" -type f 2>/dev/null | wc -l)\n");
-        for (int i = 0; i < paths.size(); i++) {
-            String a = ShellQuote.escapeShellArg(paths.get(i));
-            cmd.append("echo @@MPI ").append(i)
-                    .append(" $(du -sk ").append(a).append(" 2>/dev/null | awk '{print $1*1024+0}')")
-                    .append(" $(find ").append(a).append(" -type f 2>/dev/null | wc -l)\n");
-        }
-        ShellResult r = executeFs(cmd.toString(), Math.max(30, paths.size() * 20));
-        FileUtils.MeasureSet parsed = ShellMarkerOps.parseMeasureSet(r, paths.size());
-        return parsed != null
-                ? parsed
-                : new FileUtils.MeasureSet(new FileUtils.Measure(1, 0L), new ArrayList<>());
-    }
 
     /** Thin delegate to the merged parser in {@link ShellMarkerOps} (was an exact duplicate). */
     static FileUtils.MeasureSet parseMeasureSet(ShellResult r, int expected) {
@@ -657,62 +334,8 @@ public class RootManager {
 
 
 
-    File[] listRootFilesFresh(String dirPath) {
-        if (dirPath == null || dirPath.isEmpty() || !isRootUsable()) return null;
-        String actual = emulatedAlias(dirPath);
-        boolean remappedAlias = !actual.equals(dirPath);
-        File[] nativeFiles = NativeRootManager.listDir(context, actual);
-        if (!isAppDataDir(actual)) {
-            if (nativeFiles != null) {
-                return remappedAlias ? remapParent(nativeFiles, dirPath) : nativeFiles;
-            }
-            File[] primary = listRootFilesLsLong(actual);
-            if (primary != null) return remapParent(primary, dirPath);
-            // Only fall back when listing actually failed (null), never for valid empty folders.
-            File[] detailed = listRootFilesDetailed(actual);
-            if (detailed != null) return remapParent(detailed, dirPath);
-            File[] portable = listRootFilesPortable(actual);
-            return portable != null ? remapParent(portable, dirPath) : null;
-        }
-        // The real directory listing is authoritative no matter how small it is.
-        File[] primary = nativeFiles != null ? nativeFiles : listRootFilesLsLong(actual);
-        if (primary != null && primary.length > 0) {
-            return (nativeFiles != null && !remappedAlias) ? primary : remapParent(primary, dirPath);
-        }
-        File[] explicit = listAppDataDirsExplicit(actual);
-        File[] merged = unionRootFiles(primary, explicit);
-        if (merged != null && merged.length > 0) return remapParent(merged, dirPath);
-        File[] detailed = listRootFilesDetailed(actual);
-        if (detailed != null) return remapParent(detailed, dirPath);
-        File[] portable = listRootFilesPortable(actual);
-        return remapParent(unionRootFiles(merged, portable), dirPath);
-    }
 
-    private static File[] remapParent(File[] files, String newParent) {
-        if (files == null) return null;
-        String cleanParent = (newParent != null && newParent.endsWith("/") && newParent.length() > 1)
-                ? newParent.substring(0, newParent.length() - 1) : newParent;
-        for (int i = 0; i < files.length; i++) {
-            File f = files[i];
-            if (f == null) continue;
-            if (f instanceof RootFile) {
-                RootFile r = (RootFile) f;
-                files[i] = new RootFile(cleanParent, r.getName(), r.exists(), r.isDirectory(), r.isFile(), r.length(), r.lastModified(), r.getRootMode(), r.isLink());
-            } else {
-                files[i] = new File(cleanParent, f.getName());
-            }
-        }
-        return files;
-    }
 
-    private File[] listRootFilesLsLong(String dirPath) {
-        if (dirPath == null || dirPath.isEmpty() || !isRootUsable()) return null;
-        String cleanPath = (dirPath.endsWith("/") && dirPath.length() > 1)
-                ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
-        ShellResult result = executeFs(LsListingSupport.buildSingleCallLsCommand(cleanPath), 15);
-        if (!result.isSuccess() || result.output() == null) return null;
-        return LsListingSupport.parseLsWithLinksOutput(cleanPath, result.output(), false);
-    }
 
 
 
@@ -727,167 +350,11 @@ public class RootManager {
         return LsTimeOps.parseLsDateTimeFlexible(dateTime);
     }
 
-    private static boolean isAppDataDir(String dirPath) {
-        return RootShellRules.defaultInstance.isAppDataDir(dirPath);
-    }
 
-    private static File[] unionRootFiles(File[] a, File[] b) {
-        LinkedHashMap<String, File> map = new LinkedHashMap<>();
-        if (a != null) {
-            for (File f : a) {
-                if (f != null && !map.containsKey(f.getName())) map.put(f.getName(), f);
-            }
-        }
-        if (b != null) {
-            for (File f : b) {
-                if (f != null && !map.containsKey(f.getName())) map.put(f.getName(), f);
-            }
-        }
-        if (map.isEmpty()) return a != null ? a : b;
-        return map.values().toArray(new File[0]);
-    }
 
-    public File[] listAppDataDirsExplicit(String dirPath) {
-        if (dirPath == null || dirPath.isEmpty() || !isRootUsable()) return null;
-        String base = dirPath.endsWith("/") && dirPath.length() > 1
-                ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
-        List<String> pkgs = new ArrayList<>();
-        // Enumerate the filesystem, not PackageManager. getInstalledApplications()
-        // only sees packages visible to this app and for the current user, so on
-        // devices with restricted package visibility /data/data ended up showing
-        // just a few directories even though root could see every app dir. Names
-        // found here are also passed to stat, so stale app dirs survive.
-        try {
-            ShellResult found = executeFs("find " + ShellQuote.escapeShellArg(base)
-                    + " -mindepth 1 -maxdepth 1 -print", 30);
-            if (found != null && found.isSuccess() && found.output() != null) {
-                for (String line : found.output().split("\\r?\\n")) {
-                    String full = line.trim();
-                    if (full.isEmpty()) continue;
-                    String name = full.substring(full.lastIndexOf('/') + 1);
-                    if (name.isEmpty() || name.equals(".") || name.equals("..")) continue;
-                    pkgs.add(name);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        // Only if the shell cannot enumerate the directory at all, fall back to
-        // the installed package list (it is still better than nothing).
-        if (pkgs.isEmpty()) {
-            try {
-                List<ApplicationInfo> apps =
-                        context.getPackageManager().getInstalledApplications(0);
-                if (apps != null) {
-                    for (ApplicationInfo app : apps) {
-                        if (app != null && PackageGuards.isPackageNameValid(app.packageName)) pkgs.add(app.packageName);
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        if (pkgs.isEmpty()) return null;
-        List<File> out = new ArrayList<>();
-        for (int i = 0; i < pkgs.size(); i += 150) {
-            int end = Math.min(i + 150, pkgs.size());
-            StringBuilder script = new StringBuilder("for p in");
-            for (int j = i; j < end; j++) {
-                script.append(" ").append(ShellQuote.escapeShellArg(base + "/" + pkgs.get(j)));
-            }
-            script.append("; do [ -e \"$p\" ] || [ -L \"$p\" ] || continue; ");
-            script.append("if s=$(stat -c '%n\037%F\037%s\037%Y\037%a' \"$p\" 2>/dev/null); then :; ");
-            script.append("else s=$(printf '%s\037unknown\0370\0370\037' \"$p\"); fi; ");
-            script.append("if [ -d \"$p\" ]; then printf '%s\0371\\n' \"$s\"; ");
-            script.append("else printf '%s\0370\\n' \"$s\"; fi; done");
-            try {
-                ShellResult r = executeFs(script.toString(), 30);
-                if (r.isSuccess() && r.output() != null) parseStatLines(out, r.output(), base);
-            } catch (Exception ignored) {
-            }
-        }
-        return out.toArray(new File[0]);
-    }
 
-    private void parseStatLines(List<File> files, String output, String fallbackParent) {
-        for (String line : output.split("\\r?\\n")) {
-            if (line.trim().isEmpty()) continue;
-            String[] parts = line.split("\037", -1);
-            if (parts.length < 6) continue;
-            String full = parts[0];
-            String name = full;
-            String parent = fallbackParent;
-            int slash = full.lastIndexOf('/');
-            if (slash >= 0) {
-                if (slash + 1 < full.length()) name = full.substring(slash + 1);
-                parent = full.substring(0, slash);
-            }
-            if (name.isEmpty() || name.equals(".") || name.equals("..")) continue;
-            long size;
-            long mtime;
-            try {
-                size = Long.parseLong(parts[2].trim());
-            } catch (NumberFormatException e) {
-                size = 0L;
-            }
-            try {
-                mtime = Long.parseLong(parts[3].trim()) * 1000L;
-            } catch (NumberFormatException e) {
-                mtime = 0L;
-            }
-            String mode = parts[4].trim();
-            boolean dir = "1".equals(parts[5].trim());
-            files.add(new RootFile(parent, name,
-                    true, dir, !dir,
-                    dir ? 0L : Math.max(0L, size), mtime,
-                    mode.isEmpty() ? null : mode));
-        }
-    }
 
-    public File[] listRootFilesPortable(String dirPath) {
-        if (dirPath == null || dirPath.isEmpty() || !isRootUsable()) return null;
-        String cleanPath = (dirPath.endsWith("/") && dirPath.length() > 1)
-                ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
-        String cleanArg = ShellQuote.escapeShellArg(cleanPath);
-        String listTarget = cleanPath.endsWith("/") ? cleanPath : cleanPath + "/";
-        String prefix = "[ -d " + cleanArg + " ] || exit 2; ";
-        ShellResult result = executeFs(prefix + "ls -1ALp -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
-        if (result != null && result.exitCode() == 2) return null;
-        if (result == null || !result.isSuccess() || result.output() == null || result.output().trim().isEmpty()) {
-            result = executeFs(prefix + "ls -1Ap -- " + ShellQuote.escapeShellArg(listTarget) + " 2>/dev/null", 30);
-        }
-        if (result == null || !result.isSuccess() || result.output() == null) return null;
-        List<File> files = new ArrayList<>();
-        for (String line : result.output().split("\\r?\\n")) {
-            if (line.isEmpty()) continue;
-            boolean dir = line.endsWith("/");
-            String name = dir ? line.substring(0, line.length() - 1) : line;
-            int slash = name.lastIndexOf('/');
-            if (slash >= 0) name = name.substring(slash + 1);
-            if (name.isEmpty() || name.equals(".") || name.equals("..")) continue;
-            files.add(new RootFile(cleanPath, name, true, dir, !dir, 0L, 0L, null));
-        }
-        return files.toArray(new File[0]);
-    }
 
-    public File[] listRootFilesDetailed(String dirPath) {
-        if (dirPath == null || dirPath.isEmpty()) return null;
-        String cleanPath = (dirPath.endsWith("/") && dirPath.length() > 1)
-                ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
-        String script = "d=" + ShellQuote.escapeShellArg(cleanPath) + "; "
-                + "[ -d \"$d\" ] || exit 2; "
-                + "for f in \"$d\"/* \"$d\"/.*; do "
-                + "[ -e \"$f\" ] || [ -L \"$f\" ] || continue; "
-                + "case \"$f\" in \"$d/..\"|\"$d/.\") continue;; esac; "
-                + "if s=$(stat -c '%n\037%F\037%s\037%Y\037%a' \"$f\" 2>/dev/null); then :; "
-                + "else s=$(printf '%s\037unknown\0370\0370\037' \"$f\"); fi; "
-                + "if [ -d \"$f\" ] || [ -d \"$f\"/ ]; then printf '%s\0371\\n' \"$s\"; "
-                + "else printf '%s\0370\\n' \"$s\"; fi; "
-                + "done";
-        ShellResult result = executeFs(script, 30);
-        if (!result.isSuccess() || result.output() == null) return null;
-        List<File> files = new ArrayList<>();
-        parseStatLines(files, result.output(), cleanPath);
-        return files.toArray(new File[0]);
-    }
 
 
 
