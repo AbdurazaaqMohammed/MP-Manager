@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java",
- "lines": 615,
+ "lines": 458,
  "members": [
   {
    "name": "UPDATE_MODE_REPLACE_ALL",
@@ -419,18 +419,18 @@
    "doc": ""
   },
   {
-   "name": "syncDirTimes",
-   "mods": "private",
-   "type": "void",
+   "name": "copyToRegularFolder",
+   "mods": "",
+   "type": "boolean",
    "start": 268,
-   "end": 281,
+   "end": 270,
    "doc": ""
   },
   {
-   "name": "copyToDestination",
-   "mods": "",
-   "type": "boolean",
-   "start": 283,
+   "name": "syncDirTimes",
+   "mods": "private",
+   "type": "void",
+   "start": 272,
    "end": 285,
    "doc": ""
   },
@@ -443,7 +443,7 @@
    "doc": ""
   },
   {
-   "name": "isArchivePaneTarget",
+   "name": "copyToDestination",
    "mods": "",
    "type": "boolean",
    "start": 291,
@@ -451,7 +451,7 @@
    "doc": ""
   },
   {
-   "name": "transferIntoSafPane",
+   "name": "isArchivePaneTarget",
    "mods": "",
    "type": "boolean",
    "start": 295,
@@ -459,7 +459,7 @@
    "doc": ""
   },
   {
-   "name": "transferFromSafPane",
+   "name": "transferIntoSafPane",
    "mods": "",
    "type": "boolean",
    "start": 299,
@@ -467,173 +467,173 @@
    "doc": ""
   },
   {
-   "name": "copyToRegularFolder",
+   "name": "transferFromSafPane",
    "mods": "",
    "type": "boolean",
    "start": 303,
-   "end": 463,
+   "end": 305,
    "doc": ""
   },
   {
    "name": "sizeOf",
    "mods": "private",
    "type": "static long",
-   "start": 465,
-   "end": 472,
+   "start": 308,
+   "end": 315,
    "doc": ""
   },
   {
    "name": "bytesOf",
    "mods": "private",
    "type": "static long",
-   "start": 474,
-   "end": 480,
+   "start": 317,
+   "end": 323,
    "doc": ""
   },
   {
    "name": "planCopies",
    "mods": "",
    "type": "Map<Object, File>",
-   "start": 482,
-   "end": 485,
+   "start": 325,
+   "end": 328,
    "doc": ""
   },
   {
    "name": "planMoves",
    "mods": "",
    "type": "Map<Object, File>",
-   "start": 486,
-   "end": 489,
+   "start": 329,
+   "end": 332,
    "doc": ""
   },
   {
    "name": "planTransfers",
    "mods": "",
    "type": "Map<Object, File>",
-   "start": 490,
-   "end": 493,
+   "start": 333,
+   "end": 336,
    "doc": ""
   },
   {
    "name": "conflictStyle",
    "mods": "",
    "type": "FileUtils.ConflictStyle",
-   "start": 494,
-   "end": 496,
+   "start": 337,
+   "end": 339,
    "doc": ""
   },
   {
    "name": "uiPrefs",
    "mods": "static",
    "type": "UiPrefsPort",
-   "start": 498,
-   "end": 500,
+   "start": 341,
+   "end": 343,
    "doc": ""
   },
   {
    "name": "copyToZip",
    "mods": "public",
    "type": "boolean",
-   "start": 502,
-   "end": 504,
+   "start": 345,
+   "end": 347,
    "doc": ""
   },
   {
    "name": "stageItemsIntoZipSession",
    "mods": "",
    "type": "boolean",
-   "start": 507,
-   "end": 515,
+   "start": 350,
+   "end": 358,
    "doc": ""
   },
   {
    "name": "stagePlainItemRecursive",
    "mods": "",
    "type": "void",
-   "start": 517,
-   "end": 527,
+   "start": 360,
+   "end": 370,
    "doc": ""
   },
   {
    "name": "shouldStageAdd",
    "mods": "",
    "type": "boolean",
-   "start": 529,
-   "end": 535,
+   "start": 372,
+   "end": 378,
    "doc": ""
   },
   {
    "name": "copyFromZip",
    "mods": "",
    "type": "boolean",
-   "start": 540,
-   "end": 542,
+   "start": 383,
+   "end": 385,
    "doc": ""
   },
   {
    "name": "extractZipEntry",
    "mods": "public",
    "type": "void",
-   "start": 544,
-   "end": 546,
+   "start": 387,
+   "end": 389,
    "doc": ""
   },
   {
    "name": "extractZipEntry",
    "mods": "public",
    "type": "void",
-   "start": 549,
-   "end": 551,
+   "start": 392,
+   "end": 394,
    "doc": ""
   },
   {
    "name": "deleteZipEntry",
    "mods": "public",
    "type": "void",
-   "start": 553,
-   "end": 555,
+   "start": 396,
+   "end": 398,
    "doc": ""
   },
   {
    "name": "deleteZipEntry",
    "mods": "public",
    "type": "void",
-   "start": 557,
-   "end": 559,
+   "start": 400,
+   "end": 402,
    "doc": ""
   },
   {
    "name": "createArchiveEntry",
    "mods": "public",
    "type": "void",
-   "start": 562,
-   "end": 564,
+   "start": 405,
+   "end": 407,
    "doc": ""
   },
   {
    "name": "extractArchive",
    "mods": "public",
    "type": "void",
-   "start": 566,
-   "end": 568,
+   "start": 409,
+   "end": 411,
    "doc": ""
   },
   {
    "name": "archiveEntryCount",
    "mods": "static",
    "type": "int",
-   "start": 571,
-   "end": 586,
+   "start": 414,
+   "end": 429,
    "doc": ""
   },
   {
    "name": "archiveUncompressedSize",
    "mods": "static",
    "type": "long",
-   "start": 594,
-   "end": 613,
+   "start": 437,
+   "end": 456,
    "doc": "Total uncompressed size the extraction will write, so the dialog can show"
   }
  ],
- "sha": "15330dbc1641"
+ "sha": "11d37f3097a7"
 }

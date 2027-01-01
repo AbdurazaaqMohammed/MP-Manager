@@ -118,10 +118,10 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules;
 
 /** W-13 pass 2 (R12): usage-search launch glue extracted from SearchFragment. Collaborator holds fragment back-ref {@code f}. Bodies byte-identical. */
-final class SearchUsageEntries {
+public final class SearchUsageEntries {
     private final SearchFragment f;
 
-    SearchUsageEntries(SearchFragment fragment) {
+    public SearchUsageEntries(SearchFragment fragment) {
         this.f = fragment;
     }
 

@@ -27,6 +27,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.StringAdapter;
@@ -227,5 +228,21 @@ class DexStringDialogs {
             filterDialog.dismiss();
         });
         return filterDialog;
+    }
+
+    void showInvalidRegexError(TextInputLayout field, PatternSyntaxException e) {
+        String message = e.getIndex() >= 0
+                ? activity.getString(R.string.invalid_regex_at_index, e.getIndex())
+                : activity.getString(R.string.invalid_regex);
+        MpFields.setError(field, message);
+        if (!activity.isFinishing() && !activity.isDestroyed()) InvalidRegexDialog.show(activity, e);
+    }
+
+    public void updateTranslationCounter(int modified, int total) {
+        if (activity.getSupportActionBar() == null) return;
+        if (activity.explorerViewPager != null && activity.explorerViewPager.getCurrentItem() == 3) {
+            activity.translationCounterShown = true;
+            activity.getSupportActionBar().setSubtitle(modified + "/" + total);
+        }
     }
 }

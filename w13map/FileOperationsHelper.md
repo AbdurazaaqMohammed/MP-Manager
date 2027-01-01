@@ -1,4 +1,4 @@
-# FileOperationsHelper — 615L  (sha 15330dbc1641)
+# FileOperationsHelper — 458L  (sha 11d37f3097a7)
 
 来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` · 成员 79 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
@@ -56,30 +56,30 @@
 | 258-260 | package | `File getUnusedDest(...)` |  |
 | 261-263 | package | `boolean dirHasEntry(...)` |  |
 | 264-266 | package | `void clearDirListingCache(...)` |  |
-| 268-281 | private | `void syncDirTimes(...)` |  |
-| 283-285 | package | `boolean copyToDestination(...)` |  |
+| 268-270 | package | `boolean copyToRegularFolder(...)` |  |
+| 272-285 | private | `void syncDirTimes(...)` |  |
 | 287-289 | package | `boolean copyToDestination(...)` |  |
-| 291-293 | package | `boolean isArchivePaneTarget(...)` |  |
-| 295-297 | package | `boolean transferIntoSafPane(...)` |  |
-| 299-301 | package | `boolean transferFromSafPane(...)` |  |
-| 303-463 | package | `boolean copyToRegularFolder(...)` |  |
-| 465-472 | private | `static long sizeOf(...)` |  |
-| 474-480 | private | `static long bytesOf(...)` |  |
-| 482-485 | package | `Map<Object, File> planCopies(...)` |  |
-| 486-489 | package | `Map<Object, File> planMoves(...)` |  |
-| 490-493 | package | `Map<Object, File> planTransfers(...)` |  |
-| 494-496 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
-| 498-500 | package | `UiPrefsPort uiPrefs(...)` |  |
-| 502-504 | public | `boolean copyToZip(...)` |  |
-| 507-515 | package | `boolean stageItemsIntoZipSession(...)` |  |
-| 517-527 | package | `void stagePlainItemRecursive(...)` |  |
-| 529-535 | package | `boolean shouldStageAdd(...)` |  |
-| 540-542 | package | `boolean copyFromZip(...)` |  |
-| 544-546 | public | `void extractZipEntry(...)` |  |
-| 549-551 | public | `void extractZipEntry(...)` |  |
-| 553-555 | public | `void deleteZipEntry(...)` |  |
-| 557-559 | public | `void deleteZipEntry(...)` |  |
-| 562-564 | public | `void createArchiveEntry(...)` |  |
-| 566-568 | public | `void extractArchive(...)` |  |
-| 571-586 | package | `int archiveEntryCount(...)` |  |
-| 594-613 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |
+| 291-293 | package | `boolean copyToDestination(...)` |  |
+| 295-297 | package | `boolean isArchivePaneTarget(...)` |  |
+| 299-301 | package | `boolean transferIntoSafPane(...)` |  |
+| 303-305 | package | `boolean transferFromSafPane(...)` |  |
+| 308-315 | private | `static long sizeOf(...)` |  |
+| 317-323 | private | `static long bytesOf(...)` |  |
+| 325-328 | package | `Map<Object, File> planCopies(...)` |  |
+| 329-332 | package | `Map<Object, File> planMoves(...)` |  |
+| 333-336 | package | `Map<Object, File> planTransfers(...)` |  |
+| 337-339 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
+| 341-343 | package | `UiPrefsPort uiPrefs(...)` |  |
+| 345-347 | public | `boolean copyToZip(...)` |  |
+| 350-358 | package | `boolean stageItemsIntoZipSession(...)` |  |
+| 360-370 | package | `void stagePlainItemRecursive(...)` |  |
+| 372-378 | package | `boolean shouldStageAdd(...)` |  |
+| 383-385 | package | `boolean copyFromZip(...)` |  |
+| 387-389 | public | `void extractZipEntry(...)` |  |
+| 392-394 | public | `void extractZipEntry(...)` |  |
+| 396-398 | public | `void deleteZipEntry(...)` |  |
+| 400-402 | public | `void deleteZipEntry(...)` |  |
+| 405-407 | public | `void createArchiveEntry(...)` |  |
+| 409-411 | public | `void extractArchive(...)` |  |
+| 414-429 | package | `int archiveEntryCount(...)` |  |
+| 437-456 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |
