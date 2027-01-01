@@ -44,4 +44,4 @@ The app writes to a temporary file beside the target first. It replaces the targ
 
 ## Not verified
 
-No test has run on a real device yet.
+The author connected on one phone and saw it work. The option to keep Wireless debugging on has no device test.
