@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
 import io.github.abdurazaaqmohammed.privilege.internal.ShellBatchControl;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
@@ -53,19 +54,19 @@ public final class ShizukuManager {
     }
 
     public static Boolean peekRunningCached() {
-        return cachedRunning;
+        return AdbAccess.supported() ? Boolean.valueOf(AdbAccess.connected()) : cachedRunning;
     }
 
     public static Boolean peekPermissionCached() {
-        return cachedPermission;
+        return AdbAccess.supported() ? Boolean.valueOf(AdbAccess.connected()) : cachedPermission;
     }
 
     public static boolean isRunningCached() {
-        return Boolean.TRUE.equals(cachedRunning);
+        return Boolean.TRUE.equals(peekRunningCached());
     }
 
     public static boolean hasPermissionCached() {
-        return Boolean.TRUE.equals(cachedRunning) && Boolean.TRUE.equals(cachedPermission);
+        return isRunningCached() && Boolean.TRUE.equals(peekPermissionCached());
     }
 
     /**
@@ -76,6 +77,7 @@ public final class ShizukuManager {
      * so a transient failure is never replayed as "not running".
      */
     public static Boolean probeRunning() {
+        if (AdbAccess.supported()) return AdbAccess.connected();
         if (Build.VERSION.SDK_INT < 23) {
             cachedRunning = false;
             return Boolean.FALSE;
@@ -93,7 +95,6 @@ public final class ShizukuManager {
         }
     }
 
-    /** Boolean view of {@link #probeRunning()}: {@code false} on transient failure for this call only. */
     public static boolean isRunning() {
         return Boolean.TRUE.equals(probeRunning());
     }
@@ -107,9 +108,9 @@ public final class ShizukuManager {
     public static Boolean probePermission() {
         Boolean running = probeRunning();
         if (running == null) return null;
-        if (!running) {
-            cachedPermission = false;
-            return Boolean.FALSE;
+        if (AdbAccess.supported() || !running) {
+            cachedPermission = running;
+            return running;
         }
         try {
             boolean granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
@@ -120,20 +121,20 @@ public final class ShizukuManager {
         }
     }
 
-    /** Boolean view of {@link #probePermission()}: {@code false} on transient failure for this call only. */
     public static boolean hasPermission() {
         return Boolean.TRUE.equals(probePermission());
     }
 
     public static boolean isDeniedForever() {
         try {
-            return isRunning() && Shizuku.shouldShowRequestPermissionRationale();
+            return !AdbAccess.supported() && isRunning() && Shizuku.shouldShowRequestPermissionRationale();
         } catch (Throwable e) {
             return false;
         }
     }
 
     public static boolean ready() {
+        if (AdbAccess.supported()) return AdbAccess.connected();
         try {
             return isRunning() && hasPermission();
         } catch (Throwable e) {
@@ -149,7 +150,7 @@ public final class ShizukuManager {
     public static void requestPermission(Activity activity,
                                          Shizuku.OnRequestPermissionResultListener listener) {
         try {
-            if (Shizuku.isPreV11()) return;
+            if (AdbAccess.supported() || Shizuku.isPreV11()) return;
             Shizuku.addRequestPermissionResultListener(listener);
             Shizuku.requestPermission(PERMISSION_CODE);
         } catch (Throwable ignored) {
@@ -164,7 +165,7 @@ public final class ShizukuManager {
     }
 
     public static void warmUp(Context context) {
-        if (context == null || !ready()) return;
+        if (context == null || AdbAccess.supported() || !ready()) return;
         ShizukuConnection.ensureBackground(context);
     }
 
@@ -188,7 +189,7 @@ public final class ShizukuManager {
 
     /** Returns the bound user service without blocking non-Android/data paths if still binding. */
     private static IFileService readServiceFastForPath(Context context, String path) {
-        if (!ready()) return null;
+        if (AdbAccess.connected() || !ready()) return null;
         IFileService s = ShizukuConnection.peek();
         if (s == null && context != null) {
             if (isAllowed(path)) {
@@ -205,7 +206,7 @@ public final class ShizukuManager {
     }
 
     static Boolean existsBinderIfConnected(String path) {
-        if (path == null || !ready()) return null;
+        if (path == null || AdbAccess.connected() || !ready()) return null;
         IFileService s = ShizukuConnection.peek();
         if (s == null) return null;
         try {
@@ -216,7 +217,7 @@ public final class ShizukuManager {
     }
 
     static Boolean isDirectoryBinderIfConnected(String path) {
-        if (path == null || !ready()) return null;
+        if (path == null || AdbAccess.connected() || !ready()) return null;
         IFileService s = ShizukuConnection.peek();
         if (s == null) return null;
         try {
@@ -299,7 +300,7 @@ public final class ShizukuManager {
      * app-private Android/{data,obb,media} trees so security boundaries stay intact.
      */
     private static boolean useShell(String path) {
-        return !isAllowed(path);
+        return AdbAccess.connected() || !isAllowed(path);
     }
 
     private static String shellArg(String path) {
@@ -341,7 +342,7 @@ public final class ShizukuManager {
      */
     private static boolean deleteViaShell(String path) {
         try {
-            if (!ready()) return false;
+            if (!ShizukuShell.isGranted()) return false;
             if (PathGuards.isPathBlocked(path)) return false;
             String arg = shellArg(path);
             // rm followed by an existence probe, so a silent FUSE refusal is
@@ -449,9 +450,9 @@ public final class ShizukuManager {
                 ShizukuListingCache.putStat(path, res, res ? null : Boolean.FALSE);
                 return res;
             }
-            res = !isAllowed(path) && shellTest(path, "-e");
+            res = useShell(path) && shellTest(path, "-e");
         } catch (Throwable e) {
-            res = !isAllowed(path) && shellTest(path, "-e");
+            res = useShell(path) && shellTest(path, "-e");
         }
         ShizukuListingCache.putStat(path, res, res ? null : Boolean.FALSE);
         return res;
@@ -469,9 +470,9 @@ public final class ShizukuManager {
                 ShizukuListingCache.putStat(path, res ? true : (cached != null && cached.exists), res);
                 return res;
             }
-            res = !isAllowed(path) && shellTest(path, "-d");
+            res = useShell(path) && shellTest(path, "-d");
         } catch (Throwable e) {
-            res = !isAllowed(path) && shellTest(path, "-d");
+            res = useShell(path) && shellTest(path, "-d");
         }
         ShizukuListingCache.putStat(path, res ? true : (cached != null && cached.exists), res);
         return res;
@@ -488,14 +489,14 @@ public final class ShizukuManager {
                 if (res) ShizukuListingCache.putStat(path, true, false);
                 return res;
             }
-            if (!isAllowed(path)) {
+            if (useShell(path)) {
                 boolean res = !shellTest(path, "-d") && shellTest(path, "-e");
                 if (res) ShizukuListingCache.putStat(path, true, false);
                 return res;
             }
             return false;
         } catch (Throwable e) {
-            return !isAllowed(path) && !shellTest(path, "-d") && shellTest(path, "-e");
+            return useShell(path) && !shellTest(path, "-d") && shellTest(path, "-e");
         }
     }
 
@@ -503,10 +504,10 @@ public final class ShizukuManager {
         try {
             IFileService s = readServiceFast(context);
             if (s != null) return s.pathSize(path);
-            if (!isAllowed(path)) return shellStat(path, "%s");
+            if (useShell(path)) return shellStat(path, "%s");
             return -1;
         } catch (Throwable e) {
-            return !isAllowed(path) ? shellStat(path, "%s") : -1;
+            return useShell(path) ? shellStat(path, "%s") : -1;
         }
     }
 
@@ -514,13 +515,13 @@ public final class ShizukuManager {
         try {
             IFileService s = readServiceFast(context);
             if (s != null) return s.pathMtime(path);
-            if (!isAllowed(path)) {
+            if (useShell(path)) {
                 long m = shellStat(path, "%Y");
                 return m < 0 ? 0 : m * 1000L;
             }
             return 0;
         } catch (Throwable e) {
-            if (!isAllowed(path)) {
+            if (useShell(path)) {
                 long m = shellStat(path, "%Y");
                 return m < 0 ? 0 : m * 1000L;
             }
@@ -592,13 +593,7 @@ public final class ShizukuManager {
             throw new IOException("Staged file unreadable");
         }
         if (PathGuards.isPathBlocked(dstPath)) throw new IOException("Blocked: refusing to write critical path");
-        ShizukuShell.Result r = ShizukuShell.exec(
-                "cat " + ShellQuote.escapeShellArg(localSrc.getAbsolutePath())
-                        + " > " + ShellQuote.escapeShellArg(dstPath), 120);
-        if (r == null || !r.success) {
-            String err = r == null ? "failed" : (r.stderr == null || r.stderr.isEmpty() ? r.stdout : r.stderr);
-            throw new IOException(err == null || err.isEmpty() ? "Shell write failed" : err.trim());
-        }
+        ShellTransports.writeAtomic(localSrc, dstPath);
         return localSrc.length();
     }
 
@@ -730,7 +725,7 @@ public final class ShizukuManager {
         if (srcPath == null || !srcPath.startsWith("/")) {
             throw new IOException("Refusing to open non-absolute path");
         }
-        if (!ready()) throw new IOException("Shizuku not connected or permission missing");
+        if (!ShizukuShell.isGranted()) throw new IOException("Shell access is not connected");
         if (!useShell(srcPath)) {
             requireAllowed(srcPath);
             try {
@@ -1138,7 +1133,7 @@ public final class ShizukuManager {
     public static void delete(Context context, String path) throws IOException {
         try {
             if (useShell(path)) {
-                if (PathGuards.isPathBlocked(path)) throw new IOException("Blocked: refusing to delete critical path");
+                if (PathGuards.isPathBlocked(path) || isTopLevel(path)) throw new IOException("Blocked: refusing to delete critical path");
                 throwIfShellFails("rm -rf " + shellArg(path), "delete", 120);
                 return;
             }
@@ -1185,7 +1180,7 @@ public final class ShizukuManager {
         for (String path : paths) {
             if (path == null || path.isEmpty()) continue;
             if (useShell(path)) {
-                if (PathGuards.isPathBlocked(path)) throw new IOException("Blocked: refusing to delete critical path");
+                if (PathGuards.isPathBlocked(path) || isTopLevel(path)) throw new IOException("Blocked: refusing to delete critical path");
                 shellPaths.add(path);
             } else {
                 requireAllowed(path);
@@ -1275,7 +1270,7 @@ public final class ShizukuManager {
         for (String path : paths) {
             if (path == null || path.isEmpty()) continue;
             if (useShell(path)) {
-                if (PathGuards.isPathBlocked(path)) throw new IOException("Blocked: refusing to delete critical path");
+                if (PathGuards.isPathBlocked(path) || isTopLevel(path)) throw new IOException("Blocked: refusing to delete critical path");
                 shellPaths.add(path);
             } else {
                 requireAllowed(path);
@@ -1378,6 +1373,7 @@ public final class ShizukuManager {
     public static void rename(Context context, String oldPath, String newPath) throws IOException {
         try {
             if (useShell(oldPath) || useShell(newPath)) {
+                if (isTopLevel(oldPath)) throw new IOException("Refusing protected top-level path");
                 try {
                     throwIfShellFails("mv " + shellArg(oldPath) + " " + shellArg(newPath), "rename", 120);
                 } catch (IOException e) {
@@ -1447,6 +1443,7 @@ public final class ShizukuManager {
 
     public static int shellExit(Context context, String command, int timeoutSeconds) {
         try {
+            if (AdbAccess.connected()) return ShizukuShell.exec(command, timeoutSeconds).exitCode;
             if (!ready()) return -1;
             IFileService s = serviceSync(context);
             String raw = s.shell(command, timeoutSeconds);
@@ -1465,6 +1462,7 @@ public final class ShizukuManager {
 
     public static boolean shellOkFast(Context context, String command, int timeoutSeconds) {
         try {
+            if (AdbAccess.connected()) return shellOk(context, command, timeoutSeconds);
             if (!ready()) return false;
             IFileService s = ShizukuConnection.peek();
             if (s == null) {
