@@ -37,29 +37,14 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
         this.appContext = app != null ? app : context;
     }
 
-    private static MemSummary toDomainMem(ProcessMetricsReader.MemSummary m) {
-        if (m == null) return new MemSummary(0L, 0L);
-        return new MemSummary(m.totalKb, m.availableKb);
-    }
-
-    private static ProcessEntry toDomainEntry(ProcessMetricsReader.ProcessEntry e) {
-        return new ProcessEntry(e.pid, e.uid, e.processName, e.packageName, e.displayName,
-                e.pssKb, e.vmRssKb, e.javaHeapKb, e.systemProcess);
-    }
-
-    private static ProcessMetricsReader.ProcessEntry toReaderEntry(ProcessEntry e) {
-        return new ProcessMetricsReader.ProcessEntry(e.pid, e.uid, e.processName, e.packageName,
-                e.displayName, e.pssKb, e.vmRssKb, e.javaHeapKb, e.systemProcess);
-    }
-
     @Override
     public MemSummary parseMemInfo(String memInfoText) {
-        return toDomainMem(ProcessMetricsReader.parseMemInfo(memInfoText));
+        return ProcessMetricsReader.parseMemInfo(memInfoText);
     }
 
     @Override
     public MemSummary readSystemMemInfo() {
-        return toDomainMem(ProcessMetricsReader.readSystemMemInfo());
+        return ProcessMetricsReader.readSystemMemInfo();
     }
 
     @Override
@@ -94,30 +79,14 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
 
     @Override
     public List<RawProcess> parsePsOutput(String psOutput) {
-        List<ProcessMetricsReader.RawProcess> raw = ProcessMetricsReader.parsePsOutput(psOutput);
-        List<RawProcess> out = new ArrayList<>(raw.size());
-        for (ProcessMetricsReader.RawProcess r : raw) {
-            out.add(new RawProcess(r.pid, r.uid, r.rssKb, r.name));
-        }
-        return out;
+        return ProcessMetricsReader.parsePsOutput(psOutput);
     }
 
     @Override
     public List<ProcessEntry> filterAndSort(List<ProcessEntry> entries, ProcessFilter filter, String query) {
-        List<ProcessMetricsReader.ProcessEntry> mapped = new ArrayList<>();
-        if (entries != null) {
-            for (ProcessEntry e : entries) {
-                if (e != null) mapped.add(toReaderEntry(e));
-            }
-        }
-        ProcessFilter effective = filter == null ? ProcessFilter.ALL : filter;
-        List<ProcessMetricsReader.ProcessEntry> filtered = ProcessMetricsReader.filterAndSort(
-                mapped, ProcessMetricsReader.ProcessFilter.valueOf(effective.name()), query);
-        List<ProcessEntry> out = new ArrayList<>(filtered.size());
-        for (ProcessMetricsReader.ProcessEntry e : filtered) {
-            out.add(toDomainEntry(e));
-        }
-        return out;
+        return ProcessMetricsReader.filterAndSort(
+                entries == null ? Collections.emptyList() : entries,
+                filter == null ? ProcessFilter.ALL : filter, query);
     }
 
     @Override
@@ -162,7 +131,7 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
         long totalKb = sysMem.totalMem > 0 ? sysMem.totalMem / 1024L : 0L;
         long availKb = sysMem.availMem > 0 ? sysMem.availMem / 1024L : 0L;
         if (totalKb <= 0L || availKb <= 0L) {
-            ProcessMetricsReader.MemSummary procMem = ProcessMetricsReader.readSystemMemInfo();
+            MemSummary procMem = ProcessMetricsReader.readSystemMemInfo();
             if (totalKb <= 0L) totalKb = procMem.totalKb;
             if (availKb <= 0L) availKb = procMem.availableKb;
         }
@@ -208,13 +177,13 @@ public final class ProcessMetricsPortImpl implements ProcessMetricsPort {
             }
         } catch (Exception ignored) {
         }
-        List<ProcessMetricsReader.RawProcess> rawList = ProcessMetricsReader.parsePsOutput(psOutput);
+        List<RawProcess> rawList = ProcessMetricsReader.parsePsOutput(psOutput);
         if (rawList.isEmpty()) return Collections.emptyList();
 
         String suName = elevatedSuName();
         Map<String, ApplicationInfo> appCache = new HashMap<>();
         List<ProcessEntry> out = new ArrayList<>(rawList.size());
-        for (ProcessMetricsReader.RawProcess raw : rawList) {
+        for (RawProcess raw : rawList) {
             String processName = raw.name;
             if ("ps".equals(processName) || "sh".equals(processName)
                     || (suName != null && suName.equals(processName))) {

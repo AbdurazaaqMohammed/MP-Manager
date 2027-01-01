@@ -22,11 +22,14 @@ import io.github.abdurazaaqmohammed.domain.compare.dex.ComparedClass;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareOptions;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexComparePort;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareSession;
+import io.github.abdurazaaqmohammed.domain.compare.rules.CompareRulesImpl;
 import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
 /** Bridge from {@link DexComparePort} and {@link DexCompareSession} to {@link DexCompareEngine}. */
 public class DexCompareBridge implements DexComparePort {
+
+    private static final CompareRulesImpl COMPARE_RULES = new CompareRulesImpl();
 
     public DexCompareBridge() {
     }
@@ -53,10 +56,7 @@ public class DexCompareBridge implements DexComparePort {
 
     @Override
     public String entryPathForClass(String type) {
-        if (type == null) return "";
-        return type.startsWith("L") && type.endsWith(";")
-                ? type.substring(1, type.length() - 1)
-                : type;
+        return COMPARE_RULES.entryPathForClass(type);
     }
 
     @Override

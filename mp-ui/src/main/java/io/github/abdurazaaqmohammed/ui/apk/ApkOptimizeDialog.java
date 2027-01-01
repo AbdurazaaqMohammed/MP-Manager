@@ -353,22 +353,6 @@ public final class ApkOptimizeDialog {
         }
     }
 
-    // Mirror the rule detection in RepackUtil.
-
-    private static boolean containsRegexSyntax(String fd) {
-        for (int i = 0; i < fd.length(); i++) {
-            if ("\\[](){}*+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
-        }
-        return false;
-    }
-
-    private static boolean hasNonStarRegexSyntax(String fd) {
-        for (int i = 0; i < fd.length(); i++) {
-            if ("\\[](){}+?|^$".indexOf(fd.charAt(i)) >= 0) return true;
-        }
-        return false;
-    }
-
     /**
      * Inflated dialog bodies bypass the activity inflater's app-font
      * factory and their compact rows need explicit 48dp targets.

@@ -11,75 +11,16 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.domain.tools.process.MemSummary;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessFilter;
+import io.github.abdurazaaqmohammed.domain.tools.process.RawProcess;
+
 /**
  * Pure-Java parser and filter for Linux/Android {@code /proc} process memory metrics
  * (PSS, VmRSS, Java Heap, UID/system classification) and system RAM summary.
  */
 public final class ProcessMetricsReader {
-
-    public enum ProcessFilter {
-        ALL,
-        USER,
-        SYSTEM
-    }
-
-    public static final class MemSummary {
-        public final long totalKb;
-        public final long availableKb;
-        public final long usedKb;
-
-        public MemSummary(long totalKb, long availableKb) {
-            this.totalKb = Math.max(0L, totalKb);
-            this.availableKb = Math.max(0L, Math.min(this.totalKb, availableKb));
-            this.usedKb = Math.max(0L, this.totalKb - this.availableKb);
-        }
-    }
-
-    public static final class RawProcess {
-        public final int pid;
-        public final int uid;
-        public final long rssKb;
-        public final String name;
-
-        public RawProcess(int pid, int uid, long rssKb, String name) {
-            this.pid = pid;
-            this.uid = uid;
-            this.rssKb = Math.max(0L, rssKb);
-            this.name = name;
-        }
-    }
-
-    public static final class ProcessEntry {
-        public final int pid;
-        public final int uid;
-        public final String processName;
-        public final String packageName;
-        public final String displayName;
-        public final long pssKb;
-        public final long vmRssKb;
-        public final long javaHeapKb;
-        public final boolean systemProcess;
-
-        public ProcessEntry(int pid,
-                            int uid,
-                            String processName,
-                            String packageName,
-                            String displayName,
-                            long pssKb,
-                            long vmRssKb,
-                            long javaHeapKb,
-                            boolean systemProcess) {
-            this.pid = pid;
-            this.uid = uid;
-            this.processName = processName;
-            this.packageName = packageName;
-            this.displayName = displayName;
-            this.pssKb = Math.max(0L, pssKb);
-            this.vmRssKb = Math.max(0L, vmRssKb);
-            this.javaHeapKb = Math.max(0L, javaHeapKb);
-            this.systemProcess = systemProcess;
-        }
-    }
 
     private ProcessMetricsReader() {
     }

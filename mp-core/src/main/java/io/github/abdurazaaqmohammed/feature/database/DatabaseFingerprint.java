@@ -5,10 +5,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.database.DatabaseTreeHash;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.hash.Sha256;
 
@@ -155,11 +155,7 @@ public final class DatabaseFingerprint {
     }
 
     private static MessageDigest newDigest() throws IOException {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IOException("SHA-256 is unavailable on this device", e);
-        }
+        return DatabaseTreeHash.newDigest();
     }
 
     /** The original changed after the editor opened it; do not overwrite it. */

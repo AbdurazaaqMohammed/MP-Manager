@@ -42,6 +42,7 @@ import jadx.api.JavaClass;
 import jadx.api.plugins.input.data.ILoadResult;
 import jadx.plugins.input.dex.DexInputPlugin;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.Backend;
 
 /**
  * On-demand single-class JADX decompiler tailored for {@link io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity}, extracting only
@@ -58,14 +59,14 @@ public final class DexBrowserDecompiler {
                                                 @Nullable String dexEntryName,
                                                 @NonNull String classDescriptorOrDotName) throws IOException {
         return decompileDexEntryClass(containerOrDexFile, dexEntryName, classDescriptorOrDotName,
-                MultiEngineDecompiler.Backend.JADX);
+                Backend.JADX);
     }
 
     @NonNull
     public static String decompileDexEntryClass(@NonNull File containerOrDexFile,
                                                 @Nullable String dexEntryName,
                                                 @NonNull String classDescriptorOrDotName,
-                                                @NonNull MultiEngineDecompiler.Backend backend) throws IOException {
+                                                @NonNull Backend backend) throws IOException {
         if (!containerOrDexFile.exists()) {
             throw new IOException("Input file not found: " + containerOrDexFile);
         }
@@ -75,7 +76,7 @@ public final class DexBrowserDecompiler {
                 return MultiEngineDecompiler.decompile(dexBytes, dexEntryName, classDescriptorOrDotName, backend);
             }
         }
-        if (backend != MultiEngineDecompiler.Backend.JADX) {
+        if (backend != Backend.JADX) {
             byte[] fileBytes = Files.readAllBytes(containerOrDexFile.toPath());
             return MultiEngineDecompiler.decompile(
                     fileBytes, containerOrDexFile.getName(), classDescriptorOrDotName, backend);

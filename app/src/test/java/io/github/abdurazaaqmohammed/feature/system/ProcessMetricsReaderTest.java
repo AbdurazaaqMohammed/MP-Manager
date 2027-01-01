@@ -5,6 +5,10 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.tools.process.MemSummary;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessFilter;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -16,7 +20,7 @@ public class ProcessMetricsReaderTest {
         String memInfo = "MemTotal:        8192000 kB\n"
                 + "MemFree:          512000 kB\n"
                 + "MemAvailable:    3072000 kB\n";
-        ProcessMetricsReader.MemSummary summary = ProcessMetricsReader.parseMemInfo(memInfo);
+        MemSummary summary = ProcessMetricsReader.parseMemInfo(memInfo);
         assertEquals(8192000L, summary.totalKb);
         assertEquals(3072000L, summary.availableKb);
         assertEquals(5120000L, summary.usedKb);
@@ -36,35 +40,35 @@ public class ProcessMetricsReaderTest {
 
     @Test
     public void filtersByUserSystemAllAndSortsByMemoryDescending() {
-        ProcessMetricsReader.ProcessEntry sys = new ProcessMetricsReader.ProcessEntry(
+        ProcessEntry sys = new ProcessEntry(
                 1001, 1000, "system_server", "android", "System Server", 120000L, 180000L, 24000L, true);
-        ProcessMetricsReader.ProcessEntry userSmall = new ProcessMetricsReader.ProcessEntry(
+        ProcessEntry userSmall = new ProcessEntry(
                 2001, 10200, "com.demo.small", "com.demo.small", "Demo Small", 10240L, 12000L, 4096L, false);
-        ProcessMetricsReader.ProcessEntry userLarge = new ProcessMetricsReader.ProcessEntry(
+        ProcessEntry userLarge = new ProcessEntry(
                 2002, 10201, "com.demo.large", "com.demo.large", "Demo Large", 85000L, 110000L, 32000L, false);
 
-        List<ProcessMetricsReader.ProcessEntry> all = Arrays.asList(userSmall, sys, userLarge);
+        List<ProcessEntry> all = Arrays.asList(userSmall, sys, userLarge);
 
-        List<ProcessMetricsReader.ProcessEntry> allSorted =
-                ProcessMetricsReader.filterAndSort(all, ProcessMetricsReader.ProcessFilter.ALL, "");
+        List<ProcessEntry> allSorted =
+                ProcessMetricsReader.filterAndSort(all, ProcessFilter.ALL, "");
         assertEquals(3, allSorted.size());
         assertEquals("System Server", allSorted.get(0).displayName);
         assertEquals("Demo Large", allSorted.get(1).displayName);
 
-        List<ProcessMetricsReader.ProcessEntry> userOnly =
-                ProcessMetricsReader.filterAndSort(all, ProcessMetricsReader.ProcessFilter.USER, "");
+        List<ProcessEntry> userOnly =
+                ProcessMetricsReader.filterAndSort(all, ProcessFilter.USER, "");
         assertEquals(2, userOnly.size());
         assertEquals("Demo Large", userOnly.get(0).displayName);
 
-        List<ProcessMetricsReader.ProcessEntry> sysOnly =
-                ProcessMetricsReader.filterAndSort(all, ProcessMetricsReader.ProcessFilter.SYSTEM, "server");
+        List<ProcessEntry> sysOnly =
+                ProcessMetricsReader.filterAndSort(all, ProcessFilter.SYSTEM, "server");
         assertEquals(1, sysOnly.size());
         assertEquals(1001, sysOnly.get(0).pid);
     }
 
     @Test
     public void fallsBackToFreeBuffersAndCachedWhenAvailableIsMissing() {
-        ProcessMetricsReader.MemSummary summary = ProcessMetricsReader.parseMemInfo(
+        MemSummary summary = ProcessMetricsReader.parseMemInfo(
                 "MemTotal: 8192 kB\nMemFree: 1024 kB\nBuffers: 256 kB\n"
                         + "Cached: 2048 kB\nSwapCached: 4096 kB\n");
 
@@ -75,17 +79,17 @@ public class ProcessMetricsReaderTest {
 
     @Test
     public void clampsUnavailableAndInconsistentMemorySummaries() {
-        ProcessMetricsReader.MemSummary missing = ProcessMetricsReader.parseMemInfo(null);
+        MemSummary missing = ProcessMetricsReader.parseMemInfo(null);
         assertEquals(0L, missing.totalKb);
         assertEquals(0L, missing.availableKb);
         assertEquals(0L, missing.usedKb);
 
-        ProcessMetricsReader.MemSummary tooMuchAvailable = ProcessMetricsReader.parseMemInfo(
+        MemSummary tooMuchAvailable = ProcessMetricsReader.parseMemInfo(
                 "MemTotal: 1024 kB\nMemAvailable: 2048 kB\n");
         assertEquals(1024L, tooMuchAvailable.availableKb);
         assertEquals(0L, tooMuchAvailable.usedKb);
 
-        ProcessMetricsReader.MemSummary negative = new ProcessMetricsReader.MemSummary(-1L, -2L);
+        MemSummary negative = new MemSummary(-1L, -2L);
         assertEquals(0L, negative.totalKb);
         assertEquals(0L, negative.availableKb);
         assertEquals(0L, negative.usedKb);
