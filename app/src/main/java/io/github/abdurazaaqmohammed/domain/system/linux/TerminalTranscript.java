@@ -96,7 +96,9 @@ public class TerminalTranscript {
     }
 
     private void writeChar(char c) {
-        if (cursor == MAX_CELL_CHARS) {
+        boolean pair = Character.isLowSurrogate(c) && cursor > 0
+                && Character.isHighSurrogate(currentLine.charAt(cursor - 1));
+        if (cursor >= MAX_CELL_CHARS && !pair) {
             lines.addLast(currentLine.toString());
             currentLine.setLength(0);
             cursor = 0;
@@ -104,14 +106,20 @@ public class TerminalTranscript {
             if (lines.size() > MAX_LINES) lines.removeFirst();
             sentFrom = -1;
         }
-        if (cursor < currentLine.length()) currentLine.setCharAt(cursor, c);
-        else currentLine.append(c);
+        if (pair) currentLine.insert(cursor, c);
+        else if (cursor < currentLine.length()) {
+            int end = cursor + Character.charCount(Character.codePointAt(currentLine, cursor));
+            currentLine.replace(cursor, end, String.valueOf(c));
+        } else currentLine.append(c);
         cursor++;
-        cursorCol += cellWidth(c);
+        cursorCol += pair ? cellWidth(Character.toCodePoint(currentLine.charAt(cursor - 2), c)) - 1 : cellWidth(c);
     }
 
     /** Screen cells that one character takes. Wide scripts and emoji take two cells. */
     private static int cellWidth(int code) {
+        int type = Character.getType(code);
+        if (type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK
+                || type == Character.FORMAT) return 0;
         if (code < 0x1100) return 1;
         if (code <= 0x115F
                 || (code >= 0x2E80 && code <= 0xA4CF && code != 0x303F)

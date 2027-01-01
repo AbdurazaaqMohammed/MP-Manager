@@ -161,6 +161,81 @@ public class CortexShellUiInstrumentedTest {
         }
     }
 
+    @Test public void fontPreviewDismissAndCommitPreservePreference() {
+        android.content.SharedPreferences prefs = context.getSharedPreferences("cortex_terminal", 0);
+        String key = "cortex_terminal_font_size";
+        boolean had = prefs.contains(key);
+        int previous = prefs.getInt(key, 12);
+        prefs.edit().putInt(key, 12).commit();
+        try (HostSession scenario = launch()) {
+            scenario.onActivity(host -> {
+                host.showTopMenu();
+                PopupMenu menu = field(host, "menuPopup");
+                menu.getMenu().performIdentifierAction(4, 0);
+                AlertDialog dialog = field(host, "fontPrompt");
+                android.view.ViewGroup slot = dialog.findViewById(R.id.cortex_font_slider);
+                com.google.android.material.slider.Slider slider =
+                        (com.google.android.material.slider.Slider) slot.getChildAt(0);
+                moveSlider(slider, 18);
+                assertEquals(18, (int) field(host, "fontSizeSp"));
+                assertEquals(12, prefs.getInt(key, 0));
+                dialog.cancel();
+            });
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(host -> {
+                assertEquals(12, (int) field(host, "fontSizeSp"));
+                host.showTopMenu();
+                PopupMenu menu = field(host, "menuPopup");
+                menu.getMenu().performIdentifierAction(4, 0);
+                AlertDialog dialog = field(host, "fontPrompt");
+                android.view.ViewGroup slot = dialog.findViewById(R.id.cortex_font_slider);
+                moveSlider((com.google.android.material.slider.Slider) slot.getChildAt(0), 16);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            });
+            scenario.recreate();
+            scenario.onActivity(host -> {
+                dismissInstall(host);
+                assertEquals(16, (int) field(host, "fontSizeSp"));
+                assertEquals(16, prefs.getInt(key, 0));
+            });
+        } finally {
+            if (had) prefs.edit().putInt(key, previous).commit();
+            else prefs.edit().remove(key).commit();
+        }
+    }
+
+    @Test public void finalOutputRendersWhileReadingScrollback() {
+        try (HostSession scenario = launch()) {
+            scenario.onActivity(host -> {
+                CortexTerminalStore store = CortexTerminalStore.get();
+                store.clear();
+                StringBuilder lines = new StringBuilder();
+                for (int i = 0; i < 100; i++) lines.append("row ").append(i).append('\n');
+                store.terminal().consume(lines, '\u0001');
+                host.onOutputReady();
+            });
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(host -> {
+                androidx.core.widget.NestedScrollView scroll = host.findViewById(R.id.cortex_output_scroll);
+                scroll.scrollTo(0, 0);
+                TextView output = host.findViewById(R.id.cortex_output);
+                assertTrue(output.getHeight() > scroll.getHeight() * 2);
+                CortexTerminalStore.get().terminal().consume("FINAL_OUTPUT", '\u0001');
+                host.onOutputReady();
+                assertTrue(output.getText().toString().endsWith("FINAL_OUTPUT"));
+                assertEquals(0, scroll.getScrollY());
+            });
+        }
+    }
+
+    private static void moveSlider(com.google.android.material.slider.Slider slider, int value) {
+        slider.setValue(value - 1);
+        slider.setFocusedThumbIndex(0);
+        slider.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
+                new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,
+                        android.view.KeyEvent.KEYCODE_DPAD_RIGHT));
+    }
+
     @SuppressWarnings("unchecked") private static <T> T field(Object object, String name) {
         try {
             Field field = object.getClass().getDeclaredField(name);

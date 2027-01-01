@@ -208,6 +208,71 @@ PR #378 checks:
 - Scope limit: the review did not execute an RTL layout check on the device.
 - Scope limit: the review did not execute theme-change checks on the device.
 
+### PR #379 review scope
+
+[PR #379](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/379) changes Cortex terminal output, font controls, and session service lifetime.
+This review leaves F01 through F10 open.
+The terminal service checks do not verify the F01 background-operation service or native writeback.
+
+Review repairs:
+
+- Resolve the main-branch conflict after the terminal helper extraction changed.
+- Inflate the font dialog from XML with the builder context.
+- Restore the previous font preview on dismissal and save only after Done.
+- Render the final output frame while the user reads scrollback.
+- Keep Unicode pairs intact during backspace, overwrite, and split input.
+- Count combining marks and wide characters for tab stops.
+- Forward backspace controls to the transcript to keep chunk boundaries independent.
+- Promote the terminal service during creation before processing a pending release.
+- Permit service startup retries after rejection.
+- Give the reconnect status a 48dp minimum target.
+- Reject failed Git output before building the release archive path.
+
+Executed evidence:
+
+| Check | Exit status | Result |
+| --- | ---: | --- |
+| Focused JVM command below | 0 | 60 tests, no failures or skips |
+| Full JVM and APK command below | 0 | 4,318 tests, no failures, 12 skips; both APKs built |
+| Focused device command below | 0 | Nine tests: eight passed, one assumption skip; two runs |
+| Release command below, first attempt | 1 | APK packaged; archive rejected an invalid Windows path |
+| Release command below, after archive repair | 0 | Unsigned Lite release APK and archive completed |
+| UI audit command below | 0 | Zero violations across two layouts and seven Java files |
+| STE100 command below | 0 | Zero sentences above 20 words |
+| `git diff --check` | 0 | No whitespace errors |
+
+The final device run checked foreground service status and successful retry after a controlled startup rejection.
+The first device run used the earlier service assertions.
+The device used `emulator-5556`, Android 12, API 31, x86_64.
+Both APK metadata files identified the isolated `.editorregression` packages before installation.
+Cortex requires ARM, so the real PTY test skipped on this device.
+The review did not verify real shell output, saturated paste interruption, or background shell survival.
+The review did not verify API 37 service policy, 16 KiB native support, or the complete UI matrix.
+The review did not execute the complete device suite.
+
+Run commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.domain.system.linux.TerminalRulesTest' --tests 'io.github.abdurazaaqmohammed.feature.system.linux.AnsiStripperTest' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+$env:ANDROID_SERIAL = 'emulator-5556'
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.system.linux.CortexShellUiInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.TerminalSessionServiceInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.CortexPtyInstrumentedTest' --console=plain
+.\gradlew.bat :app:assembleLiteRelease --console=plain
+python tools/check-ui-system.py --files app/src/main/AndroidManifest.xml app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/AnsiStripper.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/CortexPtySession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexShellActivity.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalSession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalStore.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/TerminalSessionService.java app/src/main/res/layout/activity_cortex_shell.xml app/src/main/res/layout/dialog_cortex_font_size.xml app/src/main/res/values/strings_cortex_terminal.xml
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md
+git diff --check
+```
+
+The first compile found a conflict-resolution call mismatch; the corrected build passed.
+The release archive used `nogit` because the Gradle subprocess could not read Git identity.
+The release APK lacks a signature because this environment has no release signing credentials.
+Design review: the repair reuses shared controls and execution helpers, preserves module boundaries, and keeps Java files below their caps.
+The dead-code scan found no remaining terminal references to the removed fields or helper.
+No dependency changed.
+Local command logs use the `pr379-` prefix under the Windows temporary directory.
+Gradle XML reports supply the test counts; the device console prints an inconsistent completion count.
+Keep the XML counts as the evidence.
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.

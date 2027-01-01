@@ -35,16 +35,6 @@ public final class AnsiStripper {
         return c == 0 || c == CLEAR_TO_END || c == CLEAR_SCREEN;
     }
 
-    /** Chars that make up the last character this chunk produced: an emoji takes two. */
-    private static int lastCharLength(StringBuilder text) {
-        int last = text.length() - 1;
-        if (last > 0 && Character.isLowSurrogate(text.charAt(last))
-                && Character.isHighSurrogate(text.charAt(last - 1))) {
-            return 2;
-        }
-        return 1;
-    }
-
     /** Nothing special is being read. */
     private static final int TEXT = 0;
     /** After ESC: the next character selects the kind of sequence. */
@@ -79,14 +69,7 @@ public final class AnsiStripper {
                     } else if (c == ESCAPE) {
                         state = ESCAPE_SEEN;
                     } else if (c == BACKSPACE) {
-                        // A backspace erases the last character of what was already produced.
-                        if (out.length() > 0) {
-                            out.setLength(out.length() - lastCharLength(out));
-                        } else {
-                            // This chunk has produced nothing yet, so the character to erase is
-                            // the last one of the chunk before it: the screen takes that one away.
-                            out.append(c);
-                        }
+                        out.append(c);
                     } else if (c == BELL) {
                         // A bell is a sound, not a character.
                         break;

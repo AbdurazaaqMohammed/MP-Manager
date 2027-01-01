@@ -58,6 +58,44 @@ public class TerminalRulesTest {
         assertEquals("", transcript.dumpTranscript(0));
     }
 
+    @Test public void wideCharactersAndBackspaceKeepTabColumns() {
+        TerminalTranscript transcript = new TerminalTranscript();
+        transcript.consume("\u4E2D\uD83D\uDE00\b\tX", CLEAR);
+        assertEquals("\u4E2D      X", transcript.currentLine.toString());
+        assertEquals(9, transcript.cursorCol);
+        transcript.clearTranscript();
+        transcript.consume("e\u0301\tX", CLEAR);
+        assertEquals("e\u0301       X", transcript.currentLine.toString());
+        assertEquals(9, transcript.cursorCol);
+    }
+
+    @Test public void splitSurrogateAndCarriageReturnRemainValid() {
+        TerminalTranscript transcript = new TerminalTranscript();
+        transcript.consume("\uD83D", CLEAR);
+        transcript.consume("\uDE00\tX", CLEAR);
+        assertEquals("\uD83D\uDE00      X", transcript.currentLine.toString());
+        transcript.consume("\rZ" + CLEAR, CLEAR);
+        assertEquals("Z", transcript.currentLine.toString());
+        assertEquals(1, transcript.cursorCol);
+    }
+
+    @Test public void emojiOverwriteKeepsFollowingText() {
+        TerminalTranscript transcript = new TerminalTranscript();
+        transcript.consume("\uD83D\uDE00tail\r\uD83D\uDE01", CLEAR);
+        assertEquals("\uD83D\uDE01tail", transcript.currentLine.toString());
+        assertEquals(2, transcript.cursorCol);
+    }
+
+    @Test public void clearScreenInvalidatesFrameAndNulKeepsText() {
+        TerminalTranscript transcript = new TerminalTranscript();
+        transcript.consume("old\nline", CLEAR);
+        transcript.render(100);
+        transcript.markFrame();
+        transcript.consume("\uE001new\u0000text", CLEAR, '\uE001');
+        assertEquals("newtext", transcript.render(100));
+        assertNull(transcript.renderDelta(100));
+    }
+
     @Test public void startupHistoryKeepsOlderAndNewerCommands() {
         TerminalHistory history = new TerminalHistory();
         history.remember("new");

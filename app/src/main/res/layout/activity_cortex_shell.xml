@@ -59,6 +59,8 @@
          shell that ended. A healthy terminal leaves the space to its output. -->
     <TextView
         android:id="@+id/cortex_status"
+        android:minHeight="48dp"
+        android:gravity="center_vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="12dp"

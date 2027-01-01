@@ -17,38 +17,32 @@ import androidx.core.content.ContextCompat;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.misc.ForegroundServices;
 
-/**
- * Keeps the shell bound to {@link CortexTerminalStore} alive while the terminal is off screen.
- *
- * <p>Without a foreground service Android is free to reclaim or freeze the process, which takes
- * every PTY and every command running inside them with it. The service is started and stopped by
- * the store itself and is alive only while a shell is open, so no notification appears otherwise.
- */
+/** Keeps the terminal process active while a shell remains open. */
 public final class TerminalSessionService extends Service {
     private static final int ID = 991;
     private static final String CHANNEL = "terminal_sessions";
-    private static volatile boolean running;
+    private static boolean requested;
+    private static TerminalSessionService active;
 
     static void acquire(Context context) {
-        if (context == null || running) return;
-        running = true;
+        if (context == null) return;
+        requested = true;
         try {
             ContextCompat.startForegroundService(context, new Intent(context, TerminalSessionService.class));
         } catch (RuntimeException ignored) {
-            // Background start not allowed on Android 12+; the session simply loses its boost.
+            requested = false;
         }
     }
 
     static void release(Context context) {
-        if (context == null || !running) return;
-        running = false;
-        try {
-            context.stopService(new Intent(context, TerminalSessionService.class));
-        } catch (RuntimeException ignored) {
-        }
+        if (context == null) return;
+        requested = false;
+        if (active != null) active.stopSelf();
     }
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+    @Override public void onCreate() {
+        super.onCreate();
+        active = this;
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26 && manager != null)
             manager.createNotificationChannel(new NotificationChannel(CHANNEL,
@@ -63,7 +57,18 @@ public final class TerminalSessionService extends Service {
                 .setContentText(getString(R.string.progress_working))
                 .setContentIntent(pending).setOnlyAlertOnce(true).setOngoing(true).build();
         ForegroundServices.start(this, ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (!requested) stopSelf(startId);
         return START_NOT_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        if (active == this) {
+            active = null;
+        }
+        super.onDestroy();
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }

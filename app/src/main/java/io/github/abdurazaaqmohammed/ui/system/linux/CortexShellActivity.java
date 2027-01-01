@@ -16,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -41,10 +40,7 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public final class CortexShellActivity extends BaseActivity implements CortexTerminalStore.Observer {
     private static final String STATE_TEXT = "cortex_terminal_text";
     private static final String STATE_DRAFT = "cortex_terminal_draft";
-    /**
-     * Saved state goes through a transaction the system has to carry, so it keeps the last few
-     * screens only: a hundred thousand characters could not be restored at all.
-     */
+    /** Limits the transcript in saved state. */
     private static final int STATE_TEXT_LIMIT = 20_000;
     private static final String STATE_SELECTION_START = "cortex_terminal_selection_start";
     private static final String STATE_SELECTION_END = "cortex_terminal_selection_end";
@@ -67,16 +63,14 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private PopupMenu menuPopup;
     private AlertDialog installPrompt;
     private AlertDialog pastePrompt;
+    private AlertDialog fontPrompt;
     private String pendingPaste;
     private String installStatus;
     private int fontSizeSp;
     private boolean attached;
     /** Rows shown per frame. The transcript keeps more, so the user can still scroll up. */
     private static final int VIEW_LINES = 300;
-    /** Output frames skipped while the user reads scrollback, before one frame is drawn. */
-    private static final int IDLE_FRAMES = 4;
     private boolean showsFrame;
-    private int skippedFrames;
     private final java.util.List<Runnable> repeatStops = new java.util.ArrayList<>();
 
     @Override protected void onCreate(@Nullable Bundle state) {
@@ -93,7 +87,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         outputView = findViewById(R.id.cortex_output);
         outputScroll = findViewById(R.id.cortex_output_scroll);
         tuneOutput(outputView);
-        bindActions(this, commandView, outputScroll);
+        bindActions(commandView, outputScroll);
         fontSizeSp = Math.max(FONT_MIN_SP, Math.min(FONT_MAX_SP,
                 getSharedPreferences(PREFS_TERMINAL, MODE_PRIVATE)
                 .getInt(PREF_FONT_SIZE, FONT_DEFAULT_SP)));
@@ -173,6 +167,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             installPrompt.dismiss();
         }
         if (pastePrompt != null) pastePrompt.dismiss();
+        if (fontPrompt != null) fontPrompt.dismiss();
         super.onDestroy();
     }
 
@@ -197,13 +192,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     @Override public void onOutputReady() {
         if (!attached) return;
         boolean follow = isAtBottom(outputScroll, outputView);
-        if (!follow && skippedFrames < IDLE_FRAMES) {
-            // The user reads scrollback, so the frame would not be visible. Skip it to
-            // keep the layout work and the scroll position steady. A later frame catches up.
-            skippedFrames++;
-            return;
-        }
-        skippedFrames = 0;
         renderActive();
         if (follow) scrollToBottom(outputScroll);
     }
@@ -266,7 +254,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     void clearTranscript() {
         store.clear();
         showsFrame = false;
-        skippedFrames = 0;
         renderActive();
     }
 
@@ -333,40 +320,36 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (menuPopup != null) menuPopup.dismiss();
         menuPopup = null;
     }
-    /** Shows one slider, so the operator sets the text size without repeated menu taps. */
     private void showFontSizeDialog() {
         if (isFinishing()) return;
         int opened = fontSizeSp;
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int side = UiButtons.dp(this, 24);
-        box.setPadding(side, UiButtons.dp(this, 8), side, 0);
-        TextView value = new TextView(this);
+        AlertDialog.Builder builder = BaseDialog.builder(this);
+        View box = getLayoutInflater().cloneInContext(builder.getContext())
+                .inflate(R.layout.dialog_cortex_font_size, null);
+        TextView value = box.findViewById(R.id.cortex_font_value);
         AppFont.applyTo(value);
         value.setText(getString(R.string.subtitle_size_value, fontSizeSp));
-        box.addView(value);
-        box.addView(MpFields.integerSlider(this, FONT_MIN_SP, FONT_MAX_SP, fontSizeSp, size -> {
+        ((ViewGroup) box.findViewById(R.id.cortex_font_slider)).addView(MpFields.integerSlider(
+                builder.getContext(), FONT_MIN_SP, FONT_MAX_SP, fontSizeSp, size -> {
             setFontSize(size);
             value.setText(getString(R.string.subtitle_size_value, size));
         }));
-        AlertDialog dialog = BaseDialog.builder(this)
-                .setTitle(R.string.cortex_term_font_size)
-                .setView(box)
-                .setPositiveButton(R.string.done, (d, which) -> commitFontSize())
-                .setNegativeButton(R.string.cancel, (d, which) -> {
-                    setFontSize(opened);
+        boolean[] committed = {false};
+        AlertDialog dialog = builder.setTitle(R.string.cortex_term_font_size).setView(box)
+                .setPositiveButton(R.string.done, (d, which) -> {
+                    committed[0] = true;
                     commitFontSize();
-                })
-                .create();
-        dialog.setOnCancelListener(d -> {
-            setFontSize(opened);
-            commitFontSize();
+                }).setNegativeButton(R.string.cancel, null).create();
+        fontPrompt = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (!committed[0]) setFontSize(opened);
+            outputScroll.post(this::applyTerminalSize);
+            fontPrompt = null;
         });
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
         DialogUtil.applyAppFont(dialog);
     }
-    /** Changes only the visible text. The column count is measured again on close. */
     private void setFontSize(int size) {
         fontSizeSp = Math.max(FONT_MIN_SP, Math.min(FONT_MAX_SP, size));
         applyFontSize();
