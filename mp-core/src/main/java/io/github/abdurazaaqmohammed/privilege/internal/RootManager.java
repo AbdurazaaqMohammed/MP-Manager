@@ -512,21 +512,13 @@ public class RootManager {
     private boolean probeNamespaces() {
         try {
             ShellResult plain = spawnSu("ls -1A -- /data/data 2>/dev/null | wc -l", 10);
-            int plainCount = parseCount(plain);
+            int plainCount = ShellMarkerOps.parseCount(plain);
             ShellResult global = spawnSu("nsenter --mount=/proc/1/ns/mnt -- /system/bin/sh -c " + ShellQuote.quoteForSh("ls -1A -- /data/data 2>/dev/null | wc -l"), 10);
-            int globalCount = parseCount(global);
+            int globalCount = ShellMarkerOps.parseCount(global);
             if (globalCount > plainCount && globalCount > 1) return true;
         } catch (Exception ignored) {
         }
         return false;
-    }
-
-    private static int parseCount(ShellResult r) {
-        try {
-            if (r != null && r.isSuccess() && r.output() != null) return Integer.parseInt(r.output().trim());
-        } catch (Exception ignored) {
-        }
-        return -1;
     }
 
     public ShellResult executeFs(String command, int timeoutSeconds) {
@@ -1261,22 +1253,11 @@ public class RootManager {
         for (String p : paths) cmd.append(' ').append(ShellQuote.escapeShellArg(emulatedAlias(p)));
         cmd.append(" -type d 2>/dev/null | wc -l)");
         ShellResult r = executeFs(cmd.toString(), Math.max(30, paths.size() * 20));
-        return parseCountMarker(r, "@@MPDIRS");
+        return ShellMarkerOps.parseCountMarker(r, "@@MPDIRS");
     }
 
-    /** Reads an {@code @@NAME <n>} line out of a shell result. */
     static int parseCountMarker(ShellResult r, String marker) {
-        if (r == null || r.output() == null) return 0;
-        for (String line : r.output().split("\n")) {
-            String t = line.trim();
-            if (!t.startsWith(marker)) continue;
-            try {
-                return Math.max(0, Integer.parseInt(t.substring(marker.length()).trim()));
-            } catch (NumberFormatException ignored) {
-                return 0;
-            }
-        }
-        return 0;
+        return ShellMarkerOps.parseCountMarker(r, marker);
     }
 
     /**
@@ -1316,7 +1297,7 @@ public class RootManager {
                     .append(" $(find ").append(a).append(" -type f 2>/dev/null | wc -l)\n");
         }
         ShellResult r = executeFs(cmd.toString(), Math.max(30, paths.size() * 20));
-        FileUtils.MeasureSet parsed = parseMeasureSet(r, paths.size());
+        FileUtils.MeasureSet parsed = ShellMarkerOps.parseMeasureSet(r, paths.size());
         return parsed != null
                 ? parsed
                 : new FileUtils.MeasureSet(new FileUtils.Measure(1, 0L), new ArrayList<>());
@@ -2439,7 +2420,7 @@ public class RootManager {
             try {
                 ShellResult r = execute("cat " + ShellQuote.escapeShellArg(cmd[0]) + " 2>/dev/null");
                 if (r.isSuccess() && !r.output().trim().isEmpty()) {
-                    parsePasswd(r.output(), users);
+                    ShellMarkerOps.parsePasswd(r.output(), users);
                     if (!users.isEmpty()) return users;
                 }
             } catch (Exception ignored) {}
@@ -2454,24 +2435,6 @@ public class RootManager {
         return users;
     }
 
-    private void parsePasswd(String content, List<String> users) {
-        for (String line : content.split("\n")) {
-            String[] parts = line.split(":");
-            if (parts.length >= 3 && !parts[0].trim().isEmpty()) {
-                String name = parts[0].trim();
-                String uid = parts[2].trim();
-                if (uid.matches("\\d+")) {
-                    String entry = name + " (" + uid + ")";
-                    boolean exists = false;
-                    for (String u : users) {
-                        if (u.equals(entry)) { exists = true; break; }
-                    }
-                    if (!exists) users.add(entry);
-                }
-            }
-        }
-    }
-
     public List<String> listGroups() throws IOException {
         List<String> groups = new ArrayList<>();
         String[] paths = {
@@ -2483,7 +2446,7 @@ public class RootManager {
             try {
                 ShellResult r = execute("cat " + ShellQuote.escapeShellArg(path) + " 2>/dev/null");
                 if (r.isSuccess() && !r.output().trim().isEmpty()) {
-                    parseGroup(r.output(), groups);
+                    ShellMarkerOps.parseGroup(r.output(), groups);
                     if (!groups.isEmpty()) return groups;
                 }
             } catch (Exception ignored) {}
@@ -2522,21 +2485,4 @@ public class RootManager {
         return groups;
     }
 
-    private void parseGroup(String content, List<String> groups) {
-        for (String line : content.split("\n")) {
-            String[] parts = line.split(":");
-            if (parts.length >= 3 && !parts[0].trim().isEmpty()) {
-                String name = parts[0].trim();
-                String gid = parts[2].trim();
-                if (gid.matches("\\d+")) {
-                    String entry = name + " (" + gid + ")";
-                    boolean exists = false;
-                    for (String g : groups) {
-                        if (g.equals(entry)) { exists = true; break; }
-                    }
-                    if (!exists) groups.add(entry);
-                }
-            }
-        }
-    }
 }
