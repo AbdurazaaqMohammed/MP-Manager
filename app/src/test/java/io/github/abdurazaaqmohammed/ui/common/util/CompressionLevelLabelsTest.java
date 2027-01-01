@@ -20,6 +20,17 @@ import java.util.Set;
  * matches the enum exactly, and unknown tokens fall back without crashing.
  */
 public class CompressionLevelLabelsTest {
+    @Test public void choicesPreserveSupportedTokensAndNormalizeLegacyValues() {
+        assertEquals(java.util.List.of("NO_COMPRESSION", "FASTEST", "NORMAL", "ULTRA"), CompressionLevelLabels.apkLevels());
+        assertEquals(CompressionLevelLabels.apkLevels(), CompressionLevelLabels.zipLevels());
+        for (CompressionLevel level : CompressionLevel.values()) {
+            String expected = CompressionLevelLabels.apkLevels().contains(level.name()) ? level.name() : "NO_COMPRESSION";
+            assertEquals(expected, CompressionLevelLabels.normalizeApkLevel(level.name()));
+            assertEquals(expected, CompressionLevelLabels.normalizeZipLevel(level.name()));
+        }
+        assertEquals("NO_COMPRESSION", CompressionLevelLabels.normalizeApkLevel(null));
+        assertEquals("NO_COMPRESSION", CompressionLevelLabels.normalizeZipLevel("unknown"));
+    }
 
     @Test public void everyEnumValueHasALabel() {
         for (CompressionLevel level : CompressionLevel.values()) {

@@ -59,6 +59,8 @@
          shell that ended. A healthy terminal leaves the space to its output. -->
     <TextView
         android:id="@+id/cortex_status"
+        android:minHeight="48dp"
+        android:gravity="center_vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="12dp"
@@ -67,12 +69,16 @@
         android:paddingBottom="4dp"
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorPrimary"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
         android:visibility="gone" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/cortex_output_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="2dp"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp"
         android:layout_weight="1"
@@ -101,8 +107,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp">
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_interrupt"
@@ -207,9 +213,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingStart="6dp"
+        android:paddingStart="12dp"
         android:paddingTop="6dp"
-        android:paddingEnd="6dp"
+        android:paddingEnd="12dp"
         android:paddingBottom="6dp">
 
         <com.google.android.material.button.MaterialButton

@@ -42,6 +42,12 @@
     <style name="Widget.MPManager.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="android:minHeight">@dimen/mp_top_bar_height</item>
         <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="contentInsetStart">12dp</item>
+        <item name="contentInsetEnd">8dp</item>
+        <item name="contentInsetStartWithNavigation">48dp</item>
+        <item name="contentInsetEndWithActions">0dp</item>
+        <item name="titleMarginStart">4dp</item>
+        <item name="titleMarginEnd">4dp</item>
         <item name="titleTextAppearance">@style/TextAppearance.MPManager.TitleLarge</item>
         <item name="subtitleTextAppearance">@style/TextAppearance.MPManager.BodySmall</item>
         <item name="titleTextColor">?attr/colorOnSurface</item>
@@ -356,7 +362,9 @@
         <item name="android:paddingEnd">@dimen/mp_space_md_sm</item>
     </style>
 
-    <style name="Widget.MPManager.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox" />
+    <style name="Widget.MPManager.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
 
     <style name="Widget.MPManager.PopupMenu" parent="Widget.Material3.PopupMenu" />
 

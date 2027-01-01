@@ -191,6 +191,15 @@ public class WebPreviewStudioFeedbackInstrumentedTest {
             seen[0] = toastTexts.contains(inspecting)
                     || toastTexts.contains(corrupt)
                     || toastTexts.contains(unsupported);
+            instrumentation.runOnMainSync(() -> {
+                android.widget.TextView snackbar = host.findViewById(
+                        com.google.android.material.R.id.snackbar_text);
+                if (snackbar != null && snackbar.isShown()) {
+                    String text = snackbar.getText().toString();
+                    seen[0] |= text.equals(inspecting) || text.equals(corrupt)
+                            || text.equals(unsupported);
+                }
+            });
             if (!seen[0]) Thread.sleep(200);
         }
         assertTrue("Archive inspection feedback shown via MpFeedback", seen[0]);

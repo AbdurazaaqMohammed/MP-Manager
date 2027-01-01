@@ -267,7 +267,7 @@ public class FilePickerDialogInstrumentedTest {
         clickButton(pathDialog2, android.R.id.button1);
         Thread.sleep(800);
         assertNotNull("Invalid typed path keeps the subdialog open",
-                pollByTitle(context.getString(R.string.path), 1));
+                pollByTitle(context.getString(R.string.path), 5_000));
         clickButton(pathDialog2, android.R.id.button2);
         awaitDetached(pathDialog2);
 

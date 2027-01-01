@@ -147,6 +147,7 @@ public class FileUtils {
 
     public static final String[] IMAGE_EXTS = {
             ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".ico", ".tiff", ".tif", ".heic", ".heif",
+            ".avif", ".avifs", ".livp", ".jxl",
             ".svg", ".svgz", ".ai", ".psd", ".dng", ".raw", ".eps", ".indd", ".blend", ".fbx", ".obj", ".dae",
             ".gltf", ".glb", ".stl", ".stp", ".step", ".iges", ".dwg", ".dxf"
     };
@@ -169,7 +170,7 @@ public class FileUtils {
             ".txt", ".log", ".xml", ".json", ".html", ".xhtml", ".css", ".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx",
             ".java", ".kt", ".kts", ".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn", ".smali", ".pro", ".gradle", ".properties", ".prop",
             ".conf", ".cfg", ".ini", ".yaml", ".yml", ".toml", ".rc", ".csv", ".tsv", ".bash", ".zsh",
-            ".py", ".pyw", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx", ".hh", ".rs", ".go",
+            ".py", ".pyw", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx", ".hh", ".cs", ".rs", ".go",
             ".swift", ".dart", ".lua", ".php", ".rb", ".pl", ".sql", ".scss", ".sass", ".less",
             ".vue", ".svelte", ".twig", ".hbs", ".liquid", ".srt", ".vtt", ".ass", ".lrc",
             ".env", ".diff", ".patch", ".service", ".graphql", ".proto", ".pbtxt", ".lock",
@@ -826,11 +827,7 @@ public class FileUtils {
     }
 
     private static long safeLength(File f) {
-        try {
-            return f.isFile() ? f.length() : 0L;
-        } catch (Exception e) {
-            return 0L;
-        }
+        try { return f.isFile() ? f.length() : 0L; } catch (Exception e) { return 0L; }
     }
 
     public static int countFilesForProgress(Collection<File> roots, int cap) {

@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
@@ -56,6 +57,10 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
     private SharedPreferences prefs;
     private Map<String, ?> prefsBefore;
     private ArscEditorPlusActivity host;
+    private File probe;
+    private final java.util.List<String> toastTexts = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private SharedPreferences hints;
+    private Map<String, ?> hintsBefore;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -63,6 +68,9 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
+        hints = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
+        hintsBefore = new HashMap<>(hints.getAll());
+        assertTrue(hints.edit().putBoolean(EditorLongPressHints.prefKey("arsc_editor_plus"), true).commit());
         // Non-root startup so the activity never blocks on a su grant dialog.
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString("working_mode", "non_root")
@@ -71,10 +79,17 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
                 .putBoolean("root_file_ops", false)
                 .commit()));
         shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
+            if (event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                for (CharSequence text : event.getText()) {
+                    if (text != null) toastTexts.add(text.toString());
+                }
+            }
+        });
         instrumentation.runOnMainSync(AppFont::invalidate);
         // A real resources.arsc (extracted from the test APK) so the editor
         // load succeeds and the activity stays alive for the legs.
-        File probe = new File(context.getCacheDir(), "probe-resources.arsc");
+        probe = File.createTempFile("feedback-resources-", ".arsc", context.getFilesDir());
         boolean extracted = false;
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(
                 new File(context.getApplicationInfo().sourceDir))) {
@@ -96,17 +111,26 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
         instrumentation.waitForIdleSync();
         pollUntil(() -> findTextInHost(context.getString(R.string.arsc_editor_plus)) != null,
                 "Arsc editor UI built");
+        pollUntil(() -> host.data != null && !host.data.stringEntries("").isEmpty(),
+                "ARSC model loaded before feedback checks");
     }
 
     @After public void tearDown() throws Exception {
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(null);
+        toastTexts.clear();
         if (host != null && !host.isDestroyed()) {
             instrumentation.runOnMainSync(() -> host.finish());
             instrumentation.waitForIdleSync();
         }
         host = null;
+        if (probe != null) {
+            new File(probe.getPath() + ".bak").delete();
+            probe.delete();
+        }
         if (prefsBefore != null) {
             instrumentation.runOnMainSync(() -> {
                 restore(prefs, prefsBefore);
+                restore(hints, hintsBefore);
                 AppFont.invalidate();
                 ThemeRegistry.reload(context);
             });
@@ -124,8 +148,9 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        Thread.sleep(400);
-        assertFalse("Feedback helper shows no dialog", hasDialogWindow());
+        pollUntil(() -> toastTexts.contains(MARKER) || findTextInHost(MARKER) != null, "Feedback marker appears");
+        instrumentation.runOnMainSync(() ->
+                assertFalse("Feedback helper shows no dialog", hasDialogWindow()));
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 

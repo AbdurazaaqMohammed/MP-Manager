@@ -64,6 +64,12 @@ public class ComponentGalleryActivity extends BaseActivity {
     }
 
     @Override
+    public void applyOverrideConfiguration(Configuration overrideConfiguration) {
+        ReviewConfiguration.applyTo(overrideConfiguration);
+        super.applyOverrideConfiguration(overrideConfiguration);
+    }
+
+    @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(ReviewConfiguration.wrap(base));
     }

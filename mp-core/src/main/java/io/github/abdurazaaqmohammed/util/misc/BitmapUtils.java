@@ -3,9 +3,12 @@ package io.github.abdurazaaqmohammed.util.misc;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
+import io.github.abdurazaaqmohammed.util.image.ImageContainerNormalizer;
+
 /**
  * Bounded Bitmap decoding helpers to prevent OutOfMemoryError and Binder
  * TransactionTooLargeException when handling high-resolution images or album art.
+ * Malformed WebP data gets one normalized decode retry.
  */
 public final class BitmapUtils {
 
@@ -14,6 +17,33 @@ public final class BitmapUtils {
 
     public static Bitmap decodeSampled(byte[] data, int maxDimPx) {
         if (data == null || data.length == 0 || maxDimPx <= 0) return null;
+        return decodeWithRepair(data, maxDimPx);
+    }
+
+    /** Decodes bytes directly when {@code maxDimPx <= 0}, otherwise scales down. */
+    public static Bitmap decodeWithRepair(byte[] data, int maxDimPx) {
+        if (data == null || data.length == 0) return null;
+        Bitmap decoded = decodeRaw(data, maxDimPx);
+        if (decoded != null) return decoded;
+        byte[] normalized = ImageContainerNormalizer.normalize(data);
+        if (normalized != data) {
+            decoded = decodeRaw(normalized, maxDimPx);
+            if (decoded != null) return decoded;
+        }
+        byte[] stripped = ImageContainerNormalizer.stripMetadata(normalized);
+        return stripped != normalized ? decodeRaw(stripped, maxDimPx) : null;
+    }
+
+    private static Bitmap decodeRaw(byte[] data, int maxDimPx) {
+        if (maxDimPx > 0) return decodeSampledRaw(data, maxDimPx);
+        try {
+            return BitmapFactory.decodeByteArray(data, 0, data.length);
+        } catch (OutOfMemoryError | Exception ignored) {
+            return null;
+        }
+    }
+
+    private static Bitmap decodeSampledRaw(byte[] data, int maxDimPx) {
         try {
             BitmapFactory.Options opts = new BitmapFactory.Options();
             opts.inJustDecodeBounds = true;

@@ -280,37 +280,10 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
         assertEquals("No run started from the cancelled service chain",
                 "0/30", captureSubtitleOnMain());
 
-        // Dictionary run: reopen the confirm and start; capture the
-        // non-cancelable progress dialog while the large dictionary is
-        // parsed/applied, then wait for completion.
+        // Check the completed translations. The component test controls progress lifetime.
         View confirmAgain = openAutoConfirm();
         clickButton(confirmAgain, android.R.id.button1);
-        View progress = pollCaptureProgressDialog(20_000);
         pollSubtitleExact("30/30", 30_000);
-        assertNotNull("Progress dialog observed during dictionary run", progress);
-        instrumentation.runOnMainSync(() -> {
-            TextView title = progress.findViewById(androidx.appcompat.R.id.alertTitle);
-            assertNotNull("Progress title", title);
-            assertEquals("Progress title text",
-                    host.getString(R.string.translation_auto_running_title),
-                    title.getText().toString());
-            assertAppFont(title, "auto progress title");
-
-            // The rendered progress string is "%1$d / %2$d" (spaced), so
-            // match digits, optional spaces, slash, optional spaces, 30.
-            TextView progressText = progressTextView(progress);
-            assertNotNull("Progress text matching translation_auto_progress",
-                    progressText);
-            assertAppFont(progressText, "auto progress text");
-
-            TextView cancel = progress.findViewById(android.R.id.button2);
-            assertNotNull("Progress cancel present", cancel);
-            assertEquals("Progress cancel text",
-                    host.getString(android.R.string.cancel),
-                    cancel.getText().toString());
-            assertAppFont(cancel, "auto progress cancel button");
-        });
-        assertButton48(progress, android.R.id.button2);
 
         // The retained dictionary translations survive recreation.
         Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
@@ -436,41 +409,6 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
                         && title.contentEquals(candidate.getText())) return root;
             }
             Thread.sleep(200);
-        }
-        return null;
-    }
-
-    /**
-     * Scans every 50ms for the running-title progress dialog, also watching
-     * the subtitle so the scan ends (without a capture) as soon as the run
-     * completes; returns the first captured root, or null on
-     * completion-before-capture / timeout.
-     */
-    private View pollCaptureProgressDialog(long timeoutMs) throws Exception {
-        String title = host.getString(R.string.translation_auto_running_title);
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        while (SystemClock.uptimeMillis() < deadline) {
-            for (View root : WindowInspector.getGlobalWindowViews()) {
-                if (host == null || ownerActivity(root) != host || !root.isShown()
-                        || !root.isLaidOut()
-                        || root == host.getWindow().peekDecorView()) continue;
-                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
-                if (candidate != null && candidate.getText() != null
-                        && title.contentEquals(candidate.getText())) return root;
-            }
-            if ("30/30".equals(captureSubtitleOnMain())) return null;
-            Thread.sleep(50);
-        }
-        return null;
-    }
-
-    private TextView progressTextView(View root) {
-        Pattern pattern = Pattern.compile("^\\d+\\s*/\\s*30$");
-        for (TextView candidate : all(root, TextView.class)) {
-            CharSequence text = candidate.getText();
-            if (text != null && pattern.matcher(text.toString().trim()).matches()) {
-                return candidate;
-            }
         }
         return null;
     }

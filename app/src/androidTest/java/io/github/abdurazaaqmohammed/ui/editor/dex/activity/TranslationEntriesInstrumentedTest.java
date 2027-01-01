@@ -99,14 +99,14 @@ public class TranslationEntriesInstrumentedTest {
     }
 
     @Test public void pendingEmptyTranslationExportsAsModified() {
-        java.util.List<TranslationEntriesCodec.Entry> entries = TranslationEntriesIoHelper.snapshotAllEntries(
+        java.util.List<TranslationEntriesCodec.Entry> entries = TranslationEntriesUiHelper.snapshotAllEntries(
                 Collections.singletonList("Hello"), Collections.emptyMap(),
                 Collections.singletonMap("Hello", ""));
         assertEquals("", entries.get(0).translation);
         assertEquals(TranslationEntriesCodec.STATUS_MODIFIED, entries.get(0).status);
         assertEquals(1, TranslationEntriesMatcher.filterForExport(entries, false, false).size());
         assertTrue(TranslationEntriesMatcher.filterForExport(entries, true, true).isEmpty());
-        java.util.List<TranslationEntriesCodec.Entry> arsc = TranslationEntriesIoHelper.snapshotAllEntries(
+        java.util.List<TranslationEntriesCodec.Entry> arsc = TranslationEntriesUiHelper.snapshotAllEntries(
                 Collections.singletonList("Hello"), Collections.emptyMap(),
                 Collections.singletonMap("Hello", ""), false);
         assertEquals(TranslationEntriesCodec.STATUS_UNTRANSLATED, arsc.get(0).status);
@@ -195,7 +195,7 @@ public class TranslationEntriesInstrumentedTest {
                 .putExtra(TranslationModeActivity.EXTRA_JSON_FILE, fixture.getAbsolutePath());
         try (Host scenario = new Host(intent)) {
             scenario.onActivity(activity -> {
-                TranslationEntriesIoHelper.importFromUri(
+                TranslationEntriesUiHelper.importFromUri(
                     activity, Uri.fromFile(fixture), fixture.getName(),
                     () -> Collections.singletonList("Hello"), () -> {
                         assertEquals(Looper.getMainLooper(), Looper.myLooper());
@@ -271,9 +271,9 @@ public class TranslationEntriesInstrumentedTest {
         AtomicReference<String> error = new AtomicReference<>();
         try (Host scenario = new Host(hostIntent(context, fixture))) {
             scenario.onActivity(activity -> {
-                TranslationEntriesIoHelper.exportToFile(activity, fileExport, TranslationEntriesCodec.Format.JSON,
+                TranslationEntriesUiHelper.exportToFile(activity, fileExport, TranslationEntriesCodec.Format.JSON,
                         entries, directory -> { }, () -> error.set("Unexpected fallback"));
-                TranslationEntriesIoHelper.exportToUri(activity, uri, uriExport.getName(),
+                TranslationEntriesUiHelper.exportToUri(activity, uri, uriExport.getName(),
                         TranslationEntriesCodec.Format.CSV, entries, error::set);
             });
             await(() -> fileExport.length() > 0 && uriExport.length() > 0);
@@ -284,7 +284,7 @@ public class TranslationEntriesInstrumentedTest {
             assertEquals(2, TranslationEntriesCodec.decodeCsv(csv).size());
             CountDownLatch applied = new CountDownLatch(1);
             AtomicReference<Map<String, String>> updates = new AtomicReference<>();
-            scenario.onActivity(activity -> TranslationEntriesIoHelper.importFromUri(activity, uri, "entries.csv",
+            scenario.onActivity(activity -> TranslationEntriesUiHelper.importFromUri(activity, uri, "entries.csv",
                     () -> Arrays.asList("Hello", "Clear"),
                     () -> Collections.singletonList(new TranslationEntriesCodec.Entry("2", "Clear", "Old", "modified")),
                     new TranslationEntriesMatcher.ImportOptions(true, false),
@@ -295,7 +295,7 @@ public class TranslationEntriesInstrumentedTest {
             assertNotNull(updates.get());
             assertEquals("", updates.get().get("Clear"));
             ServiceLocator.get().translationEntriesStore().writeFile(persisted.getAbsolutePath(),
-                    TranslationEntriesCodec.encodeJson(TranslationEntriesIoHelper.snapshotAllEntries(
+                    TranslationEntriesCodec.encodeJson(TranslationEntriesUiHelper.snapshotAllEntries(
                             Arrays.asList("Hello", "Clear"), Collections.emptyMap(), updates.get())));
             java.util.List<TranslationEntriesCodec.Entry> reloaded = TranslationEntriesCodec.decodeJson(
                     ServiceLocator.get().translationEntriesStore().readUri(Uri.fromFile(persisted).toString()));

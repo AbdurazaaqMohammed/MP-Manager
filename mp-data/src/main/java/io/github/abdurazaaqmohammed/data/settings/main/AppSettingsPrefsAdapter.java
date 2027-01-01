@@ -608,7 +608,35 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     @Override
     public void setBottomBarButtons(boolean selectionBar, List<String> rawItems) {
-        AppSettingsPrefsAdapterCapHelper.setBottomBarButtons(prefs, selectionBar, rawItems);
+        setBottomBarButtons(prefs, selectionBar, rawItems);
+    }
+
+    public static void setBottomBarButtons(SharedPreferences prefs, boolean selectionBar,
+                                           List<String> rawItems) {
+        List<BottomBarItem> items = new ArrayList<>();
+        if (rawItems != null) {
+            for (String raw : rawItems) {
+                BottomBarItem item = BottomBarItemRules.parseItem(raw);
+                if (item == null) continue;
+                if (selectionBar && !BottomBarItemRules.isAllowedInSelectionBar(item.kind())) continue;
+                items.add(item);
+            }
+        }
+        SharedPreferences.Editor editor = prefs.edit();
+        if (selectionBar) {
+            if (SelectionBarItems.isDefault(items)) {
+                editor.remove(SelectionBarItems.PREF_KEY);
+            } else {
+                editor.putString(SelectionBarItems.PREF_KEY, SelectionBarItems.serialize(items));
+            }
+        } else {
+            if (BottomBarItemRules.isDefault(items)) {
+                editor.remove(BottomBarItemsPort.PREF_KEY);
+            } else {
+                editor.putString(BottomBarItemsPort.PREF_KEY, BottomBarItemRules.serialize(items));
+            }
+        }
+        editor.apply();
     }
 
     @Override

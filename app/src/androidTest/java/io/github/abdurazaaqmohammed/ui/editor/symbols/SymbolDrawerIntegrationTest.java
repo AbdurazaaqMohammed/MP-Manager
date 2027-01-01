@@ -210,9 +210,9 @@ public class SymbolDrawerIntegrationTest {
 
         SharedPreferencesSymbolGroupRepository repository = repository();
         List<SymbolGroup> groups = repository.loadGroups();
-        assertEquals("One legacy bundle becomes one V2 group", 1, groups.size());
-        assertEquals("Greek", groups.get(0).getTitle());
-        List<SymbolEntry> entries = groups.get(0).getSymbols();
+        assertEquals("Migration adds the default groups", 3, groups.size());
+        assertEquals("Greek", groups.stream().filter(group -> !group.getTitle().equals("Custom") && !group.getTitle().equals("Symbols")).findFirst().orElseThrow().getTitle());
+        List<SymbolEntry> entries = groups.stream().filter(group -> group.getTitle().equals("Greek")).findFirst().orElseThrow().getSymbols();
         assertEquals(3, entries.size());
 
         SymbolEntry alpha = entries.get(0);
@@ -277,8 +277,8 @@ public class SymbolDrawerIntegrationTest {
                 .putInt("symbol_per_row", 20).commit();
         SymbolDrawerMigration.migrate(context);
         assertEquals("Second migration must not import the edited legacy bundle",
-                1, repository.loadGroups().size());
-        assertEquals("Greek", repository.loadGroups().get(0).getTitle());
+                3, repository.loadGroups().size());
+        assertEquals("Greek", repository.loadGroups().stream().filter(group -> group.getTitle().equals("Greek")).findFirst().orElseThrow().getTitle());
         assertEquals("Legacy JSON still untouched after the second run",
                 editedLegacyJson, legacy.getString(LEGACY_DATA_KEY, null));
         assertEquals("Stored settings survive the second migration",
@@ -298,8 +298,8 @@ public class SymbolDrawerIntegrationTest {
         SymbolDrawerMigration.migrate(context);
 
         List<SymbolGroup> groups = repository().loadGroups();
-        assertEquals("Existing V2 data blocks the legacy import", 1, groups.size());
-        assertEquals("Seeded", groups.get(0).getTitle());
+        assertEquals("Existing data and default groups remain", 3, groups.size());
+        assertEquals("Seeded", groups.stream().filter(group -> !group.getTitle().equals("Custom") && !group.getTitle().equals("Symbols")).findFirst().orElseThrow().getTitle());
         assertTrue("Migration is marked complete so later launches skip it",
                 repository().isLegacyMigrationComplete());
         assertEquals("Legacy JSON untouched even when its import was skipped",
@@ -455,13 +455,17 @@ public class SymbolDrawerIntegrationTest {
         TextEditorActivity activity = openEditor("keep");
         UnifiedEditorFragment fragment = loaded(activity, "keep");
         CodeEditor editor = fragment.getEditor();
-        SoraSymbolActionHost host = newHost(editor);
+        SoraSymbolActionHost host = new SoraSymbolActionHost(editor, "//", () -> {}, recorder,
+                command -> {
+                    if (!editor.isEditable()) return false;
+                    return command.contains("redo") ? fragment.redoFromBusiness() : fragment.undoFromBusiness();
+                });
 
         cursorAt(editor, 0, 4); // deterministic caret: the file-load position is not guaranteed
         assertTrue(hostAct(() -> host.insertText("x")));
         assertEquals("keepx", text(editor));
         final boolean[] undoable = new boolean[1];
-        runOnMain(() -> undoable[0] = editor.canUndo());
+        runOnMain(() -> undoable[0] = fragment.canUndoFromBusiness());
         assertTrue("History must exist before the read-only phase", undoable[0]);
 
         runOnMain(() -> editor.setEditable(false));
@@ -749,7 +753,7 @@ public class SymbolDrawerIntegrationTest {
     // ------------------------------------------------------------------
 
     private TextEditorActivity openEditor(String content) throws Exception {
-        File file = File.createTempFile("symbol-regression-", ".txt", context.getCacheDir());
+        File file = File.createTempFile("symbol-regression-", ".txt", context.getFilesDir());
         try (FileOutputStream output = new FileOutputStream(file)) {
             output.write(content.getBytes(StandardCharsets.UTF_8));
         }
@@ -780,6 +784,13 @@ public class SymbolDrawerIntegrationTest {
     private SymbolDrawerView symbolBar(UnifiedEditorFragment fragment) throws Exception {
         SymbolDrawerView bar = (SymbolDrawerView) field(fragment, "symbolInputView");
         assertNotNull("UnifiedEditorFragment must own the V2 SymbolDrawerView", bar);
+        runOnMain(() -> {
+            List<SymbolGroup> groups = bar.getGroups();
+            for (int i = 0; i < groups.size(); i++) {
+                if ("Bar".equals(groups.get(i).getTitle())) bar.selectGroup(i, false);
+            }
+        });
+        instrumentation.waitForIdleSync();
         return bar;
     }
 
@@ -875,23 +886,37 @@ public class SymbolDrawerIntegrationTest {
     }
 
     private void setClipboard(String content) {
-        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("text", content));
+        runOnMain(() -> {
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("text", content));
+        });
     }
 
     private String clipboardText() {
-        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = clipboard.getPrimaryClip();
-        if (clip == null || clip.getItemCount() == 0) return null;
-        CharSequence text = clip.getItemAt(0).getText();
-        return text == null ? null : text.toString();
+        AtomicReference<String> result = new AtomicReference<>();
+        runOnMain(() -> {
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipData clip = clipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return;
+            CharSequence text = clip.getItemAt(0).getText();
+            result.set(text == null ? null : text.toString());
+        });
+        return result.get();
     }
 
     private TextView awaitCell(SymbolDrawerView bar, String label) throws Exception {
         AtomicReference<TextView> ref = new AtomicReference<>();
         long deadline = System.currentTimeMillis() + 10000;
         while (ref.get() == null && System.currentTimeMillis() < deadline) {
-            runOnMain(() -> ref.set(findText(bar, label)));
+            runOnMain(() -> {
+                if (findText(bar, label) == null) {
+                    List<SymbolGroup> groups = bar.getGroups();
+                    for (int i = 0; i < groups.size(); i++) {
+                        if ("Bar".equals(groups.get(i).getTitle())) bar.selectGroup(i, false);
+                    }
+                }
+                ref.set(findText(bar, label));
+            });
             if (ref.get() == null) Thread.sleep(30);
         }
         assertNotNull("Symbol cell '" + label + "' never appeared in the drawer", ref.get());

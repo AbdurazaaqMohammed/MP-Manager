@@ -192,9 +192,9 @@ public class SqlitePickersInstrumentedTest {
         instrumentation.waitForIdleSync();
 
         clickIdHeader();
-        pollIdSortIndicator("▲");
+        pollIdSortIndicator("\u25B2");
         clickIdHeader();
-        pollIdSortIndicator("▼");
+        pollIdSortIndicator("\u25BC");
         pollGridFirstId("120", 50);
         assertGridFontsAndTargets(regular);
 
@@ -335,11 +335,19 @@ public class SqlitePickersInstrumentedTest {
     }
 
     private void tapBottomOf(View view) {
+        long focusDeadline = SystemClock.uptimeMillis() + 10000;
+        AtomicReference<Boolean> focused = new AtomicReference<>(false);
+        do {
+            instrumentation.runOnMainSync(() -> focused.set(host.hasWindowFocus()));
+            if (focused.get()) break;
+            SystemClock.sleep(20);
+        } while (SystemClock.uptimeMillis() < focusDeadline);
+        assertTrue("Viewer owns input before pager touch", focused.get());
         float[] point = new float[2];
         instrumentation.runOnMainSync(() -> {
             assertTargetFits(view);
             int[] at = new int[2];
-            view.getLocationOnScreen(at);
+            view.getLocationInWindow(at);
             point[0] = at[0] + view.getWidth() / 2f;
             point[1] = at[1] + view.getHeight() - 2 * host.getResources().getDisplayMetrics().density;
         });
@@ -347,7 +355,8 @@ public class SqlitePickersInstrumentedTest {
         for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
             MotionEvent event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
                     point[0], point[1], 0);
-            try { instrumentation.sendPointerSync(event); }
+            event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            try { instrumentation.runOnMainSync(() -> assertTrue("Pager touch dispatched", host.dispatchTouchEvent(event))); }
             finally { event.recycle(); }
         }
         instrumentation.waitForIdleSync();
@@ -601,23 +610,26 @@ public class SqlitePickersInstrumentedTest {
         }
         assertTrue("Export launch reached the focused system document picker", pickerFocused);
 
-        // Back out of the system document picker the export launch opened
-        // (key injection into another app is denied; the accessibility
-        // global-back action is the cross-app route, cf. §8.116), then the
-        // viewer must hold window focus again.
-        assertTrue("System Back accepted for the focused picker",
-                instrumentation.getUiAutomation().performGlobalAction(
-                        android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
-        long focusDeadline = SystemClock.uptimeMillis() + 15_000;
+        androidx.test.uiautomator.UiDevice device =
+                androidx.test.uiautomator.UiDevice.getInstance(instrumentation);
         boolean focused = false;
-        while (SystemClock.uptimeMillis() < focusDeadline) {
-            AtomicReference<Boolean> hasFocus = new AtomicReference<>(false);
-            instrumentation.runOnMainSync(() -> hasFocus.set(host.hasWindowFocus()));
-            if (Boolean.TRUE.equals(hasFocus.get())) {
-                focused = true;
-                break;
+        for (int attempt = 0; attempt < 4 && !focused; attempt++) {
+            AccessibilityNodeInfo active = instrumentation.getUiAutomation().getRootInActiveWindow();
+            boolean pickerOwnsWindow = active != null && active.getPackageName() != null
+                    && active.getPackageName().toString().endsWith(".documentsui");
+            if (active != null) active.recycle();
+            assertTrue("Send Back only while the system picker owns the window", pickerOwnsWindow);
+            assertTrue("System picker accepts Back", device.pressBack());
+            long deadline = SystemClock.uptimeMillis() + 5_000;
+            while (SystemClock.uptimeMillis() < deadline) {
+                AtomicReference<Boolean> hasFocus = new AtomicReference<>(false);
+                instrumentation.runOnMainSync(() -> hasFocus.set(host.hasWindowFocus()));
+                if (hasFocus.get()) {
+                    focused = true;
+                    break;
+                }
+                Thread.sleep(100);
             }
-            Thread.sleep(250);
         }
         assertTrue("Viewer regained window focus after picker back", focused);
         pollPageInfo("1 / 3", 15_000);

@@ -1,0 +1,1035 @@
+# PR #362 repair results
+
+Source base: `8d07aafbf`.
+Branch: `fix/pr362-follow-up-repairs`.
+Date: 2027-01-01.
+Status: verification continues.
+
+## Production repairs
+
+The repair commits appear in [PR_362_FOLLOW_UP_FIXES.md](PR_362_FOLLOW_UP_FIXES.md).
+The changes retain preference keys, storage formats, delete confirmations, and business history ownership.
+The changes reuse the shared controls and execution helpers.
+No dependency changed.
+
+
+The pinned native runtime still exports the earlier Java package names.
+The bridge declarations restore those names without changing downloads, pins, consent, or certificate checks.
+The service now promotes itself during creation before an idle stop can complete.
+The editor refreshes dirty state after the business session commits each edit.
+The graph generator reads the captured document snapshot.
+AppOps retains scroll state until the restored content can reach its anchor.
+The minimized text editor transfers its business sessions and undo history to the reopened activity.
+
+## Devices and prerequisites
+
+| Serial | Configuration | Use |
+| --- | --- | --- |
+| `emulator-5554` | Android 7.0, API 24, x86_64 | Compatibility checks |
+| `emulator-5556` | Android 12, API 31, x86_64, 4 KiB pages | Main focused checks and full-suite replay |
+| `emulator-5558` | Android 16, API 36, x86_64, 4 KiB pages | Additional native prerequisite checks |
+
+`emulator-5560` runs API 37, x86_64, with 16 KiB pages.
+`adb shell getconf PAGE_SIZE` returned `16384`.
+
+Every app installation uses `io.github.abdurazaaqmohammed.MPManager.editorregression`.
+The sample plugin packages are `com.example.mpextsample` and `com.example.mpthemesample`.
+Both sample APK installations returned `Success` on API 31.
+
+## Executed host checks
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `.\gradlew.bat :app:testFullDebugUnitTest :app:assembleLiteRelease --console=plain` | 0 | JVM checks and unsigned Lite release build passed before the later retention repair |
+| `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest -PeditorRegressionBuild --console=plain` | 0 | 4,326 JVM tests, 12 skips, no failures before the later retention repair |
+| `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest -PeditorRegressionBuild --tests '*FileLineCapsRatchetTest' --tests '*ArchRulesTest' --tests '*DesignRulesComplianceTest' --console=plain` | 0 | 44 focused checks passed after the retention repair |
+| `python tools/check-ui-system.py --files <changed production paths>` | 0 | No violations across three layouts and 17 Java files before the later retention repair |
+| `git diff --check` | 0 | No whitespace errors |
+
+The release APK is unsigned because this environment has no release signing credentials.
+Later focused gates replaced the full JVM XML reports.
+The earlier logs remain under the Windows temporary directory.
+
+## Executed device checks
+
+Use this command form for the rows below:
+
+```powershell
+python tools/run_ui_regression.py device --serial <serial> --flavor lite --no-build --classes "<selectors>" --out-dir <directory> --timeout <seconds>
+```
+
+The runner starts a separate instrumentation process for each class.
+The runner retains isolated package data between classes.
+The table records completed batches and focused replays.
+Do not add these counts together as one suite.
+
+| Directory under `build/` | Serial | Selectors | Timeout | Exit | Result |
+| --- | --- | --- | ---: | ---: | --- |
+| `pr362-shared-replay` | `emulator-5556` | `UndoPreservingReplaceInstrumentedTest,EditorStatusStripInstrumentedTest,DexJumpDialogInstrumentedTest,PaneListingRegressionTest,ImageViewerDialogsInstrumentedTest,ImageViewerComicModeInstrumentedTest` | 300 | 0 | 42 passed |
+| `pr362-second-replay` | `emulator-5556` | FridaGadgetDialogsInstrumentedTest,ScreenOcrRegressionTest,SymbolDrawerIntegrationTest,StorageManagerPageInstrumentedTest,LanTransferActivityInstrumentedTest,LanTransferShutdownInstrumentedTest,BackgroundOperationServiceInstrumentedTest,ProgressManagerDialogInstrumentedTest | 300 | 0 | 38 passed, three OCR assumption skips |
+| `pr362-controls-final` | `emulator-5556` | `SetEditDialogsInstrumentedTest,MultiRenameDialogThemeInstrumentedTest,BackgroundOperationServiceInstrumentedTest` | 300 | 0 | 11 passed |
+| `pr362-handoff-replay` | `emulator-5556` | `BookmarksDrawerGestureInstrumentedTest,OpenWithDrawerGestureInstrumentedTest` | 300 | 0 | Five passed |
+| `pr362-state-replay` | `emulator-5556` | `AppOpsActivityRecreationInstrumentedTest,AppOpsDetailDialogsInstrumentedTest,BookmarksDrawerGestureInstrumentedTest` | 300 | 1 | Eight AppOps methods passed; the bookmark repair passed later |
+| `pr362-trace-replay` | `emulator-5556` | `BookmarksDrawerGestureInstrumentedTest,PluginThemeEditorInstrumentedTest` | 300 | 1 | Three plugin theme methods passed; the bookmark repair passed later |
+| `pr362-prerequisite-replay` | `emulator-5556` | `BookmarksDrawerGestureInstrumentedTest,ActivityInfoLayoutInstrumentedTest,PluginEventsInstrumentedTest,PluginHooksInstrumentedTest,PluginThemeEditorInstrumentedTest` | 300 | 1 | Overlay, plugin event, and six plugin hook methods passed |
+| `pr362-progress-final` | `emulator-5556` | `TranslationAutoTranslateDialogInstrumentedTest,DexBrowserDialogsInstrumentedTest,ProgressManagerDialogInstrumentedTest` | 300 | 1 | Two translation and three shared progress methods passed |
+| `pr362-retention-final` | `emulator-5556` | `DexBrowserDialogsInstrumentedTest,EditorRegressionTest` | 300 | 1 | Four decompile methods and 11 editor methods passed; the export fixture needed another repair |
+| `pr362-final-editor-signing` | `emulator-5556` | `EditorRegressionTest,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected` | 300 | 1 | Signing validation passed; export reached an unsupported Java stream call |
+| `pr362-api24-checkpoint` | `emulator-5554` | `EditorRegressionTest,SymbolDrawerIntegrationTest` | 300 | 1 | Nine editor methods and ten symbol methods passed; one clipboard method failed |
+
+The four native writeback methods passed in `pr362-editor-replay` on API 31.
+They reached direct save, repeated save, archive writeback, and SAF assertions.
+The reader selection and quote method passed in `pr362-remaining-replay` on API 31.
+The signing class passed 22 methods before its feedback observer repair.
+The focused signing retry passed after that repair.
+The API 24 status-strip replay passed three methods after main-thread inflation replaced off-thread inflation.
+
+## Full-suite replay
+
+The API 31 replay uses one instrumentation process for 1,204 methods.
+The replay started after the grouped repairs and before the rejected CFG relocation.
+The earlier CFG relocation has no net production change.
+The later shared frame repair uses a separate APK.
+The full-run command is:
+
+```powershell
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 120000 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Logs: `build/pr362-full-current/instrumentation.log`.
+The run completed 819 methods: 799 passed, 13 failed, and seven assumption skips.
+An input timeout interrupted method 820 in `MergeDialogThemeInstrumentedTest`.
+The run remains incomplete.
+The adb command returned zero; the parser returned one.
+The focused API 31 replay passed all four merge-dialog and four native-writeback methods.
+The adb exit status alone does not prove that the tests passed.
+
+## Later verification
+
+Both JVM flavors completed 4,326 tests, with zero failures and 12 skips each.
+The combined command returned one because the release archive lacked packaging task ordering.
+Commit `258194d39` fixes that ordering.
+The exact successful archive command follows:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:assembleLiteRelease -PeditorRegressionBuild --console=plain
+```
+
+This command returned zero and produced the unsigned release APK and archive.
+The full JVM command follows:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest :app:testLiteDebugUnitTest :app:assembleLiteRelease -PeditorRegressionBuild --console=plain
+```
+
+The source contained the production repairs through the shared CFG frame and horizontal dialog actions.
+The release archive reports `nogit` when the Gradle subprocess cannot read Git identity.
+
+| Directory under `build/` | Serial | Selectors | Timeout | Exit | Result |
+| --- | --- | --- | ---: | ---: | --- |
+| `pr362-ocr-provision` | `emulator-5558` | `ScreenOcrRegressionTest` | 300 | 0 | Six passed with pinned models and runtime |
+| `pr362-ocr-capture` | `emulator-5558` | `ScreenOcrCaptureTest` | 300 | 0 | One passed with two captures, recognition, and service shutdown |
+| `pr362-fixture-current` | `emulator-5558` | `NativeReChromeInstrumentedTest,NavigationRegressionTest,SqlitePickersInstrumentedTest,ArchivePasswordPromptInstrumentedTest,ThemeColorEditorInstrumentedTest,ComponentGalleryLegacyInstrumentedTest,TranslationFilterDialogInstrumentedTest` | 300 | 1 | 20 passed; SQLite and translation input tests needed later repairs |
+| `pr362-input-final` | `emulator-5558` | `SqlitePickersInstrumentedTest,TranslationFilterDialogInstrumentedTest` | 300 | 1 | SQLite passed both methods; translation Back needed direct dialog dispatch |
+| `pr362-back-current` | `emulator-5558` | `TranslationFilterDialogInstrumentedTest` | 300 | 0 | Both methods passed |
+| `pr362-contract-final` | `emulator-5558` | `SqlitePickersInstrumentedTest,ThemeEditorManagerInstrumentedTest,DexToolsDialogsInstrumentedTest,PackIconRenderingInstrumentedTest` | 300 | 1 | Ten passed; SQLite passed later |
+| `pr362-api31-timeout-replay` | `emulator-5556` | `MergeDialogThemeInstrumentedTest,NativeReWritebackInstrumentedTest` | 300 | 0 | All eight passed |
+| `pr362-api37-prerequisites` | `emulator-5560` | `NativeReLibrariesDeviceTest,CapstoneBridgeInstrumentedTest,Aapt2OptimizerIntegrationTest,DjvuDocumentProbeTest,UnifiedDjvuInstrumentedTest,NativeReWritebackInstrumentedTest,BackgroundOperationServiceInstrumentedTest` | 300 | 1 | 14 passed and nine failed |
+
+Use the device command form above for every row.
+The API 37 failures include six AAPT2 methods and both DjVu methods.
+Their loaders reject 4 KiB ELF alignment on the 16 KiB device.
+The SAF writeback method failed before save because the chooser lacked the expected visible Native label.
+Three other writeback methods and the service lifecycle method passed.
+The API 24 symbol class passed all 11 methods during its later shared replay.
+An earlier clipboard failure remains part of the evidence.
+
+## Remaining scope at the earlier checkpoint
+
+Later sections record the completed AAPT2 and DjVu repairs.
+The earlier checkpoint still lacked verified 16 KiB binaries.
+Do not replace pinned binaries without verifying their origin and behavior.
+API 24 native provisioning encountered a certificate trust failure.
+Do not weaken certificate verification to make provisioning pass.
+The API 31 shared-process timeout still needs an ordered replay.
+The later recovered API 37 replay passed the SAF save assertion.
+The remaining 136 classes run separately under `build/pr362-suite-tail`.
+Keep that replay separate from the interrupted full suite.
+Do not claim complete application acceptance from the focused checks.
+
+## Review checkpoint
+
+Source: `ed37a6078`.
+The pre-PR compliance command returned zero and passed six tests:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
+```
+
+The UI audit returned zero with no violations across one layout and three Java files.
+The STE100 check returned zero with no sentences above 20 words.
+`git diff --check` returned zero.
+Design review: the repairs reuse shared controls, preserve domain ownership, and keep Java files within their frozen caps.
+No dependency changed.
+
+| APK | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `app/build/outputs/apk/lite/debug/app-lite-debug.apk` | 50400611 | `5aace9627ddcf6f06b0086b6359ecbcdcf24376b114d5459310b76df68899f4c` |
+| `app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk` | 9828834 | `d7f3787690a391d0925e6df2ff7d0d10cdec9863f3f52434463c0317697acb89` |
+
+
+## Native compatibility repair after PR #382
+
+PR #382 merged at `423bd8bc5`.
+CI run `53126867495` passed.
+The post-merge design scan passed six tests with exit status zero.
+
+The DjVu rebuild uses unchanged pinned upstream source and NDK 29.
+Read [DJVU_PACK.md](DJVU_PACK.md) for provenance and rebuild commands.
+A clean rebuild from the published source archive produced identical artifact hashes.
+The app retains consent, HTTPS, size checks, and SHA-256 checks.
+The new directory version prevents loading the earlier pack.
+
+Executed commands:
+
+```powershell
+python tools/build-djvu-pack.py --sdk "$env:LOCALAPPDATA/Android/Sdk" --source build/pr362-djvu-source
+python build/pr362-djvu-source-rebuild/tools/build-djvu-pack.py --sdk "$env:LOCALAPPDATA/Android/Sdk" --source build/pr362-djvu-source-rebuild/upstream --work build/pr362-djvu-source-rebuild-check
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' :app:assembleLiteRelease --console=plain
+```
+
+All four commands returned zero.
+The host command passed 47 tests and produced the unsigned Lite release APK.
+The archive retained `nogit` because the Gradle subprocess could not read Git identity.
+
+The device commands used the standard isolated runner:
+
+```powershell
+$runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
+$classes = 'io.github.abdurazaaqmohammed.ui.reader.book.UnifiedDjvuInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.DjvuDocumentProbeTest'
+adb -s emulator-5560 shell am instrument -w -r -e class $classes $runner
+$classes += ',io.github.abdurazaaqmohammed.util.io.MultiRenameDialogThemeInstrumentedTest'
+adb -s emulator-5558 shell am instrument -w -r -e class $classes $runner
+```
+
+Both adb commands returned zero and completed without failed tests.
+The API 37 run passed both DjVu tests with 16 KiB pages.
+The API 36 run passed eight tests, including both DjVu tests and six rename tests.
+Logs: `build/pr362-djvu-16k-production.log` and `build/pr362-djvu-4k-production.log`.
+These tests used normal consent and verified downloads without staged-library overrides.
+ARM execution remains unverified.
+
+The recovered API 37 emulator also passed all four native writeback tests.
+The earlier SAF failure occurred while a System UI ANR dialog covered the app.
+Log: `build/pr362-api37-writeback-recovered.log`.
+Do not discard the earlier failure or infer complete matrix acceptance.
+
+The API 31 tail replay finished across 136 separate class invocations.
+The parser found 370 successes, five failures, three assumption skips, and one unfinished method.
+The signing class timed out after 14 successes.
+Keep this replay separate from the interrupted full-suite invocation.
+The runner summary miscounts skips and omits completed methods in the timed-out class.
+Use parsed method statuses for counts.
+
+
+## Device fixture repairs after PR #383
+
+PR #383 merged at `6f7a99f26` after CI run `53132395753` passed.
+The post-merge design scan returned zero and passed six tests.
+Log: `build/pr383-post-merge-compliance.log`.
+
+The bottom-bar fixture preserves the migration prompt preference and animator scale.
+The swipe uses the activity decor coordinates and retains the selection and geometry assertions.
+The network fixture waits for its named file and compares rendered icon pixels.
+Its files use private persistent storage to avoid cache cleanup.
+The SAF fixture selects primary storage before opening Documents.
+It retains the real system consent and persisted tree assertions.
+
+Executed build command:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+```
+
+The command returned zero.
+The API 36 bottom-bar replay passed all ten tests.
+The API 31 bottom-bar and rename replay passed all sixteen tests.
+Logs: `build/pr362-bottom-bar-repaired.log` and `build/pr362-api31-bottom-rename-replay.log`.
+The API 36 network-row and SAF replay passed both tests.
+Log: `build/pr362-fixtures-reboot-api36.log`.
+
+Executed device command forms:
+
+```powershell
+$runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
+adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.main.BottomBarSelectionStabilityTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.main.BottomBarSelectionStabilityTest,io.github.abdurazaaqmohammed.util.io.MultiRenameDialogThemeInstrumentedTest $runner
+adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.utils.NetworkRegressionTest#ftpWebdavAndSmbRowsShareLocalMetricsAndIcons,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest $runner
+```
+
+These three adb commands returned zero with complete passing instrumentation results.
+API 31 repeats of the network-row and SAF group timed out during launch.
+Log: `build/pr362-fixtures-api31-final.log`.
+Do not infer an API 31 pass from the API 36 result.
+The timed-out signing theme method passed individually on API 36.
+Log: `build/pr362-signing-theme-replay.log`.
+The earlier signing class timeout remains unresolved in the ordered matrix.
+
+
+## Framework prompt fixture
+
+PR #384 merged at `0c091d4b3` after CI run `53137141128` passed.
+The post-merge design command returned zero with six passing tests.
+Log: `build/pr384-merged-compliance.log`.
+
+The API 36 full run found a framework prompt fixture that depended on an empty framework cache.
+The fixture now selects XML decoding and parks the selected cached framework until the test ends.
+The fixture restores the cached framework and the original preferences after the test.
+The dialog and cancellation assertions remain intact.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.feature.apk.ApkInfoDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+The class passed all three tests on API 31.
+Log: `build/pr362-framework-prompt-repaired.log`.
+The separate API 36 full run retains the earlier fixture failure.
+
+
+## AAPT2 runtime repair
+
+The source-built runtime fixes 64-bit loading on devices with 16 KiB memory pages.
+Read [AAPT2_PACK.md](AAPT2_PACK.md) for source pins, build details, and binary verification.
+The app retains consent, HTTPS, size limits, binary hashes, and the existing JNI runner.
+The app retains the original 32-bit runtime.
+
+Executed build and host commands:
+
+```powershell
+wsl -d Ubuntu -u root -- python3 '/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager/tools/build-aapt2-pack.py' --source /opt/pr362/sdk-tools --ndk /opt/pr362/android-ndk-r29 --protoc /opt/pr362/protoc-official/bin/protoc --prepared --out '/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager/build/pr362-aapt2-dist'
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.feature.apk.Aapt2*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' :app:assembleLiteRelease --console=plain
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+```
+
+All four commands returned zero.
+The host command passed 65 tests without failures or skips and produced the unsigned Lite release.
+Logs: `build/pr362-aapt2-package.log`, `build/pr362-aapt2-production-build.log`, `build/pr362-aapt2-host.log`, and `build/pr362-aapt2-extra-build.log`.
+
+Executed device command forms:
+
+```powershell
+$runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest,io.github.abdurazaaqmohammed.feature.files.FontPreviewDialogInstrumentedTest $runner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
+```
+
+All adb commands returned zero.
+The first two runs passed ten and eleven tests, respectively.
+The API 31 run includes the font fixture repair that remains a separate change.
+The third run passed all eleven AAPT2 tests, including decoding and compilation.
+The fourth run passed eleven AAPT2 tests and failed the separate SQLite cancellation test.
+The fourth run used the earlier SQLite fixture.
+Logs use `pr362-aapt2-production-` and `pr362-aapt2-resources-` prefixes under `build/`.
+
+The consent test cancels before download and checks that the callback does not run.
+It then accepts the download and requires one callback after binary verification.
+The integration tests use the normal downloader and verified entry offset.
+The tests do not stage an alternate binary.
+The 16 KiB emulator required recovery from a System UI ANR before these checks.
+ARM execution and the complete device matrix remain open.
+Design review: reuse the existing downloader and runner, preserve module boundaries, and retain the Java line caps.
+No dependency changed.
+
+
+## Feedback and font fixture isolation
+
+PR #386 merged at `ee4fdc332` after CI run `53146419148` passed.
+The post-merge design scan passed six tests with exit status zero.
+Log: `build/pr386-post-merge-compliance.log`.
+
+The font preview fixture now uses private files outside application cache cleanup.
+The ARSC feedback fixture uses a unique private file and waits for the loaded model.
+The fixture saves and restores the startup hint preference.
+The observer accepts the actual Toast or Snackbar marker and retains the no-dialog assertion.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.FontPreviewDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+All three tests passed on API 31.
+Logs: `build/pr362-feedback-observer-build.log` and `build/pr362-feedback-font-final.log`.
+The earlier observer incorrectly required a marker inside the activity during Toast feedback.
+The earlier five-method replay also failed SQLite cancellation and crashed before the final method completed.
+Keep that incomplete replay separate from the three passing tests.
+
+Additional unchanged checks:
+
+```powershell
+.\gradlew.bat :samples:plugin-sample:assembleDebug :samples:theme-sample:assembleDebug --console=plain
+adb -s emulator-5560 install -r samples/plugin-sample/build/outputs/apk/debug/plugin-sample-debug.apk
+adb -s emulator-5560 install -r samples/theme-sample/build/outputs/apk/debug/theme-sample-debug.apk
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeEditorInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.hardening.HardeningDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+The API 37 plugin group passed ten tests after both sample installations.
+The hardening group passed three tests with the larger per-method timeout.
+The SQLite cancellation method passed on API 37 but still failed on API 31.
+The temporary SQLite input experiments have no net source change.
+The framework download method passed on API 37; the following four Logcat methods failed during launch readiness.
+Logs: `build/pr362-plugin-api37.log`, `build/pr362-hardening-api37-final.log`, `build/pr362-sqlite-api37.log`, and `build/pr362-framework-logcat-api37.log`.
+These focused outcomes do not complete the ordered device matrix.
+Design review: retain production behavior, use existing controls, preserve preferences, and keep test fixtures private.
+No dependency changed.
+
+
+## SQLite picker cancellation
+
+PR #389 merged at `f1b62b292` after CI run `53150667632` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr389-post-merge-compliance.log`.
+
+DocumentsUI can consume Back while navigating folders or dismissing its keyboard.
+The fixture now permits four Back actions and checks DocumentsUI ownership before each action.
+The fixture waits for viewer focus after each action.
+The fixture retains delimiter, pagination, cancellation, and appearance assertions.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+Both tests passed on API 31.
+Logs: `build/pr362-sqlite-bounded-build.log` and `build/pr362-sqlite-bounded.log`.
+Earlier single-Back and two-Back replays failed and remain in the local logs.
+
+The API 37 Logcat class passed four tests after the notification permission grant.
+The earlier launch failures showed the system notification permission dialog.
+Executed commands:
+
+```powershell
+adb -s emulator-5560 shell pm grant io.github.abdurazaaqmohammed.MPManager.editorregression android.permission.POST_NOTIFICATIONS
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Both commands returned zero.
+Log: `build/pr362-logcat-permission-api37.log`.
+The unchanged class retains its actual Settings, Cancel, Back, persistence, recreation, and crash-deletion assertions.
+Design review: preserve production behavior and use the existing UI Automator dependency.
+No dependency changed.
+
+
+## Gallery progress animation
+
+PR #390 merged at `f19c8cdf9` after CI run `53151724299` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr390-post-merge-compliance.log`.
+
+The gallery progress sample contains a continuous indeterminate animation.
+The fixture now waits for two frames instead of requiring an idle main queue during that animation.
+The fixture retains screenshot, palette, geometry, progress dismissal, RTL, and font-scale assertions.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 600000 -e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryMatrixInstrumentedTest#systemAndBuiltInThemesAtLargeFontAndRtl io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-gallery-stable.log 2>&1'
+adb -s emulator-5560 pull /sdcard/pr362-gallery-stable.log build/pr362-gallery-stable.log
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
+```
+
+All commands returned zero.
+The gallery method passed with all five appearance configurations in 157 seconds.
+The host command passed 47 tests without failures or skips.
+Logs: `build/pr362-gallery-frame-build.log`, `build/pr362-gallery-stable.log`, and `build/pr362-final-host-gates.log`.
+The earlier full gallery class passed four methods and timed out during the system-theme method.
+A later replay lost ADB output and failed screenshot capture and cleanup after the automation connection dropped.
+The device-side log above preserves the final passing result.
+Design review: retain production behavior and use the existing frame-wait helper.
+No dependency changed.
+
+
+## Signing profile probe timing
+
+The profile click applies the saved alias before an asynchronous probe updates it.
+The fixture now checks the temporary alias inside the same UI callback.
+The fixture retains the final alias, preference, adapter, and helper assertions.
+Seven cases cover JKS, BKS, PKCS12, debug keys, and extension-based probe selection.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+$methods = 'savedProfileAppliesToMultiAliasKeystore','debugProfileWithEmptyPassphraseProbesSoleAlias','pkcs12ProfileAppliesToMultiAliasKeystore','bksProfileAppliesToMultiAliasKeystore','extensionlessProfileAppliesThroughCandidateProbe','extensionlessPkcs12ProfileAppliesThroughCandidateProbe','keystoreSuffixProfileAppliesThroughCandidateProbe'
+$selectors = ($methods | ForEach-Object { 'io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#' + $_ }) -join ','
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class $selectors io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+All commands returned zero.
+All seven tests passed on API 37.
+Logs: `build/pr362-signing-transient-build.log` and `build/pr362-signing-transient-final.log`.
+The earlier shared-process run failed after the probe replaced the temporary alias before the polling assertion.
+Design review: preserve production behavior and retain assertions for both the initial and final states.
+No dependency changed.
+
+## Media tutorial and healthy automation replay
+
+PR #391 merged at `4ebabb59d` after CI run `53155648851` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr391-post-merge-compliance.log`.
+
+The media window dump identified `ImmersiveModeConfirmation` as the focused window.
+The hierarchy showed the system tutorial title and its confirmation button above the player dialog.
+The fixture now confirms that tutorial and waits for dialog focus before sending Back.
+The fixture retains actual Back input, dismissal, font, theme, persistence, and recreation assertions.
+Earlier direct-dispatch and focus-only experiments failed and remain in the local logs.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.ViewerFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#signingDialogUnderPackDynamicRtlAndLargeFont io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-tutorial-final.log 2>&1'
+adb -s emulator-5560 pull /sdcard/pr362-media-tutorial-final.log build/pr362-media-tutorial-final.log
+```
+
+All commands returned zero.
+All nine tests passed on API 37 in 179 seconds.
+The reader feedback and two signing methods required no source change for this replay.
+Logs: `build/pr362-media-tutorial-build.log` and `build/pr362-media-tutorial-final.log`.
+Design review: preserve production behavior, use the existing UI Automator dependency, and retain actual cancellation input.
+No dependency changed.
+## Reader, comparison, and feedback fixture repairs
+
+PR #392 merged at `4fdae7b23` after CI run `53157562550` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr392-post-merge-compliance.log`.
+
+The selection fixture waits for Copy completion and the system clipboard preview to close.
+The fixture uses UI Automator to click the floating selection toolbar.
+The fixture retains clipboard, selected text, stored quote, anchor, and rendered highlight assertions.
+The picker fixture selects folder rows through `android:id/title`.
+This selector excludes the API 37 Documents filter chip.
+The fixture verifies its MediaStore path and retries stale navigation nodes within the existing timeout.
+The comparison fixture waits for all three source rows before applying a filter.
+The archive feedback fixture observes the existing Toast and Snackbar routes.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+$readers = 'io.github.abdurazaaqmohammed.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest'
+adb -s emulator-5558 shell am instrument -w -r -e timeout_msec 240000 -e class $readers io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class $readers io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest,io.github.abdurazaaqmohammed.utils.TextComparisonRegressionTest,io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-readers-group-final.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
+```
+
+All commands returned zero.
+Both reader tests passed on API 36 and API 37.
+The final API 36 group passed all eleven tests in 105 seconds.
+The host command reused 47 cached passing tests.
+Logs: `build/pr362-clipboard-final-build.log`, `build/pr362-clipboard-emulator-5558.log`, and `build/pr362-clipboard-emulator-5560.log`.
+Logs: `build/pr362-readers-group-final.log` and `build/pr362-reader-final-host.log`.
+Earlier gesture, toolbar, focus-only, and broad text selectors failed and remain in the local logs.
+The earlier eleven-test group passed ten tests before the clipboard-preview repair.
+Design review: preserve production behavior, reuse existing dependencies, and delete obsolete fixture lookup helpers.
+No dependency changed.
+
+## API 36 full-run capture and focused recovery
+
+The original API 36 instrumentation survived the ADB transport loss.
+Its runner reported completion at 11:28 with 1,204 tests and 44 failures.
+That runner summary does not distinguish assumption skips reliably.
+The retained protocol contains 875 completed methods: 854 passes, sixteen failures, and five assumption skips.
+The protocol lacks the terminal result and remains incomplete.
+The continuous TestRunner log includes the runner summary and later diagnostic runs.
+Filter that log to the original PID `8863` when reviewing the full run.
+Do not combine later replays into a synthetic full-suite pass.
+The installed test APK predates the later fixture repairs.
+
+Logs: `build/pr362-api36-full-final.log`, `build/pr362-api36-logcat-recovery.log`, and `build/pr362-api36-logcat-continuous.log`.
+The unchanged healthy replay passed thirteen of fifteen methods.
+Its two reader failures prompted the repairs above.
+Log: `build/pr362-recovered-failures.log`.
+
+The API 37 network replay required `android.permission.ACCESS_LOCAL_NETWORK`.
+The permission dialog blocked activity launch before the grant.
+After the grant, the thirteen-method class recorded eleven passes, one failure, and one assumption skip.
+The remaining failure timed out during mDNS registration.
+The SMB method skipped because no disposable SMB fixture existed.
+Wi-Fi connection attempts found no scan results; cellular connectivity remained available.
+Do not classify the mDNS failure as a product defect without a working multicast network.
+Log: `build/pr362-network-granted.log`.
+
+The storage test required a secondary volume.
+The isolated API 37 emulator had no mounted secondary volume.
+A new virtual disk supplied the disposable volume.
+Both storage tests then passed without source changes.
+
+Executed prerequisite commands:
+
+```powershell
+adb -s emulator-5560 shell pm grant io.github.abdurazaaqmohammed.MPManager.editorregression android.permission.ACCESS_LOCAL_NETWORK
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-granted.log 2>&1'
+adb -s emulator-5560 shell sm set-virtual-disk true
+adb -s emulator-5560 shell sm partition disk:7,424 public
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.util.io.StorageDiscoveryInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-storage-provisioned.log 2>&1'
+```
+
+All adb commands returned zero.
+The network protocol records the failure and skip above despite the zero adb status.
+The storage protocol records two passes.
+Log: `build/pr362-storage-provisioned.log`.
+WARNING: The partition command formats the named disk. Use only the new disposable virtual disk.
+
+The final UI audit reported two existing raw-menu constructions in `TextComparisonRegressionTest`.
+Those constructions create test menus and have no change in this repair.
+The other three changed test files reported no UI violations.
+The STE100 check and `git diff --check` returned zero.
+
+## Final merged build and network prerequisites
+
+PR #393 merged at `f967375c5` after CI run `53163160402` passed.
+The post-merge compliance command returned zero with six passing tests.
+Log: `build/pr393-post-merge-compliance.log`.
+
+The final build command returned zero:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest :app:assembleLiteRelease -PeditorRegressionBuild --console=plain
+```
+
+The JVM suite completed 4,326 tests, with zero failures and twelve skips.
+The debug APK, test APK, unsigned release APK, and release archive completed.
+Log: `build/pr362-final-build-and-host.log`.
+The APK metadata identifies the isolated `.editorregression` packages.
+The archive retains the `nogit` limitation described above.
+
+The first disposable SMB server used Impacket 0.13.1 on loopback port 1445.
+Its interoperability test failed after upload and directory listing.
+Cleanup then reported a closed share.
+Log: `build/pr362-smb-provisioned.log`.
+This result does not establish an application defect.
+The initial Samba setup also failed before the local server started.
+Log: `build/pr362-samba-provisioned.log`.
+
+A separate Ubuntu Samba server then listened on loopback port 1446.
+The disposable share used the test credentials from `NetworkRegressionTest`.
+The API 36 SMB round trip passed without application changes.
+The test checked Unicode names, upload, download, empty files, rename, and deletion.
+Log: `build/pr362-samba-final.log`.
+
+The spare API 36 emulator regained Wi-Fi after a cold start.
+The complete framework and network replay then passed fourteen tests in 102 seconds.
+That replay includes the framework download, SMB round trip, and mDNS discovery.
+The API 36 permission-grant attempt failed because that platform does not define `ACCESS_LOCAL_NETWORK`.
+The instrumentation and log-copy commands returned zero.
+
+Executed commands:
+
+```powershell
+adb -s emulator-5558 reverse tcp:1446 tcp:1446
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 -e class io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractorDeviceTest,io.github.abdurazaaqmohammed.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-coldboot-final.log 2>&1'
+adb -s emulator-5558 pull /sdcard/pr362-network-coldboot-final.log build/pr362-network-coldboot-final.log
+```
+
+Log: `build/pr362-network-coldboot-final.log`.
+Keep this focused API 36 result separate from the updated API 37 full run.
+The updated full run retains its earlier GitHub DNS failure.
+Its device-side log is `/sdcard/pr362-api37-updated-full.log`.
+The run uses the APK built at `9691280c8` and includes 1,207 methods.
+The merge at `f967375c5` contains the same source changes.
+Do not install another APK or launch another instrumentation process on that device until completion.
+
+## Open With gesture focus
+
+The updated API 37 run failed the Open With modal gesture test before the focus repair.
+The unchanged API 36 replay also failed its blocked-swipe assertion.
+The fixture now waits for dialog input focus before injecting the swipe.
+The fixture retains actual input, modal blocking, dismissal, drawer opening, and drawer closing assertions.
+The focused API 36 replay passed one test.
+The related Open With and bookmark group passed all five tests in 33 seconds.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.OpenWithDrawerGestureInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.BookmarksDrawerGestureInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-openwith-focus-group.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/OpenWithDrawerGestureInstrumentedTest.java
+```
+
+The build, device commands, and UI audit returned zero.
+The UI audit reported no violations.
+Logs: `build/pr362-openwith-focus-build.log`, `build/pr362-openwith-focus.log`, and `build/pr362-openwith-focus-group.log`.
+Design review: preserve production behavior and wait for the existing modal input contract.
+No dependency changed.
+The compliance command returned zero with six cached passing tests.
+Log: `build/pr362-openwith-focus-compliance.log`.
+
+## Frida picker visibility wait
+
+PR #395 merged at `684db3824` after CI run `53169587521` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr395-post-merge-compliance.log`.
+
+The updated API 37 run failed the Frida sort test during a one-millisecond picker lookup.
+The unchanged API 36 replay passed all five class methods.
+The fixture now polls the original picker for attachment and visibility on the main thread.
+The fixture retains sort persistence, picker visibility, and cancellation assertions.
+The repaired API 36 class passed all five tests in 24 seconds.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.FridaConsoleDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-frida-picker-final.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
+```
+
+All commands returned zero.
+The compliance command reused six cached passing tests.
+Logs: `build/pr362-frida-picker-build.log`, `build/pr362-frida-picker-final.log`, and `build/pr362-frida-picker-compliance.log`.
+The unchanged SQLite picker class also passed both methods on API 36.
+Log: `build/pr362-sqlite-updated-replay.log`.
+The API 37 ordered run retains its rejected Back-input failure.
+Design review: preserve production behavior and use the existing main-thread polling helper.
+No dependency changed.
+
+
+## Locale cleanup and MCP row readiness
+
+PR #396 merged at `06df397ae` after CI run `53170818423` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr396-post-merge-compliance.log`.
+
+The ordered API 37 run retained Ukrainian after the language-pack test finished.
+Later failures compared English expectations with Ukrainian activity text.
+The language-pack fixture now reads framework application locales on API 33 and later.
+The fixture restores locales before closing its settings activities.
+The fixture checks locale restoration, active language restoration, and test-pack removal.
+Older platforms retain the AppCompat locale path.
+The fixture preserves the original application locales.
+
+The API 36 ordered locale, feedback, ARSC, and Jiagu group passed all sixteen tests.
+Log: `build/pr362-locale-cleanup-group.log`.
+The broader eighteen-class replay completed fifty-two tests with fifty-one passes and one failure.
+The translation export feedback observer missed its invalid-path message.
+Log: `build/pr362-locale-cascade-group.log`.
+The unchanged translation export class later passed all three methods with the repaired MCP class.
+That focused group passed all seven tests in 31 seconds.
+Log: `build/pr362-mcp-translation-replay.log`.
+These focused passes do not erase the ordered translation failure.
+The ARSC dialog fixtures remain unchanged.
+
+The ordered API 37 MCP deletion test clicked a missing child row.
+The repaired fixture finds the named seeded rule and waits for visibility.
+The fixture retains cancellation, confirmation, and persistence assertions.
+The final MCP implementation uses an optional lookup so polling can retry.
+The final seven-test group includes all four MCP methods.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.JiaguDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-cleanup-group.log 2>&1'
+$classArg = 'io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.mcp.McpServerDialogInstrumentedTest,io.github.abdurazaaqmohammed.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscQuerierDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.JiaguDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialogsInstrumentedTest'
+adb -s emulator-5558 shell "am instrument -w -r -e timeout_msec 240000 -e class $classArg io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-cascade-group.log 2>&1"
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.mcp.McpServerDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mcp-translation-replay.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/i18n/UkrainianPackInstrumentedTest.java app/src/androidTest/java/io/github/abdurazaaqmohammed/mcp/McpServerDialogInstrumentedTest.java
+```
+
+All shell commands returned zero, including the instrumentation command with one test failure.
+The host command passed forty-four tests without failures or skips.
+The final repeated host command returned zero and reused those passing tests.
+Log: `build/pr362-locale-mcp-final-host.log`.
+Log: `build/pr362-locale-cleanup-host.log`.
+The build logs are `build/pr362-locale-cleanup-build.log` and `build/pr362-locale-mcp-final-build.log`.
+The UI audit found zero violations.
+Design review: reuse existing polling and lifecycle APIs, preserve production behavior, and add no dependencies.
+The API 37 full run continues with its original APK and failure record.
+The API 33-and-later locale cleanup passed on API 36.
+This slice does not establish older-platform locale cleanup or complete device acceptance.
+
+
+## Merged locale repair and later diagnostics
+
+PR #397 merged at `1ad40f717` after CI run `53175486682` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr397-post-merge-compliance.log`.
+The ordered locale and tools replay passed eleven tests in 139 seconds.
+The ordered locale, MultiDex, password-manager, accessibility, and gallery replay passed eight tests in 331 seconds.
+These groups include the repaired Ukrainian fixture before the affected classes.
+Logs: `build/pr362-locale-tools-group.log` and `build/pr362-locale-gallery-group.log`.
+
+Executed commands:
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-tools-group.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.ui.apk.MultiDexPickerInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ArchivePasswordsManagerInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryAccessibilityInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryLegacyInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-gallery-group.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-api36-merged-full.log 2>&1'
+```
+
+All three instrumentation shell commands started successfully.
+The first two commands returned zero with complete passing protocol records.
+The third command continues with the test APK from `0c1fd615a`.
+Merge `1ad40f717` contains the same source changes.
+The API 36 run has working Wi-Fi, pinned OCR models, Samba, and disposable public storage.
+The disposable volume is `6BBC-1522`.
+The API 37 run continues separately with its earlier APK and leaked locale.
+Do not combine either full-run record with focused replay results.
+
+The new API 36 run failed AAPT2 linking after successful resource compilation.
+Later fixtures removed its temporary compiler log.
+The AAPT2 fixture now includes compiler output in compile and link assertion messages.
+The assertions still require zero exit status.
+The diagnostic build returned zero.
+Log: `build/pr362-aapt2-diagnostics-build.log`.
+
+The spare API 31 AAPT2 replay failed all eleven methods during GitHub DNS lookup.
+Log: `build/pr362-aapt2-diagnostic-api31.log`.
+A separate replay used the existing binary after its pinned SHA-256 check.
+That replay passed all eleven methods in 4.287 seconds.
+Log: `build/pr362-aapt2-staged-api31.log`.
+This replay does not establish normal download behavior.
+The standalone binary also compiled and linked against a copy of the API 36 framework on API 31.
+These results do not resolve the ordered API 36 JNI link failure.
+
+Executed diagnostic commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-staged-api31.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain
+```
+
+Design review: retain all behavioral assertions, expose existing compiler diagnostics, and add no dependencies.
+
+The diagnostic host command returned zero and reused forty-four passing architecture, design, and line-count tests.
+Log: `build/pr362-aapt2-diagnostics-host.log`.
+The UI audit, STE100 check, and diff check returned zero.
+
+
+## AAPT2 child output flush
+
+PR #398 merged at `fdeaab120` after CI run `53179008844` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr398-post-merge-compliance.log`.
+The API 31 locale group passed seven tests in 77.701 seconds.
+Log: `build/pr362-locale-api31-group.log`.
+The separate API 36 AAPT2 class passed eleven tests with the verified binary.
+The API 36 consent and integration group completed fifteen methods without failures.
+Logs: `build/pr362-aapt2-staged-api36.log` and `build/pr362-aapt2-consent-ordered-api36.log`.
+
+The spare API 36 settings screenshots initially included a System UI ANR dialog.
+The system dialog dimmed the screenshot and captured input.
+After dismissal, all four unchanged settings methods passed.
+The Open With fixture also needed its isolated storage permission.
+Its provisioned replay passed one test.
+The later ordered file-tools, font, FTP, history, settings, and Open With group passed eleven tests.
+Logs: `build/pr362-settings-openwith-no-anr.log`, `build/pr362-openwith-provisioned.log`, and `build/pr362-settings-predecessors-api36.log`.
+The signing and translation feedback group passed nine tests in 84.530 seconds.
+Log: `build/pr362-translation-predecessors.log`.
+These focused passes do not erase earlier ordered failures.
+The full-run Black surface failure remains unresolved.
+
+A broader AAPT2 replay stalled after twelve complete methods.
+The protocol records eleven passes and one assumption skip before the stall.
+The child stack shows `fflush_all` waiting for an inherited file-stream mutex.
+The JNI runner called `fflush(NULL)` after AAPT2 returned.
+A lock from another parent thread can remain locked in the child.
+The repair flushes stdout and stderr only.
+The repair preserves command output and diagnostic output.
+The repair retains the existing JNI interface, binary pins, and consent flow.
+Logs: `build/pr362-aapt2-full-predecessors-stalled.log` and `build/pr362-aapt2-stall-native.txt`.
+
+The native regression test locks an unrelated stream before the child forks.
+The old global-flush implementation failed with exit 134 after the child alarm.
+The repaired implementation passed with exit zero on API 24, API 36, API 37, and Linux.
+The API 37 device uses 16 KiB pages.
+The regression test checks stdout and stderr contents.
+CI now runs the native regression test with the JDK JNI headers.
+Log: `build/pr362-aapt2-old-flush-result.log`.
+The rebuilt four-ABI libraries retain 16 KiB load-segment alignment.
+The debug APK contains those exact libraries.
+This slice executes x86_64 only.
+
+The repaired ordered API 36 replay completed twenty-three methods in 94.129 seconds.
+The protocol records twenty-two passes, one assumption skip, and zero failures.
+The skip applies to installation chrome because the binary already exists.
+Log: `build/pr362-aapt2-flush-ordered.log`.
+The earlier build packaged both APKs, then failed while writing the Gradle problems report.
+The repeated build disabled that report and returned zero.
+It built debug, test, unsigned release, and release archive outputs.
+Its JVM result contains 4,326 tests, zero failures, and twelve skips.
+Logs: `build/pr362-aapt2-flush-build.log` and `build/pr362-aapt2-flush-final-build.log`.
+The architecture, design, and line-count command returned zero with forty-four passing tests.
+Log: `build/pr362-aapt2-flush-gates.log`.
+Both full runs retain their original APKs.
+
+Executed commands:
+
+```powershell
+$clang = "$env:LOCALAPPDATA/Android/Sdk/ndk/29.0.14206865/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
+& $clang --target=x86_64-linux-android23 -O2 app/src/test/c-aapt2/flush_output_test.c -ldl -o build/pr362-aapt2-flush-test
+adb -s emulator-5556 push build/pr362-aapt2-flush-test /data/local/tmp/pr362-aapt2-flush-test
+adb -s emulator-5556 shell chmod 755 /data/local/tmp/pr362-aapt2-flush-test
+adb -s emulator-5556 shell /data/local/tmp/pr362-aapt2-flush-test
+wsl -d Ubuntu -- bash -lc 'cd "/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager" && gcc -pthread -Ibuild app/src/test/c-aapt2/flush_output_test.c -ldl -o /tmp/pr362-aapt2-flush-test && /tmp/pr362-aapt2-flush-test'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.app.UpdateControllerFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-flush-ordered.log 2>&1'
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:assembleLiteRelease :app:testFullDebugUnitTest -PeditorRegressionBuild --console=plain --no-problems-report
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+```
+
+The Linux command used a copied NDK JNI header under `build/`.
+The first Linux attempt failed because this WSL distribution has no JDK headers.
+Design review: repair the existing runner, retain interfaces, and add no dependencies.
+
+
+## Translation feedback fixture isolation
+
+PR #399 merged at `837d9ad24` after CI run `53186013649` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr399-post-merge-compliance.log`.
+The API 36 full run later repeated the translation invalid-path feedback failure.
+The fixture previously waited for its controller before the ARSC model finished loading.
+The activity can show its first-use hint after that asynchronous load.
+The fixture now suppresses and restores that hint preference.
+The fixture waits for the parsed model and owns a unique private ARSC file.
+Cleanup removes the fixture and its backup.
+The assertion now reports observed Toast text when feedback remains missing.
+The four-second feedback limit and behavioral assertions remain unchanged.
+This setup repair does not establish the cause of every ordered feedback failure.
+
+The unchanged API 31 class passed three tests in 21.441 seconds.
+The repaired signing and translation group passed nine tests in 82.126 seconds on API 31.
+Logs: `build/pr362-translation-api31-baseline.log` and `build/pr362-translation-isolated-group.log`.
+The test APK build returned zero.
+Log: `build/pr362-translation-isolation-build.log`.
+The architecture, design, and line-count command returned zero with forty-four cached passing tests.
+Log: `build/pr362-translation-isolation-host.log`.
+The UI audit and diff check returned zero.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-isolated-group.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/re/apk/TranslationExportFeedbackInstrumentedTest.java
+```
+
+The instrumentation shell command returned zero with complete passing protocol records.
+Design review: reuse existing preference isolation and model readiness checks without changing production behavior.
+Both full runs continue with their original APKs.
+Keep their failures separate from focused passes.
+
+## Broader feedback and plugin verification
+
+PR #400 merged at `7dba45b3c` after CI run `53189639707` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr400-post-merge-compliance.log`.
+The API 31 feedback replay passed all fifty-two tests in 464.247 seconds.
+The parser confirmed complete protocol records without failures or skips.
+The instrumentation shell and parser commands returned zero.
+Log: `build/pr362-translation-broad-api31.log`.
+The replay includes the Ukrainian fixture, MCP rules, ARSC dialogs, signing, translation feedback, and Frida dialogs.
+The test APK includes the PR #400 setup repair.
+The same API 36 group passed all fifty-two tests in 366.902 seconds.
+The parser confirmed complete protocol records without failures or skips.
+The instrumentation shell and parser commands returned zero.
+Log: `build/pr362-translation-broad-api36-latest.log`.
+This result does not replace either full-suite result.
+
+The API 31 plugin replay passed seven tests in 1.641 seconds after sample installation.
+The sample APK build returned zero.
+Logs: `build/pr362-samples-build.log` and `build/pr362-plugin-provisioned-api31.log`.
+The active API 36 full suite lacks those sample APKs.
+Its seven missing-plugin failures remain in that run's result.
+
+Executed commands:
+
+```powershell
+adb -s emulator-5556 install -r samples/plugin-sample/build/outputs/apk/debug/plugin-sample-debug.apk
+adb -s emulator-5556 install -r samples/theme-sample/build/outputs/apk/debug/theme-sample-debug.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-plugin-provisioned-api31.log 2>&1'
+$classes = (Get-Content -Raw build/pr362-locale-cascade-classes.txt).Trim()
+adb -s emulator-5556 shell "am instrument -w -r -e timeout_msec 240000 -e class $classes io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-broad-api31.log 2>&1"
+adb -s emulator-5556 pull /sdcard/pr362-translation-broad-api31.log build/pr362-translation-broad-api31.log
+python "$env:TEMP/opencode/pr362-review/parse-instrumentation.py" build/pr362-translation-broad-api31.log build/pr362-translation-broad-api31-result
+adb -s emulator-5556 shell "am instrument -w -r -e timeout_msec 240000 -e class $classes io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-broad-api36-latest.log 2>&1"
+adb -s emulator-5556 pull /sdcard/pr362-translation-broad-api36-latest.log build/pr362-translation-broad-api36-latest.log
+python "$env:TEMP/opencode/pr362-review/parse-instrumentation.py" build/pr362-translation-broad-api36-latest.log build/pr362-translation-broad-api36-latest-result
+```
+
+The selector file contains the eighteen classes named by the replay log.
+The spare emulator used API 31 first and API 36 later.
+Design review: retain behavioral assertions and provision the existing sample dependencies.
+
+## Playback controls and longer ordered replay
+
+The API 36 full suite failed while the media fixture waited for hidden playback controls.
+The player hides video controls after five seconds of inactivity.
+The fixture now taps the visible video area before waiting for those controls.
+The settings chain deliberately waits for inactivity to exercise this interaction.
+The repair retains font, theme, persistence, recreation, and actual Back assertions.
+The API 36 media class passed three tests in 43.626 seconds.
+The media and reader picker group then passed four tests in 85.281 seconds.
+The parser confirmed complete records without failures or skips for both runs.
+Both instrumentation shell commands and parser commands returned zero.
+Logs: `build/pr362-media-controls-api36.log` and `build/pr362-media-reader-api36.log`.
+
+The test APK build and host gates returned zero.
+All forty-four architecture, design, and line-count tests passed.
+Log: `build/pr362-media-controls-build.log`.
+The UI audit reported zero violations.
+The STE100 and diff checks returned zero.
+Design review: use the existing UI Automator dependency and preserve production behavior.
+
+The longer API 36 replay completed 211 methods in 1,773.803 seconds.
+It recorded 206 passes, one failure, and four assumption skips.
+The parser returned one and confirmed complete protocol records.
+The AAPT2 consent download did not invoke its callback within the existing limit.
+The later AAPT2 integration tests, settings tests, and Open With test passed.
+This result does not resolve the earlier full-run failures.
+Log: `build/pr362-first211-final.log`.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-controls-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-reader-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
+```

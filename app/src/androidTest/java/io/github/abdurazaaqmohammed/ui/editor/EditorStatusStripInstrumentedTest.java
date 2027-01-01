@@ -107,7 +107,7 @@ public class EditorStatusStripInstrumentedTest {
             while (input.read(buffer) != -1) { /* wait for appops */ }
         }
 
-        fixture = File.createTempFile("status-strip-", ".txt", context.getCacheDir());
+        fixture = File.createTempFile("status-strip-", ".txt", context.getFilesDir());
         Files.write(fixture.toPath(), "hello\nworld\n".getBytes(StandardCharsets.UTF_8));
 
         main = (MainActivity) instrumentation.startActivitySync(
@@ -163,8 +163,10 @@ public class EditorStatusStripInstrumentedTest {
     }
 
     @Test public void dexSearchOptionRowsAre48dp() {
-        View dialogContent = LayoutInflater.from(activity)
-                .inflate(R.layout.dialog_search_dex, null, false);
+        AtomicReference<View> inflated = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> inflated.set(LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_search_dex, null, false)));
+        View dialogContent = inflated.get();
         int[] checkboxIds = {
                 R.id.cb_search_subfolders, R.id.cb_match_case, R.id.cb_regex,
                 R.id.cb_exactly_match, R.id.cb_hex, R.id.cb_use_exclude_list
@@ -1521,7 +1523,9 @@ public class EditorStatusStripInstrumentedTest {
                 CodeEditor editor = fragment instanceof UnifiedEditorFragment unified
                         ? unified.getEditor() : null;
                 ready.set(activity.getTextFileEncoding() != null && editor != null
-                        && editor.getText() != null && editor.getLineCount() >= 2);
+                        && editor.getText() != null && editor.getLineCount() >= 2
+                        && ((UnifiedEditorFragment) fragment).editorSession() != null
+                        && activity.supportsAxmlMode());
             });
             if (Boolean.TRUE.equals(ready.get())) return;
             Thread.sleep(200);

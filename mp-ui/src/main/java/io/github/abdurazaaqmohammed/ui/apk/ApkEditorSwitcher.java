@@ -148,6 +148,13 @@ public final class ApkEditorSwitcher {
         Class<?> arscEditorClass = arscEditorPlusActivityClass(dexActivity, target);
         MinimizedEditors.CompanionRestore restore = arscEditorClass == null ? null
                 : MinimizedEditors.takeCompanionRestore(arscEditorClass, target.scopeKey);
+        if (restore == null) {
+            // Upstream (ARSC drawer switch): a parked companion may also be
+            // keyed under the ARSC text editor activity; try it as a fallback.
+            restore = MinimizedEditors.takeCompanionRestore(
+                    io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity.class,
+                    target.scopeKey);
+        }
         if (restore != null) {
             try {
                 performCompanionLaunch(dexActivity, restore.intent, target.scopeKey, restore, null);

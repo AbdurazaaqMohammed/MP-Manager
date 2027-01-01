@@ -201,8 +201,8 @@ public class HardeningDialogInstrumentedTest {
                 assertTrue("Resize preserves encryption draft", box(4).isChecked());
                 if (size[0] == 240) {
                     Button apply = dialog.findViewById(android.R.id.button1);
-                    assertEquals("Narrow large-font fixture reaches shared stacked fallback",
-                            LinearLayout.VERTICAL, ((LinearLayout) apply.getParent()).getOrientation());
+                    assertEquals("Narrow large-font fixture keeps shared horizontal actions",
+                            LinearLayout.HORIZONTAL, ((LinearLayout) apply.getParent()).getOrientation());
                 }
             });
             assertActions();

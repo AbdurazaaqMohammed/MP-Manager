@@ -1,7 +1,8 @@
 # PR #362 follow-up fixes
 
-Status: open repair backlog.
+Status: repairs merged; device acceptance continues.
 Date: 2026-12-30.
+Updated: 2027-01-01.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
 
 This document records work that remains after the PR review.
@@ -109,6 +110,278 @@ All eight ARSC dialog tests passed in the final group.
 Keep the original shared-process failures separate from this result.
 Read the [review record](PR_365_367_REVIEW.md) for commands, counts, and limits.
 
+### PRs #374 through #376
+
+PRs #374, #375, and #376 are merged at `dd283c500`, `3c8153949`, and `43a2686e6`.
+These PRs do not complete the open repairs F01 through F10.
+Use the executed evidence below for the review scope only.
+
+The review used two emulators.
+`emulator-5556` ran Android 7.0, API 24, x86_64.
+`emulator-5558` ran Android 12, API 31, x86_64, with a 1080x1920 screen.
+The API 24 device skips tests that require API 29 or later.
+
+PR #374 fixes:
+
+- Sync the canvas wrapper visibility with the canvas view.
+- Preserve scroll on option changes and use line jumps on equal rows.
+- Include the last line in Select All and use theme colors.
+- Keep RecyclerView tests in unified mode and add `CompareDexCanvasInstrumentedTest`.
+- Passed checks: `CompareDexCanvasInstrumentedTest` and `CompareDexJumpInstrumentedTest` (5 tests).
+- Passed checks: related compare tests (12 tests).
+- Passed checks: JVM compliance tests and the line-count ratchet.
+
+PR #376 fixes:
+
+- Merge the main-branch translation keyboard fix.
+- Detect visible IME insets after the dialog window resizes above the keyboard.
+- Remove the obsolete picker body helper from `FilePickerDialogCapHelper`.
+- Update the wrapped path visibility assertion in `TranslationExportImeInstrumentedTest`.
+- Passed checks: `TranslationExportImeInstrumentedTest` (1 test).
+- Passed checks: `KeyboardUtilBoundedScrollInstrumentedTest` and `BottomBarShortcutPickerDialogInstrumentedTest`.
+- Open failures: `FilePickerDialogInstrumentedTest` and `SettingsControllerDialogInstrumentedTest`.
+- These two failures also occur on the main baseline.
+
+PR #375 fixes:
+
+- Make the tar symlink assertion portable on Windows hosts.
+- Update `HexEditorDialogsInstrumentedTest` and `ChecksumDialogsFeedbackInstrumentedTest` for the new contracts.
+- Lower 12 frozen line caps after line-count reductions.
+- Passed checks: full JVM suite at `1f9a26c5b` (4,279 tests, 0 failures, 12 skips).
+- Passed checks: focused reruns of the two repaired instrumented tests (2 tests).
+- A 33-test group passed except four known ImageViewer failures.
+- Open failures: `DexJumpDialogInstrumentedTest` (3), `ImageViewerComicModeInstrumentedTest` (1), and `ImageViewerDialogsInstrumentedTest` (3).
+- These failures belong to the existing F05, F07, and F09 work.
+
+Do not treat these results as complete application acceptance.
+The full device matrix still requires its prerequisites.
+
+### PRs #377 and #378
+
+PRs #377 and #378 are merged at `a0c87e97c` and `5ff7403ca`.
+These PRs do not complete the open repairs F01 through F10.
+Use the executed evidence below for the review scope only.
+
+The review used `emulator-5556`, Android 7.0, API 24, x86_64, with a 1080x2400 screen.
+The device skips tests that require API 29 or later.
+The review did not execute the complete device suite.
+
+PR #377 fixes:
+
+- Fix the endpoint dialog neutral button compile error.
+- Read DEX bytes before dexlib2 parsing to accept ZIP streams.
+- Keep the endpoint report dialog open after export.
+- Export endpoint reports on a background executor with unused file names.
+- Merge `main` into the PR branch before the merge.
+
+PR #377 checks:
+
+- Passed checks: full JVM suite at `5ff7403ca` (4,306 tests, 0 failures, 12 skips).
+- Passed checks: `check-ui-system.py` (0 violations) and `check-ste100.py` (0 long sentences).
+- Passed checks: endpoint extractor, classifier, ARSC reader, adapter, menu, design, and line-cap tests.
+- Passed checks: endpoint scan of a 6.5 MB APK.
+- The scan found 7 URLs, 11 endpoints, 2 DEX files, and 26,590 ARSC strings.
+- Passed checks: URL filter, search, progress dialog, clipboard copy, and export.
+- Scope limit: the review did not exercise the MCP tool on the device.
+- Scope limit: the review did not wait for the 44.86 MB sample APK scan to finish.
+- Scope limit: the review did not run instrumentation tests for the endpoint dialog.
+
+PR #378 fixes:
+
+- Extract ARSC drawer and toolbar helpers to meet the frozen line caps.
+- Shrink the frozen caps for `ArscTextActivity` and `DexEditorActivity`.
+- Dismiss the toolbar title popup through the activity lifecycle.
+- Use RTL-aware text direction and screen coordinates for the title popup.
+- Refresh the title popup state on theme changes.
+- Merge the updated PR head into `main` after the review merge.
+
+PR #378 checks:
+
+- Passed checks: full JVM suite at `5ff7403ca` (4,306 tests, 0 failures, 12 skips).
+- Passed checks: `check-ui-system.py` (0 violations) and `git diff --check`.
+- Passed checks: design, architecture, and line-cap tests.
+- Passed checks: ARSC text drawer switch to DEX Editor Plus and back.
+- Passed checks: the parked ARSC editor kept the edit, title, cursor, and undo history.
+- Passed checks: title popup quick-tap copy, auto-dismiss, hold pin, and timer restart.
+- Passed checks: the ARSC drawer returned to the table and discarded the edit.
+- Scope limit: the review did not execute the API 29 editor instrumentation tests.
+- Scope limit: the review did not execute an RTL layout check on the device.
+- Scope limit: the review did not execute theme-change checks on the device.
+
+### PR #379 review scope
+
+[PR #379](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/379) changes Cortex terminal output, font controls, and session service lifetime.
+This review leaves F01 through F10 open.
+The terminal service checks do not verify the F01 background-operation service or native writeback.
+
+Review repairs:
+
+- Resolve the main-branch conflict after the terminal helper extraction changed.
+- Inflate the font dialog from XML with the builder context.
+- Restore the previous font preview on dismissal and save only after Done.
+- Render the final output frame while the user reads scrollback.
+- Keep Unicode pairs intact during backspace, overwrite, and split input.
+- Count combining marks and wide characters for tab stops.
+- Forward backspace controls to the transcript to keep chunk boundaries independent.
+- Promote the terminal service during creation before processing a pending release.
+- Permit service startup retries after rejection.
+- Give the reconnect status a 48dp minimum target.
+- Reject failed Git output before building the release archive path.
+
+Executed evidence:
+
+| Check | Exit status | Result |
+| --- | ---: | --- |
+| Focused JVM command below | 0 | 60 tests, no failures or skips |
+| Full JVM and APK command below | 0 | 4,318 tests, no failures, 12 skips; both APKs built |
+| Focused device command below | 0 | Nine tests: eight passed, one assumption skip; two runs |
+| Release command below, first attempt | 1 | APK packaged; archive rejected an invalid Windows path |
+| Release command below, after archive repair | 0 | Unsigned Lite release APK and archive completed |
+| UI audit command below | 0 | Zero violations across two layouts and seven Java files |
+| STE100 command below | 0 | Zero sentences above 20 words |
+| `git diff --check` | 0 | No whitespace errors |
+
+The final device run checked foreground service status and successful retry after a controlled startup rejection.
+The first device run used the earlier service assertions.
+The device used `emulator-5556`, Android 12, API 31, x86_64.
+Both APK metadata files identified the isolated `.editorregression` packages before installation.
+Cortex requires ARM, so the real PTY test skipped on this device.
+The review did not verify real shell output, saturated paste interruption, or background shell survival.
+The review did not verify API 37 service policy, 16 KiB native support, or the complete UI matrix.
+The review did not execute the complete device suite.
+
+Run commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.domain.system.linux.TerminalRulesTest' --tests 'io.github.abdurazaaqmohammed.feature.system.linux.AnsiStripperTest' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+$env:ANDROID_SERIAL = 'emulator-5556'
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.system.linux.CortexShellUiInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.TerminalSessionServiceInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.CortexPtyInstrumentedTest' --console=plain
+.\gradlew.bat :app:assembleLiteRelease --console=plain
+python tools/check-ui-system.py --files app/src/main/AndroidManifest.xml app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/AnsiStripper.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/CortexPtySession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexShellActivity.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalSession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalStore.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/TerminalSessionService.java app/src/main/res/layout/activity_cortex_shell.xml app/src/main/res/layout/dialog_cortex_font_size.xml app/src/main/res/values/strings_cortex_terminal.xml
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md
+git diff --check
+```
+
+The first compile found a conflict-resolution call mismatch; the corrected build passed.
+The release archive used `nogit` because the Gradle subprocess could not read Git identity.
+The release APK lacks a signature because this environment has no release signing credentials.
+Design review: the repair reuses shared controls and execution helpers, preserves module boundaries, and keeps Java files below their caps.
+The dead-code scan found no remaining terminal references to the removed fields or helper.
+No dependency changed.
+Local command logs use the `pr379-` prefix under the Windows temporary directory.
+Gradle XML reports supply the test counts; the device console prints an inconsistent completion count.
+Keep the XML counts as the evidence.
+
+### PR #380 review scope
+
+Read [PR_380_REVIEW.md](PR_380_REVIEW.md) for the repairs, commands, counts, and limits.
+The export tests passed on API 24 and API 31.
+The full JVM suite passed 4,324 tests per flavor, with 12 skips.
+These checks do not close F01 through F10.
+A new API 31 baseline reproduced stale contracts and the symbol settings callback defect.
+The baseline logs are under `build/pr362-baseline`.
+The baseline contains incomplete classes and does not establish complete application acceptance.
+
+### Repair work after PR #380
+
+PR #380 merged at `8d07aafbf`.
+Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for the follow-up repair evidence.
+PR #382 merged these production changes at `423bd8bc5`:
+
+| Commit | Repair |
+| --- | --- |
+| `c37084fa0` | Restore JNI names for the pinned Capstone and Ghidra runtime |
+| `c7fc194fb` | Promote the foreground service before idle shutdown |
+| `970f456b2` | Retain AppOps scroll positions through asynchronous loading |
+| `33c40c02a` | Keep bookmark sheets open after horizontal drags |
+| `1867454d1` | Refresh business dirty state and build flowcharts from document snapshots |
+| `1b9225677` | Preserve theme-pack palettes, field colors, fonts, and file-picker targets |
+| `669a20bf4` | Transfer business undo history when a minimized text editor reopens |
+| `ce4c51c91` | Keep dialog actions horizontal with readable wrapping labels |
+| `d4ddf3159` | Use a shared graph frame with themed controls and 48dp targets |
+| `258194d39` | Order release archive reads after selected packaging tasks |
+
+Focused checks reached all four native writeback save assertions on API 31.
+The API 24 editor replay passed nine supported methods.
+The API 31 full-suite replay completed 819 methods before an input timeout.
+It recorded 799 passes, 13 failures, and seven assumption skips.
+The later API 31 merge-dialog and native-writeback replay passed all eight methods.
+The API 37 device confirms 16 KiB pages.
+The source-built AAPT2 pack now passes on that device.
+Read [AAPT2_PACK.md](AAPT2_PACK.md) for source pins and verification limits.
+PR #383 merged the DjVu repair at `6f7a99f26`.
+The repair passes normal consent, verified download, and rendering on both page sizes.
+Read [DJVU_PACK.md](DJVU_PACK.md) for the source and build record.
+Do not close F01 through F10 from these focused results.
+The original API 37 and 16 KiB matrix remains separate.
+
+### Current repair status
+
+The original findings below describe the review baseline.
+Use this table and the repair results for the current status.
+Do not repeat a completed repair only because its original finding remains in this document.
+
+| Item | Completed repair or executed result | Remaining acceptance |
+| --- | --- | --- |
+| F01 | Foreground promotion repair merged; all four writeback cases passed on API 31 and API 37 | Complete ordered device replay |
+| F02 | JNI bindings repaired; AAPT2 and DjVu passed normal provisioning and execution on both page sizes | ARM execution and API 24 certificate-compatible provisioning |
+| F03 | Current domain interfaces and fixture controls replace obsolete test contracts | Complete ordered device replay |
+| F04 | Progress observers use the current dialog contract; ARSC feedback observes Toast and Snackbar | Complete ordered signing and feedback replay |
+| F05 | Shared dialog geometry, theme-pack palettes, fonts, graph chrome, and targets repaired | Complete gallery and device matrix |
+| F06 | Cache-sensitive fixtures, icon comparisons, framework prompts, and lifecycle setup repaired | Complete shared-process replay |
+| F07 | Dirty state, business history transfer, document snapshots, and compilation fixtures repaired | Complete ordered editor replay |
+| F08 | Settings destination and symbol fixtures repaired; API 24 symbol class passed eleven methods | Complete ordered symbol replay |
+| F09 | Bookmark interception, selection fixtures, safety confirmations, network rows, and picker navigation repaired | Complete ordered navigation replay |
+| F10 | DjVu rendered after normal provisioning; fixed-document selection and quote replay passed | Complete ordered reader replay |
+
+PR #386 merged AAPT2 support at `ee4fdc332` after CI run `53146419148` passed.
+PR #389 merged font and ARSC feedback fixture repairs at `f1b62b292` after CI run `53150667632` passed.
+PR #390 merged SQLite picker cancellation at `f19c8cdf9` after CI run `53151724299` passed.
+PR #391 merged gallery frame waits at `4ebabb59d` after CI run `53155648851` passed.
+PR #392 merged signing and media fixture repairs at `4fdae7b23` after CI run `53157562550` passed.
+PR #393 merged reader and feedback fixture repairs at `f967375c5` after CI run `53163160402` passed.
+The signing profile fixture now observes the temporary alias before asynchronous probing can replace it.
+Seven profile tests passed on API 37.
+The media fixture now confirms the immersive tutorial before sending Back to the focused dialog.
+The media, reader feedback, and signing replay passed nine tests on API 37.
+Each post-merge compliance command returned zero.
+The latest two commands reused six cached passing tests.
+Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for exact commands, counts, failures, and scope limits.
+
+The later reader fixtures passed both tests on API 36 and API 37.
+The grouped reader, comparison, and archive-feedback replay passed eleven tests on API 36.
+The original API 36 runner reported 1,204 tests and 44 failures before these later repairs.
+ADB transport loss left only 875 complete protocol records.
+Keep the runner summary separate from the incomplete protocol counts.
+The complete updated ordered matrix remains open.
+The Ukrainian fixture now restores framework application locales before closing settings activities.
+The ordered API 36 locale, feedback, ARSC, and Jiagu group passed sixteen tests.
+A broader replay completed fifty-two tests with one translation feedback observer failure.
+The later focused MCP and translation group passed all seven tests.
+The MCP fixture now waits for the named seeded rule before deletion.
+Keep the ordered translation failure separate from its focused pass.
+PR #397 merged the locale and MCP repairs at `1ad40f717` after CI passed.
+Later ordered locale groups passed eleven tools tests and eight picker, password-manager, accessibility, and gallery tests.
+A fresh API 36 full run uses these merged repairs and the provisioned prerequisites.
+That run found an AAPT2 JNI link failure; compiler diagnostics now appear in assertion messages.
+The API 37 full run retains its earlier source and locale leak.
+A separate ordered AAPT2 replay exposed an inherited file-stream lock during global output flushing.
+The runner now flushes command output only; the native regression test checks both output streams.
+The repaired group completed twenty-three methods: twenty-two passed and one skipped by assumption.
+Both full runs retain their original APKs and failure records.
+The translation feedback fixture now isolates its hint preference and waits for the parsed model.
+Its API 31 signing and translation group passed nine tests.
+The earlier ordered feedback failure remains open pending verification.
+PR #400 merged the translation setup repair at `7dba45b3c` after CI passed.
+The broader API 31 and API 36 replays each passed all fifty-two tests with complete protocol records.
+The API 31 plugin replay passed seven tests after sample installation.
+Neither focused result replaces the active full-suite results.
+The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
+That replay includes SMB file operations and mDNS discovery.
+Remaining acceptance includes ARM execution and the complete ordered device matrix.
+The API 37 storage replay passed both tests after a disposable virtual volume became available.
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
@@ -118,13 +391,13 @@ Use the inventory in section 4 to retain coverage of every original failing clas
 ### F01. Foreground-service lifecycle and native writeback
 
 Priority: first.
-Classification: observed crash on both revisions; writeback acceptance remains incomplete.
+Classification: repaired lifecycle race; all four focused writeback cases now reach their save assertions.
 
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java:27–53`.
-Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java:1702–1715`.
+Read `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java`.
+Read `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java`.
 The service crash reports `ForegroundServiceDidNotStartInTimeException`.
 The service starts and stops through independent progress paths.
-Source comparison does not establish the precise race.
+The merged repair promotes the service during creation before idle shutdown can run.
 
 - Record service creation, promotion, stop requests, and operation lifetime.
 - Reproduce rapid completion and activity recreation without suppressing the crash.

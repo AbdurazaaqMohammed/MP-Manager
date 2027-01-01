@@ -192,7 +192,7 @@ public final class FileHandlerRegistry {
                 // staged from an elevated folder, keep the original parent as the
                 // base dir instead of the staging cache.
                 opener.withReadableCopy(file, readable -> {
-                    if (opener.checksumDialogs != null) opener.checksumDialogs.showHashVerifyDialog(readable, file.getParentFile());
+                    if (opener.checksumDialogs != null) opener.checksumDialogs.showHashVerifyDialog(readable, file.getParentFile(), file.getName());
                     else opener.openWithDefaultOrDialog(readable, fileName);
                 });
             }

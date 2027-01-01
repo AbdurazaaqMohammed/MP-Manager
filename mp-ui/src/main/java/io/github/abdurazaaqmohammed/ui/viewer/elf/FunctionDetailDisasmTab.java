@@ -294,13 +294,6 @@ final class FunctionDetailDisasmTab {
             activity.renderedInstructionRows.put(inst.address, row);
         }
     }
-    void applyInsnRowSelectionBg(FunctionDetailActivity activity, View row, boolean selected) {
-        if (selected) {
-            row.setBackgroundColor(MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSecondaryContainer, Color.TRANSPARENT));
-        } else {
-            row.setBackground(ContextCompat.getDrawable(activity, R.drawable.bg_ripple));
-        }
-    }
     SpannableStringBuilder highlightAsmSyntax(FunctionDetailActivity activity, String text) {
         SpannableStringBuilder sb = new SpannableStringBuilder(text);
         if (text == null || text.isEmpty()) return sb;
@@ -367,7 +360,8 @@ final class FunctionDetailDisasmTab {
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
 
         TextView addr = new TextView(activity);
-        addr.setText(activity.formatHex(inst.address));
+        String addrText = activity.formatHex(inst.address);
+        addr.setText(activity.searchOps.styleAddrText(activity, addrText));
         addr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         addr.setTypeface(Typeface.MONOSPACE);
         addr.setTextColor(palette.addr);
@@ -379,77 +373,12 @@ final class FunctionDetailDisasmTab {
         textColumn.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        String line = inst.fullAsm != null && !inst.fullAsm.isEmpty()
-                ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
+        FunctionInsnDisplay.Result built = activity.searchOps.buildInsnDisplay(activity, inst);
+        String line = built.rawLine;
         long branchTarget = inst.branchTarget;
-        String annotation = "";
-        if (branchTarget > 0) {
-            long lookup = FunctionDetailActivity.port().normalizeSymbolAddress(branchTarget, activity.isArm64);
-            ArmFunction target = activity.functionByVa.get(lookup);
-            if (target != null && (activity.currentFunction == null || target.vaddr != activity.currentFunction.vaddr)) {
-                annotation = "  <" + target.getDisplayName() + ">";
-            } else if (activity.functionIsDart && activity.dartFuncNames != null) {
-                String dName = activity.dartFuncNames.get(lookup);
-                if (dName != null && !dName.isEmpty()) {
-                    annotation = "  <" + dName + ">";
-                }
-            }
-        }
 
-        if (annotation.isEmpty() && activity.functionIsDart && activity.dartPoolNotes != null && !activity.dartPoolNotes.isEmpty()
-                && (line.contains("X27") || line.contains("x27"))) {
-            int hash = line.indexOf('#');
-            if (hash >= 0) {
-                int endIdx = hash + 1;
-                while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
-                        || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
-                        || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
-                        || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) {
-                    endIdx++;
-                }
-                String tok = line.substring(hash + 1, endIdx);
-                try {
-                    long poolOff = (tok.startsWith("0x") || tok.startsWith("0X"))
-                            ? Long.parseUnsignedLong(tok.substring(2), 16)
-                            : Long.parseLong(tok);
-                    String note = activity.dartPoolNotes.get(poolOff);
-                    if (note != null && !note.isEmpty()) {
-                        annotation = "  ; PP -> " + note;
-                    }
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        if (annotation.isEmpty() && activity.functionIsDart) {
-            String low = line.toLowerCase(Locale.ROOT);
-            if (low.startsWith("brk")) {
-                annotation = "  ; Throw or rethrow stub";
-            } else {
-                String sem = activity.dartSemanticAnnotation(line);
-                if (sem != null && !sem.isEmpty()) {
-                    annotation = "  ; " + sem;
-                }
-            }
-        }
-        if (annotation.isEmpty() && !activity.functionIsDart && activity.isArm64
-                && (line.contains("[X0") || line.contains("[x0")) && line.contains("#")) {
-            int hash = line.indexOf('#');
-            int endIdx = hash + 1;
-            while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
-                    || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
-                    || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
-                    || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) endIdx++;
-            String tok = line.substring(hash + 1, endIdx);
-            try {
-                long off = (tok.startsWith("0x") || tok.startsWith("0X"))
-                        ? Long.parseUnsignedLong(tok.substring(2), 16) : Long.parseLong(tok);
-                String jni = FunctionDetailActivity.port().lookupJniEnv64(off);
-                if (jni != null) annotation = "  ; JNIEnv->" + jni;
-            } catch (NumberFormatException ignored) {}
-        }
         TextView asm = new TextView(activity);
-        String displayLine = activity.formatDartStyleAsm(line, activity.functionIsDart && activity.isArm64);
-        asm.setText(highlightAsmSyntax(activity, displayLine + annotation));
+        asm.setText(activity.searchOps.styleInsnText(activity, built.displayText));
         asm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         asm.setTypeface(Typeface.MONOSPACE);
         asm.setTextColor(palette.normal);
@@ -464,6 +393,7 @@ final class FunctionDetailDisasmTab {
         AppFont.applyTo(hex);
         textColumn.addView(hex);
 
+        row.setTag(new FunctionDetailSearchOps.InsnRowRefs(addr, asm, addrText, built.displayText));
         row.addView(addr);
         row.addView(textColumn);
         if (branchTarget > 0) {
@@ -485,8 +415,7 @@ final class FunctionDetailDisasmTab {
         row.setMinimumHeight(activity.dp(44));
         row.setClickable(true);
         row.setFocusable(true);
-        boolean isSelected = activity.selectedInstructionVa > 0 && inst.address == activity.selectedInstructionVa;
-        applyInsnRowSelectionBg(activity, row, isSelected);
+        activity.searchOps.applyInsnRowBackground(activity, row, inst.address);
         row.setOnClickListener(v -> {
             if (activity.selectedInstructionVa == inst.address) {
                 // Second tap on already-selected instruction opens Edit activity.instructions dialog.
@@ -497,9 +426,9 @@ final class FunctionDetailDisasmTab {
                 activity.selectedInstructionVa = inst.address;
                 if (prevVa > 0) {
                     View prevRow = activity.renderedInstructionRows.get(prevVa);
-                    if (prevRow != null) applyInsnRowSelectionBg(activity, prevRow, false);
+                    if (prevRow != null) activity.searchOps.applyInsnRowBackground(activity, prevRow, prevVa);
                 }
-                applyInsnRowSelectionBg(activity, row, true);
+                activity.searchOps.applyInsnRowBackground(activity, row, inst.address);
                 if (activity.subtitleView != null) {
                     activity.subtitleView.setText(activity.getDisplayName() + " · VA " + activity.formatHex(inst.address));
                 }

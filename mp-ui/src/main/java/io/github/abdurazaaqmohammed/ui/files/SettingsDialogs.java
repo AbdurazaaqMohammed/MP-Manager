@@ -104,12 +104,15 @@ public final class SettingsDialogs {
         return chevron;
     }
 
-    /** Adds a middle-ellipsized path value text to a row body. */
+    /** Adds a path value text to a row body. Path ids ellipsize at the
+     * start with LTR direction; label values ellipsize at the end. */
     public static TextView mpPathText(MpFields.SettingsRow row, int pathId) {
         TextView path = new TextView(row.root.getContext());
         path.setId(pathId);
         path.setSingleLine(true);
-        path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        boolean isPath = pathId != R.id.accentColorValue && pathId != R.id.installedThemesValue;
+        path.setEllipsize(isPath ? TextUtils.TruncateAt.START : TextUtils.TruncateAt.END);
+        if (isPath) path.setTextDirection(View.TEXT_DIRECTION_LTR);
         androidx.core.widget.TextViewCompat.setTextAppearance(
                 path, R.style.TextAppearance_MPManager_BodySmall);
         path.setTextColor(MaterialColors.getColor(path,

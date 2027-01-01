@@ -79,7 +79,7 @@ public class SharedEntryActivity extends BaseActivity {
 
     private static final Set<String> IMAGE_EXTS = new HashSet<>(Arrays.asList(
             "png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "svgz", "heic", "heif",
-            "avif", "ico", "tif", "tiff", "dng", "psd"));
+            "avif", "avifs", "livp", "jxl", "ico", "tif", "tiff", "dng", "psd"));
 
     private static final Set<String> TEXT_EXTS = new HashSet<>(Arrays.asList(
             "txt", "md", "markdown", "json", "xml", "html", "htm", "css", "csv",

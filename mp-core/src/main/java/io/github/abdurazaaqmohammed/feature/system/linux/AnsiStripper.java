@@ -21,8 +21,19 @@ public final class AnsiStripper {
     /**
      * Stands for "erase from the cursor to the end of the line", which is what ESC [ K means. The
      * screen cannot resize a line on its own, so it needs the marker instead of the sequence.
+     *
+     * <p>The markers live in the private use area: a NUL byte used to stand for this one, which
+     * made every NUL that a program wrote erase the rest of the line.
      */
-    public static final char CLEAR_TO_END = '\u0000';
+    public static final char CLEAR_TO_END = '\uE000';
+
+    /** Stands for "erase the whole screen", which is what ESC [ 2 J and ESC [ 3 J mean. */
+    public static final char CLEAR_SCREEN = '\uE001';
+
+    /** Neither a NUL byte nor a marker is text that a program meant to show. */
+    private static boolean isMarker(char c) {
+        return c == 0 || c == CLEAR_TO_END || c == CLEAR_SCREEN;
+    }
 
     /** Nothing special is being read. */
     private static final int TEXT = 0;
@@ -51,17 +62,14 @@ public final class AnsiStripper {
             char c = chunk.charAt(i);
             switch (state) {
                 case TEXT:
-                    if (c == ESCAPE) {
+                    if (isMarker(c)) {
+                        // Control data, not text: a program that writes a NUL or a marker of its
+                        // own must not be able to erase the line or the screen with it.
+                        break;
+                    } else if (c == ESCAPE) {
                         state = ESCAPE_SEEN;
                     } else if (c == BACKSPACE) {
-                        // A backspace erases the last character of what was already produced.
-                        if (out.length() > 0) {
-                            out.setLength(out.length() - 1);
-                        } else {
-                            // This chunk has produced nothing yet, so the character to erase is
-                            // the last one of the chunk before it: the screen takes that one away.
-                            out.append(c);
-                        }
+                        out.append(c);
                     } else if (c == BELL) {
                         // A bell is a sound, not a character.
                         break;
@@ -93,10 +101,26 @@ public final class AnsiStripper {
                     break;
                 case CONTROL_SEQUENCE:
                     if (c >= 0x40 && c <= 0x7e) {
-                        if (c == 'K' && (csi.length() == 0 || csi.toString().equals("0"))) {
-                            // A line drawn over a longer one keeps the old tail unless the
-                            // program erases the rest: pass that on to the screen.
-                            out.append(CLEAR_TO_END);
+                        // The parameters decide how much is erased; the plain sequence and 0 are
+                        // the same thing in the standard and erase to the end of the line.
+                        String parameters = csi.toString();
+                        if (c == 'K') {
+                            if (parameters.isEmpty() || parameters.equals("0")) {
+                                // A line drawn over a longer one keeps the old tail unless the
+                                // program erases the rest: pass that on to the screen.
+                                out.append(CLEAR_TO_END);
+                            } else if (parameters.equals("2")) {
+                                // Erase the whole line: a carriage return followed by an erase to
+                                // the end leaves the same empty line.
+                                out.append('\r').append(CLEAR_TO_END);
+                            }
+                        } else if (c == 'J') {
+                            if (parameters.isEmpty() || parameters.equals("0")) {
+                                out.append(CLEAR_TO_END);
+                            } else if (parameters.equals("2") || parameters.equals("3")) {
+                                // clear(1) and a full screen redraw both start from a blank screen.
+                                out.append(CLEAR_SCREEN);
+                            }
                         }
                         state = TEXT;
                     } else if (csi.length() < 16) {

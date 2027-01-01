@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
+import io.github.abdurazaaqmohammed.util.io.InstallStagingCleanup;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
@@ -95,6 +96,8 @@ final class SettingsCacheOps {
                 deleteCleanableDirContents(activity.getCacheDir());
                 deleteCleanableDirContents(activity.getExternalCacheDir());
                 ArchiveStagingStore.pruneMissingFromDisk();
+                InstallStagingCleanup.sweepAppStaging(activity);
+                InstallStagingCleanup.sweepShellTmp(activity);
             } catch (Exception ignored) {
             }
             long after = calculateTotalCacheBytes(activity);

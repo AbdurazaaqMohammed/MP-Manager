@@ -63,6 +63,10 @@ final class FunctionDetailHexTab {
         int gutterCol = FunctionDetailActivity.withAlpha(MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT), 0x28);
         int dimCol = FunctionDetailActivity.withAlpha(MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT), 0x33);
         int selBg = FunctionDetailActivity.withAlpha(secondary, 0x99);
+        int searchBg = FunctionDetailActivity.withAlpha(MaterialColors.getColor(activity,
+                com.google.android.material.R.attr.colorTertiary, Color.TRANSPARENT), 0x44);
+        int currentSearchBg = FunctionDetailActivity.withAlpha(MaterialColors.getColor(activity,
+                com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT), 0x88);
 
         // Status bar text showing currently selected byte offset (e.g. "OFF 00AD435C").
         TextView offStatus = new TextView(activity);
@@ -77,10 +81,12 @@ final class FunctionDetailHexTab {
 
         // 16-byte-per-row Canvas Hex + ASCII grid (matches MT Manager layout).
         MtHexGridView grid = new MtHexGridView(activity, buf, read, baseAligned, fnStart, fnEnd,
-                onSurface, onSurfaceVariant, dividerCol, gutterCol, dimCol, selBg, onSecondary);
+                onSurface, onSurfaceVariant, dividerCol, gutterCol, dimCol, selBg, onSecondary,
+                searchBg, currentSearchBg);
         grid.setOnOffsetSelected(selOff -> {
             offStatus.setText(String.format(Locale.US, "OFF %08X", selOff & 0xFFFFFFFFL));
         });
+        activity.searchOps.noteHexWindow(baseAligned, buf, read, grid);
         offStatus.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {

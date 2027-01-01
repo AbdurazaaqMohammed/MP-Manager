@@ -104,6 +104,7 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | Modified entry rules | `ModifiedEntryRules` | `mp-core/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ModifiedEntryRules.java` | Shared by `ApkResultHandler` | A second modified entry decision | `ModifiedEntryRules` with its JUnit tests |
 | Staged entry rules | `StagedEntryRules` | `mp-core/src/main/java/io/github/abdurazaaqmohammed/domain/apk/StagedEntryRules.java` | Shared by `ApkResultHandler` | A second staged entry decision | `StagedEntryRules` with its JUnit tests |
 | Install queue policy | `InstallQueuePolicy` | `mp-core/src/main/java/io/github/abdurazaaqmohammed/domain/apk/InstallQueuePolicy.java` | Shared by `ApkInstallDialogHelper` | A second install queue decision | `InstallQueuePolicy` with its JUnit tests |
+| APK endpoint extraction | `ServiceLocator.apkToolsEndpoints()` | `mp-core/src/main/java/io/github/abdurazaaqmohammed/domain/apk/tools/ApkEndpointTools.java` | Scan APK DEX and resource strings for `ApkEndpointDialog` and MCP `mp_apk_extract_endpoints` | A second DEX or ARSC endpoint scanner | `data/apk/tools/ApkEndpointToolsImpl` |
 
 ## Shared utilities — util
 
@@ -140,6 +141,14 @@ Compose pages from these standard components.
 | File name text | `FileNameTextView` | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/common/views/FileNameTextView.java` | File name rows with visible extensions | A second file name view | `FileNameTextView` |
 | Minimized editor registry | `MinimizedEditors` | `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/MinimizedEditors.java` | Park, restore and discard minimized editor sessions | A second minimize registry | `MinimizedEditors` + the `Host` port |
 | Minimized host port | `MinimizedEditors.Host` | nested in `MinimizedEditors` | Supply the shell: main activity class, staged archive lookup, detached session discard, drawer refresh | Reflection into `ui.main` or `re.*` from `ui/common` | `App` composition root binding |
+
+## Graph dialog frame
+
+`GraphDialogFrame` hosts a graph canvas with actions and collapsible block details.
+Path: `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/GraphDialogFrame.java`.
+Consumer: `re/ui/CfgDialog`.
+Pass a canvas view and callbacks without graph model dependencies.
+Extend this frame instead of copying its controls.
 
 ## PLANNED (not existing)
 

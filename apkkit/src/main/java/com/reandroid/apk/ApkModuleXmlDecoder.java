@@ -203,27 +203,6 @@ public class ApkModuleXmlDecoder extends ApkModuleDecoder implements Predicate<E
             index++;
         }
     }
-    private static boolean isCaseInsensitiveDirectory(File directory) {
-        if (directory == null) {
-            return false;
-        }
-        if (!directory.exists() && !directory.mkdirs()) {
-            return false;
-        }
-        File probe = new File(directory, ".mp_case_probe_AbC");
-        File lower = new File(directory, ".mp_case_probe_abc");
-        try {
-            if (!probe.createNewFile() && !probe.isFile()) {
-                return false;
-            }
-            return lower.exists();
-        } catch (IOException ignored) {
-            return false;
-        } finally {
-            //noinspection ResultOfMethodCallIgnored
-            probe.delete();
-        }
-    }
     private void decodeResFile(File mainDirectory, ResFile resFile)
             throws IOException{
         if(resFile.isBinaryXml()){

@@ -71,8 +71,8 @@ def execText = { List<String> cmd ->
         pb.redirectErrorStream(true)
         def p = pb.start()
         def text = p.inputStream.getText('UTF-8')
-        p.waitFor()
-        return text != null ? text.trim() : ''
+        int status = p.waitFor()
+        return status == 0 && text != null ? text.trim() : ''
     } catch (Exception ignored) {
         return ''
     }
@@ -81,7 +81,7 @@ def execText = { List<String> cmd ->
 def gitSha = execText(['git', 'rev-parse', 'HEAD'])
 def gitBranch = execText(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
 def gitDirty = execText(['git', 'status', '--porcelain', '--untracked-files=no']).length() > 0
-def gitShort = gitSha ? gitSha.substring(0, Math.min(10, gitSha.length())) : 'nogit'
+def gitShort = gitSha ==~ /[0-9a-fA-F]{40,64}/ ? gitSha.substring(0, 10) : 'nogit'
 
 def stamp = new Date().format("yyyyMMdd-HHmmss")
 def archiveBase = new File(repoRoot, 'release-optimization')
@@ -363,6 +363,8 @@ tasks.register('archiveReleaseOptimization') {
     group = 'release optimization'
     description = 'Archives R8/resource mappings and generates size, duplicate, alignment and signature reports for release APKs.'
 
+    // Finish selected APK packaging tasks before reading the shared output directory.
+    mustRunAfter(tasks.matching { it.name ==~ /package[A-Z].*/ })
     inputs.dir(mappingRoot)
     inputs.dir(apkRoot)
     inputs.dir(resMapRoot)

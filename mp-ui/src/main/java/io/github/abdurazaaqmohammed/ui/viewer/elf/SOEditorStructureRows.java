@@ -20,6 +20,7 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -294,6 +295,15 @@ final class SOEditorStructureRows {
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(content);
         b.setView(scroll);
+        if (activity.soPath != null && e != null
+                && (e.category == ElfStructureData.CAT_LIBRARIES
+                || e.category == 100 + ElfStructureData.EXTRA_DYNAMIC)) {
+            b.setNeutralButton(R.string.so_editor_action_edit, (d, w) -> {
+                d.dismiss();
+                SoDynamicEditDialogs.open(activity, new File(activity.soPath), e,
+                        activity::queueDynamicPatch);
+            });
+        }
         b.setPositiveButton(R.string.so_editor_close, (d, w) -> d.dismiss());
         showDialog(activity, b);
     }

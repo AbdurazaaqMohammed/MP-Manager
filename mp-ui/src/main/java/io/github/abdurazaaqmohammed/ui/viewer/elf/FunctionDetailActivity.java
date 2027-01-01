@@ -139,6 +139,7 @@ public class FunctionDetailActivity extends BaseActivity {
     final FunctionDetailXrefsSheet xrefsSheet = new FunctionDetailXrefsSheet();
     final FunctionDetailEditDialog editDialog = new FunctionDetailEditDialog();
     final FunctionDetailDisasmTab disasmTab = new FunctionDetailDisasmTab();
+    final FunctionDetailSearchOps searchOps = new FunctionDetailSearchOps();
     final FunctionDetailCfgTab cfgTab = new FunctionDetailCfgTab();
     final FunctionDetailDecompileTab decompileTab = new FunctionDetailDecompileTab();
     final FunctionDetailPatchOps patchOps = new FunctionDetailPatchOps();
@@ -337,8 +338,10 @@ public class FunctionDetailActivity extends BaseActivity {
     void renderCurrentTab() {
         contentContainer.removeAllViews();
         renderedInstructionRows.clear();
+        searchOps.onRenderStart();
         int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
         int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        searchOps.updateSearchBarVisibility(this);
 
         if (analyzing) {
             renderPlaceholderTab(getString(R.string.so_editor_tab_hex_loading), onSurfaceVariant);
@@ -368,6 +371,15 @@ public class FunctionDetailActivity extends BaseActivity {
                 renderControlFlowList(onSurface, onSurfaceVariant);
                 break;
         }
+        if (currentTab == TAB_HEX || currentTab == TAB_DISASSEMBLY) {
+            searchOps.performSearch(this, false);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        searchOps.destroy();
+        super.onDestroy();
     }
 
 

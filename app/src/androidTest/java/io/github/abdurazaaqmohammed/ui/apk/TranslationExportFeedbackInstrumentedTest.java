@@ -43,6 +43,7 @@ import com.google.android.material.color.MaterialColors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.translation.TranslationExportDialog;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
@@ -69,6 +70,9 @@ public class TranslationExportFeedbackInstrumentedTest {
     private Context context;
     private SharedPreferences prefs;
     private Map<String, ?> prefsBefore;
+    private SharedPreferences hints;
+    private Map<String, ?> hintsBefore;
+    private File probe;
     private ArscEditorPlusActivity host;
     private TranslationExportDialog exportDialog;
     private final ConcurrentLinkedQueue<String> toastTexts = new ConcurrentLinkedQueue<>();
@@ -79,6 +83,9 @@ public class TranslationExportFeedbackInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
+        hints = context.getSharedPreferences(EditorLongPressHints.PREFS_NAME, Context.MODE_PRIVATE);
+        hintsBefore = new HashMap<>(hints.getAll());
+        assertTrue(hints.edit().putBoolean(EditorLongPressHints.prefKey("arsc_editor_plus"), true).commit());
         // Non-root startup so the activity never blocks on a su grant dialog.
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString("working_mode", "non_root")
@@ -97,7 +104,7 @@ public class TranslationExportFeedbackInstrumentedTest {
         });
         // A real resources.arsc (extracted from the test APK) so the editor
         // load succeeds and the activity stays alive for the legs.
-        File probe = new File(context.getCacheDir(), "probe-resources.arsc");
+        probe = File.createTempFile("translation-feedback-", ".arsc", context.getFilesDir());
         boolean extracted = false;
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(
                 new File(context.getApplicationInfo().sourceDir))) {
@@ -123,6 +130,8 @@ public class TranslationExportFeedbackInstrumentedTest {
             exportDialog = readExportDialog();
             return exportDialog != null;
         }, "Export dialog constructed");
+        pollUntil(() -> host.data != null && !host.data.stringEntries("").isEmpty(),
+                "ARSC model loaded before export checks");
     }
 
     @Test public void previewCountLabelUsesOnSurfaceVariantToken() throws Exception {
@@ -146,9 +155,14 @@ public class TranslationExportFeedbackInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
+        if (probe != null) {
+            new File(probe.getPath() + ".bak").delete();
+            probe.delete();
+        }
         if (prefsBefore != null) {
             instrumentation.runOnMainSync(() -> {
                 restore(prefs, prefsBefore);
+                restore(hints, hintsBefore);
                 AppFont.invalidate();
                 ThemeRegistry.reload(context);
             });
@@ -212,7 +226,7 @@ public class TranslationExportFeedbackInstrumentedTest {
             seen[0] = toastTexts.contains(expected) || snackbarShown(expected);
             if (!seen[0]) Thread.sleep(200);
         }
-        assertTrue("Feedback shown via MpFeedback: " + expected, seen[0]);
+        assertTrue("Feedback shown via MpFeedback: " + expected + "; observed=" + toastTexts, seen[0]);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 

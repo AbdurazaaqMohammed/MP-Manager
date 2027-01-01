@@ -129,6 +129,9 @@ final class FunctionDetailUiBuilder {
 
         root.addView(activity.tabStrip);
 
+        // ---- Inline search bar (Hex / Disassembly tabs) ----
+        root.addView(activity.searchOps.createBar(activity));
+
         // ---- Content area ----
         activity.contentScroll = new ScrollView(activity);
         activity.contentScroll.setFillViewport(true);

@@ -102,4 +102,6 @@
     <item name="minimizedBubble" type="id" />
     <item name="paneResizeExitButton" type="id" />
     <item name="editor_invisible_hints" type="id" />
+    <item name="tag_smart_title_wired" type="id" />
+    <item name="tag_dialog_inset_state" type="id" />
 </resources>

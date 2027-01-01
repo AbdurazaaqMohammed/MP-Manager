@@ -493,7 +493,11 @@ public final class MpFields {
                                             @Nullable CharSequence label,
                                             boolean checked,
                                             @Nullable ValueListener<Boolean> onChanged) {
-        return initToggle(context, new MaterialCheckBox(context), label, checked, onChanged);
+        MaterialCheckBox box = initToggle(context, new MaterialCheckBox(context), label, checked, onChanged);
+        // Upstream: explicit Material3 on-surface text color for checkbox rows.
+        box.setTextColor(com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorOnSurface));
+        return box;
     }
 
     @NonNull

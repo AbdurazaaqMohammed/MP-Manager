@@ -30,7 +30,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.view.inspector.WindowInspector;
 import android.widget.EditText;
 import android.widget.ListView;
-import android.widget.ScrollView;
+import androidx.core.widget.NestedScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -318,7 +318,9 @@ public class SetEditDialogsInstrumentedTest {
         SettingEntry entry = new SettingEntry(SettingType.GLOBAL, "mp_long_value", value.toString());
         View edit = openEdit(entry);
         EditText input = all(edit, TextInputEditText.class).get(0);
-        ScrollView body = all(edit, ScrollView.class).get(0);
+        View ancestor = input;
+        while (!(ancestor instanceof NestedScrollView)) ancestor = (View) ancestor.getParent();
+        NestedScrollView body = (NestedScrollView) ancestor;
         instrumentation.runOnMainSync(() -> {
             ViewGroup.LayoutParams params = body.getLayoutParams();
             params.height = dp(200);
@@ -865,7 +867,7 @@ public class SetEditDialogsInstrumentedTest {
     private void capture(View root, String filename) throws Exception {
         hideIme(root);
         instrumentation.runOnMainSync(() -> {
-            ScrollView scroll = all(root, ScrollView.class).get(0);
+            NestedScrollView scroll = all(root, NestedScrollView.class).get(0);
             scroll.fullScroll(View.FOCUS_UP);
         });
         instrumentation.waitForIdleSync();

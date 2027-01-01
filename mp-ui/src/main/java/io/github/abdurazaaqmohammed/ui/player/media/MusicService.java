@@ -225,19 +225,30 @@ public class MusicService extends Service implements PlayerSessionListener {
     }
 
     private Bitmap loadArtwork(PlayerQueueItem item) {
+        // Videos rarely carry cover art. Parsing a very large MP4 on every
+        // notification update costs memory and I/O for no visible benefit.
+        if (item == null || item.isVideo) return null;
         Uri uri = item.uriString != null ? Uri.parse(item.uriString)
                 : (item.path != null ? Uri.fromFile(new File(item.path)) : null);
         if (uri == null) return null;
+        String key = uri.toString() + "|" + item.title;
+        if (key.equals(lastArtworkKey)) return lastArtwork;
+        lastArtworkKey = key;
+        lastArtwork = null;
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         try {
             mmr.setDataSource(this, uri);
-            return BitmapUtils.decodeSampled(mmr.getEmbeddedPicture(), 512);
+            lastArtwork = BitmapUtils.decodeSampled(mmr.getEmbeddedPicture(), 512);
+            return lastArtwork;
         } catch (Exception ignored) {
             return null;
         } finally {
             try { mmr.release(); } catch (Exception ignored) {}
         }
     }
+
+    private String lastArtworkKey;
+    private Bitmap lastArtwork;
 
     private final BroadcastReceiver notificationReceiver = new BroadcastReceiver() {
         @Override

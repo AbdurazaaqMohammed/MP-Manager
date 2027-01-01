@@ -54,20 +54,17 @@ public class DialogUtil {
     public static void applyAppFont(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        SmartTitleHelper.applyToDialog(dialog);
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    /**
-     * Keeps a dialog's action buttons readable without ever eclipsing siblings:
-     * fits them onto one compact horizontal row whenever possible, and locks
-     * AppCompat {@link ButtonBarLayout} auto-stacking off so fallback vertical
-     * stacking never reverts to horizontal with full-width children.
-     */
+    /** Keeps dialog actions horizontal with wrapping labels and 48dp targets. */
     public static void keepButtonsHorizontal(AlertDialog dialog) {
         if (dialog == null) return;
+        SmartTitleHelper.applyToDialog(dialog);
         View decor = dialog.getWindow() == null ? null : dialog.getWindow().getDecorView();
         if (decor == null) return;
         LinearLayout panel = buttonPanel(dialog);
@@ -158,28 +155,29 @@ public class DialogUtil {
                     if (lp instanceof LinearLayout.LayoutParams llp) {
                         llp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
                         llp.weight = 0;
-                        llp.leftMargin = sideMargin;
-                        llp.rightMargin = sideMargin;
+                        llp.setMarginStart(sideMargin);
+                        llp.setMarginEnd(sideMargin);
                         llp.topMargin = 0;
                         llp.bottomMargin = 0;
                         btn.setLayoutParams(llp);
                     }
                 }
             } else {
-                panel.setOrientation(LinearLayout.VERTICAL);
-                panel.setGravity(Gravity.END);
+                panel.setOrientation(LinearLayout.HORIZONTAL);
+                panel.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
                 for (Button btn : visibleButtons) {
-                    btn.setMaxLines(2);
-                    btn.setEllipsize(TextUtils.TruncateAt.END);
-                    btn.setPadding(dp(context, 14), btn.getPaddingTop(), dp(context, 14), btn.getPaddingBottom());
+                    btn.setSingleLine(false);
+                    btn.setMaxLines(Integer.MAX_VALUE);
+                    btn.setEllipsize(null);
+                    btn.setPaddingRelative(dp(context, 4), btn.getPaddingTop(), dp(context, 4), btn.getPaddingBottom());
                     btn.setMinWidth(minBtnW);
                     btn.setMinimumWidth(minBtnW);
                     ViewGroup.LayoutParams lp = btn.getLayoutParams();
                     if (lp instanceof LinearLayout.LayoutParams llp) {
-                        llp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-                        llp.weight = 0;
-                        llp.leftMargin = 0;
-                        llp.rightMargin = 0;
+                        llp.width = 0;
+                        llp.weight = 1;
+                        llp.setMarginStart(sideMargin);
+                        llp.setMarginEnd(sideMargin);
                         llp.topMargin = dp(context, 2);
                         llp.bottomMargin = dp(context, 2);
                         btn.setLayoutParams(llp);

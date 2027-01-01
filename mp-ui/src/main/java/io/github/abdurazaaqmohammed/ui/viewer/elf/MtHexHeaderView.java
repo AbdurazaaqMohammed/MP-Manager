@@ -6,11 +6,13 @@ import android.view.View;
 
 /** Fixed column header matching MT Manager: 0..F | 0123456789ABCDEF. */
 final class MtHexHeaderView extends View {
-    private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Paint paint =
+            new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Paint divPaint = new android.graphics.Paint();
     private final int bgColor;
     private static final String[] HEX_DIGITS = {
-            "0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"
+            "0", "1", "2", "3", "4", "5", "6", "7",
+            "8", "9", "A", "B", "C", "D", "E", "F"
     };
 
     MtHexHeaderView(Context ctx, int textColor, int bgColor, int divColor) {

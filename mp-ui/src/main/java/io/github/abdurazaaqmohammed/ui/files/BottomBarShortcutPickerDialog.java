@@ -72,12 +72,6 @@ public final class BottomBarShortcutPickerDialog {
             if (dialogRef[0] != null) dialogRef[0].dismiss();
         });
         recyclerView.setLayoutManager(new LinearLayoutManager(activity));
-        int maxListHeight = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.44f);
-        ViewGroup.LayoutParams listLp = recyclerView.getLayoutParams();
-        if (listLp != null) {
-            listLp.height = Math.max((int) (200 * activity.getResources().getDisplayMetrics().density), maxListHeight);
-            recyclerView.setLayoutParams(listLp);
-        }
         recyclerView.setAdapter(adapter);
 
         BottomBarShortcutCategory[] activeFilter = {BottomBarShortcutCategory.DEFAULT}; // DEFAULT = All

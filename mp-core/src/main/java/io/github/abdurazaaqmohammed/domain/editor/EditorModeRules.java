@@ -49,7 +49,8 @@ public final class EditorModeRules {
             case "kt":
             case "kts":
             case "groovy":
-            case "scala": return "source.java";
+            case "scala":
+            case "cs": return "source.java";
             case "smali": return "source.smali";
             case "c":
             case "h": return "source.c";

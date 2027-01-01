@@ -123,7 +123,7 @@ public class DexJumpDialogInstrumentedTest {
             while (input.read(buffer) != -1) { /* wait for appops */ }
         }
 
-        dexFile = File.createTempFile("dex-jump-dialog-", ".dex", context.getCacheDir());
+        dexFile = File.createTempFile("dex-jump-dialog-", ".dex", context.getFilesDir());
         FileDataStore store = new FileDataStore(dexFile);
         try {
             DexPool pool = new DexPool(Opcodes.getDefault());
@@ -772,7 +772,7 @@ public class DexJumpDialogInstrumentedTest {
      */
     @Test public void loadErrorDialogForCorruptDex() throws Exception {
         File fontFile = seedBundledAppFont();
-        File corrupt = File.createTempFile("dex-corrupt-", ".dex", context.getCacheDir());
+        File corrupt = File.createTempFile("dex-corrupt-", ".dex", context.getFilesDir());
         try {
             try (FileOutputStream out = new FileOutputStream(corrupt)) {
                 byte[] chunk = "not a dex file, definitely not a dex\n"
@@ -888,7 +888,10 @@ public class DexJumpDialogInstrumentedTest {
             assertTrue("Broken smali contains garbage instruction; text was: " + broken,
                     broken != null && broken.contains("definitely_not_a_smali_instruction"));
             instrumentation.runOnMainSync(() ->
-                    activity.classTree.saveSmali(OPEN_NAME, broken));
+                    {
+                        activity.classTree.saveSmali(OPEN_NAME, broken);
+                        fragment.editorSession().markSaved(fragment.editorSession().document().revision());
+                    });
 
             // Park the cursor at the top so the Fix jump is observable.
             instrumentation.runOnMainSync(() -> fragment.getEditor().setSelection(0, 0));
@@ -1202,7 +1205,7 @@ public class DexJumpDialogInstrumentedTest {
                             + "    return-void\n"
                             + "    INVALID_INSTRUCTION_xyz\n"
                             + ".end method\n";
-            instrumentation.runOnMainSync(() -> fragment.getEditor().setText(broken));
+            instrumentation.runOnMainSync(() -> fragment.replaceTextUndoable(broken));
             instrumentation.waitForIdleSync();
             String seeded = editorTextOnMain(fragment);
             assertTrue("Editor text replaced with broken smali; text was: " + seeded,
@@ -1230,7 +1233,7 @@ public class DexJumpDialogInstrumentedTest {
             String title = context.getString(R.string.replacement_errors);
             View dialog = pollDialog(title, 60_000);
             assertNotNull("Replacement-errors dialog shown after string batch", dialog);
-            assertReplacementErrorsChrome(dialog, OPEN_NAME);
+            assertReplacementErrorsChrome(dialog, OPEN_NAME, "(Left in open tab)");
 
             clickButton(dialog, android.R.id.button1);
             awaitDialogGone(title, 10_000);
@@ -1263,7 +1266,7 @@ public class DexJumpDialogInstrumentedTest {
     @Test public void renameFailureDialogListsFailedReference() throws Exception {
         File fontFile = seedBundledAppFont();
         File twoClassDex = File.createTempFile("dex-rename-failure-", ".dex",
-                context.getCacheDir());
+                context.getFilesDir());
         try {
             FileDataStore store = new FileDataStore(twoClassDex);
             try {
@@ -1361,7 +1364,7 @@ public class DexJumpDialogInstrumentedTest {
             String title = context.getString(R.string.replacement_errors);
             View dialog = pollDialog(title, 60_000);
             assertNotNull("Replacement-errors dialog shown after rename", dialog);
-            assertReplacementErrorsChrome(dialog, BAR_NAME);
+            assertReplacementErrorsChrome(dialog, BAR_NAME, "(Saved as raw)");
 
             clickButton(dialog, android.R.id.button1);
             awaitDialogGone(title, 10_000);
@@ -1519,7 +1522,7 @@ public class DexJumpDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void assertReplacementErrorsChrome(View dialog, String expectedClass)
+    private void assertReplacementErrorsChrome(View dialog, String expectedClass, String expectedDisposition)
             throws InterruptedException {
         awaitButtonsAtLeast48(dialog, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
@@ -1537,8 +1540,8 @@ public class DexJumpDialogInstrumentedTest {
             assertTrue("Failure list names the failed class '" + expectedClass
                             + "'; message was: " + text,
                     text.contains(expectedClass));
-            assertTrue("Failure list tags the class '(Saved as raw)'; message was: " + text,
-                    text.contains("(Saved as raw)"));
+            assertTrue("Failure list reports " + expectedDisposition + "; message was: " + text,
+                    text.contains(expectedDisposition));
             assertAppFont(message, "replacement-errors dialog message", appFont);
             TextView positive = dialog.findViewById(android.R.id.button1);
             assertNotNull("Replacement-errors OK button present", positive);

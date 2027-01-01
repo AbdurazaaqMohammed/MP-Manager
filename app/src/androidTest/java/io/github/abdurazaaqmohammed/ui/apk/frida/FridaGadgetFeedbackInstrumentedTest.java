@@ -22,6 +22,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetDialog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -52,6 +54,7 @@ public class FridaGadgetFeedbackInstrumentedTest {
     private SharedPreferences prefs;
     private Map<String, ?> prefsBefore;
     private MainActivity host;
+    private static final String MARKER = "probe-frida-gadget-marker";
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -89,6 +92,20 @@ public class FridaGadgetFeedbackInstrumentedTest {
                 ThemeRegistry.reload(context);
             });
         }
+    }
+
+    @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
+        Method feedback = FridaGadgetDialog.class.getDeclaredMethod(
+                "feedback", ReHost.class, CharSequence.class);
+        feedback.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                feedback.invoke(null, host, MARKER);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void garbageApkShowsNoAbiFeedback() throws Exception {

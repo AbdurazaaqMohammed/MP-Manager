@@ -252,8 +252,8 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void setupControls() {
         btnPlayPause.setOnClickListener(v -> playerSession.playPause());
-        btnNext.setOnClickListener(v -> { playerSession.next(); showControlsTemporarily(); });
-        btnPrevious.setOnClickListener(v -> { playerSession.previous(); showControlsTemporarily(); });
+        btnNext.setOnClickListener(v -> playerSession.next());
+        btnPrevious.setOnClickListener(v -> playerSession.previous());
         btnRewind.setOnClickListener(v -> { playerSession.skipBackward(); showControlsTemporarily(); });
         btnFastForward.setOnClickListener(v -> { playerSession.skipForward(); showControlsTemporarily(); });
 
@@ -940,7 +940,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                 case PLAYING:
                     errorMessage.setVisibility(View.GONE);
                     bufferingIndicator.setVisibility(View.GONE);
-                    showControlsTemporarily();
+                    if (controlsVisible) showControls();
                     break;
                 case PREPARING:
                     bufferingIndicator.setVisibility(View.VISIBLE);
@@ -999,7 +999,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         updatePipButton();
 
         if (isVideo) {
-            showControlsTemporarily();
+            if (controlsVisible) showControls(); // keep hidden controls hidden on episode switches
         } else {
             showControls();
         }

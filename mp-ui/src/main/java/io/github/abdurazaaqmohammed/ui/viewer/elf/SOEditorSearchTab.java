@@ -469,8 +469,13 @@ final class SOEditorSearchTab {
         searchResultsContainer.setVisibility(View.VISIBLE);
 
         int limit = Math.min(results.size(), SOEditorSearchScan.SEARCH_MAX_RESULTS);
-        for (int i = 0; i < limit; i++) {
-            searchResultsContainer.addView(makeSearchResultRow(activity, results.get(i), onSurface, onSurfaceVariant));
+        if (limit < results.size()) results = new ArrayList<>(results.subList(0, limit));
+        for (SOEditorSearchNav.SearchGroup group : SOEditorSearchNav.groupSearchResults(activity, results)) {
+            searchResultsContainer.addView(
+                    SOEditorSearchNav.makeSearchGroupHeader(activity, group, onSurfaceVariant));
+            for (SearchResult r : group.results) {
+                searchResultsContainer.addView(makeSearchResultRow(activity, r, onSurface, onSurfaceVariant));
+            }
         }
     }
 
@@ -503,10 +508,7 @@ final class SOEditorSearchTab {
         row.addView(tvDisplay);
         row.addView(tvSub);
 
-        row.setOnClickListener(v -> {
-            // Navigate to the result location
-            MpFeedback.show(activity, "Jump to " + r.subtitle, null);
-        });
+        row.setOnClickListener(v -> SOEditorSearchNav.openSearchResult(activity, r));
 
         return row;
     }

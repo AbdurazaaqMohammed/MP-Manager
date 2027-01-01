@@ -217,7 +217,7 @@ public class FilePickerDialog {
         });
 
         builder.setTitle(title != null ? title : context.getString(R.string.select))
-                .setView(KeyboardUtil.boundedScroll(dialogContext, view, 1f))
+                .setView(view)
                 .setNegativeButton(android.R.string.cancel, null);
         if (props.allowFileNameInput) {
             builder.setPositiveButton(R.string.save, null);
@@ -227,7 +227,6 @@ public class FilePickerDialog {
             builder.setPositiveButton(R.string.select, (d, w) -> selectAndReturn(new String[]{currentDir.getAbsolutePath()}));
         }
         dialog = builder.create();
-        KeyboardUtil.resizeForIme(dialog);
         dialog.setOnDismissListener(d -> {
             loadGeneration.incrementAndGet();
             if (!delivered && cancelListener != null) cancelListener.run();
@@ -522,7 +521,8 @@ public class FilePickerDialog {
             int padV = prefs.rowPaddingVerticalPx(scale);
             holder.itemView.setPaddingRelative(
                     holder.itemView.getPaddingStart(), padV, holder.itemView.getPaddingEnd(), padV);
-            holder.itemView.setMinimumHeight(prefs.rowMinHeightPx(scale));
+            holder.itemView.setMinimumHeight(Math.max(prefs.rowMinHeightPx(scale),
+                    parent.getResources().getDimensionPixelSize(R.dimen.mp_touch_target)));
             holder.fileNameView.setTextSize(prefs.nameTextSize(scale));
             float density = holder.itemView.getResources().getDisplayMetrics().density;
             int iconPx = Math.max(1, Math.round(30f * scale / 100f * density));

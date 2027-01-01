@@ -34,6 +34,8 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
+import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
+import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -63,26 +65,26 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
 
     @Override
     public List<String> getCompressionLevels() {
-        List<String> levels = new ArrayList<>();
-        for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
-        return levels;
+        return new ArrayList<>(CompressionLevelLabels.apkLevels());
     }
 
     @Override
     public void setPreferredCompressionLevel(String levelName) {
         if (levelName == null) return;
         try {
-            CompressionLevel.valueOf(levelName);
-            prefs.edit().putString(mergeEngine.compressionLevelKey(), levelName).apply();
+            String normalized = CompressionLevelLabels.normalizeApkLevel(levelName);
+            prefs.edit().putString(mergeEngine.compressionLevelKey(), normalized).apply();
         } catch (Exception ignored) {
         }
     }
 
     @Override
     public int toDeflaterLevel(String levelName) {
-        CompressionLevel level = null;
+        CompressionLevel level = CompressionLevel.NO_COMPRESSION;
         try {
-            if (levelName != null) level = CompressionLevel.valueOf(levelName);
+            if (levelName != null) {
+                level = CompressionLevel.valueOf(CompressionLevelLabels.normalizeApkLevel(levelName));
+            }
         } catch (Exception ignored) {
         }
         return mergeEngine.toDeflaterLevel(level);
@@ -250,6 +252,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                                 String.valueOf(e.getMessage()));
                         if (log != null) log.onLog(msg);
                     }
+                    MergeUtil.applyUltraMergeCompression(mergedModule, context, logger);
                     mergedModule.refreshTable();
                     mergedModule.refreshManifest();
                     ApkOptDataSupport.checkpoint(transfer, control);

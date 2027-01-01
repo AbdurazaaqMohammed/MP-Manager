@@ -513,19 +513,15 @@ final class SettingsFoldersOps {
 
         MpFields.SettingsSelectRow compressRow = SettingsDialogs.newSelectRow(activity, section, R.id.compressLevelSelect,
                 R.string.compression_level, R.drawable.baseline_compress_24);
-        List<String> levels = new ArrayList<>();
-        for (CompressionLevel cl : CompressionLevel.values()) {
-            levels.add(cl.name());
-        }
+        List<String> levels = CompressionLevelLabels.zipLevels();
         CharSequence[] labels = new CharSequence[levels.size()];
         for (int i = 0; i < levels.size(); i++) {
-            labels[i] = CompressionLevelLabels.label(activity, levels.get(i));
+            labels[i] = CompressionLevelLabels.zipLabel(activity, levels.get(i));
         }
-        String storedLevel = settings.compressLevel(CompressionLevel.NO_COMPRESSION.name());
+        String storedLevel = CompressionLevelLabels.normalizeZipLevel(
+                settings.compressLevel(CompressionLevel.NO_COMPRESSION.name()));
         int storedIndex = levels.indexOf(storedLevel);
-        shell.wireSingleSelect(activity, compressRow, labels,
-                storedIndex >= 0 ? storedIndex
-                        : levels.indexOf(CompressionLevel.NO_COMPRESSION.name()),
+        shell.wireSingleSelect(activity, compressRow, labels, Math.max(0, storedIndex),
                 pos -> settings.setCompressLevel(levels.get(pos)));
     }
 

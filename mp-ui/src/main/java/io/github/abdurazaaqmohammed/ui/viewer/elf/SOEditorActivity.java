@@ -83,6 +83,7 @@ import io.github.abdurazaaqmohammed.re.api.ElfStructureService;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.ElfPatchQueue;
 import io.github.abdurazaaqmohammed.re.api.ElfStructureReader;
+import io.github.abdurazaaqmohammed.re.elf.ElfDynamicEditor;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -352,6 +353,42 @@ public class SOEditorActivity extends BaseActivity {
         }
         if (currentTab == TAB_STRUCTURE) renderStructureTab();
         loadElf();
+    }
+
+    /** Queues a dynamic-structure patch from SoDynamicEditDialogs, replacing overlaps. */
+    boolean queueDynamicPatch(ElfDynamicEditor.PreparedPatch prepared) {
+        if (prepared == null || soPath == null) return false;
+        try {
+            File source = new File(soPath);
+            long start = prepared.offset;
+            long end = start + prepared.replacement.length;
+            List<ElfPatch> overlapping = new ArrayList<>();
+            for (ElfPatch existing : patchQueue.all()) {
+                if (existing.offset < end && start < existing.endOffset()) {
+                    overlapping.add(existing);
+                }
+            }
+            for (ElfPatch existing : overlapping) {
+                patchQueue.remove(existing.id);
+                SOEditorShared.recordPatchRemove(overlays.patchUndoStack,
+                        overlays.patchRedoStack, existing);
+            }
+            ElfPatch patch = patchQueue.add(source, start,
+                    prepared.replacement, prepared.label);
+            SOEditorShared.recordPatchAdd(overlays.patchUndoStack,
+                    overlays.patchRedoStack, patch);
+            updateSaveButtonState();
+            updateOverlaySaveButton();
+            if (currentTab == TAB_STRUCTURE) renderStructureTab();
+            renderChangesList();
+            MpFeedback.show(this, getString(R.string.so_editor_patch_added, patch.label),
+                    bottomBar);
+            return true;
+        } catch (Exception e) {
+            MpFeedback.show(this, getString(R.string.so_editor_patch_add_failed,
+                    Exceptions.briefMessage(e)), bottomBar);
+            return false;
+        }
     }
 
 

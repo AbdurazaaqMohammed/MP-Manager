@@ -160,7 +160,7 @@ public class HexEditorDialogsInstrumentedTest {
     @SdkSuppress(minSdkVersion = 29)
     public void dropdownDialogsSelectTypes() throws Exception {
         HexEditorActivity a = open(fixtureFile());
-        assertEquals(0, intField(a, "searchTypeIndex"));
+        assertEquals(0, searchIntField(a, "searchTypeIndex"));
         assertEquals("Hex Text", textOfViewOnMain(activityView(R.id.searchType)));
 
         clickView(activityView(R.id.searchType));
@@ -175,7 +175,7 @@ public class HexEditorDialogsInstrumentedTest {
         assertNull("Data-type dialog dismissed after selection",
                 pollDialogByTitle(context.getString(R.string.data_type), 0));
         assertEquals("UTF-8 String", textOfViewOnMain(activityView(R.id.searchType)));
-        assertEquals(3, intField(a, "searchTypeIndex"));
+        assertEquals(3, searchIntField(a, "searchTypeIndex"));
         // endianApplies(TYPE_UTF8) is false in production wiring.
         assertFalse("UTF-8 does not apply the big-endian toggle",
                 enabledOnMain(activityView(R.id.searchBigEndian)));
@@ -186,12 +186,12 @@ public class HexEditorDialogsInstrumentedTest {
         assertNotNull("Search data-type dialog re-shown", dialog);
         clickButton(dialog, android.R.id.button2);
         assertEquals("UTF-8 String", textOfViewOnMain(activityView(R.id.searchType)));
-        assertEquals(3, intField(a, "searchTypeIndex"));
+        assertEquals(3, searchIntField(a, "searchTypeIndex"));
 
         // Replace dropdown: expand the replace area first (replaceArea
         // starts GONE), then the identical flow against replaceTypeIndex.
         clickView(activityView(R.id.replaceHeaderRow));
-        assertEquals(0, intField(a, "replaceTypeIndex"));
+        assertEquals(0, searchIntField(a, "replaceTypeIndex"));
         clickView(activityView(R.id.replaceType));
         dialog = pollDialogByTitle(context.getString(R.string.replace_data_type), 20_000);
         assertNotNull("Replace data-type dialog shown", dialog);
@@ -201,7 +201,7 @@ public class HexEditorDialogsInstrumentedTest {
 
         clickDialogRowByText(dialog, "UTF-8 String");
         assertEquals("UTF-8 String", textOfViewOnMain(activityView(R.id.replaceType)));
-        assertEquals(3, intField(a, "replaceTypeIndex"));
+        assertEquals(3, searchIntField(a, "replaceTypeIndex"));
         assertFalse("UTF-8 does not apply the replace big-endian toggle",
                 enabledOnMain(activityView(R.id.replaceBigEndian)));
 
@@ -210,7 +210,7 @@ public class HexEditorDialogsInstrumentedTest {
         assertNotNull("Replace data-type dialog re-shown", dialog);
         clickButton(dialog, android.R.id.button2);
         assertEquals("UTF-8 String", textOfViewOnMain(activityView(R.id.replaceType)));
-        assertEquals(3, intField(a, "replaceTypeIndex"));
+        assertEquals(3, searchIntField(a, "replaceTypeIndex"));
     }
 
     // ------------------------------------------------------------------
@@ -988,6 +988,10 @@ public class HexEditorDialogsInstrumentedTest {
 
     private int intField(Object target, String name) throws Exception {
         return ((Number) field(target, name)).intValue();
+    }
+
+    private int searchIntField(HexEditorActivity a, String name) throws Exception {
+        return intField(field(a, "searchController"), name);
     }
 
     private Object call(String name, Class<?>[] types, Object... args) throws Exception {

@@ -379,4 +379,86 @@ public class HashUtilTest {
         assertTrue("opener ran for the safe entry only", opened[0]);
         assertTrue(results.get(1).valid);
     }
+
+    @Test
+    public void generateManifestCoversEveryDigestAlgorithm() throws Exception {
+        File f = write(dir, "sample.bin", "abc");
+        List<File> files = List.of(f);
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d",
+                HashUtil.hashFile(f, "SHA-1"));
+        for (String algorithm : List.of("MD5", "SHA-1", "SHA-256", "SHA-512")) {
+            String text = HashUtil.generateManifest(files, algorithm, null, null);
+            assertTrue(algorithm, text.endsWith("  sample.bin\n"));
+            assertTrue(algorithm, text.startsWith(HashUtil.hashFile(f, algorithm)));
+            File manifest = write(dir, "sample." + algorithm.toLowerCase().replace("-", ""), text);
+            List<HashUtil.CheckResult> results = HashUtil.verifyChecksumFile(manifest);
+            assertEquals(algorithm, 1, results.size());
+            assertTrue(algorithm, results.get(0).valid);
+            assertEquals(algorithm, algorithm, results.get(0).algorithm);
+        }
+    }
+
+    @Test
+    public void bareHashChecksumFileDerivesTargetFromFileName() throws Exception {
+        File photo = write(dir, "photo.jpg", "hello");
+        File md5 = write(dir, "photo.jpg.md5", HashUtil.hashFile(photo, "MD5") + "\r\n");
+        File sha1 = write(dir, "photo.jpg.sha1", "# comment\n"
+                + HashUtil.hashFile(photo, "SHA-1").toUpperCase() + "\n");
+        List<HashUtil.CheckResult> md5Results = HashUtil.verifyChecksumFile(md5);
+        List<HashUtil.CheckResult> sha1Results = HashUtil.verifyChecksumFile(sha1);
+        assertEquals(1, md5Results.size());
+        assertTrue(md5Results.get(0).valid);
+        assertEquals("photo.jpg", md5Results.get(0).fileName);
+        assertEquals(1, sha1Results.size());
+        assertTrue(sha1Results.get(0).valid);
+        assertEquals("photo.jpg", sha1Results.get(0).fileName);
+    }
+
+    @Test
+    public void bareHashChecksumDetectsMismatchAndMissingTarget() throws Exception {
+        File photo = write(dir, "photo.png", "original");
+        File sha256 = write(dir, "photo.png.sha256",
+                "0000000000000000000000000000000000000000000000000000000000000000");
+        List<HashUtil.CheckResult> results = HashUtil.verifyChecksumFile(sha256);
+        assertEquals(1, results.size());
+        assertFalse(results.get(0).valid);
+        assertNotNull(results.get(0).actual);
+
+        File missing = write(dir, "gone.png.sha256",
+                HashUtil.hashFile(photo, "SHA-256"));
+        List<HashUtil.CheckResult> missingResults = HashUtil.verifyChecksumFile(missing);
+        assertEquals(1, missingResults.size());
+        assertTrue(missingResults.get(0).missing);
+    }
+
+    @Test
+    public void bareHashUsesOriginalNameForStagedChecksumCopy() throws Exception {
+        File photo = write(dir, "photo.jpg", "hello");
+        File staged = write(folder.newFolder("stage"), "1700000000_abcdef12_photo.jpg.md5",
+                HashUtil.hashFile(photo, "MD5"));
+        List<HashUtil.CheckResult> results = HashUtil.verifyChecksumFile(staged, "photo.jpg.md5",
+                rel -> new FileInputStream(new File(dir, rel)), null, null);
+        assertEquals(1, results.size());
+        assertTrue(results.get(0).valid);
+        assertEquals("photo.jpg", results.get(0).fileName);
+    }
+
+    @Test
+    public void multipleBareLinesAreNotAssumedToDescribeOneTarget() throws Exception {
+        File photo = write(dir, "photo.jpg", "hello");
+        File checksum = write(dir, "photo.jpg.md5",
+                HashUtil.hashFile(photo, "MD5") + "\n" + HashUtil.hashFile(photo, "MD5") + "\n");
+        List<HashUtil.ManifestEntry> entries = HashUtil.parseChecksumFile("MD5",
+                new FileInputStream(checksum), "photo.jpg.md5");
+        assertTrue(entries.isEmpty());
+    }
+
+    @Test
+    public void targetNameDerivationHandlesSupportedExtensions() {
+        assertEquals("photo.jpg", HashUtil.targetNameForChecksumFile("photo.jpg.md5"));
+        assertEquals("photo", HashUtil.targetNameForChecksumFile("photo.sha512"));
+        assertEquals("UPPER.HEIC", HashUtil.targetNameForChecksumFile("UPPER.HEIC.SHA1"));
+        assertNull(HashUtil.targetNameForChecksumFile("photo.txt"));
+        assertNull(HashUtil.targetNameForChecksumFile(".md5"));
+    }
 }

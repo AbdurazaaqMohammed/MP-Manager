@@ -91,7 +91,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
         ThemePacks.deactivate(context);
         prefs().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                 .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY)
-                .remove("current_palette_v2").commit();
+                .remove("current_palette_v2").remove(ThemeRegistry.ACCENT_STYLE_PREF_KEY).commit();
     }
 
     @After
@@ -137,7 +137,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
     public void presetAndCustomAccentRolesReachGalleryControls() throws Exception {
         ThemeRegistry.applyAccentToPalette(context, "preset:Red", 0);
         review("preset_red", BuiltInThemes.LIGHT_ID, false, 1f, false);
-        assertAccent(0xFFC62828);
+        assertAccent(0xFFB3261E);
         close();
         ThemeRegistry.applyAccentToPalette(context, "custom", 0xFF00695C);
         review("custom_black_rtl_large", BuiltInThemes.BLACK_ID, true, 1.3f, false);
@@ -327,7 +327,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
         instrumentation.runOnMainSync(input::cancel);
         instrumentation.waitForIdleSync();
         instrumentation.runOnMainSync(activity::showProgressSample);
-        instrumentation.waitForIdleSync();
+        awaitFrame();
         AlertDialog progress = activity.lastDialog();
         saveDialog(progress, name + "_progress");
         instrumentation.runOnMainSync(() -> progress.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
@@ -338,12 +338,16 @@ public class ComponentGalleryMatrixInstrumentedTest {
     }
 
     private void assertAccent(int seed) {
-        assertEquals("Accent uses the exact picked color",
-                seed, color(activity, com.google.android.material.R.attr.colorPrimary));
+        boolean dark = ThemeRegistry.isDarkTheme(activity);
+        int expected = new com.google.android.material.color.utilities.MaterialDynamicColors().primary().getArgb(
+                new com.google.android.material.color.utilities.SchemeTonalSpot(
+                        com.google.android.material.color.utilities.Hct.fromInt(seed), dark, 0.0));
+        assertEquals("Accent uses the generated primary role",
+                expected, color(activity, com.google.android.material.R.attr.colorPrimary));
         TextView apply = (TextView) activity.findTagged("gallery_apply");
-        assertEquals("Controls inherit the activity accent", seed,
+        assertEquals("Controls inherit the activity accent", expected,
                 color(apply.getContext(), com.google.android.material.R.attr.colorPrimary));
-        assertReadable(color(activity, com.google.android.material.R.attr.colorOnPrimary), seed);
+        assertReadable(color(activity, com.google.android.material.R.attr.colorOnPrimary), expected);
     }
 
     private void reviewRemainingOverlays(String name) throws Exception {
@@ -527,7 +531,6 @@ public class ComponentGalleryMatrixInstrumentedTest {
         CountDownLatch drawn = new CountDownLatch(1);
         instrumentation.runOnMainSync(() -> view.postOnAnimation(() -> view.postOnAnimation(drawn::countDown)));
         assertTrue("Frame completed", drawn.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
     }
 
     private void saveDialog(AlertDialog dialog, String name) throws Exception {

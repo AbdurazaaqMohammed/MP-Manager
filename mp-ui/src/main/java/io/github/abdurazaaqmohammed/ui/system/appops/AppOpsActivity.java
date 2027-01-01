@@ -69,6 +69,8 @@ public class AppOpsActivity extends BaseActivity {
     private int currentFilterId = R.id.chip_all;
     private android.os.Parcelable pendingScrollState;
     private int pendingScrollPosition = -1;
+    private String pendingScrollPackage;
+    private boolean restoringViews;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -81,6 +83,8 @@ public class AppOpsActivity extends BaseActivity {
             // round-trips explicitly below.
             pendingScrollState = savedInstanceState.getParcelable(KEY_SCROLL_STATE);
             pendingScrollPosition = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
+            pendingScrollPackage = savedInstanceState.getString("app_ops_scroll_package");
+            restoringViews = true;
         }
 
         scaffold = ListPageScaffold.bind(this, getString(R.string.app_ops));
@@ -97,6 +101,7 @@ public class AppOpsActivity extends BaseActivity {
         recyclerView.setId(R.id.app_ops_recycler);
         recyclerView.setVisibility(View.VISIBLE);
         recyclerView.setHasFixedSize(true);
+        recyclerView.setSaveEnabled(false);
         recyclerView.setItemViewCacheSize(25);
         adapter = new AppAdapter();
         recyclerView.setAdapter(adapter);
@@ -292,8 +297,10 @@ public class AppOpsActivity extends BaseActivity {
 
         adapter.notifyDataSetChanged();
         emptyText.setVisibility(filteredList.isEmpty() ? View.VISIBLE : View.GONE);
-        if (pendingScrollState != null && pendingScrollPosition >= 0
+        if (!restoringViews && pendingScrollState != null && pendingScrollPosition >= 0
                 && filteredList.size() > pendingScrollPosition
+                && (pendingScrollPackage == null || pendingScrollPackage.equals(
+                        filteredList.get(pendingScrollPosition).packageName))
                 && recyclerView != null && recyclerView.getLayoutManager() != null) {
             // Restore through the LayoutManager saved-state path once a
             // populate can reach the saved position; shorter interim
@@ -307,12 +314,22 @@ public class AppOpsActivity extends BaseActivity {
     }
 
     @Override
+    protected void onRestoreInstanceState(@NonNull Bundle state) {
+        super.onRestoreInstanceState(state);
+        restoringViews = false;
+        filterList();
+    }
+
+    @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         if (recyclerView != null
                 && recyclerView.getLayoutManager() instanceof LinearLayoutManager manager) {
             outState.putParcelable(KEY_SCROLL_STATE, manager.onSaveInstanceState());
-            outState.putInt(KEY_SCROLL_POS, manager.findFirstVisibleItemPosition());
+            int position = manager.findFirstVisibleItemPosition();
+            outState.putInt(KEY_SCROLL_POS, position);
+            if (position >= 0 && position < filteredList.size())
+                outState.putString("app_ops_scroll_package", filteredList.get(position).packageName);
         }
     }
 

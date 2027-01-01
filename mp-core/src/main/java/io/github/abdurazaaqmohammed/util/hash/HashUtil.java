@@ -387,11 +387,90 @@ public class HashUtil {
     public static List<CheckResult> verifyChecksumFile(File checksumFile,
                                                        EntryOpener opener, TransferControl control,
                                                        BiConsumer<Integer, Integer> onEntry) throws IOException {
-        String algorithm = algorithmForChecksumFile(checksumFile.getName());
+        return verifyChecksumFile(checksumFile, checksumFile.getName(), opener, control, onEntry);
+    }
+
+    /**
+     * Verifies a checksum file against targets opened by {@code opener}.
+     * Uses {@code originalChecksumName} to derive the target name when the
+     * file contains only a bare hash line.
+     */
+    public static List<CheckResult> verifyChecksumFile(File checksumFile, String originalChecksumName,
+                                                       EntryOpener opener, TransferControl control,
+                                                       BiConsumer<Integer, Integer> onEntry) throws IOException {
+        String algorithm = algorithmForChecksumFile(originalChecksumName == null
+                ? checksumFile.getName() : originalChecksumName);
         List<CheckResult> results = new ArrayList<>();
         if (algorithm == null) return results;
-        try (BufferedReader br = openManifestReader(new FileInputStream(checksumFile))) {
-            return verifyEntries(algorithm, parseManifest(algorithm, br), opener, control, onEntry);
+        String name = originalChecksumName == null ? checksumFile.getName() : originalChecksumName;
+        try (InputStream in = new FileInputStream(checksumFile)) {
+            List<ManifestEntry> entries = parseChecksumFile(algorithm, in, name);
+            return verifyEntries(algorithm, entries, opener, control, onEntry);
+        }
+    }
+
+    /**
+     * Parses a checksum file. If no named manifest entry exists, accepts one
+     * standalone hash line and derives the target from the checksum filename.
+     */
+    public static List<ManifestEntry> parseChecksumFile(String algorithm, InputStream in,
+                                                        String checksumFileName) throws IOException {
+        String text = readManifestText(in);
+        List<ManifestEntry> entries = parseManifest(algorithm,
+                new BufferedReader(new StringReader(text)));
+        if (entries.isEmpty()) {
+            ManifestEntry bare = parseBareHash(algorithm, text, checksumFileName);
+            if (bare != null) entries.add(bare);
+        }
+        return entries;
+    }
+
+    /** Returns the file name that a single-file checksum name refers to. */
+    public static String targetNameForChecksumFile(String checksumFileName) {
+        if (checksumFileName == null) return null;
+        String name = new File(checksumFileName).getName();
+        int dot = name.lastIndexOf('.');
+        if (dot <= 0 || dot == name.length() - 1) return null;
+        String ext = name.substring(dot + 1).toLowerCase(Locale.US);
+        if (!matchExt(ext)) return null;
+        return name.substring(0, dot);
+    }
+
+    private static ManifestEntry parseBareHash(String algorithm, String text,
+                                               String checksumFileName) {
+        int expectedLen = hashLength(algorithm);
+        String target = targetNameForChecksumFile(checksumFileName);
+        if (expectedLen == 0 || target == null || target.isEmpty()) return null;
+        String candidate = null;
+        for (String raw : text.split("\\r?\\n", -1)) {
+            String line = raw.trim();
+            if (line.startsWith("\uFEFF")) line = line.substring(1).trim();
+            if (line.isEmpty() || line.startsWith(";") || line.startsWith("#")) continue;
+            if (candidate != null) return null;
+            candidate = line;
+        }
+        if (candidate == null || candidate.length() != expectedLen || !isHex(candidate)) return null;
+        ManifestEntry entry = new ManifestEntry();
+        entry.rawName = target;
+        entry.expected = candidate.toLowerCase(Locale.US);
+        entry.line = 1;
+        entry.name = sanitizeEntryName(target);
+        entry.rejected = entry.name == null;
+        return entry;
+    }
+
+    private static String readManifestText(InputStream in) throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream(8192);
+        byte[] buf = new byte[8192];
+        int n;
+        try (InputStream source = in) {
+            while ((n = source.read(buf)) != -1) bos.write(buf, 0, n);
+        }
+        byte[] bytes = bos.toByteArray();
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException e) {
+            return new String(bytes, StandardCharsets.ISO_8859_1);
         }
     }
 
@@ -402,20 +481,7 @@ public class HashUtil {
      * every name into U+FFFD garbage.
      */
     public static BufferedReader openManifestReader(InputStream in) throws IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream(8192);
-        byte[] buf = new byte[8192];
-        int n;
-        try (InputStream source = in) {
-            while ((n = source.read(buf)) != -1) bos.write(buf, 0, n);
-        }
-        byte[] bytes = bos.toByteArray();
-        String text;
-        try {
-            text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
-        } catch (CharacterCodingException e) {
-            text = new String(bytes, StandardCharsets.ISO_8859_1);
-        }
-        return new BufferedReader(new StringReader(text));
+        return new BufferedReader(new StringReader(readManifestText(in)));
     }
 
     /** Convenience: verify targets that sit next to the manifest, plain reads. */
@@ -460,16 +526,42 @@ public class HashUtil {
 
     public static String generateMd5(List<File> files, TransferControl control,
                                      BiConsumer<Integer, Integer> onFile) throws Exception {
+        return generateManifest(files, "MD5", control, onFile);
+    }
+
+    /**
+     * Generates one conventional checksum manifest for the requested algorithm.
+     * CRC32 uses the SFV layout. Digest algorithms use md5sum-style lines.
+     */
+    public static String generateManifest(List<File> files, String algorithm,
+                                          TransferControl control,
+                                          BiConsumer<Integer, Integer> onFile) throws Exception {
+        String normalized = normalizeAlgorithm(algorithm);
+        if (normalized == null) throw new IllegalArgumentException("Unsupported checksum algorithm: " + algorithm);
+        if ("CRC32".equals(normalized)) return generateSfv(files, control, onFile);
         StringBuilder sb = new StringBuilder();
         int total = files.size();
         int done = 0;
         for (File f : files) {
             if (control != null) control.checkpoint();
-            sb.append(hashFile(f, "MD5", control)).append("  ").append(f.getName()).append('\n');
+            sb.append(hashFile(f, normalized, control)).append("  ").append(f.getName()).append('\n');
             done++;
             if (onFile != null) onFile.accept(done, total);
         }
         return sb.toString();
+    }
+
+    public static String normalizeAlgorithm(String algorithm) {
+        if (algorithm == null) return null;
+        String key = algorithm.trim().toUpperCase(Locale.US).replace("_", "-");
+        return switch (key) {
+            case "MD5" -> "MD5";
+            case "SHA1", "SHA-1" -> "SHA-1";
+            case "SHA256", "SHA-256" -> "SHA-256";
+            case "SHA512", "SHA-512" -> "SHA-512";
+            case "CRC32", "CRC-32" -> "CRC32";
+            default -> null;
+        };
     }
 
     private static final Pattern BSD_LINE = Pattern.compile("^\\w+\\s*\\((.+)\\)\\s*=\\s*([0-9a-fA-F]+)\\s*$");

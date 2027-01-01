@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">Pegar</string>
     <string name="cortex_term_no_clipboard">El portapapeles no contiene texto.</string>
     <string name="cortex_term_paste_confirm">El portapapeles contiene líneas %1$d. ¿Enviarlos como están?</string>
-    <string name="cortex_term_silent">El shell tomó la línea pero no respondió nada; es posible que haya terminado. Presione Ctrl-C o vuelva a abrir la terminal.</string>
-    <string name="cortex_term_write_failed">La terminal rechazó la entrada; el caparazón puede haber terminado</string>
+    <string name="cortex_term_write_failed">El terminal no aceptó la entrada. Pulsa Ctrl-C y envía la línea de nuevo.</string>
     <string name="cortex_term_need_install">Linux aún no está instalado</string>
     <string name="cortex_term_menu_new">Nueva sesión</string>
     <string name="cortex_term_menu_bottom">Desplazarse hacia abajo</string>
     <string name="cortex_term_menu_clear_screen">Borrar pantalla</string>
-    <string name="cortex_term_font_smaller">A− · Texto más pequeño</string>
-    <string name="cortex_term_font_larger">A+ · Texto más grande</string>
+    <string name="cortex_term_font_size">Tamaño del texto del terminal</string>
     <string name="cortex_term_cursor_back">Mover el cursor hacia atrás</string>
     <string name="cortex_term_cursor_forward">Mover el cursor hacia adelante</string>
     <string name="cortex_term_history_previous">Comando anterior</string>
