@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 
 
@@ -37,7 +37,7 @@ public class AppLogs {
     /** Resolves the settings port from the composition root. Returns null before ServiceLocator.init runs. */
     private static AppSettingsPrefsPort portOrNull() {
         try {
-            return ServiceLocator.get().appSettingsPrefs();
+            return CorePortsHolder.settings();
         } catch (IllegalStateException e) {
             return null;
         }
@@ -85,7 +85,7 @@ public class AppLogs {
                 if (context != null) {
                     try {
                         fw.write("\nMode ");
-                        fw.write(ServiceLocator.get().appSettingsPrefs().workingModeLabel());
+                        fw.write(CorePortsHolder.settings().workingModeLabel());
                     } catch (Exception ignored) {
                     }
                 }

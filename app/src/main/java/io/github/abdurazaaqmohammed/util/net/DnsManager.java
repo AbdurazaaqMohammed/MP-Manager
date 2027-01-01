@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.provider.Settings;
 import android.service.quicksettings.TileService;
@@ -23,11 +24,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.util.misc.CorePortsHolder;
 
 public class DnsManager {
 
@@ -37,6 +37,31 @@ public class DnsManager {
 
     /** Binds the DNS texts at the composition root. */
     public static void setTexts(java.util.function.Supplier<DnsTexts> supplier) { texts = supplier; }
+
+    /**
+     * Feedback and shortcut-icon surface. The ui adapter implements it at
+     * the composition root so this class does not import the ui layer.
+     */
+    public interface UiPort {
+        /** Shows the in-place feedback bar for one activity. */
+        void feedback(Activity activity, CharSequence message);
+
+        /** Builds the pinned-shortcut icon with the app glyph resources. */
+        Icon dnsShortcutIcon(Activity activity);
+    }
+
+    /** Ui port; the composition root binds the ui adapter via {@link #setUiPort}. */
+    private static volatile UiPort uiPort;
+
+    /** Binds the ui port at the composition root. */
+    public static void setUiPort(UiPort port) { uiPort = port; }
+
+    /** The bound ui port. Throws before the composition root runs. */
+    private static UiPort uiPort() {
+        UiPort port = uiPort;
+        if (port == null) throw new IllegalStateException("DnsManager.UiPort not bound");
+        return port;
+    }
     public static final String APPLY_ACTION = "io.github.abdurazaaqmohammed.MPManager.APPLY_DNS_PROFILE";
     public static final String EXTRA_PROFILE_ID = "profile_id";
     private static final String PREFS_CUSTOM = "dns_custom_profiles";
@@ -286,7 +311,7 @@ public class DnsManager {
 
     private static void feedback(Activity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        uiPort().feedback(activity, message);
     }
 
     private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
@@ -311,8 +336,7 @@ public class DnsManager {
             ShortcutInfo info = new ShortcutInfo.Builder(activity, "dns_" + profile.id)
                     .setShortLabel(String.format(texts.get().applied(), profile.name))
                     .setLongLabel(String.format(texts.get().qsPrivateDnsX(), profile.name) + " (" + profile.describe() + ")")
-                    .setIcon(io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.create(
-                            activity, R.drawable.wifi_24px, R.mipmap.ic_launcher))
+                    .setIcon(uiPort().dnsShortcutIcon(activity))
                     .setIntent(intent)
                     .build();
             sm.requestPinShortcut(info, null);
@@ -327,6 +351,6 @@ public class DnsManager {
 
     /** Privilege-channel port from the composition root. */
     private static PrivilegeChannelPrefsPort pcChannelPrefs() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().privilegeChannelPrefs();
+        return CorePortsHolder.privilegeChannel();
     }
 }

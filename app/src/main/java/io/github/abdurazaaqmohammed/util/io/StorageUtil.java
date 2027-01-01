@@ -5,7 +5,6 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.UriPermission;
 import android.net.Uri;
 import android.os.Build;
@@ -15,14 +14,8 @@ import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.view.GravityCompat;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -32,11 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
@@ -408,61 +396,6 @@ public class StorageUtil {
                 }
             } catch (Exception ignored) {
             }
-        }
-    }
-
-    public static void populateStorageUI(@NonNull MainActivity ctx, @NonNull LinearLayout storageContainer) {
-        storageContainer.removeAllViews();
-
-        List<StorageInfo> infos = getStorageInfos(ctx);
-        LayoutInflater inflater = LayoutInflater.from(ctx);
-
-        if (infos.isEmpty()) {
-            TextView tv = new TextView(ctx);
-            AppFont.applyTo(tv);
-            tv.setText(texts.get().noMountedStorageFound());
-            storageContainer.addView(tv);
-            return;
-        }
-
-        for (StorageInfo si : infos) {
-            View row = inflater.inflate(R.layout.item_storage, storageContainer, false);
-            row.setOnClickListener(v -> ctx.runFromDrawer(GravityCompat.START, () ->
-                    ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1)));
-            row.setOnLongClickListener(v -> {
-                String s = texts.get().manageStorage();
-                PopupMenus.show(v, menu -> {
-                    menu.add(s);
-                    menu.add(texts.get().openLocation());
-                }, item -> {
-                    if (s.equals(item.getTitle().toString())) {
-                        ctx.runFromDrawer(GravityCompat.START, () ->
-                                ctx.startActivity(new Intent(ctx, StorageManagerActivity.class)));
-                    } else {
-                        ctx.runFromDrawer(GravityCompat.START, () ->
-                                ctx.loadFolderInPane(new File(si.path), ctx.lastPaneSelected == 1));
-                    }
-                    return true;
-                });
-                return true;
-            });
-            TextView tvName = row.findViewById(R.id.tvStorageName);
-            ProgressBar pb = row.findViewById(R.id.pbUsed);
-            TextView tvUsedFree = row.findViewById(R.id.tvUsedFree);
-            AppFont.applyTo(tvName);
-            AppFont.applyTo(tvUsedFree);
-
-            tvName.setText(si.name);
-            pb.setProgress(si.usedPercent());
-
-            tvUsedFree.setText(String.format(texts.get().used(), FileSize.getHumanReadableFileSize(si.usedBytes), FileSize.getHumanReadableFileSize(si.freeBytes)));
-            TextView tvPercent = row.findViewById(R.id.tvUsedPercent);
-            AppFont.applyTo(tvPercent);
-
-            int usedPct = si.usedPercent();
-            pb.setProgress(usedPct);
-            tvPercent.setText(String.format(texts.get().usedPct(), usedPct));
-            storageContainer.addView(row);
         }
     }
 }

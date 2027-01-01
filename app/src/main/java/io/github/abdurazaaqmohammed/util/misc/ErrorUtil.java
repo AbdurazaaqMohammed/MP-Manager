@@ -11,12 +11,7 @@ import android.os.Build;
 import android.os.TransactionTooLargeException;
 import android.system.ErrnoException;
 import android.system.OsConstants;
-import android.widget.TextView;
 
-
-import androidx.appcompat.app.AlertDialog;
-
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.FileNotFoundException;
 import java.io.InterruptedIOException;
@@ -40,11 +35,6 @@ import java.util.zip.ZipException;
 
 import javax.net.ssl.SSLException;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 public class ErrorUtil {
@@ -55,6 +45,24 @@ public class ErrorUtil {
 
     /** Binds the error texts at the composition root. */
     public static void setTexts(java.util.function.Supplier<ErrorTexts> supplier) { texts = supplier; }
+
+    /**
+     * Dialog and feedback surface. The ui adapter implements it at the
+     * composition root so this class does not import the ui layer.
+     */
+    public interface DialogPort {
+        /** Shows the in-place feedback bar for one activity. */
+        void feedback(Activity activity, CharSequence message);
+
+        /** Shows the styled error dialog. {@code onCopy} runs when the user accepts. */
+        void showErrorDialog(Activity activity, String title, String body, String copyLabel, Runnable onCopy);
+    }
+
+    /** Dialog port; the composition root binds the ui adapter via {@link #setDialogPort}. */
+    private static volatile DialogPort dialogPort;
+
+    /** Binds the dialog port at the composition root. */
+    public static void setDialogPort(DialogPort port) { dialogPort = port; }
     private static final int MAX_CLIPBOARD_CHARS = 65536;
     private static final int MAX_CAUSE_DEPTH = 16;
     private static final int MAX_TECHNICAL_CHARS = 32_000;
@@ -133,7 +141,7 @@ public class ErrorUtil {
 
     private void feedback(CharSequence message) {
         if (context == null || context.isFinishing() || context.isDestroyed()) return;
-        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+        dialogPort().feedback(context, message);
     }
 
 
@@ -242,26 +250,14 @@ public class ErrorUtil {
     }
 
     private void showDialog(String title, String body) {
-        MaterialAlertDialogBuilder b = BaseDialog.builder(context)
-                .setTitle(title)
-                .setMessage(body)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(texts.get().copyLog(), (dialog, which) -> copyText(body));
-        AppExecutors.runOnUiIfAlive(context, () -> applyDialogChrome(DialogUtil.showStyled(b)));
+        dialogPort().showErrorDialog(context, title, body, texts.get().copyLog(), () -> copyText(body));
     }
 
-    // shortcut: local copy of DialogUtil.applyAppFont. util/misc must not
-    // import the ui layer. Upgrade path: move selectable-message support
-    // into DialogUtil and delete this copy.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        TextView message = dialog.findViewById(android.R.id.message);
-        if (message != null) message.setTextIsSelectable(true);
-        AppFont.applyTo(message);
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    /** The bound dialog port. Throws before the composition root runs. */
+    private static DialogPort dialogPort() {
+        DialogPort port = dialogPort;
+        if (port == null) throw new IllegalStateException("ErrorDialogPort not bound");
+        return port;
     }
 
     private String buildTechnicalDetails(Throwable e) {

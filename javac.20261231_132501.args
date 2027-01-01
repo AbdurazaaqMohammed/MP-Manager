@@ -1,5 +1,0 @@
--d
-/tmp/opencode/cfgcheck/out
--sourcepath
-app/src/main/java
-app/src/main/java/io/github/abdurazaaqmohammed/re/api/CfgGraph.java
