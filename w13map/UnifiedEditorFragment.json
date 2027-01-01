@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java",
- "lines": 2573,
+ "lines": 2250,
  "members": [
   {
    "name": "TYPE_TEXT",
@@ -244,8 +244,8 @@
   },
   {
    "name": "syntaxPolicy",
-   "mods": "private",
-   "type": "final SyntaxApplyPolicy",
+   "mods": "final",
+   "type": "SyntaxApplyPolicy",
    "start": 279,
    "end": 279,
    "doc": ""
@@ -284,7 +284,7 @@
   },
   {
    "name": "axml",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 287,
    "end": 287,
@@ -548,7 +548,7 @@
   },
   {
    "name": "callback",
-   "mods": "private",
+   "mods": "",
    "type": "EditorCallback",
    "start": 331,
    "end": 331,
@@ -572,7 +572,7 @@
   },
   {
    "name": "pendingJsonTranslationFile",
-   "mods": "private",
+   "mods": "",
    "type": "java.io.File",
    "start": 341,
    "end": 341,
@@ -580,8 +580,8 @@
   },
   {
    "name": "jsonTranslationLauncher",
-   "mods": "private",
-   "type": "final ActivityResultLauncher<Intent>",
+   "mods": "final",
+   "type": "ActivityResultLauncher<Intent>",
    "start": 342,
    "end": 392,
    "doc": ""
@@ -1100,7 +1100,7 @@
   },
   {
    "name": "largeFileMode",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 1446,
    "end": 1446,
@@ -1116,7 +1116,7 @@
   },
   {
    "name": "sessionWordWrapOverride",
-   "mods": "private",
+   "mods": "",
    "type": "Boolean",
    "start": 1449,
    "end": 1449,
@@ -1124,7 +1124,7 @@
   },
   {
    "name": "lastObservedPrefWordWrap",
-   "mods": "private",
+   "mods": "",
    "type": "Boolean",
    "start": 1451,
    "end": 1451,
@@ -1355,685 +1355,485 @@
    "doc": ""
   },
   {
-   "name": "FILE_MENU_FILE",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1623,
-   "end": 1623,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_SEARCH",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1624,
-   "end": 1624,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_SYNTAX",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1625,
-   "end": 1625,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_TRANSLATE_JSON",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1626,
-   "end": 1626,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_PREV_POS",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1627,
-   "end": 1627,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_NEXT_POS",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1628,
-   "end": 1628,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_JUMP_LINE",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1629,
-   "end": 1629,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_LINE_START",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1630,
-   "end": 1630,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_LINE_END",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1631,
-   "end": 1631,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_WORD_WRAP",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1632,
-   "end": 1632,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_READ_ONLY",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1633,
-   "end": 1633,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_SMALI_JAVA",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1634,
-   "end": 1634,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_INSTRUCTIONS",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1635,
-   "end": 1635,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_METHODS",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1636,
-   "end": 1636,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_PREFS",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1637,
-   "end": 1637,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_CLOSE",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1638,
-   "end": 1638,
-   "doc": ""
-  },
-  {
-   "name": "FILE_MENU_PREVIEW_MARKDOWN",
-   "mods": "private",
-   "type": "static final int",
-   "start": 1639,
-   "end": 1639,
-   "doc": ""
-  },
-  {
-   "name": "showFileMenu",
-   "mods": "public",
-   "type": "void",
-   "start": 1641,
-   "end": 1761,
-   "doc": ""
-  },
-  {
-   "name": "isMarkdownEditorMode",
-   "mods": "private",
-   "type": "boolean",
-   "start": 1763,
-   "end": 1768,
-   "doc": ""
-  },
-  {
-   "name": "openMarkdownPreview",
-   "mods": "private",
-   "type": "void",
-   "start": 1770,
-   "end": 1830,
-   "doc": ""
-  },
-  {
-   "name": "isJsonEditorMode",
-   "mods": "private",
-   "type": "boolean",
-   "start": 1832,
-   "end": 1839,
-   "doc": ""
-  },
-  {
-   "name": "isXmlEditorMode",
-   "mods": "private",
-   "type": "boolean",
-   "start": 1841,
-   "end": 1845,
-   "doc": ""
-  },
-  {
-   "name": "openJsonTranslationMode",
-   "mods": "private",
-   "type": "void",
-   "start": 1847,
-   "end": 1883,
-   "doc": ""
-  },
-  {
-   "name": "readUtf8File",
-   "mods": "private",
-   "type": "static String",
-   "start": 1885,
-   "end": 1894,
-   "doc": ""
-  },
-  {
-   "name": "showSubFileMenu",
-   "mods": "private",
-   "type": "void",
-   "start": 1896,
-   "end": 1944,
-   "doc": ""
-  },
-  {
    "name": "label",
    "mods": "",
    "type": "final String",
-   "start": 1947,
-   "end": 1947,
+   "start": 1624,
+   "end": 1624,
    "doc": ""
   },
   {
    "name": "custom",
    "mods": "",
    "type": "final boolean",
-   "start": 1949,
-   "end": 1949,
+   "start": 1626,
+   "end": 1626,
    "doc": ""
   },
   {
    "name": "SyntaxEntry",
    "mods": "",
    "type": "",
-   "start": 1951,
-   "end": 1955,
+   "start": 1628,
+   "end": 1632,
    "doc": ""
   },
   {
    "name": "radio",
    "mods": "",
    "type": "final RadioButton",
-   "start": 1959,
-   "end": 1959,
+   "start": 1636,
+   "end": 1636,
    "doc": ""
   },
   {
    "name": "btnExport",
    "mods": "",
    "type": "final ImageButton",
-   "start": 1960,
-   "end": 1960,
+   "start": 1637,
+   "end": 1637,
    "doc": ""
   },
   {
    "name": "btnDelete",
    "mods": "",
    "type": "final ImageButton",
-   "start": 1961,
-   "end": 1961,
+   "start": 1638,
+   "end": 1638,
    "doc": ""
   },
   {
    "name": "SyntaxRowHolder",
    "mods": "",
    "type": "",
-   "start": 1963,
-   "end": 1967,
+   "start": 1640,
+   "end": 1644,
    "doc": ""
   },
   {
    "name": "showSyntaxDialog",
    "mods": "public",
    "type": "void",
-   "start": 1970,
-   "end": 1972,
+   "start": 1647,
+   "end": 1649,
    "doc": ""
   },
   {
    "name": "createSyntaxActionButton",
    "mods": "",
    "type": "ImageButton",
-   "start": 1974,
-   "end": 1988,
+   "start": 1651,
+   "end": 1665,
    "doc": ""
   },
   {
    "name": "showExportFormatDialog",
    "mods": "",
    "type": "void",
-   "start": 1990,
-   "end": 2001,
+   "start": 1667,
+   "end": 1678,
    "doc": ""
   },
   {
    "name": "launchSyntaxExport",
    "mods": "private",
    "type": "void",
-   "start": 2003,
-   "end": 2022,
+   "start": 1680,
+   "end": 1699,
    "doc": ""
   },
   {
    "name": "confirmDeleteSyntax",
    "mods": "",
    "type": "void",
-   "start": 2024,
-   "end": 2033,
+   "start": 1701,
+   "end": 1710,
    "doc": ""
   },
   {
    "name": "performDeleteSyntax",
    "mods": "private",
    "type": "void",
-   "start": 2035,
-   "end": 2061,
+   "start": 1712,
+   "end": 1738,
    "doc": ""
   },
   {
    "name": "buildVisibleSyntaxEntries",
    "mods": "static",
    "type": "List<SyntaxEntry>",
-   "start": 2064,
-   "end": 2066,
+   "start": 1741,
+   "end": 1743,
    "doc": ""
   },
   {
    "name": "currentEffectiveScope",
    "mods": "",
    "type": "String",
-   "start": 2069,
-   "end": 2074,
+   "start": 1746,
+   "end": 1751,
    "doc": ""
   },
   {
    "name": "indexOfSyntaxScope",
    "mods": "static",
    "type": "int",
-   "start": 2076,
-   "end": 2078,
+   "start": 1753,
+   "end": 1755,
    "doc": ""
   },
   {
    "name": "resolveFallbackScopeAfterDelete",
    "mods": "private",
    "type": "String",
-   "start": 2085,
-   "end": 2091,
+   "start": 1762,
+   "end": 1768,
    "doc": ""
   },
   {
    "name": "dpToPx",
    "mods": "static",
    "type": "int",
-   "start": 2093,
-   "end": 2095,
+   "start": 1770,
+   "end": 1772,
    "doc": ""
   },
   {
    "name": "resolveThemeResource",
    "mods": "static",
    "type": "int",
-   "start": 2097,
-   "end": 2099,
+   "start": 1774,
+   "end": 1776,
    "doc": ""
   },
   {
    "name": "resolveThemeColor",
    "mods": "static",
    "type": "int",
-   "start": 2101,
-   "end": 2103,
+   "start": 1778,
+   "end": 1780,
    "doc": ""
   },
   {
    "name": "setFileName",
    "mods": "public",
    "type": "void",
-   "start": 2106,
-   "end": 2109,
+   "start": 1783,
+   "end": 1786,
    "doc": ""
   },
   {
    "name": "setArscResourceSyntax",
    "mods": "public",
    "type": "void",
-   "start": 2115,
-   "end": 2118,
+   "start": 1792,
+   "end": 1795,
    "doc": "Enables the dedicated highlighting for the ARSC resource editor. Only"
   },
   {
    "name": "applyAutoSyntax",
    "mods": "public",
    "type": "void",
-   "start": 2121,
-   "end": 2131,
+   "start": 1798,
+   "end": 1808,
    "doc": ""
   },
   {
    "name": "applyArscResourceSyntax",
    "mods": "private",
    "type": "void",
-   "start": 2133,
-   "end": 2139,
+   "start": 1810,
+   "end": 1816,
    "doc": ""
   },
   {
    "name": "resolveAutoScope",
    "mods": "private",
    "type": "String",
-   "start": 2142,
-   "end": 2161,
+   "start": 1819,
+   "end": 1838,
    "doc": ""
   },
   {
    "name": "applySyntax",
    "mods": "public",
    "type": "void",
-   "start": 2166,
-   "end": 2242,
+   "start": 1843,
+   "end": 1919,
    "doc": ""
   },
   {
    "name": "setTextMateLanguage",
    "mods": "private",
    "type": "void",
-   "start": 2247,
-   "end": 2268,
+   "start": 1924,
+   "end": 1945,
    "doc": ""
   },
   {
    "name": "ensureTextMateScheme",
    "mods": "private",
    "type": "void",
-   "start": 2271,
-   "end": 2273,
+   "start": 1948,
+   "end": 1950,
    "doc": ""
   },
   {
    "name": "ensureTextMateScheme",
    "mods": "private",
    "type": "void",
-   "start": 2278,
-   "end": 2287,
+   "start": 1955,
+   "end": 1964,
    "doc": "The scheme instance is always fresh and per-editor; pack colors are"
   },
   {
    "name": "showJumpToLineDialog",
    "mods": "public",
    "type": "void",
-   "start": 2292,
-   "end": 2322,
+   "start": 1969,
+   "end": 1999,
    "doc": ""
   },
   {
    "name": "showCharsetDialog",
    "mods": "",
    "type": "void",
-   "start": 2324,
-   "end": 2326,
+   "start": 2001,
+   "end": 2003,
    "doc": ""
   },
   {
    "name": "showLinebreakDialog",
-   "mods": "private",
+   "mods": "",
    "type": "void",
-   "start": 2328,
-   "end": 2338,
+   "start": 2005,
+   "end": 2015,
    "doc": ""
   },
   {
    "name": "showStatistics",
    "mods": "public",
    "type": "void",
-   "start": 2340,
-   "end": 2350,
+   "start": 2017,
+   "end": 2027,
    "doc": ""
   },
   {
    "name": "setClipboard",
    "mods": "",
    "type": "void",
-   "start": 2352,
-   "end": 2354,
+   "start": 2029,
+   "end": 2031,
    "doc": ""
   },
   {
    "name": "getClipboard",
    "mods": "",
    "type": "CharSequence",
-   "start": 2356,
-   "end": 2358,
+   "start": 2033,
+   "end": 2035,
    "doc": ""
   },
   {
    "name": "navigateTo",
    "mods": "",
    "type": "public void",
-   "start": 2360,
-   "end": 2360,
+   "start": 2037,
+   "end": 2037,
    "doc": ""
   },
   {
    "name": "navigateToLine",
    "mods": "public",
    "type": "void",
-   "start": 2362,
-   "end": 2364,
+   "start": 2039,
+   "end": 2041,
    "doc": ""
   },
   {
    "name": "navigateTo",
    "mods": "public",
    "type": "void",
-   "start": 2366,
-   "end": 2368,
+   "start": 2043,
+   "end": 2045,
    "doc": ""
   },
   {
    "name": "navigateTo",
    "mods": "private",
    "type": "void",
-   "start": 2370,
-   "end": 2372,
+   "start": 2047,
+   "end": 2049,
    "doc": ""
   },
   {
    "name": "scrollSelectionIntoView",
    "mods": "private",
    "type": "void",
-   "start": 2374,
-   "end": 2376,
+   "start": 2051,
+   "end": 2053,
    "doc": ""
   },
   {
    "name": "scrollSelectionIntoView",
    "mods": "private",
    "type": "void",
-   "start": 2378,
-   "end": 2380,
+   "start": 2055,
+   "end": 2057,
    "doc": ""
   },
   {
    "name": "showMethodFieldList",
    "mods": "public",
    "type": "void",
-   "start": 2382,
-   "end": 2384,
+   "start": 2059,
+   "end": 2061,
    "doc": ""
   },
   {
    "name": "extractMethodFieldInfo",
    "mods": "public",
    "type": "void",
-   "start": 2386,
-   "end": 2389,
+   "start": 2063,
+   "end": 2066,
    "doc": ""
   },
   {
    "name": "_updateEditorLineNumber",
    "mods": "public",
    "type": "void",
-   "start": 2392,
-   "end": 2394,
+   "start": 2069,
+   "end": 2071,
    "doc": ""
   },
   {
    "name": "smali2java",
    "mods": "public",
    "type": "void",
-   "start": 2396,
-   "end": 2398,
+   "start": 2073,
+   "end": 2075,
    "doc": ""
   },
   {
    "name": "showInstructionsQuery",
    "mods": "public",
    "type": "void",
-   "start": 2400,
-   "end": 2402,
+   "start": 2077,
+   "end": 2079,
    "doc": ""
   },
   {
    "name": "currentClassName",
    "mods": "",
    "type": "private final String",
-   "start": 2405,
-   "end": 2405,
+   "start": 2082,
+   "end": 2082,
    "doc": ""
   },
   {
    "name": "TextActionCallback",
    "mods": "",
    "type": "",
-   "start": 2406,
-   "end": 2406,
+   "start": 2083,
+   "end": 2083,
    "doc": ""
   },
   {
    "name": "getGoToCapability",
    "mods": "",
    "type": "public io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability",
-   "start": 2409,
-   "end": 2417,
+   "start": 2086,
+   "end": 2094,
    "doc": ""
   },
   {
    "name": "onClickGoTo",
    "mods": "",
    "type": "public void",
-   "start": 2420,
-   "end": 2435,
+   "start": 2097,
+   "end": 2112,
    "doc": ""
   },
   {
    "name": "notifyGoToDexOnly",
    "mods": "",
    "type": "private void",
-   "start": 2438,
-   "end": 2442,
+   "start": 2115,
+   "end": 2119,
    "doc": ""
   },
   {
    "name": "handleTraceStringClick",
    "mods": "",
    "type": "private void",
-   "start": 2444,
-   "end": 2519,
+   "start": 2121,
+   "end": 2196,
    "doc": ""
   },
   {
    "name": "onClickTranslate",
    "mods": "",
    "type": "public void",
-   "start": 2522,
-   "end": 2543,
+   "start": 2199,
+   "end": 2220,
    "doc": ""
   },
   {
    "name": "onLongClickTranslate",
    "mods": "",
    "type": "public void",
-   "start": 2546,
-   "end": 2546,
+   "start": 2223,
+   "end": 2223,
    "doc": ""
   },
   {
    "name": "extractProto",
    "mods": "private",
    "type": "static String",
-   "start": 2549,
-   "end": 2551,
+   "start": 2226,
+   "end": 2228,
    "doc": ""
   },
   {
    "name": "showLabelsCompletion",
    "mods": "private",
    "type": "void",
-   "start": 2553,
-   "end": 2555,
+   "start": 2230,
+   "end": 2232,
    "doc": ""
   },
   {
    "name": "translationServicesOverrideForTest",
    "mods": "static",
    "type": "Supplier<List<ResolveInfo>>",
-   "start": 2559,
-   "end": 2559,
+   "start": 2236,
+   "end": 2236,
    "doc": ""
   },
   {
    "name": "showAvailableTranslationDlg",
    "mods": "private",
    "type": "void",
-   "start": 2561,
-   "end": 2563,
+   "start": 2238,
+   "end": 2240,
    "doc": ""
   },
   {
    "name": "clearCache",
    "mods": "public",
    "type": "static void",
-   "start": 2565,
-   "end": 2567,
+   "start": 2242,
+   "end": 2244,
    "doc": ""
   },
   {
    "name": "getCurrentLineSmaliInstruction",
    "mods": "public",
    "type": "String",
-   "start": 2569,
-   "end": 2571,
+   "start": 2246,
+   "end": 2248,
    "doc": ""
   }
  ],
- "sha": "30f0b65293b1"
+ "sha": "590494d72a75"
 }

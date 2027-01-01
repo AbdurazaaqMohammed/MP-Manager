@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java",
- "lines": 611,
+ "lines": 553,
  "members": [
   {
    "name": "NEXT_TAB_ID",
@@ -567,427 +567,483 @@
    "mods": "public",
    "type": "MinimizedEditors.ParkedState",
    "start": 308,
-   "end": 345,
-   "doc": ""
-  },
-  {
-   "name": "tabs",
-   "mods": "",
-   "type": "final List<EditorTab>",
-   "start": 348,
-   "end": 348,
-   "doc": ""
-  },
-  {
-   "name": "currentIndex",
-   "mods": "",
-   "type": "final int",
-   "start": 349,
-   "end": 349,
-   "doc": ""
-  },
-  {
-   "name": "sessionFile",
-   "mods": "",
-   "type": "final File",
-   "start": 350,
-   "end": 350,
-   "doc": ""
-  },
-  {
-   "name": "ParkedTextState",
-   "mods": "",
-   "type": "",
-   "start": 352,
-   "end": 356,
-   "doc": ""
-  },
-  {
-   "name": "discard",
-   "mods": "",
-   "type": "public void",
-   "start": 359,
-   "end": 365,
+   "end": 308,
    "doc": ""
   },
   {
    "name": "onResume",
    "mods": "protected",
    "type": "void",
-   "start": 369,
-   "end": 375,
+   "start": 311,
+   "end": 317,
    "doc": ""
   },
   {
    "name": "onStop",
    "mods": "protected",
    "type": "void",
-   "start": 378,
-   "end": 388,
+   "start": 320,
+   "end": 330,
    "doc": ""
   },
   {
    "name": "sessionFile",
    "mods": "",
    "type": "File",
-   "start": 390,
-   "end": 392,
+   "start": 332,
+   "end": 334,
    "doc": ""
   },
   {
    "name": "persistSession",
    "mods": "",
    "type": "void",
-   "start": 394,
-   "end": 396,
+   "start": 336,
+   "end": 338,
    "doc": ""
   },
   {
    "name": "restoreSession",
    "mods": "private",
    "type": "void",
-   "start": 398,
-   "end": 400,
+   "start": 340,
+   "end": 342,
    "doc": ""
   },
   {
    "name": "initViews",
    "mods": "private",
    "type": "void",
-   "start": 402,
-   "end": 404,
+   "start": 344,
+   "end": 346,
    "doc": ""
   },
   {
    "name": "initEditorFragment",
    "mods": "private",
    "type": "void",
-   "start": 406,
-   "end": 408,
+   "start": 348,
+   "end": 350,
    "doc": ""
   },
   {
    "name": "getFragment",
    "mods": "",
    "type": "UnifiedEditorFragment",
-   "start": 410,
-   "end": 416,
+   "start": 352,
+   "end": 358,
    "doc": ""
   },
   {
    "name": "getCurrentTab",
    "mods": "",
    "type": "EditorTab",
-   "start": 418,
-   "end": 421,
+   "start": 360,
+   "end": 363,
    "doc": ""
   },
   {
    "name": "setupListeners",
    "mods": "private",
    "type": "void",
-   "start": 423,
-   "end": 425,
+   "start": 365,
+   "end": 367,
    "doc": ""
   },
   {
    "name": "getTabMinimizeTitle",
    "mods": "private",
    "type": "String",
-   "start": 427,
-   "end": 429,
+   "start": 369,
+   "end": 371,
    "doc": ""
   },
   {
    "name": "updateTabsList",
    "mods": "",
    "type": "void",
-   "start": 431,
-   "end": 434,
+   "start": 373,
+   "end": 376,
    "doc": ""
   },
   {
    "name": "updateTitleBar",
    "mods": "private",
    "type": "void",
-   "start": 436,
-   "end": 438,
+   "start": 378,
+   "end": 380,
    "doc": ""
   },
   {
    "name": "selectTab",
    "mods": "",
    "type": "void",
-   "start": 440,
-   "end": 442,
+   "start": 382,
+   "end": 384,
    "doc": ""
   },
   {
    "name": "addTabAndOpen",
    "mods": "",
    "type": "void",
-   "start": 444,
-   "end": 446,
+   "start": 386,
+   "end": 388,
    "doc": ""
   },
   {
    "name": "maybeAutoOpenSiblings",
    "mods": "",
    "type": "void",
-   "start": 448,
-   "end": 450,
+   "start": 390,
+   "end": 392,
    "doc": ""
   },
   {
    "name": "handleIntent",
    "mods": "private",
    "type": "void",
-   "start": 452,
-   "end": 454,
+   "start": 394,
+   "end": 396,
    "doc": ""
   },
   {
    "name": "findExistingTab",
    "mods": "",
    "type": "EditorTab",
-   "start": 456,
-   "end": 458,
+   "start": 398,
+   "end": 400,
    "doc": ""
   },
   {
    "name": "findExistingRootTab",
    "mods": "",
    "type": "EditorTab",
-   "start": 460,
-   "end": 462,
+   "start": 402,
+   "end": 404,
    "doc": ""
   },
   {
    "name": "loadTabContent",
    "mods": "",
    "type": "void",
-   "start": 464,
-   "end": 466,
+   "start": 406,
+   "end": 408,
    "doc": ""
   },
   {
    "name": "MAX_TEXT_OPEN_BYTES",
    "mods": "static",
    "type": "final long",
-   "start": 477,
-   "end": 477,
+   "start": 419,
+   "end": 419,
    "doc": ""
   },
   {
    "name": "tabSize",
    "mods": "",
    "type": "long",
-   "start": 479,
-   "end": 481,
+   "start": 421,
+   "end": 423,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 482,
-   "end": 482,
+   "start": 424,
+   "end": 424,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 483,
-   "end": 483,
+   "start": 425,
+   "end": 425,
    "doc": ""
   },
   {
    "name": "offerLargeFileWarning",
    "mods": "",
    "type": "void",
-   "start": 484,
-   "end": 484,
+   "start": 426,
+   "end": 426,
    "doc": ""
   },
   {
    "name": "ensureReadableFile",
    "mods": "",
    "type": "boolean",
-   "start": 485,
-   "end": 485,
+   "start": 427,
+   "end": 427,
    "doc": ""
   },
   {
    "name": "restage",
    "mods": "",
    "type": "boolean",
-   "start": 486,
-   "end": 486,
+   "start": 428,
+   "end": 428,
    "doc": ""
   },
   {
    "name": "markLoadFailed",
    "mods": "",
    "type": "void",
-   "start": 487,
-   "end": 487,
+   "start": 429,
+   "end": 429,
    "doc": ""
   },
   {
    "name": "applyLoadedText",
    "mods": "",
    "type": "void",
-   "start": 488,
-   "end": 488,
+   "start": 430,
+   "end": 430,
    "doc": ""
   },
   {
    "name": "applyLoadedText",
    "mods": "",
    "type": "void",
-   "start": 489,
-   "end": 489,
+   "start": 431,
+   "end": 431,
    "doc": ""
   },
   {
    "name": "saveTabText",
    "mods": "private",
    "type": "void",
-   "start": 490,
-   "end": 490,
+   "start": 432,
+   "end": 432,
    "doc": ""
   },
   {
    "name": "saveTabText",
    "mods": "",
    "type": "void",
-   "start": 491,
-   "end": 491,
+   "start": 433,
+   "end": 433,
    "doc": ""
   },
   {
    "name": "guardTabWrite",
    "mods": "private",
    "type": "boolean",
-   "start": 492,
-   "end": 492,
+   "start": 434,
+   "end": 434,
    "doc": ""
   },
   {
    "name": "pickSaveCopyDir",
    "mods": "",
    "type": "void",
-   "start": 493,
-   "end": 493,
+   "start": 435,
+   "end": 435,
    "doc": ""
   },
   {
    "name": "pickSaveCopyDir",
    "mods": "",
    "type": "void",
-   "start": 494,
-   "end": 494,
+   "start": 436,
+   "end": 436,
    "doc": ""
   },
   {
    "name": "pickSaveCopyDir",
    "mods": "",
    "type": "void",
-   "start": 495,
-   "end": 495,
+   "start": 437,
+   "end": 437,
    "doc": ""
   },
   {
    "name": "pickSaveCopyDir",
    "mods": "",
    "type": "void",
-   "start": 496,
-   "end": 496,
+   "start": 438,
+   "end": 438,
    "doc": ""
   },
   {
    "name": "saveFile",
    "mods": "",
    "type": "void",
-   "start": 497,
-   "end": 497,
+   "start": 439,
+   "end": 439,
    "doc": ""
   },
   {
    "name": "saveButtonFlow",
    "mods": "",
    "type": "void",
-   "start": 498,
-   "end": 498,
+   "start": 440,
+   "end": 440,
    "doc": ""
   },
   {
    "name": "finishWithArchiveResult",
    "mods": "",
    "type": "void",
-   "start": 499,
-   "end": 499,
+   "start": 441,
+   "end": 441,
    "doc": ""
   },
   {
    "name": "saveFile",
    "mods": "",
    "type": "void",
-   "start": 500,
-   "end": 500,
+   "start": 442,
+   "end": 442,
    "doc": ""
   },
   {
    "name": "tabText",
    "mods": "",
    "type": "String",
-   "start": 501,
-   "end": 501,
+   "start": 443,
+   "end": 443,
    "doc": ""
   },
   {
    "name": "updateWebPreviewButtonVisibility",
    "mods": "",
    "type": "void",
-   "start": 502,
-   "end": 502,
+   "start": 444,
+   "end": 444,
    "doc": ""
   },
   {
    "name": "originalSize",
    "mods": "",
    "type": "long",
-   "start": 504,
-   "end": 506,
+   "start": 446,
+   "end": 448,
    "doc": ""
   },
   {
    "name": "readTabText",
    "mods": "",
    "type": "Content",
-   "start": 508,
-   "end": 510,
+   "start": 450,
+   "end": 452,
    "doc": ""
   },
   {
    "name": "readTabText",
    "mods": "",
    "type": "Content",
-   "start": 512,
-   "end": 514,
+   "start": 454,
+   "end": 456,
    "doc": ""
   },
   {
    "name": "updateUndoRedo",
    "mods": "public",
    "type": "void",
-   "start": 516,
-   "end": 518,
+   "start": 458,
+   "end": 460,
    "doc": ""
   },
   {
    "name": "onContentModified",
+   "mods": "public",
+   "type": "void",
+   "start": 463,
+   "end": 465,
+   "doc": ""
+  },
+  {
+   "name": "onUndoRedoChanged",
+   "mods": "public",
+   "type": "void",
+   "start": 468,
+   "end": 470,
+   "doc": ""
+  },
+  {
+   "name": "isAxmlMode",
+   "mods": "public",
+   "type": "boolean",
+   "start": 473,
+   "end": 475,
+   "doc": ""
+  },
+  {
+   "name": "onToggleAxmlMode",
+   "mods": "public",
+   "type": "void",
+   "start": 478,
+   "end": 480,
+   "doc": ""
+  },
+  {
+   "name": "isXmlFile",
+   "mods": "",
+   "type": "boolean",
+   "start": 482,
+   "end": 484,
+   "doc": ""
+  },
+  {
+   "name": "supportsCharset",
+   "mods": "public",
+   "type": "boolean",
+   "start": 487,
+   "end": 489,
+   "doc": ""
+  },
+  {
+   "name": "onCharsetChanged",
+   "mods": "public",
+   "type": "void",
+   "start": 492,
+   "end": 494,
+   "doc": ""
+  },
+  {
+   "name": "supportsReload",
+   "mods": "public",
+   "type": "boolean",
+   "start": 497,
+   "end": 499,
+   "doc": ""
+  },
+  {
+   "name": "supportsAxmlMode",
+   "mods": "public",
+   "type": "boolean",
+   "start": 502,
+   "end": 504,
+   "doc": ""
+  },
+  {
+   "name": "onReloadWithCharset",
+   "mods": "public",
+   "type": "void",
+   "start": 507,
+   "end": 509,
+   "doc": ""
+  },
+  {
+   "name": "onReloadRequested",
+   "mods": "public",
+   "type": "void",
+   "start": 512,
+   "end": 514,
+   "doc": ""
+  },
+  {
+   "name": "getTextFileEncoding",
+   "mods": "public",
+   "type": "TextFileEncoding",
+   "start": 517,
+   "end": 519,
+   "doc": ""
+  },
+  {
+   "name": "changeTextFileEncoding",
    "mods": "public",
    "type": "void",
    "start": 521,
@@ -995,7 +1051,7 @@
    "doc": ""
   },
   {
-   "name": "onUndoRedoChanged",
+   "name": "onCloseRequested",
    "mods": "public",
    "type": "void",
    "start": 526,
@@ -1003,133 +1059,37 @@
    "doc": ""
   },
   {
-   "name": "isAxmlMode",
-   "mods": "public",
-   "type": "boolean",
-   "start": 531,
-   "end": 533,
-   "doc": ""
-  },
-  {
-   "name": "onToggleAxmlMode",
-   "mods": "public",
-   "type": "void",
-   "start": 536,
-   "end": 538,
-   "doc": ""
-  },
-  {
-   "name": "isXmlFile",
-   "mods": "",
-   "type": "boolean",
-   "start": 540,
-   "end": 542,
-   "doc": ""
-  },
-  {
-   "name": "supportsCharset",
-   "mods": "public",
-   "type": "boolean",
-   "start": 545,
-   "end": 547,
-   "doc": ""
-  },
-  {
-   "name": "onCharsetChanged",
-   "mods": "public",
-   "type": "void",
-   "start": 550,
-   "end": 552,
-   "doc": ""
-  },
-  {
-   "name": "supportsReload",
-   "mods": "public",
-   "type": "boolean",
-   "start": 555,
-   "end": 557,
-   "doc": ""
-  },
-  {
-   "name": "supportsAxmlMode",
-   "mods": "public",
-   "type": "boolean",
-   "start": 560,
-   "end": 562,
-   "doc": ""
-  },
-  {
-   "name": "onReloadWithCharset",
-   "mods": "public",
-   "type": "void",
-   "start": 565,
-   "end": 567,
-   "doc": ""
-  },
-  {
-   "name": "onReloadRequested",
-   "mods": "public",
-   "type": "void",
-   "start": 570,
-   "end": 572,
-   "doc": ""
-  },
-  {
-   "name": "getTextFileEncoding",
-   "mods": "public",
-   "type": "TextFileEncoding",
-   "start": 575,
-   "end": 577,
-   "doc": ""
-  },
-  {
-   "name": "changeTextFileEncoding",
-   "mods": "public",
-   "type": "void",
-   "start": 579,
-   "end": 581,
-   "doc": ""
-  },
-  {
-   "name": "onCloseRequested",
-   "mods": "public",
-   "type": "void",
-   "start": 584,
-   "end": 586,
-   "doc": ""
-  },
-  {
    "name": "onPreferencesRequested",
    "mods": "public",
    "type": "void",
-   "start": 589,
-   "end": 591,
+   "start": 531,
+   "end": 533,
    "doc": ""
   },
   {
    "name": "onDestroy",
    "mods": "protected",
    "type": "void",
-   "start": 594,
-   "end": 597,
+   "start": 536,
+   "end": 539,
    "doc": ""
   },
   {
    "name": "wasMinimizedFinishForOps",
    "mods": "",
    "type": "boolean",
-   "start": 601,
-   "end": 603,
+   "start": 543,
+   "end": 545,
    "doc": ""
   },
   {
    "name": "onBackPressed",
    "mods": "public",
    "type": "void",
-   "start": 606,
-   "end": 609,
+   "start": 548,
+   "end": 551,
    "doc": ""
   }
  ],
- "sha": "94bdc5b0117b"
+ "sha": "f8760fba246f"
 }

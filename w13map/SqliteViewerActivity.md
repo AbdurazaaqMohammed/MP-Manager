@@ -1,6 +1,6 @@
-# SqliteViewerActivity — 599L  (sha bc0630ef5954)
+# SqliteViewerActivity — 603L  (sha 9c8c71b500e4)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java` · 成员 120 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java` · 成员 121 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -48,15 +48,15 @@
 | 142-142 | package | `boolean busy(...)` |  |
 | 143-143 | package | `boolean readOnly(...)` |  |
 | 144-144 | package | `long loadToken(...)` |  |
-| 146-146 | private | `String restoreTableName(...)` |  |
-| 147-147 | private | `int restoreTab(...)` |  |
+| 146-146 | package | `String restoreTableName(...)` |  |
+| 147-147 | package | `int restoreTab(...)` |  |
 | 148-148 | package | `boolean pendingScrollRestore(...)` |  |
 | 149-149 | package | `int pendingScrollX(...)` |  |
 | 150-150 | package | `int pendingScrollY(...)` |  |
-| 151-151 | private | `int restorePage(...)` |  |
-| 152-152 | private | `String restoreFilter(...)` |  |
-| 153-153 | private | `String restoreSortColumn(...)` |  |
-| 154-154 | private | `boolean restoreSortAsc(...)` |  |
+| 151-151 | package | `int restorePage(...)` |  |
+| 152-152 | package | `String restoreFilter(...)` |  |
+| 153-153 | package | `String restoreSortColumn(...)` |  |
+| 154-154 | package | `boolean restoreSortAsc(...)` |  |
 | 156-156 | package | `MaterialToolbar toolbar(...)` |  |
 | 157-157 | package | `MaterialButton tableButton(...)` |  |
 | 158-158 | private | `MaterialButton schemaButton(...)` |  |
@@ -87,40 +87,41 @@
 | 186-224 | protected | `void onCreate(...)` |  |
 | 226-238 | private | `void restoreState(...)` |  |
 | 241-256 | protected | `void onSaveInstanceState(...)` |  |
-| 260-268 | private | `void showTab(...)` |  |
-| 273-275 | package | `void renderStructure(...)` |  |
-| 277-277 | private | `long infoToken(...)` |  |
-| 278-278 | package | `int tableCount(...)` |  |
-| 280-288 | package | `TextView emptyNote(...)` |  |
-| 290-300 | package | `TextView cellHeader(...)` |  |
-| 302-311 | package | `TextView cellValue(...)` |  |
-| 314-338 | package | `CharSequence highlightSql(...)` |  |
-| 340-343 | package | `void copySql(...)` |  |
-| 345-345 | private | `final Object dependencyProgressLock(...)` |  |
-| 346-346 | private | `volatile ProgressManager dependencyProgressPm(...)` |  |
-| 347-347 | package | `volatile TransferControl activeCipherControl(...)` |  |
-| 353-367 | private | `SqlCipherLibraries.Progress dependencyProgress(...)` | Progress sink for the SQLCipher download. Callbacks arrive on the |
-| 369-384 | private | `ProgressManager ensureDependencyProgress(...)` |  |
-| 386-396 | private | `void hideDependencyProgress(...)` |  |
-| 398-452 | package | `void showBlobDialog(...)` |  |
-| 456-459 | package | `void showRowForm(...)` |  |
-| 463-468 | private | `void onSchemaResult(...)` |  |
-| 472-478 | private | `void onConsoleResult(...)` |  |
-| 482-485 | private | `void attemptFinish(...)` |  |
-| 487-494 | package | `void updateSaveState(...)` |  |
-| 496-513 | package | `void setBusy(...)` |  |
-| 517-528 | private | `void scheduleSearch(...)` |  |
-| 530-535 | package | `void copyToClipboard(...)` |  |
-| 537-539 | package | `String safeFileName(...)` |  |
-| 541-543 | package | `int color(...)` |  |
-| 545-547 | package | `int dp(...)` |  |
-| 549-551 | package | `void feedback(...)` |  |
+| 260-262 | package | `AlertDialog showDialog(...)` |  |
+| 264-272 | private | `void showTab(...)` |  |
+| 277-279 | package | `void renderStructure(...)` |  |
+| 281-281 | private | `long infoToken(...)` |  |
+| 282-282 | package | `int tableCount(...)` |  |
+| 284-292 | package | `TextView emptyNote(...)` |  |
+| 294-304 | package | `TextView cellHeader(...)` |  |
+| 306-315 | package | `TextView cellValue(...)` |  |
+| 318-342 | package | `CharSequence highlightSql(...)` |  |
+| 344-347 | package | `void copySql(...)` |  |
+| 349-349 | private | `final Object dependencyProgressLock(...)` |  |
+| 350-350 | private | `volatile ProgressManager dependencyProgressPm(...)` |  |
+| 351-351 | package | `volatile TransferControl activeCipherControl(...)` |  |
+| 357-371 | private | `SqlCipherLibraries.Progress dependencyProgress(...)` | Progress sink for the SQLCipher download. Callbacks arrive on the |
+| 373-388 | private | `ProgressManager ensureDependencyProgress(...)` |  |
+| 390-400 | private | `void hideDependencyProgress(...)` |  |
+| 402-456 | package | `void showBlobDialog(...)` |  |
+| 460-463 | package | `void showRowForm(...)` |  |
+| 467-472 | private | `void onSchemaResult(...)` |  |
+| 476-482 | private | `void onConsoleResult(...)` |  |
+| 486-489 | private | `void attemptFinish(...)` |  |
+| 491-498 | package | `void updateSaveState(...)` |  |
+| 500-517 | package | `void setBusy(...)` |  |
+| 521-532 | private | `void scheduleSearch(...)` |  |
+| 534-539 | package | `void copyToClipboard(...)` |  |
+| 541-543 | package | `String safeFileName(...)` |  |
+| 545-547 | package | `int color(...)` |  |
+| 549-551 | package | `int dp(...)` |  |
 | 553-555 | package | `void feedback(...)` |  |
-| 557-559 | package | `int match(...)` |  |
-| 561-563 | package | `int wrap(...)` |  |
-| 565-567 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
-| 570-570 | package | `final SqliteEditor.RowKey key(...)` |  |
-| 571-571 | package | `final Cell[] cells(...)` |  |
-| 572-572 | package | `final List<String> names(...)` |  |
-| 574-578 | package | ` RowKeyRef(...)` |  |
-| 581-598 | protected | `void onDestroy(...)` |  |
+| 557-559 | package | `void feedback(...)` |  |
+| 561-563 | package | `int match(...)` |  |
+| 565-567 | package | `int wrap(...)` |  |
+| 569-571 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
+| 574-574 | package | `final SqliteEditor.RowKey key(...)` |  |
+| 575-575 | package | `final Cell[] cells(...)` |  |
+| 576-576 | package | `final List<String> names(...)` |  |
+| 578-582 | package | ` RowKeyRef(...)` |  |
+| 585-602 | protected | `void onDestroy(...)` |  |

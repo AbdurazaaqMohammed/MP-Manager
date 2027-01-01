@@ -36,16 +36,16 @@ import java.util.List;
 /** Advanced overlay widget editor extracted from ApkOverlayTools (W-13 pass 1). */
 final class ApkOverlayAdvEditor {
 
-    private final ApkOverlayTools shell;
-    private final ApkOverlayTools.Host host;
+    final ApkOverlayTools shell;
+    final ApkOverlayTools.Host host;
     private final OverlayForm form;
     private final FrameLayout advCanvas;
-    private final LinearLayout advProps;
-    private final List<OverlayOptions.AdvWidget> advWidgets;
-    private final OverlayOptions.AdvWidget[] advSelected;
+    final LinearLayout advProps;
+    final List<OverlayOptions.AdvWidget> advWidgets;
+    final OverlayOptions.AdvWidget[] advSelected;
     private final float advDensity;
-    private final Runnable[] renderAdv = new Runnable[1];
-    private final Runnable[] showAdvProps = new Runnable[1];
+    final Runnable[] renderAdv = new Runnable[1];
+    final Runnable[] showAdvProps = new Runnable[1];
 
     ApkOverlayAdvEditor(ApkOverlayTools shell, View view, FrameLayout advCanvas, LinearLayout advProps,
             List<OverlayOptions.AdvWidget> advWidgets, OverlayOptions.AdvWidget[] advSelected,
@@ -80,13 +80,13 @@ final class ApkOverlayAdvEditor {
             io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow2 =
                     new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
             styleRow2.setGapsDp(8, 6);
-            styleRow2.setPadding(0, dp(4), 0, dp(4));
+            styleRow2.setPadding(0, shell.dp(4), 0, shell.dp(4));
             MaterialButton copyBtn = UiButtons.create(
                     host.hostContext(), host.hostContext().getString(R.string.copy_style), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
             UiButtons.configureCompactPill(copyBtn);
             copyBtn.setOnClickListener(x -> {
                 ApkOverlayTools.styleClipboard = ApkOverlayToolsConversion.copyAdvWidget(w);
-                feedback(host.hostContext().getString(R.string.style_copied_format, w.kind));
+                shell.feedback(host.hostContext().getString(R.string.style_copied_format, w.kind));
                 showAdvProps[0].run();
             });
             styleRow2.addView(copyBtn);
@@ -101,7 +101,7 @@ final class ApkOverlayAdvEditor {
                 ApkOverlayToolsConversion.pasteStyle(w, ApkOverlayTools.styleClipboard);
                 renderAdv[0].run();
                 showAdvProps[0].run();
-                feedback(host.hostContext().getString(R.string.style_pasted));
+                shell.feedback(host.hostContext().getString(R.string.style_pasted));
             });
             styleRow2.addView(pasteBtn);
             advProps.addView(styleRow2, new LinearLayout.LayoutParams(
@@ -118,7 +118,7 @@ final class ApkOverlayAdvEditor {
             });
             LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            delLp.topMargin = dp(4);
+            delLp.topMargin = shell.dp(4);
             advProps.addView(delBtn, delLp);
             if (w.kind.equals("image")) {
                 ImageView thumb = new ImageView(host.hostContext());
@@ -132,10 +132,10 @@ final class ApkOverlayAdvEditor {
                     }
                 }
                 advProps.addView(thumb, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(160)));
+                        ViewGroup.LayoutParams.MATCH_PARENT, shell.dp(160)));
                 MaterialButton pickBtn = UiButtons.create(
                         host.hostContext(), host.hostContext().getString(R.string.choose_image), UiButtons.Variant.TONAL);
-                pickBtn.setOnClickListener(x -> pickImage((bmp, b64) -> {
+                pickBtn.setOnClickListener(x -> shell.pickImage((bmp, b64) -> {
                     w.imageB64 = b64;
                     renderAdv[0].run();
                     showAdvProps[0].run();
@@ -144,60 +144,19 @@ final class ApkOverlayAdvEditor {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 return;
             }
-            TextInputLayout textInputBox = MpFields.outlinedText(host.hostContext(), w.kind.equals("button")
-                    ? host.hostContext().getString(R.string.button_text) : host.hostContext().getString(R.string.text_html_allowed), null, false);
-            EditText textInput = textInputBox.getEditText();
-            textInput.setText(w.text == null ? "" : w.text);
-            advProps.addView(textInputBox);
-            textInput.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                }
-
-                public void onTextChanged(CharSequence s, int a, int b, int c) {
-                    w.text = s.toString();
-                    renderAdv[0].run();
-                }
-
-                public void afterTextChanged(Editable s) {
-                }
-            });
-            TextInputLayout sizeInputBox = MpFields.outlinedText(host.hostContext(), "Text size sp", null, false);
-            EditText sizeInput = sizeInputBox.getEditText();
-            sizeInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            sizeInput.setText(String.valueOf(w.textSizeSp));
-            advProps.addView(sizeInputBox);
-            sizeInput.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-                }
-
-                public void onTextChanged(CharSequence s, int a, int b, int c) {
-                    try {
-                        w.textSizeSp = Float.parseFloat(s.toString());
-                        renderAdv[0].run();
-                    } catch (Exception ignored) {
-                    }
-                }
-
-                public void afterTextChanged(Editable s) {
-                }
-            });
-            LinearLayout fmtRow = new LinearLayout(host.hostContext());
-            fmtRow.setOrientation(LinearLayout.HORIZONTAL);
-            advProps.addView(fmtRow);
-            addFormatRow(fmtRow, textInput);
-            attachFormatMenu(textInput);
+            ApkOverlayAdvRows.buildTextRows(this, w, advProps, renderAdv);
             LinearLayout colorRow = new LinearLayout(host.hostContext());
             colorRow.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton fontBtn = UiButtons.create(host.hostContext(), widgetFontLabel(w), UiButtons.Variant.OUTLINED);
+            MaterialButton fontBtn = UiButtons.create(host.hostContext(), shell.widgetFontLabel(w), UiButtons.Variant.OUTLINED);
             UiButtons.configureCompactPill(fontBtn);
-            fontBtn.setOnClickListener(x -> showFontPicker(w, fontBtn));
+            fontBtn.setOnClickListener(x -> shell.showFontPicker(w, fontBtn));
             colorRow.addView(fontBtn, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             advProps.addView(colorRow);
             io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow =
                     new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
             styleRow.setGapsDp(6, 6);
-            styleRow.setPadding(0, dp(4), 0, dp(4));
+            styleRow.setPadding(0, shell.dp(4), 0, shell.dp(4));
             MaterialButton boldBtn = UiButtons.create(host.hostContext(), "B", UiButtons.Variant.TONAL);
             UiButtons.configureCompactPill(boldBtn);
             final boolean[] isBold = {(w.fontStyle & 1) != 0};
@@ -226,9 +185,9 @@ final class ApkOverlayAdvEditor {
             inheritBtn.setOnClickListener(x -> {
                 w.font = "";
                 w.fontPath = "";
-                fontBtn.setText(widgetFontLabel(w));
+                fontBtn.setText(shell.widgetFontLabel(w));
                 renderAdv[0].run();
-                feedback(host.hostContext().getString(R.string.overlay_using_dialog_font));
+                shell.feedback(host.hostContext().getString(R.string.overlay_using_dialog_font));
             });
             styleRow.addView(inheritBtn);
             advProps.addView(styleRow, new LinearLayout.LayoutParams(
@@ -237,13 +196,13 @@ final class ApkOverlayAdvEditor {
                 io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar btnBgRow =
                         new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
                 btnBgRow.setGapsDp(8, 6);
-                btnBgRow.setPadding(0, dp(2), 0, dp(4));
+                btnBgRow.setPadding(0, shell.dp(2), 0, shell.dp(4));
                 MaterialButton bgBtn = UiButtons.create(
                         host.hostContext(),
-                        w.btnBg == 0 ? host.hostContext().getString(R.string.bg_color_label) : host.hostContext().getString(R.string.bg_format, shortHex(w.btnBg)),
+                        w.btnBg == 0 ? host.hostContext().getString(R.string.bg_color_label) : host.hostContext().getString(R.string.bg_format, ApkOverlayTools.shortHex(w.btnBg)),
                         UiButtons.Variant.OUTLINED);
                 UiButtons.configureCompactPill(bgBtn);
-                bgBtn.setOnClickListener(x -> showColorWheel(w.btnBg == 0 ? -7829368 : w.btnBg, (argb, hex) -> {
+                bgBtn.setOnClickListener(x -> shell.showColorWheel(w.btnBg == 0 ? -7829368 : w.btnBg, (argb, hex) -> {
                     w.btnBg = argb;
                     bgBtn.setText(host.hostContext().getString(R.string.bg_format, hex));
                     renderAdv[0].run();
@@ -257,10 +216,10 @@ final class ApkOverlayAdvEditor {
                 btnBgRow.addView(bgBtn);
                 MaterialButton gradBtn = UiButtons.create(
                         host.hostContext(),
-                        w.btnBg2 == 0 ? host.hostContext().getString(R.string.gradient_label) : host.hostContext().getString(R.string.grad_format, shortHex(w.btnBg2)),
+                        w.btnBg2 == 0 ? host.hostContext().getString(R.string.gradient_label) : host.hostContext().getString(R.string.grad_format, ApkOverlayTools.shortHex(w.btnBg2)),
                         UiButtons.Variant.OUTLINED);
                 UiButtons.configureCompactPill(gradBtn);
-                gradBtn.setOnClickListener(x -> showColorWheel(w.btnBg2 == 0 ? -16776961 : w.btnBg2, (argb, hex) -> {
+                gradBtn.setOnClickListener(x -> shell.showColorWheel(w.btnBg2 == 0 ? -16776961 : w.btnBg2, (argb, hex) -> {
                     w.btnBg2 = argb;
                     gradBtn.setText(host.hostContext().getString(R.string.grad_format, hex));
                     renderAdv[0].run();
@@ -269,7 +228,7 @@ final class ApkOverlayAdvEditor {
                     w.btnBg2 = 0;
                     gradBtn.setText(host.hostContext().getString(R.string.gradient_label));
                     renderAdv[0].run();
-                    feedback(host.hostContext().getString(R.string.overlay_gradient_cleared));
+                    shell.feedback(host.hostContext().getString(R.string.overlay_gradient_cleared));
                     return true;
                 });
                 btnBgRow.addView(gradBtn);
@@ -345,10 +304,10 @@ final class ApkOverlayAdvEditor {
                 });
                 MaterialButton borderBtn = UiButtons.create(
                         host.hostContext(),
-                        w.btnBorderColor == -1 ? host.hostContext().getString(R.string.border_color) : host.hostContext().getString(R.string.border_format, shortHex(w.btnBorderColor)),
+                        w.btnBorderColor == -1 ? host.hostContext().getString(R.string.border_color) : host.hostContext().getString(R.string.border_format, ApkOverlayTools.shortHex(w.btnBorderColor)),
                         UiButtons.Variant.OUTLINED);
                 UiButtons.configureCompactPill(borderBtn);
-                borderBtn.setOnClickListener(x -> showColorWheel(
+                borderBtn.setOnClickListener(x -> shell.showColorWheel(
                         w.btnBorderColor == -1 ? -1 : w.btnBorderColor, (argb, hex) -> {
                             w.btnBorderColor = argb;
                             borderBtn.setText(host.hostContext().getString(R.string.border_format, hex));
@@ -387,16 +346,16 @@ final class ApkOverlayAdvEditor {
                         final int idx = i;
                         int color = w.btnAnimColors.get(idx);
                         MaterialButton chip = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
-                        chip.setCornerRadius(dp(24));
+                        chip.setCornerRadius(shell.dp(24));
                         try {
                             chip.setBackgroundTintList(ColorStateList.valueOf(color));
                         } catch (Exception ignored) {
                         }
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
-                        int m = dp(4);
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(shell.dp(48), shell.dp(48));
+                        int m = shell.dp(4);
                         lp.setMargins(m, 0, m, 0);
                         chip.setLayoutParams(lp);
-                        chip.setOnClickListener(x -> showColorWheel(color, (argb, hex) -> {
+                        chip.setOnClickListener(x -> shell.showColorWheel(color, (argb, hex) -> {
                             w.btnAnimColors.set(idx, argb);
                             renderBtnAnim[0].run();
                             renderAdv[0].run();
@@ -407,7 +366,7 @@ final class ApkOverlayAdvEditor {
                                 renderBtnAnim[0].run();
                                 renderAdv[0].run();
                             } else {
-                                feedback(host.hostContext().getString(R.string.overlay_need_two_colors));
+                                shell.feedback(host.hostContext().getString(R.string.overlay_need_two_colors));
                             }
                             return true;
                         });
@@ -415,11 +374,11 @@ final class ApkOverlayAdvEditor {
                     }
                     MaterialButton add = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
                     add.setBackgroundResource(R.drawable.add_24px);
-                    LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(48), dp(48));
-                    int am = dp(4);
+                    LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(shell.dp(48), shell.dp(48));
+                    int am = shell.dp(4);
                     alp.setMargins(am, 0, am, 0);
                     add.setLayoutParams(alp);
-                    add.setOnClickListener(x -> showColorWheel(-65536, (argb, hex) -> {
+                    add.setOnClickListener(x -> shell.showColorWheel(-65536, (argb, hex) -> {
                         w.btnAnimColors.add(argb);
                         renderBtnAnim[0].run();
                         renderAdv[0].run();
@@ -506,22 +465,22 @@ final class ApkOverlayAdvEditor {
                         } catch (Exception ignored) {
                         }
                     } else {
-                        iv.setBackgroundColor(imagePlaceholderColor(host.hostContext()));
+                        iv.setBackgroundColor(ApkOverlayTools.imagePlaceholderColor(host.hostContext()));
                     }
                     vw = iv;
                 } else if (w.kind.equals("button")) {
-                    MaterialButton btn = UiButtons.create(host.hostContext(), displayText(w.text == null || w.text.isEmpty() ? host.rss().getString(R.string.button) : w.text, richText), UiButtons.Variant.PRIMARY);
+                    MaterialButton btn = UiButtons.create(host.hostContext(), ApkOverlayTools.displayText(w.text == null || w.text.isEmpty() ? host.rss().getString(R.string.button) : w.text, richText), UiButtons.Variant.PRIMARY);
                     btn.setTextSize(w.textSizeSp > 0 ? w.textSizeSp : 14f);
                     if (w.textColor != 0) btn.setTextColor(w.textColor);
-                    applyWidgetTypeface(btn, w, form);
-                    btn.setBackground(buildButtonDrawable(w));
+                    ApkOverlayTools.applyWidgetTypeface(btn, w, form);
+                    btn.setBackground(shell.buildButtonDrawable(w));
                     vw = btn;
                 } else {
                     TextView tv = new TextView(host.hostContext());
-                    tv.setText(displayText(w.text == null || w.text.isEmpty() ? "Text" : w.text, richText));
+                    tv.setText(ApkOverlayTools.displayText(w.text == null || w.text.isEmpty() ? "Text" : w.text, richText));
                     tv.setTextSize(w.textSizeSp > 0 ? w.textSizeSp : 16f);
                     if (w.textColor != 0) tv.setTextColor(w.textColor);
-                    applyWidgetTypeface(tv, w, form);
+                    ApkOverlayTools.applyWidgetTypeface(tv, w, form);
                     vw = tv;
                 }
                 if (w == advSelected[0]) vw.setAlpha(0.65f);
@@ -566,7 +525,7 @@ final class ApkOverlayAdvEditor {
                                 if (form.advSnapSwitch != null && form.advSnapSwitch.isChecked()) {
                                     int threshPx = (int) (8 * advDensity + 0.5f);
                                     int slackPx = (int) (4 * advDensity + 0.5f);
-                                    int[] cand = snapWidget(w, v, rawL, rawT, advCanvas, advDensity);
+                                    int[] cand = ApkOverlayTools.snapWidget(w, v, rawL, rawT, advCanvas, advDensity);
                                     if (snapLockX != Integer.MIN_VALUE
                                             && Math.abs(rawL - snapLockX) <= threshPx + slackPx) {
                                         nl = snapLockX;
@@ -624,80 +583,4 @@ final class ApkOverlayAdvEditor {
         };
     }
 
-    private int dp(int dp) {
-        return shell.dp(dp);
-    }
-
-    private void feedback(CharSequence message) {
-        shell.feedback(message);
-    }
-
-    private void feedback(int resId) {
-        shell.feedback(resId);
-    }
-
-    private void pickImage(ApkOverlayTools.ImagePicked cb) {
-        shell.pickImage(cb);
-    }
-
-    private void showColorWheel(int initialArgb, ApkOverlayFormatOps.ColorPicked onApply) {
-        shell.showColorWheel(initialArgb, onApply);
-    }
-
-    private void showFontPicker(OverlayOptions.AdvWidget w, MaterialButton fontBtn) {
-        shell.showFontPicker(w, fontBtn);
-    }
-
-    private void addFormatRow(LinearLayout row, EditText target) {
-        shell.addFormatRow(row, target);
-    }
-
-    private void attachFormatMenu(EditText target) {
-        shell.attachFormatMenu(target);
-    }
-
-    private String widgetFontLabel(OverlayOptions.AdvWidget w) {
-        return shell.widgetFontLabel(w);
-    }
-
-    private GradientDrawable buildButtonDrawable(OverlayOptions.AdvWidget w) {
-        return shell.buildButtonDrawable(w);
-    }
-
-    private static String shortHex(int color) {
-        return ApkOverlayTools.shortHex(color);
-    }
-
-    private static CharSequence displayText(String raw, boolean richText) {
-        return ApkOverlayTools.displayText(raw, richText);
-    }
-
-    private static int imagePlaceholderColor(android.content.Context context) {
-        return ApkOverlayTools.imagePlaceholderColor(context);
-    }
-
-    private static void applyWidgetTypeface(TextView tv, OverlayOptions.AdvWidget w, OverlayForm f) {
-        ApkOverlayTools.applyWidgetTypeface(tv, w, f);
-    }
-
-    private static int[] snapWidget(OverlayOptions.AdvWidget self, View dragged,
-            int lPx, int tPx, FrameLayout canvas, float density) {
-        return ApkOverlayTools.snapWidget(self, dragged, lPx, tPx, canvas, density);
-    }
-
-    Runnable renderAdvRunnable() {
-        return renderAdv[0];
-    }
-
-    Runnable showAdvPropsRunnable() {
-        return showAdvProps[0];
-    }
-
-    List<OverlayOptions.AdvWidget> widgets() {
-        return advWidgets;
-    }
-
-    OverlayOptions.AdvWidget[] selected() {
-        return advSelected;
-    }
 }

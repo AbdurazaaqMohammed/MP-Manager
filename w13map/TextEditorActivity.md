@@ -1,6 +1,6 @@
-# TextEditorActivity — 611L  (sha 94bdc5b0117b)
+# TextEditorActivity — 553L  (sha f8760fba246f)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java` · 成员 141 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java` · 成员 136 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -74,74 +74,69 @@
 | 278-291 | protected | `void onNewIntent(...)` |  |
 | 294-300 | protected | `void onThemeChanged(...)` |  |
 | 303-305 | protected | `String getMinimizeTitle(...)` |  |
-| 308-345 | public | `MinimizedEditors.ParkedState createParkedStateForMinimize(...)` |  |
-| 348-348 | package | `final List<EditorTab> tabs(...)` |  |
-| 349-349 | package | `final int currentIndex(...)` |  |
-| 350-350 | package | `final File sessionFile(...)` |  |
-| 352-356 | package | ` ParkedTextState(...)` |  |
-| 359-365 | package | `public void discard(...)` |  |
-| 369-375 | protected | `void onResume(...)` |  |
-| 378-388 | protected | `void onStop(...)` |  |
-| 390-392 | package | `File sessionFile(...)` |  |
-| 394-396 | package | `void persistSession(...)` |  |
-| 398-400 | private | `void restoreSession(...)` |  |
-| 402-404 | private | `void initViews(...)` |  |
-| 406-408 | private | `void initEditorFragment(...)` |  |
-| 410-416 | package | `UnifiedEditorFragment getFragment(...)` |  |
-| 418-421 | package | `EditorTab getCurrentTab(...)` |  |
-| 423-425 | private | `void setupListeners(...)` |  |
-| 427-429 | private | `String getTabMinimizeTitle(...)` |  |
-| 431-434 | package | `void updateTabsList(...)` |  |
-| 436-438 | private | `void updateTitleBar(...)` |  |
-| 440-442 | package | `void selectTab(...)` |  |
-| 444-446 | package | `void addTabAndOpen(...)` |  |
-| 448-450 | package | `void maybeAutoOpenSiblings(...)` |  |
-| 452-454 | private | `void handleIntent(...)` |  |
-| 456-458 | package | `EditorTab findExistingTab(...)` |  |
-| 460-462 | package | `EditorTab findExistingRootTab(...)` |  |
-| 464-466 | package | `void loadTabContent(...)` |  |
-| 477-477 | package | `final long MAX_TEXT_OPEN_BYTES(...)` |  |
-| 479-481 | package | `long tabSize(...)` |  |
-| 482-482 | package | `void feedback(...)` |  |
-| 483-483 | package | `void feedback(...)` |  |
-| 484-484 | package | `void offerLargeFileWarning(...)` |  |
-| 485-485 | package | `boolean ensureReadableFile(...)` |  |
-| 486-486 | package | `boolean restage(...)` |  |
-| 487-487 | package | `void markLoadFailed(...)` |  |
-| 488-488 | package | `void applyLoadedText(...)` |  |
-| 489-489 | package | `void applyLoadedText(...)` |  |
-| 490-490 | private | `void saveTabText(...)` |  |
-| 491-491 | package | `void saveTabText(...)` |  |
-| 492-492 | private | `boolean guardTabWrite(...)` |  |
-| 493-493 | package | `void pickSaveCopyDir(...)` |  |
-| 494-494 | package | `void pickSaveCopyDir(...)` |  |
-| 495-495 | package | `void pickSaveCopyDir(...)` |  |
-| 496-496 | package | `void pickSaveCopyDir(...)` |  |
-| 497-497 | package | `void saveFile(...)` |  |
-| 498-498 | package | `void saveButtonFlow(...)` |  |
-| 499-499 | package | `void finishWithArchiveResult(...)` |  |
-| 500-500 | package | `void saveFile(...)` |  |
-| 501-501 | package | `String tabText(...)` |  |
-| 502-502 | package | `void updateWebPreviewButtonVisibility(...)` |  |
-| 504-506 | package | `long originalSize(...)` |  |
-| 508-510 | package | `Content readTabText(...)` |  |
-| 512-514 | package | `Content readTabText(...)` |  |
-| 516-518 | public | `void updateUndoRedo(...)` |  |
-| 521-523 | public | `void onContentModified(...)` |  |
-| 526-528 | public | `void onUndoRedoChanged(...)` |  |
-| 531-533 | public | `boolean isAxmlMode(...)` |  |
-| 536-538 | public | `void onToggleAxmlMode(...)` |  |
-| 540-542 | package | `boolean isXmlFile(...)` |  |
-| 545-547 | public | `boolean supportsCharset(...)` |  |
-| 550-552 | public | `void onCharsetChanged(...)` |  |
-| 555-557 | public | `boolean supportsReload(...)` |  |
-| 560-562 | public | `boolean supportsAxmlMode(...)` |  |
-| 565-567 | public | `void onReloadWithCharset(...)` |  |
-| 570-572 | public | `void onReloadRequested(...)` |  |
-| 575-577 | public | `TextFileEncoding getTextFileEncoding(...)` |  |
-| 579-581 | public | `void changeTextFileEncoding(...)` |  |
-| 584-586 | public | `void onCloseRequested(...)` |  |
-| 589-591 | public | `void onPreferencesRequested(...)` |  |
-| 594-597 | protected | `void onDestroy(...)` |  |
-| 601-603 | package | `boolean wasMinimizedFinishForOps(...)` |  |
-| 606-609 | public | `void onBackPressed(...)` |  |
+| 308-308 | public | `MinimizedEditors.ParkedState createParkedStateForMinimize(...)` |  |
+| 311-317 | protected | `void onResume(...)` |  |
+| 320-330 | protected | `void onStop(...)` |  |
+| 332-334 | package | `File sessionFile(...)` |  |
+| 336-338 | package | `void persistSession(...)` |  |
+| 340-342 | private | `void restoreSession(...)` |  |
+| 344-346 | private | `void initViews(...)` |  |
+| 348-350 | private | `void initEditorFragment(...)` |  |
+| 352-358 | package | `UnifiedEditorFragment getFragment(...)` |  |
+| 360-363 | package | `EditorTab getCurrentTab(...)` |  |
+| 365-367 | private | `void setupListeners(...)` |  |
+| 369-371 | private | `String getTabMinimizeTitle(...)` |  |
+| 373-376 | package | `void updateTabsList(...)` |  |
+| 378-380 | private | `void updateTitleBar(...)` |  |
+| 382-384 | package | `void selectTab(...)` |  |
+| 386-388 | package | `void addTabAndOpen(...)` |  |
+| 390-392 | package | `void maybeAutoOpenSiblings(...)` |  |
+| 394-396 | private | `void handleIntent(...)` |  |
+| 398-400 | package | `EditorTab findExistingTab(...)` |  |
+| 402-404 | package | `EditorTab findExistingRootTab(...)` |  |
+| 406-408 | package | `void loadTabContent(...)` |  |
+| 419-419 | package | `final long MAX_TEXT_OPEN_BYTES(...)` |  |
+| 421-423 | package | `long tabSize(...)` |  |
+| 424-424 | package | `void feedback(...)` |  |
+| 425-425 | package | `void feedback(...)` |  |
+| 426-426 | package | `void offerLargeFileWarning(...)` |  |
+| 427-427 | package | `boolean ensureReadableFile(...)` |  |
+| 428-428 | package | `boolean restage(...)` |  |
+| 429-429 | package | `void markLoadFailed(...)` |  |
+| 430-430 | package | `void applyLoadedText(...)` |  |
+| 431-431 | package | `void applyLoadedText(...)` |  |
+| 432-432 | private | `void saveTabText(...)` |  |
+| 433-433 | package | `void saveTabText(...)` |  |
+| 434-434 | private | `boolean guardTabWrite(...)` |  |
+| 435-435 | package | `void pickSaveCopyDir(...)` |  |
+| 436-436 | package | `void pickSaveCopyDir(...)` |  |
+| 437-437 | package | `void pickSaveCopyDir(...)` |  |
+| 438-438 | package | `void pickSaveCopyDir(...)` |  |
+| 439-439 | package | `void saveFile(...)` |  |
+| 440-440 | package | `void saveButtonFlow(...)` |  |
+| 441-441 | package | `void finishWithArchiveResult(...)` |  |
+| 442-442 | package | `void saveFile(...)` |  |
+| 443-443 | package | `String tabText(...)` |  |
+| 444-444 | package | `void updateWebPreviewButtonVisibility(...)` |  |
+| 446-448 | package | `long originalSize(...)` |  |
+| 450-452 | package | `Content readTabText(...)` |  |
+| 454-456 | package | `Content readTabText(...)` |  |
+| 458-460 | public | `void updateUndoRedo(...)` |  |
+| 463-465 | public | `void onContentModified(...)` |  |
+| 468-470 | public | `void onUndoRedoChanged(...)` |  |
+| 473-475 | public | `boolean isAxmlMode(...)` |  |
+| 478-480 | public | `void onToggleAxmlMode(...)` |  |
+| 482-484 | package | `boolean isXmlFile(...)` |  |
+| 487-489 | public | `boolean supportsCharset(...)` |  |
+| 492-494 | public | `void onCharsetChanged(...)` |  |
+| 497-499 | public | `boolean supportsReload(...)` |  |
+| 502-504 | public | `boolean supportsAxmlMode(...)` |  |
+| 507-509 | public | `void onReloadWithCharset(...)` |  |
+| 512-514 | public | `void onReloadRequested(...)` |  |
+| 517-519 | public | `TextFileEncoding getTextFileEncoding(...)` |  |
+| 521-523 | public | `void changeTextFileEncoding(...)` |  |
+| 526-528 | public | `void onCloseRequested(...)` |  |
+| 531-533 | public | `void onPreferencesRequested(...)` |  |
+| 536-539 | protected | `void onDestroy(...)` |  |
+| 543-545 | package | `boolean wasMinimizedFinishForOps(...)` |  |
+| 548-551 | public | `void onBackPressed(...)` |  |

@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java",
- "lines": 599,
+ "lines": 603,
  "members": [
   {
    "name": "EXTRA_DB_PATH",
@@ -356,7 +356,7 @@
   },
   {
    "name": "restoreTableName",
-   "mods": "private",
+   "mods": "",
    "type": "String",
    "start": 146,
    "end": 146,
@@ -364,7 +364,7 @@
   },
   {
    "name": "restoreTab",
-   "mods": "private",
+   "mods": "",
    "type": "int",
    "start": 147,
    "end": 147,
@@ -396,7 +396,7 @@
   },
   {
    "name": "restorePage",
-   "mods": "private",
+   "mods": "",
    "type": "int",
    "start": 151,
    "end": 151,
@@ -404,7 +404,7 @@
   },
   {
    "name": "restoreFilter",
-   "mods": "private",
+   "mods": "",
    "type": "String",
    "start": 152,
    "end": 152,
@@ -412,7 +412,7 @@
   },
   {
    "name": "restoreSortColumn",
-   "mods": "private",
+   "mods": "",
    "type": "String",
    "start": 153,
    "end": 153,
@@ -420,7 +420,7 @@
   },
   {
    "name": "restoreSortAsc",
-   "mods": "private",
+   "mods": "",
    "type": "boolean",
    "start": 154,
    "end": 154,
@@ -667,215 +667,215 @@
    "doc": ""
   },
   {
+   "name": "showDialog",
+   "mods": "",
+   "type": "AlertDialog",
+   "start": 260,
+   "end": 262,
+   "doc": ""
+  },
+  {
    "name": "showTab",
    "mods": "private",
    "type": "void",
-   "start": 260,
-   "end": 268,
+   "start": 264,
+   "end": 272,
    "doc": ""
   },
   {
    "name": "renderStructure",
    "mods": "",
    "type": "void",
-   "start": 273,
-   "end": 275,
+   "start": 277,
+   "end": 279,
    "doc": ""
   },
   {
    "name": "infoToken",
    "mods": "private",
    "type": "long",
-   "start": 277,
-   "end": 277,
+   "start": 281,
+   "end": 281,
    "doc": ""
   },
   {
    "name": "tableCount",
    "mods": "",
    "type": "int",
-   "start": 278,
-   "end": 278,
+   "start": 282,
+   "end": 282,
    "doc": ""
   },
   {
    "name": "emptyNote",
    "mods": "",
    "type": "TextView",
-   "start": 280,
-   "end": 288,
+   "start": 284,
+   "end": 292,
    "doc": ""
   },
   {
    "name": "cellHeader",
    "mods": "",
    "type": "TextView",
-   "start": 290,
-   "end": 300,
+   "start": 294,
+   "end": 304,
    "doc": ""
   },
   {
    "name": "cellValue",
    "mods": "",
    "type": "TextView",
-   "start": 302,
-   "end": 311,
+   "start": 306,
+   "end": 315,
    "doc": ""
   },
   {
    "name": "highlightSql",
    "mods": "static",
    "type": "CharSequence",
-   "start": 314,
-   "end": 338,
+   "start": 318,
+   "end": 342,
    "doc": ""
   },
   {
    "name": "copySql",
    "mods": "",
    "type": "void",
-   "start": 340,
-   "end": 343,
+   "start": 344,
+   "end": 347,
    "doc": ""
   },
   {
    "name": "dependencyProgressLock",
    "mods": "private",
    "type": "final Object",
-   "start": 345,
-   "end": 345,
+   "start": 349,
+   "end": 349,
    "doc": ""
   },
   {
    "name": "dependencyProgressPm",
    "mods": "private",
    "type": "volatile ProgressManager",
-   "start": 346,
-   "end": 346,
+   "start": 350,
+   "end": 350,
    "doc": ""
   },
   {
    "name": "activeCipherControl",
    "mods": "",
    "type": "volatile TransferControl",
-   "start": 347,
-   "end": 347,
+   "start": 351,
+   "end": 351,
    "doc": ""
   },
   {
    "name": "dependencyProgress",
    "mods": "private",
    "type": "SqlCipherLibraries.Progress",
-   "start": 353,
-   "end": 367,
+   "start": 357,
+   "end": 371,
    "doc": "Progress sink for the SQLCipher download. Callbacks arrive on the"
   },
   {
    "name": "ensureDependencyProgress",
    "mods": "private",
    "type": "ProgressManager",
-   "start": 369,
-   "end": 384,
+   "start": 373,
+   "end": 388,
    "doc": ""
   },
   {
    "name": "hideDependencyProgress",
    "mods": "private",
    "type": "void",
-   "start": 386,
-   "end": 396,
+   "start": 390,
+   "end": 400,
    "doc": ""
   },
   {
    "name": "showBlobDialog",
    "mods": "",
    "type": "void",
-   "start": 398,
-   "end": 452,
+   "start": 402,
+   "end": 456,
    "doc": ""
   },
   {
    "name": "showRowForm",
    "mods": "",
    "type": "void",
-   "start": 456,
-   "end": 459,
+   "start": 460,
+   "end": 463,
    "doc": ""
   },
   {
    "name": "onSchemaResult",
    "mods": "private",
    "type": "void",
-   "start": 463,
-   "end": 468,
+   "start": 467,
+   "end": 472,
    "doc": ""
   },
   {
    "name": "onConsoleResult",
    "mods": "private",
    "type": "void",
-   "start": 472,
-   "end": 478,
+   "start": 476,
+   "end": 482,
    "doc": ""
   },
   {
    "name": "attemptFinish",
    "mods": "private",
    "type": "void",
-   "start": 482,
-   "end": 485,
+   "start": 486,
+   "end": 489,
    "doc": ""
   },
   {
    "name": "updateSaveState",
    "mods": "",
    "type": "void",
-   "start": 487,
-   "end": 494,
+   "start": 491,
+   "end": 498,
    "doc": ""
   },
   {
    "name": "setBusy",
    "mods": "",
    "type": "void",
-   "start": 496,
-   "end": 513,
+   "start": 500,
+   "end": 517,
    "doc": ""
   },
   {
    "name": "scheduleSearch",
    "mods": "private",
    "type": "void",
-   "start": 517,
-   "end": 528,
+   "start": 521,
+   "end": 532,
    "doc": ""
   },
   {
    "name": "copyToClipboard",
    "mods": "",
    "type": "void",
-   "start": 530,
-   "end": 535,
+   "start": 534,
+   "end": 539,
    "doc": ""
   },
   {
    "name": "safeFileName",
    "mods": "static",
    "type": "String",
-   "start": 537,
-   "end": 539,
-   "doc": ""
-  },
-  {
-   "name": "color",
-   "mods": "",
-   "type": "int",
    "start": 541,
    "end": 543,
    "doc": ""
   },
   {
-   "name": "dp",
+   "name": "color",
    "mods": "",
    "type": "int",
    "start": 545,
@@ -883,9 +883,9 @@
    "doc": ""
   },
   {
-   "name": "feedback",
+   "name": "dp",
    "mods": "",
-   "type": "void",
+   "type": "int",
    "start": 549,
    "end": 551,
    "doc": ""
@@ -899,15 +899,15 @@
    "doc": ""
   },
   {
-   "name": "match",
+   "name": "feedback",
    "mods": "",
-   "type": "int",
+   "type": "void",
    "start": 557,
    "end": 559,
    "doc": ""
   },
   {
-   "name": "wrap",
+   "name": "match",
    "mods": "",
    "type": "int",
    "start": 561,
@@ -915,53 +915,61 @@
    "doc": ""
   },
   {
+   "name": "wrap",
+   "mods": "",
+   "type": "int",
+   "start": 565,
+   "end": 567,
+   "doc": ""
+  },
+  {
    "name": "matchWrap",
    "mods": "",
    "type": "LinearLayout.LayoutParams",
-   "start": 565,
-   "end": 567,
+   "start": 569,
+   "end": 571,
    "doc": ""
   },
   {
    "name": "key",
    "mods": "",
    "type": "final SqliteEditor.RowKey",
-   "start": 570,
-   "end": 570,
+   "start": 574,
+   "end": 574,
    "doc": ""
   },
   {
    "name": "cells",
    "mods": "",
    "type": "final Cell[]",
-   "start": 571,
-   "end": 571,
+   "start": 575,
+   "end": 575,
    "doc": ""
   },
   {
    "name": "names",
    "mods": "",
    "type": "final List<String>",
-   "start": 572,
-   "end": 572,
+   "start": 576,
+   "end": 576,
    "doc": ""
   },
   {
    "name": "RowKeyRef",
    "mods": "",
    "type": "",
-   "start": 574,
-   "end": 578,
+   "start": 578,
+   "end": 582,
    "doc": ""
   },
   {
    "name": "onDestroy",
    "mods": "protected",
    "type": "void",
-   "start": 581,
-   "end": 598,
+   "start": 585,
+   "end": 602,
    "doc": ""
   }
  ],
- "sha": "bc0630ef5954"
+ "sha": "9c8c71b500e4"
 }

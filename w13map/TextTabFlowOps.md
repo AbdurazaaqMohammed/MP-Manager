@@ -1,6 +1,6 @@
-# TextTabFlowOps — 513L  (sha b6ce4164c4e3)
+# TextTabFlowOps — 572L  (sha d303d7fb331a)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextTabFlowOps.java` · 成员 34 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextTabFlowOps.java` · 成员 40 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -38,3 +38,9 @@
 | 450-484 | package | `void onCloseRequested(...)` |  |
 | 486-502 | package | `boolean consumePendingArchiveUpdate(...)` |  |
 | 504-512 | package | `boolean interceptBackPress(...)` |  |
+| 515-552 | package | `MinimizedEditors.ParkedState createParkedStateForMinimize(...)` |  |
+| 554-554 | package | `final List<TextEditorActivity.EditorTab> tabs(...)` |  |
+| 555-555 | package | `final int currentIndex(...)` |  |
+| 556-556 | package | `final File sessionFile(...)` |  |
+| 558-562 | package | ` ParkedTextState(...)` |  |
+| 565-571 | package | `public void discard(...)` |  |

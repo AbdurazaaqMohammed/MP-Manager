@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextTabFlowOps.java",
- "lines": 513,
+ "lines": 572,
  "members": [
   {
    "name": "TextTabFlowOps",
@@ -273,7 +273,55 @@
    "start": 504,
    "end": 512,
    "doc": ""
+  },
+  {
+   "name": "createParkedStateForMinimize",
+   "mods": "static",
+   "type": "MinimizedEditors.ParkedState",
+   "start": 515,
+   "end": 552,
+   "doc": ""
+  },
+  {
+   "name": "tabs",
+   "mods": "",
+   "type": "final List<TextEditorActivity.EditorTab>",
+   "start": 554,
+   "end": 554,
+   "doc": ""
+  },
+  {
+   "name": "currentIndex",
+   "mods": "",
+   "type": "final int",
+   "start": 555,
+   "end": 555,
+   "doc": ""
+  },
+  {
+   "name": "sessionFile",
+   "mods": "",
+   "type": "final File",
+   "start": 556,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "ParkedTextState",
+   "mods": "",
+   "type": "",
+   "start": 558,
+   "end": 562,
+   "doc": ""
+  },
+  {
+   "name": "discard",
+   "mods": "",
+   "type": "public void",
+   "start": 565,
+   "end": 571,
+   "doc": ""
   }
  ],
- "sha": "b6ce4164c4e3"
+ "sha": "d303d7fb331a"
 }
