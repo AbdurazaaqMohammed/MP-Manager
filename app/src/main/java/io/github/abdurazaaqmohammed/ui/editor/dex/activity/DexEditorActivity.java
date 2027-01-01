@@ -28,9 +28,7 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
-
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.annotation.SuppressLint;
@@ -44,7 +42,6 @@ import android.graphics.LightingColorFilter;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Parcelable;
 import android.graphics.Typeface;
@@ -136,11 +133,9 @@ import com.google.android.material.tabs.TabLayoutMediator;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -907,7 +902,7 @@ public class DexEditorActivity extends BaseActivity {
                     stringList.addAll(strings);
                     stringsVersion++;
                     refreshExplorerPage(3);
-                    // Refresh the toolbar counter from the source of truth â€”
+                    // Refresh the toolbar counter from the source of truth —
                     // an adapter built before the data landed would report 0/0.
                     updateTranslationCounter(0, stringList.size());
                     showProcessingProgress(false);
@@ -1546,145 +1541,15 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     private void exportCurrentTab(UnifiedEditorFragment fragment, boolean asJava) {
-        if (isFinishing() || isDestroyed()) return;
-        if (!DexMenuActionRules.defaultInstance.shouldUseTabScopedActions(
-                viewPager != null && viewPager.getVisibility() == View.VISIBLE,
-                currentTabIndex, tabs.size())) {
-            return;
+        if (DexMenuActionRules.defaultInstance.shouldUseTabScopedActions(
+                viewPager != null && viewPager.getVisibility() == View.VISIBLE, currentTabIndex, tabs.size())) {
+            EditorTab tab = tabs.get(currentTabIndex);
+            EditorSession document = tab.type == 0 ? session.existingEditorSession(tab.className) : null;
+            DocumentSnapshot snapshot = document == null ? null : document.document().snapshot();
+            String text = snapshot != null ? snapshot.region(0, snapshot.length()).toString()
+                    : fragment != null && fragment.getEditor() != null ? fragment.getCode() : tab.content;
+            DexClassExportController.export(this, tab, text != null ? text : "", asJava);
         }
-        EditorTab tab = tabs.get(currentTabIndex);
-        if (tab.type == 2) return;
-
-        UnifiedEditorFragment activeFragment = fragment != null ? fragment : getCurrentFragment();
-        String code = (activeFragment != null && activeFragment.getEditor() != null)
-                ? activeFragment.getCode()
-                : (tab.content != null ? tab.content : "");
-
-        if (asJava && tab.type == 0) {
-            if (Build.VERSION.SDK_INT <= 23) {
-                MpFeedback.show(this, getString(R.string.export_java_requires_android_7), null);
-                return;
-            }
-            final String defaultName = buildExportFileName(tab, ".java", false);
-            final ProgressManager pd = new ProgressManager(this, true)
-                    .setOperation(R.string.decompiling)
-                    .setText(getString(R.string.decompiling))
-                    .setCancellable(true)
-                    .setHideable(false)
-                    .show();
-            Future<?> task = AppExecutors.io().submit(() -> {
-                try {
-                    final String java = Smali2Java.translate(code, dexVersion);
-                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                        if (pd.isCancelling()) return;
-                        promptExportCurrentTabFile(defaultName, ".java", java != null ? java : "");
-                    });
-                } catch (final Exception e) {
-                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()
-                            || TransferCancelledException.isCancellation(e)) return;
-                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                            Notify_MT.Notify(DexEditorActivity.this, getString(R.string.error),
-                                    e.toString(), getString(R.string.close)));
-                } finally {
-                    pd.onFinished();
-                    pd.dismiss();
-                }
-            });
-            pd.bindFuture(task);
-            return;
-        }
-
-        boolean isJavaTab = tab.type == 1;
-        String ext = isJavaTab ? ".java" : ".smali";
-        String defaultName = buildExportFileName(tab, ext, isJavaTab);
-        promptExportCurrentTabFile(defaultName, ext, code);
-    }
-
-    private static String buildExportFileName(EditorTab tab, String ext, boolean includeMethodSuffix) {
-        String base = SmaliHelper.extractSimpleName(tab.className);
-        if (TextUtils.isEmpty(base)) {
-            base = tab.title;
-        }
-        if (base != null) {
-            String lower = base.toLowerCase(Locale.ROOT);
-            if (lower.endsWith(".java")) {
-                base = base.substring(0, base.length() - 5);
-            } else if (lower.endsWith(".smali")) {
-                base = base.substring(0, base.length() - 6);
-            }
-        }
-        if (TextUtils.isEmpty(base)) {
-            base = "class";
-        }
-        if (includeMethodSuffix && !TextUtils.isEmpty(tab.javaMethodName)) {
-            base = base + "." + tab.javaMethodName;
-        }
-        base = base.replaceAll("[/\\\\:*?\"<>|\0]", "_");
-        return base + ext;
-    }
-
-    private void promptExportCurrentTabFile(String defaultName, String ext, String content) {
-        final String safeContent = content != null ? content : "";
-        FilePickerDialog.Properties props = new FilePickerDialog.Properties();
-        props.selection_mode = FilePickerDialog.SINGLE_MODE;
-        props.selection_type = FilePickerDialog.DIR_SELECT;
-        props.root = Environment.getExternalStorageDirectory();
-        props.offset = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-        props.preferenceKey = "dex_export";
-        props.allowFileNameInput = true;
-        props.defaultFileName = defaultName;
-        props.requiredExtension = ext;
-        FilePickerDialog picker = new FilePickerDialog(this, props);
-        picker.setTitle(getString(R.string.export));
-        picker.setDialogSelectionListener(files -> {
-            if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
-            File target = new File(files[0]);
-            if (target.isDirectory()) {
-                Notify_MT.Notify(this, getString(R.string.error),
-                        getString(R.string.export_target_is_directory, target.getName()),
-                        getString(R.string.close));
-                return;
-            }
-            if (target.exists()) {
-                MaterialAlertDialogBuilder confirm = BaseDialog.builder(this)
-                        .setTitle(R.string.translation_export_overwrite_title)
-                        .setMessage(getString(R.string.translation_export_overwrite_msg, target.getName()))
-                        .setPositiveButton(R.string.editor_overwrite,
-                                (d, w) -> writeExportedClassFile(target, safeContent))
-                        .setNegativeButton(android.R.string.cancel, null);
-                AlertDialog alert = DialogUtil.showHorizontal(confirm);
-                AppFont.applyTo(alert.findViewById(androidx.appcompat.R.id.alertTitle));
-                AppFont.applyTo(alert.findViewById(android.R.id.message));
-                AppFont.applyTo(alert.getButton(AlertDialog.BUTTON_POSITIVE));
-                AppFont.applyTo(alert.getButton(AlertDialog.BUTTON_NEGATIVE));
-            } else {
-                writeExportedClassFile(target, safeContent);
-            }
-        });
-        picker.show();
-    }
-
-    private void writeExportedClassFile(File target, String content) {
-        AppExecutors.io().execute(() -> {
-            try {
-                File parent = target.getParentFile();
-                if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory()) {
-                    throw new IOException("Could not create directory: " + parent.getAbsolutePath());
-                }
-                try (FileOutputStream fos = new FileOutputStream(target)) {
-                    fos.write(content.getBytes(StandardCharsets.UTF_8));
-                }
-                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                        MpFeedback.show(DexEditorActivity.this,
-                                getString(R.string.exported_to_X, target.getAbsolutePath()), null));
-            } catch (final Exception e) {
-                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                        Notify_MT.Notify(DexEditorActivity.this, getString(R.string.error),
-                                e.getMessage() != null ? e.getMessage() : e.toString(),
-                                getString(R.string.close)));
-            }
-        });
     }
 
     // smali toggle comment
@@ -1704,7 +1569,7 @@ public class DexEditorActivity extends BaseActivity {
         Context dialogContext = builder.getContext();
         TextInputLayout field = MpFields.outlinedText(dialogContext,
                 getString(R.string.enter_line_to_jump_to),
-                "1â‹¯" + smaliEditor.getLineCount(), false);
+                "1⋯" + smaliEditor.getLineCount(), false);
         final TextInputEditText input = (TextInputEditText) field.getEditText();
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         AppFont.applyTo(input);

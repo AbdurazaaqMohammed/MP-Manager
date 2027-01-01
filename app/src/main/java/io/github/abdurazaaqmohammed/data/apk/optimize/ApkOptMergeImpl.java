@@ -65,7 +65,6 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
     public void setPreferredCompressionLevel(String levelName) {
         if (levelName == null) return;
         try {
-            CompressionLevel.valueOf(levelName);
             String normalized = CompressionLevelLabels.normalizeApkLevel(levelName);
             prefs.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, normalized).apply();
         } catch (Exception ignored) {
@@ -292,9 +291,6 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                         String msg = context.getString(R.string.logger_extract_native_libs,
                                 String.valueOf(e.getMessage()));
                         if (log != null) log.onLog(msg);
-                    }
-                    if (signer == null) {
-                        MergeUtil.preserveOriginalSignatures(bundle, mergedModule);
                     }
                     MergeUtil.applyUltraMergeCompression(mergedModule, context, logger);
                     mergedModule.refreshTable();

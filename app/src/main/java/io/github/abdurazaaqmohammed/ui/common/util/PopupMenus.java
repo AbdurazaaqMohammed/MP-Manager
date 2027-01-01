@@ -4,6 +4,7 @@ import android.os.Build;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
+import android.view.GestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -197,6 +198,23 @@ public final class PopupMenus {
             if (!isOverflowButton(child) && !isExplicitMoreButton(child)) continue;
             if (Boolean.TRUE.equals(child.getTag(targetMenuItemId))) continue;
             child.setTag(targetMenuItemId, Boolean.TRUE);
+            if (isExplicitMoreButton(child)) {
+                GestureDetector detector = new GestureDetector(child.getContext(), new GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(MotionEvent event) { return true; }
+                    @Override public boolean onSingleTapUp(MotionEvent event) {
+                        child.performClick();
+                        toolbar.post(() -> tryAttachOverflowPopup(toolbar, targetMenuItemId, onLongPress, 0));
+                        return true;
+                    }
+                    @Override public void onLongPress(MotionEvent event) {
+                        Object callback = toolbar.getTag(R.id.tag_overflow_button_long_press);
+                        if (callback instanceof Runnable action) action.run();
+                    }
+                });
+                // Consume the full gesture before AppCompat forwards the submenu touch.
+                child.setOnTouchListener((view, event) -> { detector.onTouchEvent(event); return true; });
+                continue;
+            }
             child.setTag(R.id.tag_overflow_touch_hooked, Boolean.TRUE);
             child.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN

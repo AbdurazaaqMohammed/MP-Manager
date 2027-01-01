@@ -1380,8 +1380,7 @@ public class EntryDialogs {
         compressLevelInput.setAdapter(new ArrayAdapter<>(dialogContext, R.layout.dropdownitem, compressionLabels));
         String storedCompressLevel = CompressionLevelLabels.normalizeZipLevel(
                 settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name()));
-        int storedCompressIndex = Math.max(0, compressionLevels.indexOf(storedCompressLevel));
-        compressLevelInput.setText(compressionLabels.get(storedCompressIndex), false);
+        compressLevelInput.setText(compressionLabels.get(Math.max(0, compressionLevels.indexOf(storedCompressLevel))), false);
         compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) ->
                 settings.putString("compressLevel", compressionLevels.get(position2)));
         compressDialog.setView(compressView);

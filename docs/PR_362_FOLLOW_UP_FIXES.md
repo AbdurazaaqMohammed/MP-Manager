@@ -2,7 +2,7 @@
 
 Status: open repair backlog.
 Date: 2026-12-30.
-Updated: 2026-12-31.
+Updated: 2027-01-01.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
 
 This document records work that remains after the PR review.
@@ -272,6 +272,16 @@ No dependency changed.
 Local command logs use the `pr379-` prefix under the Windows temporary directory.
 Gradle XML reports supply the test counts; the device console prints an inconsistent completion count.
 Keep the XML counts as the evidence.
+
+### PR #380 review scope
+
+Read [PR_380_REVIEW.md](PR_380_REVIEW.md) for the repairs, commands, counts, and limits.
+The export tests passed on API 24 and API 31.
+The full JVM suite passed 4,324 tests per flavor, with 12 skips.
+These checks do not close F01 through F10.
+A new API 31 baseline reproduced stale contracts and the symbol settings callback defect.
+The baseline logs are under `build/pr362-baseline`.
+The baseline contains incomplete classes and does not establish complete application acceptance.
 
 ## 3. Repair order
 

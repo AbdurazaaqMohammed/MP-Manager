@@ -63,7 +63,7 @@ import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
 import net.lingala.zip4j.model.enums.CompressionLevel;
-import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
+import io.github.abdurazaaqmohammed.ui.common.components.CompressionSelector;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -307,20 +307,10 @@ public class ApkManifestEditor {
         try {
             AutoCompleteTextView compressTv = root.findViewById(R.id.compressLevelTv);
             if (compressTv == null) return;
-            List<String> levels = CompressionLevelLabels.apkLevels();
-            List<String> labels = new ArrayList<>(levels.size());
-            for (String level : levels) {
-                labels.add(CompressionLevelLabels.apkLabel(context, level));
-            }
-            UiStorePort.Store defSettings =
-                    ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
-            String savedLevel = CompressionLevelLabels.normalizeApkLevel(
-                    defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()));
-            int savedIndex = Math.max(0, levels.indexOf(savedLevel));
-            compressTv.setText(labels.get(savedIndex), false);
-            compressTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, labels));
-            compressTv.setOnItemClickListener((parent, view, position, id) ->
-                    defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(position)).apply());
+            UiStorePort.Store defSettings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+            CompressionSelector.bindApk(compressTv,
+                    defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()),
+                    level -> defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, level).apply());
         } catch (Exception ignored) { }
     }
 

@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.app;
-
 import android.content.Context;
 import java.io.File;
 import java.io.IOException;
@@ -36,7 +35,6 @@ import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
  * Backed by existing utils classes until data/repo/* facades land.
  */
 public final class ServiceLocator {
-
     private static volatile ServiceLocator instance;
     private final Context appContext;
     private volatile DexWorkspaceRepository dexWorkspaceRepository;
@@ -47,7 +45,6 @@ public final class ServiceLocator {
     private volatile File textSessionDir;
     private volatile String textSessionSourceKey;
     private volatile TextSessionRepository textSessionStore;
-
     private ServiceLocator(Context context) {
         this.appContext = context.getApplicationContext();
     }
@@ -66,6 +63,8 @@ public final class ServiceLocator {
         return instance;
     }
 
+    private final io.github.abdurazaaqmohammed.domain.editor.dex.ClassExportPort classExport = new io.github.abdurazaaqmohammed.data.editor.dex.ClassExportFileAdapter();
+    public io.github.abdurazaaqmohammed.domain.editor.dex.ClassExportPort classExport() { return classExport; }
     public Context appContext() { return appContext; }
     public io.github.abdurazaaqmohammed.domain.settings.InstalledExtraPacks installedExtraPacks() { return new io.github.abdurazaaqmohammed.data.settings.InstalledExtraPacksFileAdapter(() -> io.github.abdurazaaqmohammed.feature.reader.DjvuPack.libdjvuFile(appContext).getParentFile(), () -> io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(appContext, "native-re", new java.io.File(appContext.getNoBackupFilesDir(), "native-re")), io.github.abdurazaaqmohammed.feature.reader.DjvuPack.LIBDJVU_NAME, io.github.abdurazaaqmohammed.feature.reader.DjvuPack.JNI_NAME); }
     public io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesStore translationEntriesStore() { return new io.github.abdurazaaqmohammed.data.editor.text.TranslationEntriesStoreAdapter(appContext.getContentResolver()); }
