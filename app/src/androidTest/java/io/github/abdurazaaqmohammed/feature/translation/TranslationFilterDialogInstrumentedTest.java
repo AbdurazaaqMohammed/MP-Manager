@@ -287,7 +287,30 @@ public class TranslationFilterDialogInstrumentedTest {
                 "Filter query restored after recreation", "Ocean",
                 fieldByHint(reopened, R.string.translation_filter_query)
                         .getEditText().getText().toString()));
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        instrumentation.runOnMainSync(() -> {
+            View input = fieldByHint(reopened, R.string.translation_filter_query).getEditText();
+            ((android.view.inputmethod.InputMethodManager) host.getSystemService(Context.INPUT_METHOD_SERVICE))
+                    .hideSoftInputFromWindow(input.getWindowToken(), 0);
+            input.clearFocus();
+        });
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        java.util.concurrent.atomic.AtomicBoolean hidden = new java.util.concurrent.atomic.AtomicBoolean();
+        do {
+            instrumentation.runOnMainSync(() -> {
+                androidx.core.view.WindowInsetsCompat insets = androidx.core.view.ViewCompat.getRootWindowInsets(reopened);
+                hidden.set(insets == null || !insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()));
+            });
+            if (hidden.get()) break;
+            SystemClock.sleep(20);
+        } while (SystemClock.uptimeMillis() < deadline);
+        assertTrue("Keyboard hides before dialog Back", hidden.get());
+        instrumentation.runOnMainSync(() -> {
+            long now = SystemClock.uptimeMillis();
+            assertTrue("Dialog receives Back down", reopened.dispatchKeyEvent(
+                    new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0)));
+            assertTrue("Dialog receives Back up", reopened.dispatchKeyEvent(
+                    new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK, 0)));
+        });
         instrumentation.waitForIdleSync();
         awaitDetached(reopened);
         closeHost();

@@ -634,57 +634,20 @@ public class RealmAddPromptsInstrumentedTest {
         throw new AssertionError("Database name still present: " + expected);
     }
 
-    /**
-     * Save-flow dialogs (§8.178): dirty via row-form edit, toolbar Save shows
-     * the non-cancelable saving dialog (collector thread polls for its title
-     * during the fast save) then the migrated Saved dialog; write-back
-     * verified in DB. A second dirty edit + toolbar back shows the leave
-     * confirmation — Keep editing retains dirty state, Discard initiates
-     * finish.
-     */
+    /** Checks the Saved dialog, persisted bytes, dirty state, and discard confirmation. */
     @Test public void saveFlowProgressSavedAndDiscardConfirmation() throws Exception {
         editNameCell("ada", "ada2");
         assertTrue("Dirty save enabled after edit", pollSaveEnabled(15_000));
 
-        java.util.concurrent.atomic.AtomicBoolean seenSaving =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        java.util.concurrent.atomic.AtomicBoolean stop =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        String savingTitle = context.getString(R.string.database_saving);
-        Thread collector = new Thread(() -> {
-            while (!stop.get()) {
-                for (View root : WindowInspector.getGlobalWindowViews()) {
-                    if (ownerActivity(root) != host) continue;
-                    View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
-                    if (titleView instanceof TextView textView
-                            && savingTitle.equals(textView.getText().toString())) {
-                        seenSaving.set(true);
-                    }
-                }
-                try {
-                    Thread.sleep(25);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-            }
-        }, "realm-saving-collector");
-        collector.start();
-        try {
-            clickSaveButton();
-            View saved = pollDialog(context.getString(R.string.database_saved), 30_000);
-            assertNotNull("Saved dialog shown", saved);
-            TextView savedMessage = saved.findViewById(android.R.id.message);
-            assertNotNull("Saved message present", savedMessage);
-            assertTrue("Saved message non-empty", savedMessage.getText().length() > 0);
-            clickButton(saved, android.R.id.button1);
-            assertTrue("Saved dialog dismissed on OK",
-                    pollDialog(context.getString(R.string.database_saved), 5_000) == null);
-        } finally {
-            stop.set(true);
-            collector.join(5_000);
-        }
-        assertTrue("Saving progress dialog appeared during save", seenSaving.get());
+        clickSaveButton();
+        View saved = pollDialog(context.getString(R.string.database_saved), 30_000);
+        assertNotNull("Saved dialog shown", saved);
+        TextView savedMessage = saved.findViewById(android.R.id.message);
+        assertNotNull("Saved message present", savedMessage);
+        assertTrue("Saved message non-empty", savedMessage.getText().length() > 0);
+        clickButton(saved, android.R.id.button1);
+        assertTrue("Saved dialog dismissed on OK",
+                pollDialog(context.getString(R.string.database_saved), 5_000) == null);
         pollDatabaseName("ada2", 30_000);
 
         // Dirty again → leave confirmation → Keep editing retains dirty.

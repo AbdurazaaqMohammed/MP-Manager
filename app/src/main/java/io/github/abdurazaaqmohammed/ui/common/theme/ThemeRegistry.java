@@ -778,12 +778,7 @@ public final class ThemeRegistry {
         }
     }
 
-    /**
-     * Applies Pure AMOLED Black (clearing any Monet loader), the achromatic
-     * {@link MonetPalette#generateMonochrome(boolean)} scheme, or a full
-     * Material 3 Monet palette generated from the selected seed color. Clears
-     * any owned loader on Automatic/System so platform dynamic colors show.
-     */
+    /** Applies the active palette and accent. Keeps Pure Black surfaces black. */
     public static void applyAccent(Activity activity) {
         boolean dark = isDarkTheme(activity);
         boolean pureBlack = isPureBlackTheme(activity);
@@ -802,9 +797,11 @@ public final class ThemeRegistry {
         }
         int seed = resolveUserAccent(activity);
         if (seed == 0) {
-            try {
+            Map<String, Integer> palette = themePalette(activity);
+            if (!palette.isEmpty()) {
+                ThemePackPalette.apply(activity, palette, palette.get("colorPrimary"));
+            } else {
                 ThemePackPalette.clear(activity);
-            } catch (RuntimeException ignored) {
             }
             return;
         }

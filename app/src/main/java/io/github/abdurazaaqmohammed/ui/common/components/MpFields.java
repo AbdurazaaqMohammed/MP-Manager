@@ -480,6 +480,8 @@ public final class MpFields {
                                             @Nullable ValueListener<Boolean> onChanged) {
         MaterialCheckBox box = new MaterialCheckBox(context);
         box.setText(label);
+        box.setTextColor(com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorOnSurface));
         box.setChecked(checked);
         box.setMinimumHeight(UiButtons.dp(context, 48));
         AppFont.applyTo(box);

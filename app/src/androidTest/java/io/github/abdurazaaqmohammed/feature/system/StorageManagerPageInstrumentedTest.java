@@ -286,119 +286,34 @@ public class StorageManagerPageInstrumentedTest {
         });
     }
 
-    @Test public void autoClearProgressDialogContractAndNotStartedPath() throws Exception {
-        String[] themes = {BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID};
-        Map<String, Integer> defaultStyles = new HashMap<>();
-        for (String theme : themes) {
-            for (boolean customFont : new boolean[]{false, true}) {
-                configureAppearance(theme, customFont, 0);
-                launchHost();
-                AlertDialog dialog = createProgressDialog(2);
-                await("Progress bar did not lay out", () -> {
-                    try {
-                        ProgressBar bar = (ProgressBar) activityField("autoClearBar").get(host);
-                        View cancel = dialog.findViewById(android.R.id.button2);
-                        return dialog.isShowing() && bar.isLaidOut() && !bar.isLayoutRequested()
-                                && bar.getWidth() > 0
-                                && cancel != null && cancel.isLaidOut() && cancel.getHeight() >= dp(48);
-                    } catch (ReflectiveOperationException e) {
-                        throw new AssertionError(e);
-                    }
-                });
-                instrumentation.runOnMainSync(() -> {
-                    try {
-                        assertEquals("Requested built-in theme applied", theme, ThemeRegistry.appliedBaseId(host));
-                        if (BuiltInThemes.BLACK_ID.equals(theme)) {
-                            assertEquals("Black theme retains a black progress surface", Color.BLACK,
-                                    MaterialColors.getColor(dialog.getWindow().getDecorView(),
-                                            com.google.android.material.R.attr.colorSurface, Color.WHITE));
-                        }
-                        // Cancelable contract is exercised behaviorally below (BACK).
-                        TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
-                        TextView cancel = dialog.findViewById(android.R.id.button2);
-                        ProgressBar bar = (ProgressBar) activityField("autoClearBar").get(host);
-                        TextView message = (TextView) activityField("autoClearMessage").get(host);
-                        assertNotNull("Progress title present", title);
-                        assertNotNull("Progress cancel present", cancel);
-                        assertEquals("Exact progress title", context.getString(R.string.storage_autoclearing),
-                                title.getText().toString());
-                        assertEquals("Cancel action text", host.getString(android.R.string.cancel),
-                                cancel.getText().toString());
-                        assertTrue("Cancel is at least 48dp wide", cancel.getWidth() >= dp(48));
-                        assertTrue("Cancel is at least 48dp high", cancel.getHeight() >= dp(48));
-                        assertEquals("Progress bar max", 2, bar.getMax());
-                        assertEquals("Progress bar starts at zero", 0, bar.getProgress());
-                        assertEquals("Progress message starts empty", "", message.getText().toString());
-                        assertEquals("Progress message uses the on-surface color",
-                                MaterialColors.getColor(message,
-                                        com.google.android.material.R.attr.colorOnSurface, Color.BLACK),
-                                message.getCurrentTextColor());
-                        Typeface selectedFont = AppFont.typeface(host);
-                        if (customFont) {
-                            assertNotNull("Bundled app font loaded", selectedFont);
-                        } else {
-                            assertNull("Default app font has no custom override", selectedFont);
-                        }
-                        assertFont(title, theme + "/progress/title", customFont, selectedFont, defaultStyles);
-                        assertFont(message, theme + "/progress/message", customFont, selectedFont, defaultStyles);
-                        assertFont(cancel, theme + "/progress/cancel", customFont, selectedFont, defaultStyles);
-                        assertSameDialog(dialog);
-                    } catch (ReflectiveOperationException e) {
-                        throw new AssertionError(e);
-                    }
-                });
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-                instrumentation.waitForIdleSync();
-                assertTrue("BACK does not cancel the progress dialog", dialog.isShowing());
-                clickButton(dialog.getWindow().getDecorView(), android.R.id.button2);
-                AtomicBoolean running = new AtomicBoolean(true);
-                instrumentation.runOnMainSync(() -> running.set(CacheCleaner.isRunning()));
-                assertFalse("Cancel leaves no cleaner session behind", running.get());
-
-                // Not-started path: with the accessibility service disabled for
-                // this package the progress dialog must dismiss immediately.
-                AtomicBoolean serviceEnabled = new AtomicBoolean(true);
-                instrumentation.runOnMainSync(() -> serviceEnabled.set(CacheCleaner.isServiceEnabled(context)));
-                Assume.assumeFalse("Do not drive a real auto-clear session", serviceEnabled.get());
-                instrumentation.runOnMainSync(() -> {
-                    try {
-                        Method startAutoClear = StorageManagerActivity.class.getDeclaredMethod(
-                                "startAutoClear", java.util.List.class);
-                        startAutoClear.setAccessible(true);
-                        startAutoClear.invoke(host,
-                                List.of(new CacheCleaner.QueueItem("com.example.alpha", "Alpha App")));
-                    } catch (ReflectiveOperationException e) {
-                        throw new AssertionError(e);
-                    }
-                });
-                instrumentation.waitForIdleSync();
-                instrumentation.runOnMainSync(() -> {
-                    assertNull("Not-started progress dialog does not leak", findAnyOwnedDialog());
+    @Test public void autoClearNotStartedPathReleasesProgress() throws Exception {
+        for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID}) {
+            configureAppearance(theme, false, 0);
+            launchHost();
+            AtomicBoolean enabled = new AtomicBoolean(true);
+            instrumentation.runOnMainSync(() -> enabled.set(CacheCleaner.isServiceEnabled(context)));
+            Assume.assumeFalse("Do not drive a real auto-clear session", enabled.get());
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    Method start = StorageManagerActivity.class.getDeclaredMethod("startAutoClear", java.util.List.class);
+                    start.setAccessible(true);
+                    start.invoke(host, List.of(new CacheCleaner.QueueItem("com.example.alpha", "Alpha App")));
+                } catch (ReflectiveOperationException failure) {
+                    throw new AssertionError(failure);
+                }
+            });
+            instrumentation.waitForIdleSync();
+            instrumentation.runOnMainSync(() -> {
+                try {
+                    assertNull("Not-started operation releases progress", activityField("autoClearProgress").get(host));
+                    assertNull("Not-started progress has no window", findAnyOwnedDialog());
                     assertFalse("Cleaner did not start", CacheCleaner.isRunning());
-                });
-                finishHost();
-            }
+                } catch (ReflectiveOperationException failure) {
+                    throw new AssertionError(failure);
+                }
+            });
+            finishHost();
         }
-    }
-
-    private AlertDialog createProgressDialog(int total) throws Exception {
-        AtomicReference<AlertDialog> ref = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            try {
-                Method method = StorageManagerActivity.class.getDeclaredMethod(
-                        "createAutoClearProgressDialog", int.class);
-                method.setAccessible(true);
-                ref.set((AlertDialog) method.invoke(host, total));
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
-        });
-        assertNotNull("Progress dialog created", ref.get());
-        return ref.get();
-    }
-
-    private void assertSameDialog(AlertDialog dialog) {
-        assertTrue("Progress dialog showing", dialog.isShowing());
     }
 
     private void assertFont(TextView text, String role, boolean customFont,

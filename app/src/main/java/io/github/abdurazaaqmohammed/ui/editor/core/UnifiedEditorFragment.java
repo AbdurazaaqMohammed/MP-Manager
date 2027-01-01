@@ -576,7 +576,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 return Unit.INSTANCE;
             });
             symbolInputView.setOnOpenSettingsListener(() -> {
-                openSymbolDrawerScreen(false);
+                openSymbolDrawerScreen(true);
                 return Unit.INSTANCE;
             });
             symbolInputView.setOnSymbolActionListener((symbol, longPress) -> {
@@ -1455,6 +1455,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
         if (session != null && editor != null) {
             soraBinding = SoraEditorBinding.attach(editor, session);
+            soraBinding.setOnCommitted(this::refreshBusinessState);
         }
     }
 
@@ -1478,11 +1479,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         refreshBusinessState();
     }
 
-    /**
-     * Obtains the DEX business session for this tab and binds it. DEX smali
-     * source tabs (type 0) only; Java, read-only, and non-DEX editors keep
-     * the legacy Sora undo path.
-     */
+    /** Binds the DEX business session for an editable Smali tab. */
     private void bindDexBusinessSession(String text) {
         if (type != TYPE_SMALI || !isSmali || editor == null
                 || !(getActivity() instanceof DexEditorActivity)) return;

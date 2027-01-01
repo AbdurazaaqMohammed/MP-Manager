@@ -125,6 +125,14 @@ Compose pages from these standard components.
 | Minimized editor registry | `MinimizedEditors` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/MinimizedEditors.java` | Park, restore and discard minimized editor sessions | A second minimize registry | `MinimizedEditors` + the `Host` port |
 | Minimized host port | `MinimizedEditors.Host` | nested in `MinimizedEditors` | Supply the shell: main activity class, staged archive lookup, detached session discard, drawer refresh | Reflection into `ui.main` or `re.*` from `ui/common` | `App` composition root binding |
 
+## Graph dialog frame
+
+`GraphDialogFrame` hosts a graph canvas with actions and collapsible block details.
+Path: `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/GraphDialogFrame.java`.
+Consumer: `re/ui/CfgDialog`.
+Pass a canvas view and callbacks without graph model dependencies.
+Extend this frame instead of copying its controls.
+
 ## PLANNED (not existing)
 
 These capabilities are planned. No code exists for them today.

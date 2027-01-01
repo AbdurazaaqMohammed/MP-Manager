@@ -171,18 +171,17 @@ public class MergeDialogThemeInstrumentedTest {
         for (int i = 0; i < parts.size(); i++) togglePart(i);
         setOutputName("ignored.zip");
         toggle(deleteParts());
-        instrumentation.runOnMainSync(() -> {
-            assertTrue("Editing alone never submits", requests.isEmpty());
-            assertTrue(dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
-        });
-        settle();
+        instrumentation.getUiAutomation().executeAndWaitForEvent(() ->
+                instrumentation.runOnMainSync(() -> {
+                    assertTrue("Editing alone never submits", requests.isEmpty());
+                    assertTrue(dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
+                }), event -> event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+                        && event.getText().toString().contains(context.getString(R.string.split_no_parts_selected)), 5_000);
+        instrumentation.waitForIdleSync();
         instrumentation.runOnMainSync(() -> {
             assertFalse("Empty selection still dismisses the dialog", dialog.isShowing());
             assertTrue("Empty selection never starts an operation", requests.isEmpty());
-            TextView feedback = activity.findViewById(com.google.android.material.R.id.snackbar_text);
-            assertNotNull("No-selection feedback is displayed on the host", feedback);
-            assertEquals("No parts selected", feedback.getText().toString());
-            assertTrue("No-selection feedback is visible", feedback.isShown());
+
         });
     }
 

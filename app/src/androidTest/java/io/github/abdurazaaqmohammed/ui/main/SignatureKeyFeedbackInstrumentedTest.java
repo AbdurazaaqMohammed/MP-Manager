@@ -124,7 +124,7 @@ public class SignatureKeyFeedbackInstrumentedTest {
         boolean proceeded = invokeOnSignatureOk("/nonexistent/probe.keystore", null);
         assertFalse("Invalid path keeps the dialog open", proceeded);
         pollUntil(() -> findTextInHost(
-                        context.getString(R.string.invalid_file_path)) != null,
+                        context.getString(R.string.signing_key_file_missing, "/nonexistent/probe.keystore")) != null,
                 "Invalid-path feedback shown");
     }
 

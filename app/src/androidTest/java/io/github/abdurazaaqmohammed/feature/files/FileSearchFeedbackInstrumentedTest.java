@@ -144,9 +144,9 @@ public class FileSearchFeedbackInstrumentedTest {
             for (View root : WindowInspector.getGlobalWindowViews()) {
                 if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
                         || root == host.getWindow().peekDecorView()) continue;
-                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                TextView candidate = root.findViewById(R.id.searchDialogTitle);
                 if (candidate == null || candidate.getText() == null) continue;
-                if (title.contentEquals(candidate.getText())) return root;
+                if (root.findViewById(R.id.searchQuery) != null) return root;
             }
             if (timeoutMs <= 1) return null;
             Thread.sleep(150);

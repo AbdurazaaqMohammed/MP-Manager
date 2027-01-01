@@ -1,0 +1,176 @@
+# PR #362 repair results
+
+Source base: `8d07aafbf`.
+Branch: `fix/pr362-follow-up-repairs`.
+Date: 2027-01-01.
+Status: verification continues.
+
+## Production repairs
+
+The repair commits appear in [PR_362_FOLLOW_UP_FIXES.md](PR_362_FOLLOW_UP_FIXES.md).
+The changes retain preference keys, storage formats, delete confirmations, and business history ownership.
+The changes reuse the shared controls and execution helpers.
+No dependency changed.
+
+The pinned native runtime still exports the earlier Java package names.
+The bridge declarations restore those names without changing downloads, pins, consent, or certificate checks.
+The service now promotes itself during creation before an idle stop can complete.
+The editor refreshes dirty state after the business session commits each edit.
+The graph generator reads the captured document snapshot.
+AppOps retains scroll state until the restored content can reach its anchor.
+The minimized text editor transfers its business sessions and undo history to the reopened activity.
+
+## Devices and prerequisites
+
+| Serial | Configuration | Use |
+| --- | --- | --- |
+| `emulator-5554` | Android 7.0, API 24, x86_64 | Compatibility checks |
+| `emulator-5556` | Android 12, API 31, x86_64, 4 KiB pages | Main focused checks and full-suite replay |
+| `emulator-5558` | Android 16, API 36, x86_64, 4 KiB pages | Additional native prerequisite checks |
+
+`emulator-5560` runs API 37, x86_64, with 16 KiB pages.
+`adb shell getconf PAGE_SIZE` returned `16384`.
+
+Every app installation uses `io.github.abdurazaaqmohammed.MPManager.editorregression`.
+The sample plugin packages are `com.example.mpextsample` and `com.example.mpthemesample`.
+Both sample APK installations returned `Success` on API 31.
+
+## Executed host checks
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `.\gradlew.bat :app:testFullDebugUnitTest :app:assembleLiteRelease --console=plain` | 0 | JVM checks and unsigned Lite release build passed before the later retention repair |
+| `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest -PeditorRegressionBuild --console=plain` | 0 | 4,326 JVM tests, 12 skips, no failures before the later retention repair |
+| `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest -PeditorRegressionBuild --tests '*FileLineCapsRatchetTest' --tests '*ArchRulesTest' --tests '*DesignRulesComplianceTest' --console=plain` | 0 | 44 focused checks passed after the retention repair |
+| `python tools/check-ui-system.py --files <changed production paths>` | 0 | No violations across three layouts and 17 Java files before the later retention repair |
+| `git diff --check` | 0 | No whitespace errors |
+
+The release APK is unsigned because this environment has no release signing credentials.
+Later focused gates replaced the full JVM XML reports.
+The earlier logs remain under the Windows temporary directory.
+
+## Executed device checks
+
+Use this command form for the rows below:
+
+```powershell
+python tools/run_ui_regression.py device --serial <serial> --flavor lite --no-build --classes "<selectors>" --out-dir <directory> --timeout <seconds>
+```
+
+The runner starts a separate instrumentation process for each class.
+The runner retains isolated package data between classes.
+The table records completed batches and focused replays.
+Do not add these counts together as one suite.
+
+| Directory under `build/` | Serial | Selectors | Timeout | Exit | Result |
+| --- | --- | --- | ---: | ---: | --- |
+| `pr362-shared-replay` | `emulator-5556` | `UndoPreservingReplaceInstrumentedTest,EditorStatusStripInstrumentedTest,DexJumpDialogInstrumentedTest,PaneListingRegressionTest,ImageViewerDialogsInstrumentedTest,ImageViewerComicModeInstrumentedTest` | 300 | 0 | 42 passed |
+| `pr362-second-replay` | `emulator-5556` | FridaGadgetDialogsInstrumentedTest,ScreenOcrRegressionTest,SymbolDrawerIntegrationTest,StorageManagerPageInstrumentedTest,LanTransferActivityInstrumentedTest,LanTransferShutdownInstrumentedTest,BackgroundOperationServiceInstrumentedTest,ProgressManagerDialogInstrumentedTest | 300 | 0 | 38 passed, three OCR assumption skips |
+| `pr362-controls-final` | `emulator-5556` | `SetEditDialogsInstrumentedTest,MultiRenameDialogThemeInstrumentedTest,BackgroundOperationServiceInstrumentedTest` | 300 | 0 | 11 passed |
+| `pr362-handoff-replay` | `emulator-5556` | `BookmarksDrawerGestureInstrumentedTest,OpenWithDrawerGestureInstrumentedTest` | 300 | 0 | Five passed |
+| `pr362-state-replay` | `emulator-5556` | `AppOpsActivityRecreationInstrumentedTest,AppOpsDetailDialogsInstrumentedTest,BookmarksDrawerGestureInstrumentedTest` | 300 | 1 | Eight AppOps methods passed; the bookmark repair passed later |
+| `pr362-trace-replay` | `emulator-5556` | `BookmarksDrawerGestureInstrumentedTest,PluginThemeEditorInstrumentedTest` | 300 | 1 | Three plugin theme methods passed; the bookmark repair passed later |
+| `pr362-prerequisite-replay` | `emulator-5556` | `BookmarksDrawerGestureInstrumentedTest,ActivityInfoLayoutInstrumentedTest,PluginEventsInstrumentedTest,PluginHooksInstrumentedTest,PluginThemeEditorInstrumentedTest` | 300 | 1 | Overlay, plugin event, and six plugin hook methods passed |
+| `pr362-progress-final` | `emulator-5556` | `TranslationAutoTranslateDialogInstrumentedTest,DexBrowserDialogsInstrumentedTest,ProgressManagerDialogInstrumentedTest` | 300 | 1 | Two translation and three shared progress methods passed |
+| `pr362-retention-final` | `emulator-5556` | `DexBrowserDialogsInstrumentedTest,EditorRegressionTest` | 300 | 1 | Four decompile methods and 11 editor methods passed; the export fixture needed another repair |
+| `pr362-final-editor-signing` | `emulator-5556` | `EditorRegressionTest,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected` | 300 | 1 | Signing validation passed; export reached an unsupported Java stream call |
+| `pr362-api24-checkpoint` | `emulator-5554` | `EditorRegressionTest,SymbolDrawerIntegrationTest` | 300 | 1 | Nine editor methods and ten symbol methods passed; one clipboard method failed |
+
+The four native writeback methods passed in `pr362-editor-replay` on API 31.
+They reached direct save, repeated save, archive writeback, and SAF assertions.
+The reader selection and quote method passed in `pr362-remaining-replay` on API 31.
+The signing class passed 22 methods before its feedback observer repair.
+The focused signing retry passed after that repair.
+The API 24 status-strip replay passed three methods after main-thread inflation replaced off-thread inflation.
+
+## Full-suite replay
+
+The API 31 replay uses one instrumentation process for 1,204 methods.
+The replay started after the grouped repairs and before the rejected CFG relocation.
+The earlier CFG relocation has no net production change.
+The later shared frame repair uses a separate APK.
+The full-run command is:
+
+```powershell
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 120000 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Logs: `build/pr362-full-current/instrumentation.log`.
+The run completed 819 methods: 799 passed, 13 failed, and seven assumption skips.
+An input timeout interrupted method 820 in `MergeDialogThemeInstrumentedTest`.
+The run remains incomplete.
+The adb command returned zero; the parser returned one.
+The focused API 31 replay passed all four merge-dialog and four native-writeback methods.
+The adb exit status alone does not prove that the tests passed.
+
+## Later verification
+
+Both JVM flavors completed 4,326 tests, with zero failures and 12 skips each.
+The combined command returned one because the release archive lacked packaging task ordering.
+Commit `258194d39` fixes that ordering.
+The exact successful archive command follows:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:assembleLiteRelease -PeditorRegressionBuild --console=plain
+```
+
+This command returned zero and produced the unsigned release APK and archive.
+The full JVM command follows:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest :app:testLiteDebugUnitTest :app:assembleLiteRelease -PeditorRegressionBuild --console=plain
+```
+
+The source contained the production repairs through the shared CFG frame and horizontal dialog actions.
+The release archive reports `nogit` when the Gradle subprocess cannot read Git identity.
+
+| Directory under `build/` | Serial | Selectors | Timeout | Exit | Result |
+| --- | --- | --- | ---: | ---: | --- |
+| `pr362-ocr-provision` | `emulator-5558` | `ScreenOcrRegressionTest` | 300 | 0 | Six passed with pinned models and runtime |
+| `pr362-ocr-capture` | `emulator-5558` | `ScreenOcrCaptureTest` | 300 | 0 | One passed with two captures, recognition, and service shutdown |
+| `pr362-fixture-current` | `emulator-5558` | `NativeReChromeInstrumentedTest,NavigationRegressionTest,SqlitePickersInstrumentedTest,ArchivePasswordPromptInstrumentedTest,ThemeColorEditorInstrumentedTest,ComponentGalleryLegacyInstrumentedTest,TranslationFilterDialogInstrumentedTest` | 300 | 1 | 20 passed; SQLite and translation input tests needed later repairs |
+| `pr362-input-final` | `emulator-5558` | `SqlitePickersInstrumentedTest,TranslationFilterDialogInstrumentedTest` | 300 | 1 | SQLite passed both methods; translation Back needed direct dialog dispatch |
+| `pr362-back-current` | `emulator-5558` | `TranslationFilterDialogInstrumentedTest` | 300 | 0 | Both methods passed |
+| `pr362-contract-final` | `emulator-5558` | `SqlitePickersInstrumentedTest,ThemeEditorManagerInstrumentedTest,DexToolsDialogsInstrumentedTest,PackIconRenderingInstrumentedTest` | 300 | 1 | Ten passed; SQLite passed later |
+| `pr362-api31-timeout-replay` | `emulator-5556` | `MergeDialogThemeInstrumentedTest,NativeReWritebackInstrumentedTest` | 300 | 0 | All eight passed |
+| `pr362-api37-prerequisites` | `emulator-5560` | `NativeReLibrariesDeviceTest,CapstoneBridgeInstrumentedTest,Aapt2OptimizerIntegrationTest,DjvuDocumentProbeTest,UnifiedDjvuInstrumentedTest,NativeReWritebackInstrumentedTest,BackgroundOperationServiceInstrumentedTest` | 300 | 1 | 14 passed and nine failed |
+
+Use the device command form above for every row.
+The API 37 failures include six AAPT2 methods and both DjVu methods.
+Their loaders reject 4 KiB ELF alignment on the 16 KiB device.
+The SAF writeback method failed before save because the chooser lacked the expected visible Native label.
+Three other writeback methods and the service lifecycle method passed.
+The API 24 symbol class passed all 11 methods during its later shared replay.
+An earlier clipboard failure remains part of the evidence.
+
+## Remaining scope
+
+AAPT2 and DjVu need verified 16 KiB binaries before native acceptance can close.
+Do not replace pinned binaries without verifying their origin and behavior.
+API 24 native provisioning encountered a certificate trust failure.
+Do not weaken certificate verification to make provisioning pass.
+The API 31 shared-process timeout still needs an ordered replay.
+The API 37 SAF chooser requires investigation before save acceptance on that device.
+The remaining 136 classes run separately under `build/pr362-suite-tail`.
+Keep that replay separate from the interrupted full suite.
+Do not claim complete application acceptance from the focused checks.
+
+## Review checkpoint
+
+Source: `ed37a6078`.
+The pre-PR compliance command returned zero and passed six tests:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
+```
+
+The UI audit returned zero with no violations across one layout and three Java files.
+The STE100 check returned zero with no sentences above 20 words.
+`git diff --check` returned zero.
+Design review: the repairs reuse shared controls, preserve domain ownership, and keep Java files within their frozen caps.
+No dependency changed.
+
+| APK | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `app/build/outputs/apk/lite/debug/app-lite-debug.apk` | 50400611 | `5aace9627ddcf6f06b0086b6359ecbcdcf24376b114d5459310b76df68899f4c` |
+| `app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk` | 9828834 | `d7f3787690a391d0925e6df2ff7d0d10cdec9863f3f52434463c0317697acb89` |

@@ -92,13 +92,13 @@ public class AppOpsLayoutF6InstrumentedTest {
                 failure.set("disabled chip background is not colorErrorContainer");
                 return;
             }
-            // Intentional warning orange stays literal (§8.114).
-            failure.set(checkText(item, R.id.tag_hidden, 0xFFFF9800, "hidden chip text"));
+            // Verify the hidden chip against the applied theme roles.
+            failure.set(checkText(item, R.id.tag_hidden, resolve(com.google.android.material.R.attr.colorOnTertiaryContainer), "hidden chip text"));
             if (failure.get() != null) return;
             TextView hidden = item.findViewById(R.id.tag_hidden);
             if (!(hidden.getBackground() instanceof ColorDrawable hbg)
-                    || hbg.getColor() != 0x33FF9800) {
-                failure.set("hidden chip background is not intentional #33FF9800");
+                    || hbg.getColor() != resolve(com.google.android.material.R.attr.colorTertiaryContainer)) {
+                failure.set("hidden chip background differs from colorTertiaryContainer");
             }
         });
         assertTrue("App-ops F6 tokens in " + theme + ": " + failure.get(),

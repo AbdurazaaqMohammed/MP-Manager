@@ -56,6 +56,7 @@ public class SignWrapperFeedbackInstrumentedTest {
     private SharedPreferences prefs;
     private Map<String, ?> prefsBefore;
     private MainActivity host;
+    private java.io.File keyFixture;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -86,6 +87,7 @@ public class SignWrapperFeedbackInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
+        if (keyFixture != null) keyFixture.delete();
         if (prefsBefore != null) {
             instrumentation.runOnMainSync(() -> {
                 restore(prefs, prefsBefore);
@@ -111,8 +113,11 @@ public class SignWrapperFeedbackInstrumentedTest {
 
     @Test public void emptyPasswordShowsFeedback() throws Exception {
         boolean[] abandoned = {false};
+        keyFixture = java.io.File.createTempFile("sign-feedback-", ".keystore", context.getFilesDir());
+        java.nio.file.Files.copy(io.github.abdurazaaqmohammed.util.io.FileUtils.getDebugKeystore(context).toPath(),
+                keyFixture.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
-                .putString("keyPath", "/probe/custom.keystore")
+                .putString("keyPath", keyFixture.getAbsolutePath())
                 .putBoolean("useBiometrics", false)
                 .putBoolean("save_password", false)
                 .commit()));
@@ -129,7 +134,9 @@ public class SignWrapperFeedbackInstrumentedTest {
         instrumentation.waitForIdleSync();
         pollUntil(() -> findTextInHost(context.getString(R.string.no_password_entered)) != null,
                 "No-password feedback shown");
-        assertTrue("Abandoned callback ran", abandoned[0]);
+        assertTrue("Validation keeps authentication active", !abandoned[0]);
+        instrumentation.runOnMainSync(() -> dialog.findViewById(android.R.id.button2).performClick());
+        pollUntil(() -> abandoned[0], "Cancel abandons authentication");
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 

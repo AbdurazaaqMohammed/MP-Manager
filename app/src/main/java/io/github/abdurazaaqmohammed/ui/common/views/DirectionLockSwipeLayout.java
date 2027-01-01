@@ -54,6 +54,24 @@ public class DirectionLockSwipeLayout extends FrameLayout {
     }
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_MOVE
+                && resolveAxis(event.getX() - downX, event.getY() - downY, touchSlop)
+                == MODE_HORIZONTAL) {
+            android.view.View child = this;
+            while (child.getParent() instanceof android.view.View parent) {
+                if (child.getLayoutParams() instanceof androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams params
+                        && params.getBehavior() instanceof DampedBottomSheetBehavior behavior) {
+                    behavior.lockHorizontalGesture(child);
+                    break;
+                }
+                child = parent;
+            }
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
     public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
         // A scrolling child asks to keep the gesture. Keep the horizontal lock
         // possible until the drag is clearly vertical.

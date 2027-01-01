@@ -77,7 +77,7 @@ public class BuildOptionsDialogInstrumentedTest {
             while (input.read(buffer) != -1) { /* wait for appops */ }
         }
 
-        fixtureDir = new File(context.getCacheDir(), "build_dialog_fixture");
+        fixtureDir = new File(context.getFilesDir(), "build_dialog_fixture");
         assertTrue(fixtureDir.isDirectory() || fixtureDir.mkdirs());
         try (FileOutputStream out = new FileOutputStream(new File(fixtureDir, "AndroidManifest.xml"))) {
             out.write("<manifest/>".getBytes(StandardCharsets.UTF_8));
@@ -111,8 +111,8 @@ public class BuildOptionsDialogInstrumentedTest {
         View dialog = pollDialog(30_000);
         assertNotNull("Build Options dialog shown", dialog);
 
-        RadioGroup rgExtract = dialog.findViewById(R.id.extract_native_libs);
-        RadioGroup rgDexLib = dialog.findViewById(R.id.dex_lib);
+        com.google.android.material.textfield.TextInputLayout rgExtract = dialog.findViewById(R.id.extract_native_libs);
+        com.google.android.material.textfield.TextInputLayout rgDexLib = dialog.findViewById(R.id.dex_lib);
         assertNotNull("Extract group present", rgExtract);
         assertNotNull("Dex-lib group present", rgDexLib);
 
@@ -134,10 +134,12 @@ public class BuildOptionsDialogInstrumentedTest {
         // Selecting "None" flows through the preserved tag-value contract.
         AtomicReference<String> valueAfterClick = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
-            ((RadioButton) rgExtract.getChildAt(1)).performClick();
-            valueAfterClick.set(UIHelper.radioGroupValue(rgExtract, "manifest"));
+            android.widget.AutoCompleteTextView input = (android.widget.AutoCompleteTextView) rgExtract.getEditText();
+            input.setText(input.getAdapter().getItem(1).toString(), false);
+            input.getOnItemClickListener().onItemClick(null, null, 1, 1);
+            valueAfterClick.set(input.getText().toString());
         });
-        assertEquals("none", valueAfterClick.get());
+        assertEquals(context.getString(R.string.build_extract_none), valueAfterClick.get());
 
         View cancel = dialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
@@ -146,24 +148,19 @@ public class BuildOptionsDialogInstrumentedTest {
         assertNull("Dialog dismissed by Cancel", pollDialog(10_000));
     }
 
-    private void assertOptions(RadioGroup group, String[] expectedValues,
+    private void assertOptions(com.google.android.material.textfield.TextInputLayout field, String[] expectedValues,
                                int[] expectedLabelRes, String expectedCheckedValue) {
-        assertEquals("Option count", expectedValues.length, group.getChildCount());
-        List<String> values = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            assertTrue("Option " + i + " is a MaterialRadioButton",
-                    child instanceof MaterialRadioButton);
-            values.add(String.valueOf(child.getTag()));
-            labels.add(((RadioButton) child).getText().toString());
-        }
-        for (int i = 0; i < expectedValues.length; i++) {
-            assertEquals("Value " + i, expectedValues[i], values.get(i));
-            assertEquals("Label " + i, context.getString(expectedLabelRes[i]), labels.get(i));
-        }
-        assertEquals("Default selection", expectedCheckedValue,
-                UIHelper.radioGroupValue(group, expectedValues[0]));
+        instrumentation.runOnMainSync(() -> {
+            android.widget.AutoCompleteTextView input = (android.widget.AutoCompleteTextView) field.getEditText();
+            assertNotNull(input);
+            assertEquals("Option count", expectedValues.length, input.getAdapter().getCount());
+            for (int i = 0; i < expectedValues.length; i++) {
+                assertEquals("Label " + i, context.getString(expectedLabelRes[i]), input.getAdapter().getItem(i).toString());
+                if (expectedValues[i].equals(expectedCheckedValue)) {
+                    assertEquals("Default selection", context.getString(expectedLabelRes[i]), input.getText().toString());
+                }
+            }
+        });
     }
 
     private View pollDialog(long timeoutMs) throws InterruptedException {

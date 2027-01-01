@@ -133,12 +133,13 @@ public class PackIconRenderingInstrumentedTest {
 
     @Test
     public void packOverrideWinsOverThe3DToggle_andImportNeverTouchesTheTogglePref() {
+        boolean beforeImport = UiPrefs.use3dIcons(context);
         importSample();
         // Snapshot right after the import: proves the import itself never
         // touched the 3D preference (the test's own toggles come later).
         boolean afterImport = UiPrefs.use3dIcons(context);
         assertEquals("Pack import must not change the 3D preference",
-                previousUse3d, afterImport);
+                beforeImport, afterImport);
         try {
             instrumentation.runOnMainSync(() -> {
                 UiPrefs.setUse3dIcons(context, true);

@@ -60,6 +60,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -150,7 +151,7 @@ public class LogInjectionDialogInstrumentedTest {
             AppFont.invalidate();
         });
         showOptions = LogInjectionDialog.class.getDeclaredMethod("showOptions",
-                MainActivity.class, File.class, LogInjector.ScanResult.class);
+                ReHost.class, File.class, LogInjector.ScanResult.class);
         showOptions.setAccessible(true);
         instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
             if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {

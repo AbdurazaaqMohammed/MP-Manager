@@ -230,8 +230,8 @@ public class ThemeEditorManagerInstrumentedTest {
         // The reopen replaces the stale manager inside showManager, so a
         // title poll alone can capture the outgoing dialog; rescan until a
         // manager window actually shows the empty state without the row.
-        View reopened = pollEmptyManager(30_000);
-        assertNotNull("Reopened manager shows the empty state without the deleted row",
+        View reopened = pollManagerWithoutSeed(30_000);
+        assertNotNull("Reopened manager omits the deleted row",
                 reopened);
         pollUntil(() -> LocalThemes.list(context).stream()
                         .noneMatch(theme -> seededId.equals(theme.id)),
@@ -301,7 +301,7 @@ public class ThemeEditorManagerInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertAppFont(view, role));
     }
 
-    private View pollEmptyManager(long timeoutMs) throws InterruptedException {
+    private View pollManagerWithoutSeed(long timeoutMs) throws InterruptedException {
         String title = context.getString(R.string.my_themes);
         String empty = context.getString(R.string.theme_editor_empty);
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
@@ -312,8 +312,9 @@ public class ThemeEditorManagerInstrumentedTest {
                 TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
                 if (candidate == null || candidate.getText() == null) continue;
                 if (!title.contentEquals(candidate.getText())) continue;
-                if (findTextContaining(root, empty) != null
-                        && findTextExact(root, THEME_NAME) == null) {
+                if (findTextExact(root, THEME_NAME) == null
+                        && LocalThemes.list(context).stream().noneMatch(theme -> seededId.equals(theme.id))
+                        && (LocalThemes.list(context).isEmpty() == (findTextContaining(root, empty) != null))) {
                     return root;
                 }
             }

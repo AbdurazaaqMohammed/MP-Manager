@@ -248,6 +248,7 @@ public class SetEditActivity extends BaseActivity {
         });
 
         etSearch = findViewById(R.id.etSearch);
+        AppFont.applyTo(etSearch);
         btnClearSearch = findViewById(R.id.btnClearSearch);
         chipGroupSources = findViewById(R.id.chipGroupSources);
         chipAll = findViewById(R.id.chipAll);
@@ -262,7 +263,6 @@ public class SetEditActivity extends BaseActivity {
             AppFont.applyTo(chip);
         }
 
-        // Header view layout for overview cards
         layoutOverview = LayoutInflater.from(this).inflate(R.layout.header_set_edit_overview, null, false);
         cardGlobal = layoutOverview.findViewById(R.id.cardGlobal);
         cardSecure = layoutOverview.findViewById(R.id.cardSecure);

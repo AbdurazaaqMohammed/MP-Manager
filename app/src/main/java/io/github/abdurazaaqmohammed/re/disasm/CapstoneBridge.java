@@ -175,21 +175,39 @@ public final class CapstoneBridge {
         out.add(new DisasmInsn(address, size <= 0 ? 1 : size, text));
     }
 
-    private static native String nativeDisasm(byte[] code, long address, int arch, int mode);
+    private static String nativeDisasm(byte[] code, long address, int arch, int mode) {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeDisasm(code, address, arch, mode);
+    }
 
-    private static native String nativeVersion();
+    private static String nativeVersion() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeVersion();
+    }
 
-    private static native int nativeArchArm();
+    private static int nativeArchArm() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeArchArm();
+    }
 
-    private static native int nativeArchAarch64();
+    private static int nativeArchAarch64() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeArchAarch64();
+    }
 
-    private static native int nativeArchX86();
+    private static int nativeArchX86() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeArchX86();
+    }
 
-    private static native int nativeModeArm();
+    private static int nativeModeArm() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeModeArm();
+    }
 
-    private static native int nativeModeThumb();
+    private static int nativeModeThumb() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeModeThumb();
+    }
 
-    private static native int nativeMode32();
+    private static int nativeMode32() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeMode32();
+    }
 
-    private static native int nativeMode64();
+    private static int nativeMode64() {
+        return io.github.abdurazaaqmohammed.feature.re.disasm.CapstoneBridge.nativeMode64();
+    }
 }

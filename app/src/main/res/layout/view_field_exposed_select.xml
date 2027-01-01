@@ -9,6 +9,7 @@
 
     <com.google.android.material.textfield.MaterialAutoCompleteTextView
         android:id="@+id/mp_select_input"
+        android:textColor="?attr/colorOnSurface"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:inputType="none" />

@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -97,7 +98,7 @@ public class FridaGadgetFeedbackInstrumentedTest {
 
     @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
         Method feedback = FridaGadgetDialog.class.getDeclaredMethod(
-                "feedback", MainActivity.class, CharSequence.class);
+                "feedback", ReHost.class, CharSequence.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {

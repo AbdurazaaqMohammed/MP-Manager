@@ -283,6 +283,35 @@ A new API 31 baseline reproduced stale contracts and the symbol settings callbac
 The baseline logs are under `build/pr362-baseline`.
 The baseline contains incomplete classes and does not establish complete application acceptance.
 
+### Repair work after PR #380
+
+PR #380 merged at `8d07aafbf`.
+Read [PR_362_REPAIR_RESULTS.md](PR_362_REPAIR_RESULTS.md) for the follow-up repair evidence.
+The repair branch contains these production changes:
+
+| Commit | Repair |
+| --- | --- |
+| `c37084fa0` | Restore JNI names for the pinned Capstone and Ghidra runtime |
+| `c7fc194fb` | Promote the foreground service before idle shutdown |
+| `970f456b2` | Retain AppOps scroll positions through asynchronous loading |
+| `33c40c02a` | Keep bookmark sheets open after horizontal drags |
+| `1867454d1` | Refresh business dirty state and build flowcharts from document snapshots |
+| `1b9225677` | Preserve theme-pack palettes, field colors, fonts, and file-picker targets |
+| `669a20bf4` | Transfer business undo history when a minimized text editor reopens |
+| `ce4c51c91` | Keep dialog actions horizontal with readable wrapping labels |
+| `d4ddf3159` | Use a shared graph frame with themed controls and 48dp targets |
+| `258194d39` | Order release archive reads after selected packaging tasks |
+
+Focused checks reached all four native writeback save assertions on API 31.
+The API 24 editor replay passed nine supported methods.
+The API 31 full-suite replay completed 819 methods before an input timeout.
+It recorded 799 passes, 13 failures, and seven assumption skips.
+The later API 31 merge-dialog and native-writeback replay passed all eight methods.
+The API 37 device confirms 16 KiB pages.
+AAPT2 and DjVu still fail ELF alignment checks on that device.
+Do not close F01 through F10 from these focused results.
+The original API 37 and 16 KiB matrix remains separate.
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.

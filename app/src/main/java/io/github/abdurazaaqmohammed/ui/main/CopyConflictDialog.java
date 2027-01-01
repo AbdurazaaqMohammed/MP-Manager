@@ -201,6 +201,8 @@ public final class CopyConflictDialog {
         TextView tv = new TextView(context);
         tv.setText(describe(context, c));
         tv.setTextSize(14f);
+        tv.setTextColor(com.google.android.material.color.MaterialColors.getColor(tv,
+                com.google.android.material.R.attr.colorOnSurface));
         AppFont.applyTo(tv);
         root.addView(tv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -234,6 +236,8 @@ public final class CopyConflictDialog {
             tv.setText(context.getString(R.string.copy_conflict_row,
                     c.sourceName, formatSize(context, c.sourceSize),
                     c.existingName, formatSize(context, c.existingSize)));
+            tv.setTextColor(com.google.android.material.color.MaterialColors.getColor(tv,
+                    com.google.android.material.R.attr.colorOnSurface));
             AppFont.applyTo(tv);
             box.addView(tv, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

@@ -90,21 +90,36 @@ public class NavigationRegressionTest {
         return field.getBoolean(main);
     }
 
-    @Test public void menuKeyOpensAndClosesTheSameDrawerAsTheButton() {
+    @Test public void menuKeyOpensAndClosesTheSameDrawerAsTheButton() throws Exception {
         DrawerLayout drawer = main.findViewById(R.id.drawer_layout);
         assertNotNull(drawer);
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_MENU);
-        instrumentation.waitForIdleSync();
-        instrumentation.runOnMainSync(() -> assertTrue(drawer.isDrawerOpen(GravityCompat.END)));
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_MENU);
-        instrumentation.waitForIdleSync();
-        instrumentation.runOnMainSync(() -> assertFalse(drawer.isDrawerOpen(GravityCompat.END)));
+        instrumentation.runOnMainSync(() -> {
+            assertTrue(main.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MENU)));
+            assertTrue(main.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MENU)));
+        });
+        awaitDrawer(drawer, true);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue(main.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MENU)));
+            assertTrue(main.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MENU)));
+        });
+        awaitDrawer(drawer, false);
         instrumentation.runOnMainSync(() -> main.findViewById(R.id.moreOptionsMenu).performClick());
-        instrumentation.waitForIdleSync();
-        instrumentation.runOnMainSync(() -> assertTrue(drawer.isDrawerOpen(GravityCompat.END)));
+        awaitDrawer(drawer, true);
         instrumentation.runOnMainSync(main::onBackPressed);
-        instrumentation.waitForIdleSync();
-        instrumentation.runOnMainSync(() -> assertFalse(drawer.isDrawerOpen(GravityCompat.END)));
+        awaitDrawer(drawer, false);
+    }
+
+    private void awaitDrawer(DrawerLayout drawer, boolean open) throws Exception {
+        long deadline = android.os.SystemClock.uptimeMillis() + 10000;
+        java.util.concurrent.atomic.AtomicBoolean reached = new java.util.concurrent.atomic.AtomicBoolean();
+        do {
+            instrumentation.runOnMainSync(() -> reached.set(
+                    drawer.isDrawerOpen(GravityCompat.END) == open
+                            && drawer.isDrawerVisible(GravityCompat.END) == open));
+            if (reached.get()) return;
+            android.os.SystemClock.sleep(20);
+        } while (android.os.SystemClock.uptimeMillis() < deadline);
+        fail("Drawer did not finish moving; expected open=" + open);
     }
 
     @Test public void disablingBackNavigationSkipsFoldersButKeepsUpButtonWorking() throws Exception {
@@ -122,7 +137,11 @@ public class NavigationRegressionTest {
 
     @Test public void enabledBackNavigationStillGoesToParentFolder() throws Exception {
         instrumentation.runOnMainSync(main::onBackPressed);
-        instrumentation.waitForIdleSync();
+        long deadline = android.os.SystemClock.uptimeMillis() + 15000;
+        while (!folder.getParentFile().equals(main.pane1Folder)
+                && android.os.SystemClock.uptimeMillis() < deadline) {
+            android.os.SystemClock.sleep(20);
+        }
         assertEquals(folder.getParentFile(), main.pane1Folder);
         assertFalse(exitPromptArmed());
     }

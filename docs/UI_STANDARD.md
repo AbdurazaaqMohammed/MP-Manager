@@ -160,6 +160,13 @@ Keep a 48dp minimum target for every touch target.
 Give every icon button a content description.
 Use `PathBreadcrumbBar` for interactive filesystem path breadcrumbs with slanted segment dividers.
 
+### Graph dialog frame
+
+Use `GraphDialogFrame` for a full-screen graph canvas with actions and block details.
+Supply the graph canvas and callbacks from the owning module.
+Keep graph models outside the shared frame.
+The frame uses `BaseDialog`, XML, `UiButtons`, and the app font.
+
 ## 6. Popup Menus
 
 Show every popup menu with `PopupMenus.show`.

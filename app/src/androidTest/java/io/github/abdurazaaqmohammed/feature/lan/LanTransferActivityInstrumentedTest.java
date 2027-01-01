@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanReceiverSession;
 import io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity;
 
 import static org.junit.Assert.*;
@@ -101,7 +102,7 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     @Test public void closingBeforeQueuedStartupPreventsAnyLaterBind() throws Exception {
-        AtomicReference<LanTransferServer> owned = new AtomicReference<>();
+        AtomicReference<LanReceiverSession> owned = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             permission.granted = true;
             receive().setChecked(true);
@@ -120,7 +121,7 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     @Test public void grantResumesPendingReceiveOnceAndAdvertisesAfterStartup() throws Exception {
-        AtomicReference<LanTransferServer> owned = new AtomicReference<>();
+        AtomicReference<LanReceiverSession> owned = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             receive().setChecked(true);
             assertEquals(1, permission.requests);
@@ -146,8 +147,8 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     @Test public void stopBeforeQueuedStartupCannotReplaceOrCloseTheNextReceiver() throws Exception {
-        AtomicReference<LanTransferServer> stopped = new AtomicReference<>();
-        AtomicReference<LanTransferServer> replacement = new AtomicReference<>();
+        AtomicReference<LanReceiverSession> stopped = new AtomicReference<>();
+        AtomicReference<LanReceiverSession> replacement = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             permission.granted = true;
             receive().setChecked(true);
@@ -183,7 +184,7 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     @Test public void destroyedBeforePostedOwnershipCallbackStillClosesStartedReceiver() throws Exception {
-        AtomicReference<LanTransferServer> owned = new AtomicReference<>();
+        AtomicReference<LanReceiverSession> owned = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             permission.granted = true;
             receive().setChecked(true);
@@ -210,7 +211,7 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     @Test public void revocationOnResumeClosesReceiverAdvertisementAndDiscovery() throws Exception {
-        AtomicReference<LanTransferServer> owned = new AtomicReference<>();
+        AtomicReference<LanReceiverSession> owned = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             permission.granted = true;
             activity.receiverExecutor = Runnable::run;
@@ -289,7 +290,7 @@ public class LanTransferActivityInstrumentedTest {
         return ((TextView) activity.findViewById(R.id.lanSendStatus)).getText().toString();
     }
 
-    private LanTransferServer server() { return (LanTransferServer) field("server"); }
+    private LanReceiverSession server() { return (LanReceiverSession) field("server"); }
 
     private java.util.Map<?, ?> peers() { return (java.util.Map<?, ?>) field("peers"); }
 

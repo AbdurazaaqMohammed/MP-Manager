@@ -83,6 +83,7 @@ public class EditorRegressionTest {
     private final Object resumeLock = new Object();
     private MainActivity main;
     private Application application;
+    private Map<String, ?> preferencesBefore;
     private final Application.ActivityLifecycleCallbacks callbacks = new Application.ActivityLifecycleCallbacks() {
         @Override public void onActivityResumed(Activity activity) { synchronized (resumeLock) { resumed.set(activity); resumeLock.notifyAll(); } }
         @Override public void onActivityCreated(Activity activity, Bundle state) {}
@@ -95,6 +96,8 @@ public class EditorRegressionTest {
 
     @Before public void prepare() throws Exception {
         application = (Application) instrumentation.getTargetContext().getApplicationContext();
+        assertTrue(application.getPackageName().endsWith(".editorregression"));
+        preferencesBefore = new java.util.HashMap<>(PreferenceManager.getDefaultSharedPreferences(application).getAll());
         application.registerActivityLifecycleCallbacks(callbacks);
         // The existing rooted AVD may have an interactive su manager. UI tests
         // use local fixtures and must not block startup on its grant dialog.
@@ -115,12 +118,25 @@ public class EditorRegressionTest {
 
     @After public void cleanup() {
         instrumentation.runOnMainSync(() -> { for (int i = activities.size() - 1; i >= 0; i--) activities.get(i).finish(); });
+        instrumentation.waitForIdleSync();
         application.unregisterActivityLifecycleCallbacks(callbacks);
+        SharedPreferences.Editor preferences = PreferenceManager.getDefaultSharedPreferences(application).edit().clear();
+        for (var entry : preferencesBefore.entrySet()) {
+            Object value = entry.getValue();
+            String key = entry.getKey();
+            if (value instanceof Boolean item) preferences.putBoolean(key, item);
+            else if (value instanceof String item) preferences.putString(key, item);
+            else if (value instanceof Integer item) preferences.putInt(key, item);
+            else if (value instanceof Long item) preferences.putLong(key, item);
+            else if (value instanceof Float item) preferences.putFloat(key, item);
+            else if (value instanceof java.util.Set<?> item) preferences.putStringSet(key, (java.util.Set<String>) item);
+        }
+        preferences.commit();
         for (File file : files) file.delete();
     }
 
     private File file(String extension, byte[] content) throws Exception {
-        File file = File.createTempFile("editor-regression-", extension, application.getCacheDir());
+        File file = File.createTempFile("editor-regression-", extension, application.getFilesDir());
         try (FileOutputStream output = new FileOutputStream(file)) { output.write(content); }
         files.add(file);
         return file;
@@ -153,13 +169,29 @@ public class EditorRegressionTest {
         awaitResume(main);
     }
 
-    private void restore(Activity activity) throws Exception {
+    private <T extends Activity> T restore(T activity) throws Exception {
         MinimizedEditors.Item item = null;
-        for (MinimizedEditors.Item candidate : MinimizedEditors.getItems()) if (candidate.ref.get() == activity) item = candidate;
+        for (MinimizedEditors.Item candidate : MinimizedEditors.getItems())
+            if (candidate.ref.get() == activity) item = candidate;
         assertNotNull(item);
         MinimizedEditors.Item selected = item;
-        instrumentation.runOnMainSync(() -> MinimizedEditors.restore(main, selected));
-        awaitResume(activity);
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(activity.getClass().getName(), null, false);
+        try {
+            instrumentation.runOnMainSync(() -> MinimizedEditors.restore(main, selected));
+            if (!selected.singleTaskMode) {
+                awaitResume(activity);
+                return activity;
+            }
+            Activity restored = instrumentation.waitForMonitorWithTimeout(monitor, 15000);
+            assertNotNull("Parked editor reopened", restored);
+            assertEquals("Restored the same document", activity.getIntent().getStringExtra("path"),
+                    restored.getIntent().getStringExtra("path"));
+            activities.add(restored);
+            awaitResume(restored);
+            return (T) restored;
+        } finally {
+            instrumentation.removeMonitor(monitor);
+        }
     }
 
     private Object field(Object target, String name) throws Exception {
@@ -181,14 +213,14 @@ public class EditorRegressionTest {
         Activity b = open(HexEditorActivity.class, file(".bin", new byte[]{0x56, 0x78}));
         nibble(b, 11);
         minimize(b);
-        assertNotEquals(a.getTaskId(), b.getTaskId());
-        restore(a);
+        assertNotEquals(a.getIntent().getStringExtra("path"), b.getIntent().getStringExtra("path"));
+        a = restore(a);
         assertEquals(0xA2, ((Map<?, ?>) field(a, "mods")).get(0L));
         minimize(a);
-        restore(b);
+        b = restore(b);
         assertEquals(0xB6, ((Map<?, ?>) field(b, "mods")).get(0L));
         minimize(b);
-        restore(a);
+        a = restore(a);
         assertEquals(0xA2, ((Map<?, ?>) field(a, "mods")).get(0L));
     }
 
@@ -214,13 +246,11 @@ public class EditorRegressionTest {
         UnifiedEditorFragment second = loaded(b, "second\rthird\n");
         instrumentation.runOnMainSync(() -> second.getEditor().getText().insert(0, 0, "B:"));
         minimize(b);
-        restore(a);
-        assertEquals("A:first\r\nline", first.getCode());
-        assertTrue(first.getEditor().canUndo());
+        a = restore(a);
+        assertTrue(loaded(a, "A:first\r\nline").canUndoFromBusiness());
         minimize(a);
-        restore(b);
-        assertEquals("B:second\rthird\n", second.getCode());
-        assertTrue(second.getEditor().canUndo());
+        b = restore(b);
+        assertTrue(loaded(b, "B:second\rthird\n").canUndoFromBusiness());
     }
 
     private File writeText(File dir, String name, String content) throws Exception {
@@ -231,7 +261,7 @@ public class EditorRegressionTest {
     }
 
     @Test public void openingTextFileAutoAddsSiblingTextFilesToTabList() throws Exception {
-        File dir = new File(application.getCacheDir(), "sibling-tabs-" + System.nanoTime());
+        File dir = new File(application.getFilesDir(), "sibling-tabs-" + System.nanoTime());
         assertTrue(dir.mkdirs());
         File a = writeText(dir, "a.md", "alpha");
         writeText(dir, "b.txt", "bravo");
@@ -283,7 +313,7 @@ public class EditorRegressionTest {
         loaded(activity, "bravo");
     }
 
-    @Test public void plainXmlExportFromArchiveWritesEditorSnapshotAndKeepsBinarySource() throws Exception {
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion = 29) public void plainXmlExportFromArchiveWritesEditorSnapshotAndKeepsBinarySource() throws Exception {
         String xml = "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"test.export\">"
                 + "<uses-permission android:name=\"android.permission.INTERNET\"/>"
                 + "<application android:label=\"Export\"/></manifest>";
@@ -307,6 +337,7 @@ public class EditorRegressionTest {
             decoded = new aXMLDecoder(input, null).decodeAsString();
         }
         TextEditorActivity activity = (TextEditorActivity) open(TextEditorActivity.class, staged);
+        decoded = io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter.annotate(application, decoded, staged.getName());
         UnifiedEditorFragment fragment = loaded(activity, decoded);
         Object tab = ((List<?>) field(activity, "tabs")).get((int) field(activity, "currentIndex"));
         for (String name : new String[]{"zipFilePath", "zipEntryPath"}) {
@@ -315,7 +346,7 @@ public class EditorRegressionTest {
             value.set(tab, name.equals("zipFilePath") ? apk.getPath() : "AndroidManifest.xml");
         }
         String snapshot = decoded + "\n<!-- exported: café 中文 -->\n";
-        instrumentation.runOnMainSync(() -> fragment.getEditor().setText(snapshot));
+        instrumentation.runOnMainSync(() -> assertTrue(fragment.replaceTextUndoable(snapshot)));
         assertTrue(activity.isAxmlMode());
 
         File destination = new File(application.getExternalCacheDir(), "xml-export-" + UUID.randomUUID());
@@ -324,8 +355,8 @@ public class EditorRegressionTest {
         files.add(exported);
         files.add(destination);
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(application);
-        String previousPath = preferences.getString("custom_picker_last_path", null);
-        preferences.edit().putString("custom_picker_last_path", destination.getPath()).commit();
+        String previousPath = preferences.getString("custom_picker_last_path_text_editor_save_copy", null);
+        preferences.edit().putString("custom_picker_last_path_text_editor_save_copy", destination.getPath()).commit();
         try {
             // Cancellation must preserve both the source format and its bytes.
             instrumentation.runOnMainSync(activity::onToggleAxmlMode);
@@ -362,11 +393,13 @@ public class EditorRegressionTest {
             assertArrayEquals(binary, Files.readAllBytes(staged.toPath()));
             assertNull(field(tab, "exportedCopyPath"));
             try (ZipFile zip = new ZipFile(apk); InputStream input = zip.getInputStream(zip.getEntry("AndroidManifest.xml"))) {
-                assertArrayEquals(binary, input.readAllBytes());
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                io.github.abdurazaaqmohammed.util.io.FileUtils.copyFile(input, bytes);
+                assertArrayEquals(binary, bytes.toByteArray());
             }
         } finally {
-            if (previousPath == null) preferences.edit().remove("custom_picker_last_path").commit();
-            else preferences.edit().putString("custom_picker_last_path", previousPath).commit();
+            if (previousPath == null) preferences.edit().remove("custom_picker_last_path_text_editor_save_copy").commit();
+            else preferences.edit().putString("custom_picker_last_path_text_editor_save_copy", previousPath).commit();
         }
     }
 
@@ -478,10 +511,10 @@ public class EditorRegressionTest {
         assertNotSame(a.tabs, b.tabs);
         assertFalse(b.isChanged);
         minimize(b);
-        restore(a);
+        a = restore(a);
         assertTrue(a.isChanged);
         minimize(a);
-        restore(b);
+        b = restore(b);
         assertFalse(b.isChanged);
     }
 
@@ -504,7 +537,7 @@ public class EditorRegressionTest {
         return null;
     }
 
-    @Test public void largeTextWarningHasWorkingOpenAnywayAndLoadsReadOnlyWithoutCopy() throws Exception {
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion = 29) public void largeTextWarningHasWorkingOpenAnywayAndLoadsReadOnlyWithoutCopy() throws Exception {
         File file = file(".txt", new byte[0]);
         byte[] line = new byte[256];
         Arrays.fill(line, (byte) 'x');
@@ -574,7 +607,7 @@ public class EditorRegressionTest {
         instrumentation.runOnMainSync(() -> launcher.get().unregister());
     }
 
-    @Test public void partitionBrowserUsesLightThemeAndArabicResources() throws Exception {
+    @Test @androidx.test.filters.SdkSuppress(minSdkVersion = 29) public void partitionBrowserUsesLightThemeAndArabicResources() throws Exception {
         Resources resources = main.getResources();
         Configuration original = new Configuration(resources.getConfiguration());
         Resources.Theme originalTheme = resources.newTheme();

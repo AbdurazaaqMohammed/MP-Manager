@@ -219,8 +219,12 @@ public final class GhidraDecompiler {
         return String.format(Locale.US, "FUN_%08x", address);
     }
 
-    private static native String nativeDecompile(String path, String name, long address,
-                                                 String specsDir, int maxInstructions);
+    private static String nativeDecompile(String path, String name, long address,
+                                                 String specsDir, int maxInstructions) {
+        return io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler.nativeDecompile(path, name, address, specsDir, maxInstructions);
+    }
 
-    private static native int nativeApiVersion();
+    private static int nativeApiVersion() {
+        return io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler.nativeApiVersion();
+    }
 }

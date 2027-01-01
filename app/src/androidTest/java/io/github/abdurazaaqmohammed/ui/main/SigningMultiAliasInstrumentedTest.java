@@ -1720,16 +1720,14 @@ public class SigningMultiAliasInstrumentedTest {
         });
         Thread.sleep(2_000);
 
-        instrumentation.runOnMainSync(() -> {
-            View ok = dialog.findViewById(android.R.id.button1);
-            assertNotNull("OK button present", ok);
-            ok.performClick();
-        });
-
-        // Gate: invalid-password message shows, dialog stays open
-        // (keep-open override, §8.148), no signed output.
         String invalidMessage = context.getString(R.string.sig_invalid_password);
-        pollWindowText(invalidMessage, 10_000);
+        instrumentation.getUiAutomation().executeAndWaitForEvent(() ->
+                instrumentation.runOnMainSync(() -> {
+                    View ok = dialog.findViewById(android.R.id.button1);
+                    assertNotNull("OK button present", ok);
+                    ok.performClick();
+                }), event -> event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+                        && event.getText().toString().contains(invalidMessage), 10_000);
         View stillOpen = pollDialog(context.getString(R.string.signature_key), 10_000);
         assertNotNull("Dialog stays open after wrong-password OK (§8.148)", stillOpen);
         Thread.sleep(3_000);
