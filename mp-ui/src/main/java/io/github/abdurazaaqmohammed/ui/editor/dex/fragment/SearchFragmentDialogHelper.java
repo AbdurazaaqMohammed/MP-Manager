@@ -31,7 +31,6 @@ import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SearchFragment.SearchTask;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.RegexGuard;
 
 /**

@@ -150,7 +150,7 @@ public final class SearchUsageEntries {
         f.currentQuery = null;
         if (f.adapter != null) f.adapter.refreshVisibleNodes();
         f.updateUIState();
-        new SearchFragment.SearchTask(f, query, "/", "String", true, true, false, true, false, null, false).start();
+        new SearchTask(f, query, "/", "String", true, true, false, true, false, null, false).start();
     }
 
     public void runMethodUsageSearch(String slashClass, String methodName, String proto, boolean includeOverrides) {
