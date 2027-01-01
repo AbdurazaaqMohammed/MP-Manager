@@ -45,7 +45,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;

@@ -11,8 +11,6 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.main.ZipListingOps.ZipRead;
 import java.io.File;
 import java.util.concurrent.Future;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStoragePerm;
 
 /** W-13 pass 3 (R32): zip pane load cluster extracted from MainActivity. Collaborator holds back-ref {@code main}. Bodies byte-identical. */
 final class ZipPaneLoadOps {
@@ -38,9 +36,9 @@ final class ZipPaneLoadOps {
     void loadZipFolderInPaneUnchecked(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) {
         main.invalidatePaneLoad(pane1);
         final long gen = pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
-        main.saveCurrentPaneScroll(pane1);
+        main.paneStateOps.saveCurrentPaneScroll(pane1);
         String targetKey = zipFile == null ? null : "zip:" + zipFile.getAbsolutePath() + "!" + (path == null ? "" : path);
-        final int[] saved = main.sameZipFolderShown(zipFile, path, pane1) ? main.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
+        final int[] saved = main.sameZipFolderShown(zipFile, path, pane1) ? main.paneStateOps.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
         final ProgressManager[] zipPm = new ProgressManager[1];
         final Future<?>[] loadFuture = new Future<?>[1];
         final boolean[] loadFinished = new boolean[]{false};

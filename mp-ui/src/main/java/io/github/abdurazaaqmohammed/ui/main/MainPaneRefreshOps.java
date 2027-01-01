@@ -159,7 +159,7 @@ final class MainPaneRefreshOps {
         }
     }
     void reloadOnePane(boolean pane1, boolean preserveScroll) {
-        int[] saved = preserveScroll ? main.capturePaneScroll(pane1) : null;
+        int[] saved = preserveScroll ? main.paneStateOps.capturePaneScroll(pane1) : null;
         RecyclerView pane = main.paneView(pane1);
         try {
             RecyclerView.Adapter<?> adapter = pane != null ? pane.getAdapter() : null;
@@ -183,7 +183,7 @@ final class MainPaneRefreshOps {
         if (saved != null && pane != null && !(pane.getAdapter() instanceof MainFilesArrayAdapter)) main.restorePaneScroll(pane1, saved);
     }
     void reloadPaneAsync(boolean pane1, boolean preserveScroll) {
-        final int[] saved = preserveScroll ? main.capturePaneScroll(pane1) : null;
+        final int[] saved = preserveScroll ? main.paneStateOps.capturePaneScroll(pane1) : null;
         try {
             RecyclerView pane = main.paneView(pane1);
             if (pane == null) return;

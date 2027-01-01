@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import android.content.Intent;
 import android.os.Environment;
-import android.text.TextUtils;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -15,8 +14,6 @@ import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import java.io.File;
 import java.io.FileInputStream;

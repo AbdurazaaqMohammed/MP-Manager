@@ -4,7 +4,6 @@ import android.os.Environment;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

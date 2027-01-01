@@ -253,7 +253,7 @@ final class BottomBarEntryDialogsOps {
                 }
                 if (a instanceof MainFilesArrayAdapter mainFilesArrayAdapter) {
                     boolean srcPane1 = main.lastPaneSelected == 1;
-                    int[] saved = main.capturePaneScroll(srcPane1);
+                    int[] saved = main.paneStateOps.capturePaneScroll(srcPane1);
                     boolean wasZip = mainFilesArrayAdapter.isInZip;
                     File srcZip = srcPane1 ? main.pane1Folder : main.pane2Folder;
                     File target = wasZip && srcZip != null ? srcZip.getParentFile() : srcZip;

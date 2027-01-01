@@ -4,7 +4,6 @@ import android.text.TextUtils;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
@@ -22,7 +21,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
 
 /** Zip read engine moved byte-identical from MainActivity; ZipRead record relocates with it. */
 final class ZipListingOps {

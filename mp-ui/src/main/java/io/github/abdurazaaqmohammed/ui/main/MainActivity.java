@@ -10,7 +10,6 @@ import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.apk.ApkResultHandler;
-import io.github.abdurazaaqmohammed.ui.apk.BuildApkDialogHelper;
 import io.github.abdurazaaqmohammed.ui.files.BookmarksController;
 import io.github.abdurazaaqmohammed.ui.files.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
@@ -23,7 +22,6 @@ import io.github.abdurazaaqmohammed.ui.files.RightMenuController;
 import io.github.abdurazaaqmohammed.ui.files.SidebarController;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.ui.files.network.NetworkController;
-import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.ui.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
@@ -38,7 +36,6 @@ import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -46,19 +43,14 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import io.github.abdurazaaqmohammed.ui.main.ZipListingOps.ZipRead;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.ServiceConnection;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.IBinder;
-import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -78,11 +70,9 @@ import androidx.core.view.GestureDetectorCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.ui.apk.Aapt2DecompileDialog;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
@@ -100,10 +90,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
 
-import io.github.codehasan.colorpicker.services.ColorPickerService;
 import io.github.ratul.topactivity.ui.UiAnalysisFlow;
 import io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialog;
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
 import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetBundleDialogs;
 import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 
@@ -117,9 +105,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         io.github.abdurazaaqmohammed.ui.apk.MergeUtilHost,
         io.github.abdurazaaqmohammed.ui.apk.ApkResultHandlerHost,
         io.github.abdurazaaqmohammed.ui.files.network.NetworkController.Host {
-    /** Row metric and folder behavior prefs through the domain port. */
     static io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() { return UiPortsPrefs.uiPrefs(); }
-    /** Folder-size cache through the domain port. */
     static DirSizeStore store() { return UiPortsFiles.dirSizeStore(); }
     static {
         // One-time host wiring: ui.common stays free of feature/ui.main imports; the shell
@@ -135,11 +121,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     public static MainActivity current() { return CURRENT.get(); }
     boolean logEnabled;
-    File homeDir1;
-    File homeDir2;
+    File homeDir1, homeDir2;
     MediaProjectionManager mediaProjectionManager;
-    public File pane1Folder;
-    public File pane2Folder;
+    public File pane1Folder, pane2Folder;
     public int lastPaneSelected = 1;
     public DialogUtil dialogUtil;
     public UIHelper uiHelper;
@@ -149,12 +133,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     HistoryAdapter historyAdapter;
     public DrawerLayout drawerLayout;
     int touchedPane;
-    float paneTouchDownX;
-    float paneTouchDownY;
+    float paneTouchDownX, paneTouchDownY;
     boolean paneSelectedOnGesture;
     BottomSheetBehavior<LinearLayout> bottomSheetBehavior;
-    public boolean isSidebarDrawerOpen;
-    public boolean isBookmarksDrawerOpen;
+    public boolean isSidebarDrawerOpen, isBookmarksDrawerOpen;
     boolean isRightDrawerOpen;
     TextView batteryMonitorText;
     Runnable batteryTicker;
@@ -198,10 +180,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     boolean systemTheme;
     public int theme;
     boolean checkForUpdates;
-    File[] currentPane1Files;
-    File[] currentPane2Files;
-    List<ZipEntryInfo> currentPane1ZipEntries;
-    List<ZipEntryInfo> currentPane2ZipEntries;
+    File[] currentPane1Files, currentPane2Files;
+    List<ZipEntryInfo> currentPane1ZipEntries, currentPane2ZipEntries;
     public final SortFilterController sortFilter = new SortFilterController(this);
     // In-memory set of absolute paths hidden from listings during a timed undo window; never
     // persisted: a process death simply shows the files again.
@@ -225,16 +205,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     boolean isPendingDeleteOrDescendant(File f) { return paneStateOps.isPendingDeleteOrDescendant(f); }
 
     final FileSearchController fileSearch = new FileSearchController(this);
-    /** Right (more-options) drawer content; see RightMenuController. */
     final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
     public final SidebarController sidebar = new SidebarController(this);
-    boolean lastCanGoBack;
-    boolean lastCanGoForward;
-    boolean trackingDrawerLaunch;
-    boolean drawerLaunchedActivity;
+    boolean lastCanGoBack, lastCanGoForward, trackingDrawerLaunch, drawerLaunchedActivity;
     int pendingBackgroundDrawerClose;
 
-    /** Same-pane copy/move: long-press Copy/Move in the file menu, navigate, paste. */
     final SamePanePasteController samePanePaste = new SamePanePasteController(this);
     final BookmarksController bookmarksUI = new BookmarksController(this);
     public final MultiSelectController multiSelect = new MultiSelectController(this);
@@ -247,43 +222,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     final PaneHighlightController paneHighlight = new PaneHighlightController(this);
     Snackbar activeArchivePasswordSnackbar;
     androidx.appcompat.app.AlertDialog legacyResetDialog;
-    String pane1PasswordNoticeArchive;
-    String pane2PasswordNoticeArchive;
+    String pane1PasswordNoticeArchive, pane2PasswordNoticeArchive;
 
-    /**
-     * Cold-start listing worker: listFiles/filter/sort run here so first paint
-     * never waits on storage I/O. Shared io pool: the per-pane generation
-     * guards drop stale results, so concurrent loads stay safe.
-     */
-    final ExecutorService listingExecutor = AppExecutors.io();
-    final ExecutorService statsExecutor = AppExecutors.io();
+/** Cold-start listing worker: listFiles/filter/sort run here so first paint never waits on storage I/O. */
+    final ExecutorService listingExecutor = AppExecutors.io(), statsExecutor = AppExecutors.io();
     public static final String EXTRA_BACK_EXITS_SHARE = "back_exits_share";
     boolean backExitsShare;
-    /** Generation per pane: a stale background listing never overwrites a newer pane. */
-    volatile long paneLoadGen1;
-    volatile long paneLoadGen2;
-    /** Cached decompiled-APK build type per pane, computed during listing (see load paths). */
-    volatile String pane1BuildType;
-    volatile String pane2BuildType;
-    /** Per-pane compile FABs, resolved once in setupNavigationButtons(). */
-    View buildPane1Button;
-    View buildPane2Button;
-    /** Per-pane compact deferred archive Save FABs + count badges. */
-    View saveArchiveContainerPane1;
-    View saveArchiveContainerPane2;
-    View saveArchivePane1Button;
-    View saveArchivePane2Button;
-    TextView saveArchiveBadgePane1;
-    TextView saveArchiveBadgePane2;
-    boolean bypassArchiveExitGuard = false;
-    boolean initialPane1Loaded = false;
-    boolean initialPane2Loaded = false;
+    volatile long paneLoadGen1, paneLoadGen2;
+    volatile String pane1BuildType, pane2BuildType;
+    View buildPane1Button, buildPane2Button;
+    View saveArchiveContainerPane1, saveArchiveContainerPane2, saveArchivePane1Button, saveArchivePane2Button;
+    TextView saveArchiveBadgePane1, saveArchiveBadgePane2;
+    boolean bypassArchiveExitGuard = false, initialPane1Loaded = false, initialPane2Loaded = false;
     void markInitialPaneLoaded(boolean pane1) { paneStateOps.markInitialPaneLoaded(pane1); }
     /** Folder counts can finish after a newer pane or archive has been selected. */
     final java.util.concurrent.atomic.AtomicLong folderHeaderGeneration =
             new java.util.concurrent.atomic.AtomicLong();
-    String pendingDirToLoad;
-    String pendingHighlightName;
+    String pendingDirToLoad, pendingHighlightName;
     public ActivityResultLauncher<String> permissionLauncher() { return requestPermissionLauncher; }
     public void setSystemTheme(boolean systemTheme) { this.systemTheme = systemTheme; }
     public boolean isLogEnabled() { return logEnabled; }
@@ -302,8 +257,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public File[] paneFiles(boolean pane1) { return pane1 ? currentPane1Files : currentPane2Files; }
     public List<ZipEntryInfo> paneZipEntries(boolean pane1) { return pane1 ? currentPane1ZipEntries : currentPane2ZipEntries; }
     MiniPlayerDialog miniPlayerDialog;
-    boolean isBackPressedToExit;
-    boolean needsRefreshOnResume;
+    boolean isBackPressedToExit, needsRefreshOnResume;
     final Runnable resetExitPrompt = () -> isBackPressedToExit = false;
     GestureDetectorCompat bottomBarGestureDetector;
     View.OnTouchListener bottomBarTouchListener;
@@ -340,18 +294,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void openSidebarDrawer() { DrawerFlowOps.openSidebarDrawer(this); }
     void checkStoragePerm() { DrawerFlowOps.checkStoragePerm(this); }
 
-    /** True for files staged under the app's own cache/files dirs for editing. */
     boolean isStagedEditPath(File file) { return paneStateOps.isStagedEditPath(file); }
 
-    /** True when the selected pane is browsing a zip-family archive. */
     boolean paneFolderIsEditableArchive(boolean pane1) { return paneStateOps.paneFolderIsEditableArchive(pane1); }
 
     public void handleModifiedFileResult(Uri uri) { apkResults.handleModifiedFileResult(uri); }
     public void handleModifiedFileResult(Uri uri, String entryPath, String zipFileExtra) { apkResults.handleModifiedFileResult(uri, entryPath, zipFileExtra); }
-    /** First-drawer-open path: bookmarks views + async sidebar data, exactly once. */
     boolean sidebarReady;
 
-    /** Builds the history list + bookmarks pager on first use, never on cold start. */
     boolean bookmarksReady;
 
     public void closeBookmarksDrawer() { BookmarksLazyInitOps.closeBookmarksDrawer(this); }
@@ -367,7 +317,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void openColorPickerTool() { SystemToolsFlowOps.openColorPickerTool(this); }
     public void openLayoutInspectorTool() { SystemToolsFlowOps.openLayoutInspectorTool(this); }
 
-    /** Bookmarks state, forwarded to BookmarksController (used by SidebarController). */
     public List<String> bookmarkGroups() { return bookmarksUI.bookmarkGroups(); }
     public Map<String, String> bookmarkLabels() { return bookmarksUI.bookmarkLabels(); }
     public ArrayList<File> groupBookmarks(String group) { return bookmarksUI.groupBookmarks(group); }
@@ -379,16 +328,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     ActivityResultLauncher<String> requestPermissionLauncher;
 
-    /** Launches an external setting config activity; result goes to cb (may be null). */
     public void launchExternalSetting(Intent intent, Consumer<ActivityResult> cb) { externalLaunchOps.launchExternalSetting(intent, cb); }
 
     void setupSystemBars() { setupOps.setupSystemBars(); }
 
-    /**
-     * One-time upgrade from legacy theme storage (boolean "systemTheme" +
-     * int style-res "theme") to ThemeRegistry's string id. Runs before
-     * BaseActivity applies the theme so first launch after update is correct.
-     */
+/** One-time upgrade from legacy theme storage (boolean "systemTheme" + int style-res "theme") to ThemeRegistry's string id. */
     void upgradeThemePrefsIfNeeded() { ThemeUpgradeOps.upgradeThemePrefsIfNeeded(this); }
     @Override
     protected void onCreate(Bundle savedInstanceState) { upgradeThemePrefsIfNeeded(); super.onCreate(savedInstanceState); setupOps.onCreate(savedInstanceState); }
@@ -399,11 +343,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     public void openRightMenuDrawer() { BottomBarGestureOps.openRightMenuDrawer(this); }
 
-    /**
-     * Installs responsive horizontal (drawers) and vertical (bookmarks) swipe detection across the
-     * bottom bar, its scroll wrapper (via {@link BottomBarGestureScrollView}), and the optional
-     * second overflow row without blocking scrolling when extra buttons overflow the viewport.
-     */
+/** Installs responsive horizontal (drawers) and vertical (bookmarks) swipe detection across the bottom bar, its scroll wrapper (via {@link BottomBarGestureScrollView}), and the optional second overflow row without blocking scrolling when extra buttons overflow the viewport. */
     void setupBottomBarGestures() { BottomBarGestureOps.setupBottomBarGestures(this); }
 
     void toggleRightMenuDrawer() { BottomBarGestureOps.toggleRightMenuDrawer(this); }
@@ -424,8 +364,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     void pushNavigationHistory(boolean pane1, NavigationHistoryEntry entry) { navigation.push(pane1, entry); }
     public void recordOpenedFileHistory(boolean pane1, File file) { navTouchOps.recordOpenedFileHistory(pane1, file); }
-
-    // PaneNavigationController.Host: view/loading access for the controller.
 
     @Override
     public void loadFolder(File folder, boolean pane1, boolean addToHistory) {
@@ -458,18 +396,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     void invalidatePaneLoad(boolean pane1) { paneLoadOps.invalidatePaneLoad(pane1); }
     boolean isDirectLocalPath(File folder, String path) { return paneLoadOps.isDirectLocalPath(folder, path); }
 
-    /** True when the pane currently lists this exact plain folder. */
     boolean samePlainFolderShown(File folder, boolean pane1) { return PaneListingOps.samePlainFolderShown(this, folder, pane1); }
 
     File findNearestExistingParent(File start) { return PaneListingOps.findNearestExistingParent(this, start); }
 
     File[] listPlainFolder(File folder, boolean pane1, long generation) { return PaneListingOps.listPlainFolder(this, folder, pane1, generation); }
 
-    /**
-     * Main-thread second half of a plain-folder load: everything after the
-     * (already sorted) File[] is ready. Split out so cold start can list/sort
-     * on {@link #listingExecutor} and only bind here.
-     */
+/** Main-thread second half of a plain-folder load: everything after the (already sorted) File[] is ready. */
 
     void setPaneBuildType(boolean pane1, String buildType) { BuildSaveFabOps.setPaneBuildType(this, pane1, buildType); }
 
@@ -492,36 +425,22 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) { zipPaneLoadOps.loadZipFolderInPane(zipFile, path, pane1, addToHistory, afterBind); }
     void loadZipFolderInPaneUnchecked(File zipFile, String path, boolean pane1, boolean addToHistory, Runnable afterBind) { zipPaneLoadOps.loadZipFolderInPaneUnchecked(zipFile, path, pane1, addToHistory, afterBind); }
 
-    /** True when the pane currently lists this exact archive location. */
     boolean sameZipFolderShown(File zipFile, String path, boolean pane1) { return ZipListingOps.sameZipFolderShown(this, zipFile, path, pane1); }
 
-    /**
-     * Background-safe half of an archive listing: entry scan + filter. Works
-     * for every browsable archive format — zip via the central directory, the
-     * other formats through {@link ArchiveBrowseUtil}.
-     */
+/** Background-safe half of an archive listing: entry scan + filter. */
     ZipRead readZipFolder(File zipFile, String path, char[] password) throws IOException { return ZipListingOps.readZipFolder(this, zipFile, path, password); }
 
-    /** Main-thread half of a zip listing: state, header, adapter bind. */
     void bindZipFolder(ZipRead read, File zipFile, String path, boolean pane1, boolean addToHistory) { zipBindOps.bindZipFolder(read, zipFile, path, pane1, addToHistory); }
     void clearArchivePasswordNotice(boolean pane1) { zipBindOps.clearArchivePasswordNotice(pane1); }
     void updatePaneEmptyState(boolean pane1, boolean empty) { zipBindOps.updatePaneEmptyState(pane1, empty); }
-    /**
-     * Runs {@code r} on the main thread once the message queue goes idle
-     * (first paint done), with a time-based fallback so it still runs on busy
-     * devices. Use for everything not visible at open: backend warm-ups, root
-     * probe, update check.
-     */
+/** Runs {@code r} on the main thread once the message queue goes idle (first paint done), with a time-based fallback so it still runs on busy devices. */
     void runWhenIdle(Runnable r, long fallbackMs) { IdleOps.runWhenIdle(this, r, fallbackMs); }
 
     void runWhenIdle(Runnable r) { IdleOps.runWhenIdle(this, r); }
 
     void createLocalEntry(File parent, String name, boolean directory, boolean pane1) { EntryCreateOps.createLocalEntry(this, parent, name, directory, pane1); }
 
-    /** Nudge to install/start/grant Shizuku when the user hits an Android/data folder without it. */
     void showShizukuGuideOnce(File folder, boolean pane1) { ShizukuGuideOps.showShizukuGuideOnce(this, folder, pane1); }
-
-    // ---------- native toolbar.actions hook surface ----------
 
     /** Programmatic top-bar button hosting the generic toolbar.actions hook. */
     private ImageView pluginToolbarButton;
@@ -532,72 +451,33 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void reloadCurrentFolder() { paneRefreshOps.reloadCurrentFolder(); }
     void setupPullToRefresh() { setupOps.setupPullToRefresh(); }
 
-    /**
-     * Refreshes the given pane and automatically refreshes the other pane so both stay in sync.
-     * This is user-initiated (pull-to-refresh), so scroll is reset to the top.
-     */
+/** Refreshes the given pane and automatically refreshes the other pane so both stay in sync. */
     public void refreshPane(boolean pane1) { paneRefreshOps.refreshPane(pane1); }
-    long refreshGen1 = -1;
-    long refreshGen2 = -1;
-    boolean refreshFade1;
-    boolean refreshFade2;
+    long refreshGen1 = -1, refreshGen2 = -1;
+    boolean refreshFade1, refreshFade2;
 
-    String shownLocation1;
-    String shownLocation2;
-    Set<String> shownEntries1;
-    Set<String> shownEntries2;
+    String shownLocation1, shownLocation2;
+    Set<String> shownEntries1, shownEntries2;
 
     void playPaneTransition(RecyclerView pane, boolean pane1) { paneRefreshOps.playPaneTransition(pane, pane1); }
     public void reloadPane(boolean pane1) { reloadPane(pane1, false); }
-    /**
-     * Reloads a pane and automatically reloads the other pane too,
-     * optionally preserving the current scroll position.
-     */
+/** Reloads a pane and automatically reloads the other pane too, optionally preserving the current scroll position. */
     public void reloadPane(boolean pane1, boolean preserveScroll) { paneRefreshOps.reloadPane(pane1, preserveScroll); }
     boolean isSyncingOpposite = false;
 
     File unwrapLocalFolder(File folder) { return paneStateOps.unwrapLocalFolder(folder); }
 
-    /** Captures first-visible position + offset so a refresh can restore it. */
     int[] capturePaneScroll(boolean pane1) { return paneStateOps.capturePaneScroll(pane1); }
-
     void restorePaneScroll(boolean pane1, int[] saved) { paneStateOps.restorePaneScroll(pane1, saved); }
 
     public boolean isSameLocationInPanes() { return paneStateOps.isSameLocationInPanes(); }
 
-    final Map<String, int[]> folderScrollPositions1 = new HashMap<>();
-    final Map<String, int[]> folderScrollPositions2 = new HashMap<>();
 
-    public void saveCurrentPaneScroll(boolean pane1) {
-        try {
-            RecyclerView pane = paneView(pane1);
-            if (pane == null || pane.getAdapter() == null) return;
-            RecyclerView.Adapter<?> a = pane.getAdapter();
-            String key = null;
-            if (a instanceof MainFilesArrayAdapter mfa) {
-                if (mfa.isInZip) {
-                    File zip = paneFolder(pane1);
-                    if (zip != null) key = "zip:" + zip.getAbsolutePath() + "!" + (mfa.currentZipPath == null ? "" : mfa.currentZipPath);
-                } else {
-                    File shown = paneFolder(pane1);
-                    if (shown != null) key = "file:" + shown.getAbsolutePath();
-                }
-            }
-            if (key != null) {
-                int[] scroll = capturePaneScroll(pane1);
-                if (scroll != null) {
-                    (pane1 ? folderScrollPositions1 : folderScrollPositions2).put(key, scroll);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-    }
     public void highlightAndFocusItem(boolean pane1, String name) { if (name != null) locateDiffOps.highlightAndFocusItems(pane1, Collections.singletonList(name)); }
     void focusFirstItem(boolean pane1, Collection<String> names) { locateDiffOps.focusFirstItem(pane1, names); }
     public void refreshPaneAfterChange(boolean pane1, String followName) { paneRefreshOps.refreshPaneAfterChange(pane1, followName); }
     public void flashPaneItem(boolean pane1, String name) { locateDiffOps.flashPaneItem(pane1, name); }
-    final Set<String> greenNames1 = new HashSet<>();
-    final Set<String> greenNames2 = new HashSet<>();
+    final Set<String> greenNames1 = new HashSet<>(), greenNames2 = new HashSet<>();
 
     public static final int COLOR_DIFF_ADDED = 0xFF4CAF50;    // Green
     public static final int COLOR_DIFF_MODIFIED = 0xFFFFB300; // Amber / Yellow
@@ -614,11 +494,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void noteArchiveParent(File staged, File outer, String entryPath) { archiveParentOps.noteArchiveParent(staged, outer, entryPath); }
 
     public ArchiveParent archiveParentOf(String stagedPath) { return archiveParentOps.archiveParentOf(stagedPath); }
-
-    // ReHost implementation (io.github.abdurazaaqmohammed.re.api.ReHost).
-    // The reverse-engineering domain drives these instead of importing
-    // MainActivity directly; every method forwards to the existing public
-    // member, so behavior is unchanged.
 
     @Override
     public android.content.Context context() { return this; }
@@ -664,12 +539,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public RecyclerView paneView(boolean pane1) { return findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2); }
     public MainFilesArrayAdapter paneFilesAdapter(boolean pane1) { return paneStateOps.paneFilesAdapter(pane1); }
     public void refreshAllPanes() { paneStateOps.refreshAllPanes(); }
-    /**
-     * onResume/programmatic refresh without main-thread I/O: plain folders
-     * re-list on {@link #listingExecutor} with scroll preserved; archives and
-     * FTP keep the synchronous path. Pull-to-refresh keeps sync
-     * {@link #reloadPane} for immediate spinner semantics.
-     */
+/** onResume/programmatic refresh without main-thread I/O: plain folders re-list on {@link #listingExecutor} with scroll preserved; archives and FTP keep the synchronous path. */
     void reloadPaneAsync(boolean pane1, boolean preserveScroll) { paneRefreshOps.reloadPaneAsync(pane1, preserveScroll); }
     void checkPendingEditorResult(Intent intent) { externalLaunchOps.checkPendingEditorResult(intent); }
 
@@ -688,17 +558,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     protected void onDestroy() { lifecycleOps.onDestroy(); super.onDestroy(); }
 
     public void showSearchDialog() { fileSearch.showSearchDialog(); }
-    /**
-     * Fully stops the app: aborts long-running work, stops every service it
-     * owns, clears its notifications, closes all of its activities and finally
-     * ends the process. Ending the process is what guarantees that no orphaned
-     * worker thread, root/Shizuku shell, socket or plugin component survives.
-     */
+/** Fully stops the app: aborts long-running work, stops every service it owns, clears its notifications, closes all of its activities and finally ends the process. */
     public void exitApp() { exitFlowOps.exitApp(); }
     void showRecycleBinDialog() { io.github.abdurazaaqmohammed.ui.files.RecycleBinDialogHelper.showRecycleBinDialog(this, handler, rss, pane1Folder, pane2Folder, (b, s) -> refreshPaneAfterChange(b, s)); }
 
     public void showSettingsDialog() { startActivity(new Intent(this, MainSettingsActivity.class)); }
-    /** Rebuilds the configurable bottom bar (normal or selection mode) from preferences. */
     public void refreshVisibleFileLists() { paneStateOps.refreshVisibleFileLists(); }
 
     public void refreshBottomBar() { if (bottomBarBinder != null) bottomBarBinder.bind(); }
@@ -707,7 +571,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     boolean isNotHidden(ZipEntryInfo e) { return paneStateOps.isNotHidden(e); }
     public void showSortDialog() { sortFilter.showSortDialog(); }
     void showEditHiddenFilesDialog() { sortFilter.showEditHiddenFilesDialog(); }
-    /** Right (more-options) drawer; rows are built by RightMenuController. */
     public void refreshRightMenuDrawer() { rightMenu.build(); }
     public void refreshMinimizedProcessesUi() { lifecycleOps.refreshMinimizedProcessesUi(); }
     void sortZipEntries(List<ZipEntryInfo> entries, String folderPath) { sortFilter.sortZipEntries(entries, folderPath); }
@@ -717,3 +580,4 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public static ImagePickCallback overlayImageCallback;
     public void showFtpServerDialog() { ftp.showFtpServerDialog(); }
 }
+

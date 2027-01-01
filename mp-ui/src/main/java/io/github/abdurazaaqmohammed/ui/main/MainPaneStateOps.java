@@ -27,6 +27,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
+import java.util.HashMap;
+import java.util.Map;
 
 final class MainPaneStateOps {
     private final MainActivity main;
@@ -126,7 +129,6 @@ final class MainPaneStateOps {
                     .setText(main.rss.getString(R.string.folders_files_x, finalFoldersCount, finalTotalCount));
         });
     }
-
 
     void setCurrentPane(int pane) {
         main.lastPaneSelected = pane;
@@ -253,10 +255,12 @@ final class MainPaneStateOps {
         }
     }
 
+    final Map<String, int[]> folderScrollPositions1 = new HashMap<>();
+    final Map<String, int[]> folderScrollPositions2 = new HashMap<>();
     int[] getSavedScrollForLocation(boolean pane1, String key) {
         if (key == null) return null;
         try {
-            return (pane1 ? main.folderScrollPositions1 : main.folderScrollPositions2).get(key);
+            return (pane1 ? folderScrollPositions1 : folderScrollPositions2).get(key);
         } catch (Exception ignored) {
             return null;
         }
@@ -390,4 +394,30 @@ final class MainPaneStateOps {
     boolean isNotHidden(ZipEntryInfo e) {
         return main.sortFilter.isNotHidden(e);
     }
+
+    public void saveCurrentPaneScroll(boolean pane1) {
+        try {
+            RecyclerView pane = main.paneView(pane1);
+            if (pane == null || pane.getAdapter() == null) return;
+            RecyclerView.Adapter<?> a = pane.getAdapter();
+            String key = null;
+            if (a instanceof MainFilesArrayAdapter mfa) {
+                if (mfa.isInZip) {
+                    File zip = main.paneFolder(pane1);
+                    if (zip != null) key = "zip:" + zip.getAbsolutePath() + "!" + (mfa.currentZipPath == null ? "" : mfa.currentZipPath);
+                } else {
+                    File shown = main.paneFolder(pane1);
+                    if (shown != null) key = "file:" + shown.getAbsolutePath();
+                }
+            }
+            if (key != null) {
+                int[] scroll = capturePaneScroll(pane1);
+                if (scroll != null) {
+                    (pane1 ? folderScrollPositions1 : folderScrollPositions2).put(key, scroll);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
 }
+

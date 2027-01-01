@@ -17,12 +17,10 @@ import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStoragePerm;
 import android.net.Uri;
 import android.os.Build;
 import androidx.recyclerview.widget.RecyclerView;
@@ -79,9 +77,9 @@ final class PaneLoadOps {
             loadFolderInPaneAsyncUnchecked(folder, pane1, addToHistory, null);
             return;
         }
-        main.saveCurrentPaneScroll(pane1);
+        main.paneStateOps.saveCurrentPaneScroll(pane1);
         String targetKey = folder == null ? null : "file:" + folder.getAbsolutePath();
-        int[] saved = main.samePlainFolderShown(folder, pane1) ? main.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
+        int[] saved = main.samePlainFolderShown(folder, pane1) ? main.paneStateOps.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
         if (!main.samePlainFolderShown(folder, pane1)) {
             main.clearGreen(pane1);
             if (!pane1) main.locateDiffOps.clearDiffColors();
@@ -165,7 +163,7 @@ final class PaneLoadOps {
         if (!(folder instanceof SafFile)) return;
         final SafFile dir = (SafFile) folder;
         final long gen = pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
-        main.saveCurrentPaneScroll(pane1);
+        main.paneStateOps.saveCurrentPaneScroll(pane1);
         final int[] saved = main.paneStateOps.getSavedScrollForLocation(pane1, "saf:" + dir.getAbsolutePath());
         main.listingExecutor.execute(() -> {
             final List<SafFile> children = SafFs.children(dir);
@@ -223,7 +221,7 @@ final class PaneLoadOps {
 
     void loadRemoteFolderUnchecked(RemoteFile folder, boolean pane1, boolean addToHistory) {
         final long gen = pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
-        main.saveCurrentPaneScroll(pane1);
+        main.paneStateOps.saveCurrentPaneScroll(pane1);
         final int[] saved = main.paneStateOps.getSavedScrollForLocation(pane1, "file:" + folder.getAbsolutePath());
         main.listingExecutor.execute(() -> {
             try {
@@ -269,7 +267,7 @@ final class PaneLoadOps {
     }
 
     public long beginNetworkPaneLoad(boolean pane1) {
-        main.saveCurrentPaneScroll(pane1);
+        main.paneStateOps.saveCurrentPaneScroll(pane1);
         invalidatePaneLoad(pane1);
         return pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
     }
@@ -416,9 +414,9 @@ final class PaneLoadOps {
         cancelPaneIconLoader(pane1);
         final long gen = pane1 ? main.paneLoadGen1 : main.paneLoadGen2;
         final String folderPath = folder.getAbsolutePath();
-        main.saveCurrentPaneScroll(pane1);
+        main.paneStateOps.saveCurrentPaneScroll(pane1);
         String targetKey = folder == null ? null : "file:" + folder.getAbsolutePath();
-        final int[] saved = main.samePlainFolderShown(folder, pane1) ? main.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
+        final int[] saved = main.samePlainFolderShown(folder, pane1) ? main.paneStateOps.capturePaneScroll(pane1) : main.paneStateOps.getSavedScrollForLocation(pane1, targetKey);
         if (!main.samePlainFolderShown(folder, pane1)) {
             main.clearGreen(pane1);
             if (!pane1) main.locateDiffOps.clearDiffColors();
