@@ -1821,3 +1821,107 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+## Full-run capture recovery and current merged source
+
+The PR #410 retry reached the TestRunner summary: 1,207 methods and sixteen failures.
+Its protocol capture contains 974 completed methods: 965 passes, two failures, and seven assumption skips.
+The protocol parser returned one because the capture lacks terminal completion.
+The same-process TestRunner records recover 1,207 outcomes: 1,181 passes, sixteen failures, and ten assumption skips.
+These recovered records do not establish a complete protocol run.
+
+The runner reported a dead UI automation connection during final disconnection.
+Later failed methods also reported missing accessibility roots and screenshot errors.
+The Samba case reported connection refusal after its device reverse disappeared.
+These observations limit failure attribution and do not excuse the recorded failures.
+The run predates the reader, comparison, theme lookup, LAN observer, and translation wait repairs.
+
+Protocol: `build/pr362-merged410-retry-collected.log`.
+Protocol report: `build/pr362-merged410-retry-collected-result.json`.
+Recovered report: `build/pr362-merged410-retry-recovered-result.json`.
+Combined records: `build/pr362-merged410-retry-combined-runner.log`.
+Terminal records: `build/pr362-merged410-retry-terminal-runner.log`.
+
+The separate DjVu replay passed one method on API 31 in 24.141 seconds.
+The API 36 DjVu replay passed one method in 24.573 seconds.
+The API 36 selection, library, and folder-picker group passed three methods in 80.928 seconds.
+Each parser returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-djvu-replay-api31.log`, `build/pr362-djvu-replay-api36.log`, and `build/pr362-reader-recovered-replay.log`.
+These focused passes remain separate from the recovered failures.
+
+PR #416 merged at `70c2c8244` after CI run `53269817863` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr416-post-merge-compliance.log`.
+The current full run uses merged source `70c2c8244e98ea20f780bb20a687ae5ad4133045`.
+It includes both LAN observation repairs and the translation feedback wait.
+Identity: `build/pr362-merged416-full-identity.json`.
+
+The API 36 emulator uses x86_64, 4 KiB pages, a 1080x2400 screen, and density 420.
+The app APK SHA-256 equals `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4`.
+The test APK SHA-256 equals `1bf116d71edee4a5c4fb7923d2a7a7cf005924aa90deebd13bdda1bdd7b2e44a`.
+The sample packages, pinned OCR models, and disposable volume `788C-1BF6` exist before the run.
+The device resolves GitHub and retains the Samba reverse on port 1446.
+
+The prerequisite group passed OCR recognition, capture, and keyboard export in 91.302 seconds.
+Its parser returned zero with three complete passes and no skips.
+Log: `build/pr362-merged416-prerequisites.log`.
+The PR #413 full run continues separately on its original APKs.
+Both active runs remain incomplete and do not establish complete application acceptance.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.book.UnifiedDjvuInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-djvu-replay-api31.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.book.UnifiedDjvuInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-djvu-replay-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-reader-recovered-replay.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrRegressionTest#runtimeLoadsFromDownloadedApkAndReadsLightAndDarkTextOffline,io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrCaptureTest,io.github.abdurazaaqmohammed.feature.translation.TranslationExportImeInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-merged416-prerequisites.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-merged416-full.log 2>&1'
+```
+
+## Logcat synthetic row isolation
+
+The merged PR #416 full run failed while locating the synthetic row for its second popup.
+Live capture can append rows and scroll the list before the synthetic row completes layout.
+A controlled incoming burst reproduced an offscreen synthetic row with autoscroll enabled.
+Log: `build/pr362-logcat-layout-burst.log`.
+The same controlled burst passed after the fixture paused display updates.
+Log: `build/pr362-logcat-paused-burst.log`.
+
+The fixture now clicks Pause before installing the synthetic row.
+It clicks Resume after the row-menu checks and before the filter and parked-state checks.
+The repair retains popup contents, package filtering, clipboard bytes, levels, and parked-state assertions.
+The final change removes all diagnostic logging and injected rows.
+The controlled reproduction establishes the mechanism, not the original failure's confirmed cause.
+
+The first API 31 diagnostic group encountered a System UI ANR covering the app.
+That group recorded six failures and remains separate from healthy replay evidence.
+Log: `build/pr362-logcat-row-diagnostic-api31.log`.
+Window evidence: `build/pr362-logcat-api31-windows.log`.
+After closing the ANR dialog, the unchanged page class passed both methods.
+Log: `build/pr362-logcat-row-healthy-api31.log`.
+
+The final repaired API 31 page class passed two methods in 42.746 seconds.
+The ordered dialog and page group passed six methods in 162.864 seconds.
+Both parsers returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-logcat-pause-api31.log` and `build/pr362-logcat-pause-ordered-api31.log`.
+The APK build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-logcat-pause-build.log`.
+
+The UI audit returned zero with zero violations across one Java file.
+Design review: use the existing Pause control without changing production behavior, dependencies, or public APIs.
+Both active full runs predate this fixture repair and remain separate.
+The PR #416 run passed all twelve LAN methods and all three translation feedback methods in suite order.
+Complete device acceptance remains open.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-logcat-pause-api31.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-logcat-pause-ordered-api31.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/system/LogcatPageInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```

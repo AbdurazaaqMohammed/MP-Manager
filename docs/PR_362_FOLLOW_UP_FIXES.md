@@ -579,6 +579,36 @@ The active full run predates this repair and both LAN observation repairs.
 The complete device matrix remains open.
 
 
+
+### Current merged verification source
+
+PR #416 merged the translation feedback wait at `70c2c8244` after CI run `53269817863` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The current API 36 full run includes both LAN observation repairs and the translation feedback wait.
+The prerequisite group passed OCR recognition, capture, and keyboard export.
+The PR #413 full run continues separately on its original APKs.
+
+The PR #410 retry finished with sixteen failures, but its protocol capture remains incomplete.
+Combined protocol and same-process TestRunner records recover 1,207 outcomes with 1,181 passes and ten assumption skips.
+The runner lost its UI automation connection; the later failure evidence retains that environment limit.
+Separate DjVu, selection, library, and folder-picker replays passed their focused checks.
+The complete device matrix remains open.
+
+
+
+### Logcat synthetic row isolation
+
+The PR #416 full run failed while locating the synthetic row for its second popup.
+A controlled incoming burst moved the synthetic row offscreen before layout completed.
+Pausing display updates preserved the row during the same controlled burst.
+The fixture now pauses before row-menu checks and resumes before filter and parked-state checks.
+The final repaired API 31 class passed two methods; its ordered dialog and page group passed six methods.
+Both active full runs predate this fixture repair and remain separate.
+
+The PR #416 run passed all twelve LAN methods and all three translation feedback methods in suite order.
+The complete device matrix remains open.
+
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
