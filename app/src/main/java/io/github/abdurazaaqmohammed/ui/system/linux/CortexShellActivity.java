@@ -4,7 +4,9 @@ import android.graphics.Paint;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.Layout;
@@ -24,6 +26,7 @@ import androidx.core.widget.NestedScrollView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.system.linux.CortexBackupManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -50,10 +53,20 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final int FONT_MIN_SP = 10;
     private static final int FONT_MAX_SP = 18;
     private static final int FONT_DEFAULT_SP = 12;
+    /** Storage access framework request codes for the backup document pickers. */
+    private static final int REQUEST_BACKUP_DOCUMENT = 6010;
+    private static final int REQUEST_RESTORE_DOCUMENT = 6011;
     private final CortexTerminalStore store = CortexTerminalStore.get();
     private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
     private final CortexRootfsManager.Listener installListener = status ->
             AppExecutors.runOnUiIfAlive(this, () -> applyInstallStatus(status));
+    private final CortexBackupManager backupManager = CortexBackupManager.shared();
+    private final CortexBackupManager.Listener backupListener = status ->
+            AppExecutors.runOnUiIfAlive(this, () -> applyBackupStatus(status));
+    /** True while a restore runs; selects the restore wording for done and failed reports. */
+    private boolean restoring;
+    /** Progress text shown in the status bar while a backup or restore runs. */
+    private String backupStatus;
     private TextView statusView;
     /** True while the status bar is showing a closed shell that a tap can reopen. */
     private boolean reconnectable;
@@ -82,7 +95,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         bindButtons();
         statusView = findViewById(R.id.cortex_status);
         statusView.setOnClickListener(v -> {
-            if (reconnectable && attached && !isFinishing()) startSession();
+            if (backupManager.isRunning()) backupManager.cancel();
+            else if (reconnectable && attached && !isFinishing()) startSession();
         });
         outputView = findViewById(R.id.cortex_output);
         outputScroll = findViewById(R.id.cortex_output_scroll);
@@ -121,6 +135,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         attached = true;
         store.attach(this, this);
         rootfsManager.setListener(installListener);
+        backupManager.setListener(backupListener);
         CortexRootfsManager.Status status = rootfsManager.lastStatus();
         if (status != null && (rootfsManager.isRunning() || installStatus != null)) applyInstallStatus(status);
         applyDraft();
@@ -135,6 +150,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         saveDraft();
         store.detach(this);
         rootfsManager.clearListener(installListener);
+        backupManager.clearListener(backupListener);
         super.onStop();
     }
 
@@ -161,6 +177,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     @Override protected void onDestroy() {
         store.detach(this);
         rootfsManager.clearListener(installListener);
+        backupManager.clearListener(backupListener);
         dismissMenu();
         if (installPrompt != null) {
             installPrompt.setOnCancelListener(null);
@@ -299,6 +316,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             menu.add(0, 2, 1, R.string.cortex_term_menu_bottom);
             menu.add(0, 3, 2, R.string.cortex_term_menu_clear_screen);
             menu.add(0, 4, 3, R.string.cortex_term_font_size);
+            menu.add(0, 5, 4, R.string.cortex_term_menu_backup);
+            menu.add(0, 6, 5, R.string.cortex_term_menu_restore);
         }, item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -310,6 +329,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
                 case 2: scrollToBottom(outputScroll); break;
                 case 3: clearTranscript(); break;
                 case 4: showFontSizeDialog(); break;
+                case 5: confirmBackup(); break;
+                case 6: confirmRestore(); break;
                 default: return false;
             }
             return true;
@@ -544,6 +565,130 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         refreshStatus();
         rootfsManager.install(this, installListener);
     }
+
+    /** Confirms the backup, then opens the document picker that names the archive file. */
+    private void confirmBackup() {
+        if (backupManager.isRunning() || rootfsManager.isRunning()) {
+            feedback(R.string.cortex_term_backup_busy);
+            return;
+        }
+        if (!CortexRuntime.isRootfsInstalled(this)) {
+            feedback(R.string.cortex_rootfs_missing);
+            return;
+        }
+        if (isFinishing()) return;
+        AlertDialog dialog = BaseDialog.builder(this)
+                .setTitle(R.string.cortex_term_menu_backup)
+                .setMessage(R.string.cortex_term_backup_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.done, (d, which) ->
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("application/gzip")
+                                .putExtra(Intent.EXTRA_TITLE, backupFileName()),
+                                REQUEST_BACKUP_DOCUMENT)).create();
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        DialogUtil.applyAppFont(dialog);
+    }
+
+    /** Confirms the replace warning, then opens the picker for an existing backup file. */
+    private void confirmRestore() {
+        if (backupManager.isRunning() || rootfsManager.isRunning()) {
+            feedback(R.string.cortex_term_backup_busy);
+            return;
+        }
+        if (!CortexRuntime.isSupported() || !CortexRuntime.isRuntimeShipped(this)) {
+            feedback(R.string.cortex_runtime_missing);
+            return;
+        }
+        if (isFinishing()) return;
+        AlertDialog dialog = BaseDialog.builder(this)
+                .setTitle(R.string.cortex_term_menu_restore)
+                .setMessage(R.string.cortex_term_restore_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.done, (d, which) ->
+                        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("*/*"),
+                                REQUEST_RESTORE_DOCUMENT)).create();
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
+        DialogUtil.applyAppFont(dialog);
+    }
+
+    private static String backupFileName() {
+        String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss",
+                java.util.Locale.ROOT).format(new java.util.Date());
+        return "cortex-backup-" + stamp + ".tar.gz";
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri picked = data.getData();
+        if (requestCode == REQUEST_BACKUP_DOCUMENT) {
+            restoring = false;
+            startBackupJob(picked);
+        } else if (requestCode == REQUEST_RESTORE_DOCUMENT) {
+            restoring = true;
+            startRestoreJob(picked);
+        }
+    }
+
+    /** Closes the live session first so the tree is not changing while it is read. */
+    private void startBackupJob(Uri picked) {
+        store.shutdownSession();
+        backupStatus = getString(R.string.cortex_term_backup_starting);
+        refreshStatus();
+        backupManager.backup(this, picked, backupListener);
+    }
+
+    /** Closes the live session first so the tree is not changing while it is replaced. */
+    private void startRestoreJob(Uri picked) {
+        store.shutdownSession();
+        backupStatus = getString(R.string.cortex_term_restore_starting);
+        refreshStatus();
+        backupManager.restore(this, picked, backupListener);
+    }
+
+    private void applyBackupStatus(CortexBackupManager.Status status) {
+        switch (status.phase) {
+            case BACKING_UP:
+                backupStatus = status.percent() >= 0
+                        ? getString(R.string.cortex_term_backup_running, status.percent())
+                        : getString(R.string.cortex_term_backup_progress,
+                                status.progress / (1024L * 1024L));
+                break;
+            case RESTORING:
+                backupStatus = status.percent() >= 0
+                        ? getString(R.string.cortex_term_restore_percent, status.percent())
+                        : getString(R.string.cortex_term_restore_running,
+                                status.progress / (1024L * 1024L));
+                break;
+            case SWAPPING:
+                backupStatus = getString(R.string.cortex_term_swapping);
+                break;
+            case DONE:
+                backupStatus = null;
+                feedbackText(getString(restoring
+                        ? R.string.cortex_term_restore_done : R.string.cortex_term_backup_done));
+                if (restoring) startSession();
+                break;
+            case FAILED:
+            default:
+                backupStatus = null;
+                feedbackText(getString(restoring
+                        ? R.string.cortex_term_restore_failed : R.string.cortex_term_backup_failed,
+                        status.detail == null ? "" : status.detail));
+                break;
+        }
+        refreshStatus();
+    }
+
+    private void feedbackText(String message) { MpFeedback.show(this, message, null); }
+
     private void applyInstallStatus(CortexRootfsManager.Status status) {
         switch (status.phase) {
             case DOWNLOADING:
@@ -572,7 +717,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         boolean shipped = CortexRuntime.isRuntimeShipped(this);
         CortexTerminalSession active = store.terminal();
         boolean live = active.pty != null;
-        String message = !supported ? getString(R.string.cortex_unsupported)
+        String message = backupStatus != null ? backupStatus
+                : !supported ? getString(R.string.cortex_unsupported)
                 : !shipped ? getString(R.string.cortex_runtime_missing)
                 : !installed ? (installStatus == null ? getString(R.string.cortex_term_need_install) : installStatus)
                 : active.opening ? getString(R.string.cortex_term_opening)
@@ -581,8 +727,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         statusView.setVisibility(message == null ? View.GONE : View.VISIBLE);
         boolean ready = installed && supported && shipped && !active.opening;
         // A closed shell is one tap away from a new one: underline the bar so it reads as a link.
-        reconnectable = ready && !live;
-        statusView.setClickable(reconnectable);
+        // While a backup runs the bar is the cancel button instead.
+        reconnectable = ready && !live && backupStatus == null;
+        statusView.setClickable(reconnectable || backupManager.isRunning());
         statusView.setFocusable(reconnectable);
         int paintFlags = statusView.getPaintFlags();
         statusView.setPaintFlags(reconnectable
