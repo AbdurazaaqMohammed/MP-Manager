@@ -32,7 +32,9 @@ final class CortexBackupArchive {
     static final String MANIFEST_ENTRY = "meta/manifest";
     static final String HISTORY_ENTRY = "meta/history";
     static final String PREFS_ENTRY = "meta/prefs";
-    static final String ROOTFS_PREFIX = "rootfs/";
+    /** Directory inside the archive that holds the rootfs tree. */
+    static final String ROOTFS_ENTRY = "rootfs";
+    static final String ROOTFS_PREFIX = ROOTFS_ENTRY + "/";
     /**
      * Archive format version; restore refuses anything it does not understand.
      * Version 2 is the first one whose link entries carry a real symlink type flag and

@@ -241,6 +241,7 @@ public final class CortexBackupManager {
             throw new IOException("cannot create " + cortexDir);
         }
         File tar = new File(cortexDir, RESTORE_TAR_NAME);
+        File staging = CortexRootfsPaths.resolveInside(cortexDir, CortexRootfsPaths.STAGING_DIR_NAME);
         report(new Status(Phase.RESTORING, 0, 0, null));
         try {
             gunzip(resolver.openInputStream(source), tar);
@@ -259,7 +260,6 @@ public final class CortexBackupManager {
             String prefsText = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.PREFS_ENTRY);
             String historyText = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.HISTORY_ENTRY);
 
-            File staging = CortexRootfsPaths.resolveInside(cortexDir, CortexRootfsPaths.STAGING_DIR_NAME);
             deleteTree(staging);
             if (!staging.mkdirs() && !staging.isDirectory()) {
                 throw new IOException("cannot create " + staging);
@@ -274,7 +274,13 @@ public final class CortexBackupManager {
                 throw new IOException("the backup archive was rejected by the extractor"
                         + " (status " + status + ")");
             }
-            verify(staging);
+            // The extractor only strips leading "/" and "./", so the archive's rootfs/ prefix
+            // stays as a directory under staging; the tree to install is that child.
+            File stagedRootfs = CortexRootfsPaths.resolveInside(staging, CortexBackupArchive.ROOTFS_ENTRY);
+            if (!stagedRootfs.isDirectory()) {
+                throw new IOException("the backup has no rootfs tree");
+            }
+            verify(stagedRootfs);
 
             report(new Status(Phase.SWAPPING, 0, 0, null));
             File target = CortexRuntime.rootfsDir(app);
@@ -285,7 +291,7 @@ public final class CortexBackupManager {
                 if (!target.renameTo(previous)) throw new IOException("cannot move the old rootfs aside");
                 parked = true;
             }
-            if (!staging.renameTo(target)) {
+            if (!stagedRootfs.renameTo(target)) {
                 if (parked) previous.renameTo(target);
                 throw new IOException("cannot move the restored tree into place");
             }
@@ -299,6 +305,11 @@ public final class CortexBackupManager {
             // A restore of a large environment leaves a large plain tar behind; drop it always,
             // including when validation rejects the archive.
             tar.delete();
+            try {
+                deleteTree(staging);
+            } catch (IOException ignored) {
+                // Failed attempts leave the staging tree behind; it costs space only.
+            }
         }
         report(new Status(Phase.DONE, 0, 0, null));
     }
