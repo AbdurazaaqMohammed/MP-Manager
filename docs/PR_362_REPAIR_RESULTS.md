@@ -2089,3 +2089,55 @@ adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class 
 adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.APKExtractorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt-ordered-api31.log 2>&1'
 git diff --check
 ```
+
+## Complete PR #416 run and merged PR #421 replay
+
+PR #421 merged at `9d7bbd713` after CI run `53289845540` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr421-post-merge-compliance.log`.
+The PR #416 full run completed 1,207 methods in 12,512.532 seconds.
+It recorded 1,196 passes, one failure, and ten assumption skips without a process crash.
+The parser returned one with complete protocol records.
+
+The only failure concerns the Logcat synthetic row and predates the merged display-pause repair.
+Log: `build/pr362-merged416-full-final.log`.
+Report: `build/pr362-merged416-full-final.json`.
+All 134 original failures map to passes in this single complete run.
+Five mappings retain the documented changed-contract limits.
+Mapping: `build/pr362-original-failures-merged416-mapping.json`.
+
+The API 36 ordered AAPT2 group passed eleven methods and skipped one in 94.503 seconds.
+The group includes the preceding UpdateController and APK extractor tests.
+The payload feedback and repaired MuPDF group passed three methods in 45.631 seconds.
+Both parsers returned zero with complete records and no failures.
+Logs: `build/pr362-aapt-ordered-api36.log` and `build/pr362-mupdf-files-ordered-api36.log`.
+The earlier PR #419 download failure remains unexplained.
+
+The latest full run uses merged source `9d7bbd713b83ad1c2d0da160308bd1d1c876df84` on emulator-5556.
+Identity: `build/pr362-merged421-full-identity.json`.
+The app APK SHA-256 equals `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4`.
+The test APK SHA-256 equals `0f2a8e5e87687094c1400187e940691a66a462ce867f45d7cb6daa6c6d3fa092`.
+The emulator uses API 36, x86_64, 4 KiB pages, 1080x2400 screen dimensions, and density 420.
+The invocation allows eight minutes per method.
+
+The device retains the pinned OCR models, sample packages, disposable volume, and Samba reverse.
+The complete PR #416 run passed OCR recognition, OCR capture, and translation keyboard export on this device.
+The app APK and native prerequisites remain unchanged since that run.
+The separate PR #419 full run retains its original APKs and failure record.
+Both active full runs remain incomplete.
+Complete application acceptance remains open.
+
+Executed commands:
+
+```powershell
+python $env:TEMP/opencode/pr362-review/parse-instrumentation.py build/pr362-merged416-full-final.log build/pr362-merged416-full-final
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.app.UpdateControllerFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt-ordered-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.payload.PayloadDialogFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.reader.MupdfPackDeviceTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mupdf-files-ordered-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 480000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-merged421-full.log 2>&1'
+```
+
+The [portable evidence bundle](evidence/pr362-completed416-evidence.zip) contains the complete protocol, reports, mapping, parser, and focused replay logs.
+Its manifest records file sizes and SHA-256 hashes.
+The archive integrity and every manifest hash passed verification.
+The archive SHA-256 equals 27adb41f64c9888d10f855d048b43e7193c32e8e08669559e5439de32bd95dac.
