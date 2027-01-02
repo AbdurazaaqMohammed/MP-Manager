@@ -261,7 +261,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/system/StorageManagerActivity.java", 1121);
         FROZEN_CAPS.put("io/github/abdu/ui/system/WifiManagerActivity.java", 782);
         FROZEN_CAPS.put("io/github/abdu/ui/system/appops/AppOpsDetailActivity.java", 843);
-        FROZEN_CAPS.put("io/github/abdu/ui/system/ocr/ScreenOcrActivity.java", 677);
         FROZEN_CAPS.put("io/github/abdu/ui/viewer/ImageEditActivity.java", 2072);
         FROZEN_CAPS.put("io/github/abdu/ui/viewer/PlayerManager.java", 1644);
         FROZEN_CAPS.put("io/github/abdu/ui/viewer/SharedEntryActivity.java", 1709);
