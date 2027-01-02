@@ -547,8 +547,14 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         AlertDialog.Builder builder = BaseDialog.builder(this)
                 .setTitle(R.string.cortex_term_need_install).setMessage(message)
                 .setNegativeButton(R.string.cancel, (dialog, which) -> finish());
-        if (supported && shipped && !rootfsManager.isRunning()) {
+        if (supported && shipped && !rootfsManager.isRunning() && !backupManager.isRunning()) {
             builder.setPositiveButton(R.string.install, (dialog, which) -> startInstall());
+            // A fresh install is not the only way in: a backup made on another device or
+            // before a reinstall can bring the whole environment back without downloading.
+            builder.setNeutralButton(R.string.cortex_term_import, (dialog, which) ->
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("*/*"), REQUEST_RESTORE_DOCUMENT));
         }
         installPrompt = builder.create();
         installPrompt.setCanceledOnTouchOutside(false);
@@ -648,6 +654,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** Closes the live session first so the tree is not changing while it is replaced. */
     private void startRestoreJob(Uri picked) {
         store.shutdownSession();
+        // The import entry on the install prompt must not stay up while its result runs.
+        if (installPrompt != null) {
+            installPrompt.setOnCancelListener(null);
+            installPrompt.dismiss();
+        }
         backupStatus = getString(R.string.cortex_term_restore_starting);
         refreshStatus();
         backupManager.restore(this, picked, backupListener);
@@ -682,6 +693,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
                 feedbackText(getString(restoring
                         ? R.string.cortex_term_restore_failed : R.string.cortex_term_backup_failed,
                         status.detail == null ? "" : status.detail));
+                // An import that failed before anything was installed leaves the prompt
+                // path open: offer install or import again instead of a dead end.
+                if (restoring && attached && !CortexRuntime.isRootfsInstalled(this)) {
+                    showInstallPrompt();
+                }
                 break;
         }
         refreshStatus();

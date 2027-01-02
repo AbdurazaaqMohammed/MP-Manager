@@ -41,4 +41,5 @@
     <string name="cortex_term_restore_done">Restore finished</string>
     <string name="cortex_term_backup_failed">Backup failed: %1$s</string>
     <string name="cortex_term_restore_failed">Restore failed: %1$s</string>
+    <string name="cortex_term_import">Import a backup</string>
 </resources>
