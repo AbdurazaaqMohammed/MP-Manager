@@ -49,7 +49,7 @@ public final class FileSearchFindOps {
             }
         }
         if (targetFile == null) {
-            targetFile = isPane1 ? activity.pane1Folder : activity.pane2Folder;
+            targetFile = activity.pane(isPane1).folder;
         }
         if (targetFile == null) {
             host.feedback(R.string.find_needs_folder);

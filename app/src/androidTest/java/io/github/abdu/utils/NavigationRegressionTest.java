@@ -129,24 +129,24 @@ public class NavigationRegressionTest {
     @Test public void disablingBackNavigationSkipsFoldersButKeepsUpButtonWorking() throws Exception {
         preferences.edit().putBoolean("back_navigates_folders", false).commit();
         instrumentation.runOnMainSync(main::onBackPressed);
-        assertEquals(folder, main.pane1Folder);
+        assertEquals(folder, main.pane(true).folder);
         assertTrue("Back should immediately offer exit without navigating", exitPromptArmed());
         instrumentation.runOnMainSync(() -> main.findViewById(R.id.upButton).performClick());
         long deadline = System.currentTimeMillis() + 15000;
-        while (!folder.getParentFile().equals(main.pane1Folder) && System.currentTimeMillis() < deadline) {
+        while (!folder.getParentFile().equals(main.pane(true).folder) && System.currentTimeMillis() < deadline) {
             Thread.sleep(100);
         }
-        assertEquals(folder.getParentFile(), main.pane1Folder);
+        assertEquals(folder.getParentFile(), main.pane(true).folder);
     }
 
     @Test public void enabledBackNavigationStillGoesToParentFolder() throws Exception {
         instrumentation.runOnMainSync(main::onBackPressed);
         long deadline = android.os.SystemClock.uptimeMillis() + 15000;
-        while (!folder.getParentFile().equals(main.pane1Folder)
+        while (!folder.getParentFile().equals(main.pane(true).folder)
                 && android.os.SystemClock.uptimeMillis() < deadline) {
             android.os.SystemClock.sleep(20);
         }
-        assertEquals(folder.getParentFile(), main.pane1Folder);
+        assertEquals(folder.getParentFile(), main.pane(true).folder);
         assertFalse(exitPromptArmed());
     }
 

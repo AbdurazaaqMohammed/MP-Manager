@@ -368,10 +368,10 @@ public class NetworkRegressionTest {
             instrumentation.runOnMainSync(() -> main.loadFolderInPane(root, false, true));
             // Both panes must retain the real connection identity, not local synthetic paths.
             long deadline = SystemClock.uptimeMillis() + 5000;
-            while (!(main.pane2Folder instanceof RemoteFile) && SystemClock.uptimeMillis() < deadline)
+            while (!(main.pane(false).folder instanceof RemoteFile) && SystemClock.uptimeMillis() < deadline)
                 SystemClock.sleep(50);
-            assertTrue(main.pane1Folder instanceof RemoteFile);
-            assertTrue(main.pane2Folder instanceof RemoteFile);
+            assertTrue(main.pane(true).folder instanceof RemoteFile);
+            assertTrue(main.pane(false).folder instanceof RemoteFile);
             client.delete("folder", true);
             assertTrue(client.list("").isEmpty());
             // Leave no network listing queued against the client being closed.
@@ -634,7 +634,7 @@ public class NetworkRegressionTest {
         long deadline = SystemClock.uptimeMillis() + 5000;
         AtomicBoolean loaded = new AtomicBoolean();
         do {
-            instrumentation.runOnMainSync(() -> loaded.set(main.pane1Folder instanceof FTPFileWrapper folder && folder.remotePath().equals(path)));
+            instrumentation.runOnMainSync(() -> loaded.set(main.pane(true).folder instanceof FTPFileWrapper folder && folder.remotePath().equals(path)));
             if (loaded.get()) return;
             SystemClock.sleep(50);
         } while (SystemClock.uptimeMillis() < deadline);

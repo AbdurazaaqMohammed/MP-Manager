@@ -136,9 +136,9 @@ public class StorageUtilPopupInstrumentedTest {
         });
 
         clickPopupItem(popup, host.getString(R.string.open_location));
-        pollUntil(() -> host.pane1Folder != null
-                        && firstPath.equals(host.pane1Folder.getAbsolutePath()),
-                "Pane navigated to the storage path; pane1=" + host.pane1Folder);
+        pollUntil(() -> host.pane(true).folder != null
+                        && firstPath.equals(host.pane(true).folder.getAbsolutePath()),
+                "Pane navigated to the storage path; pane1=" + host.pane(true).folder);
     }
 
     private void clickPopupItem(View popup, String text) throws Exception {
