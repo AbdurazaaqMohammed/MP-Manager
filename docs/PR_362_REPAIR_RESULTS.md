@@ -5,6 +5,37 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## MuPDF fixture storage repair
+
+PR #420 merged at `6b5d0d5b9` after CI run `53285515660` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr420-post-merge-compliance.log`.
+The merged PR #419 full run later failed MuPDF text extraction because its cache fixture no longer existed.
+The lifecycle log records MainActivity destruction 102 milliseconds after the MuPDF test started.
+MainActivity destruction deletes ordinary cache files, but this log does not identify the deleting call conclusively.
+
+The test now creates its unique PDF in private files and deletes it after the test.
+The test retains normal pack provisioning, native loading, text extraction, and outline assertions.
+The API 31 payload feedback and MuPDF group passed three methods in 29.673 seconds.
+The parser returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-mupdf-files-ordered-api31.log` and `build/pr362-merged419-mupdf-failure-logcat.txt`.
+
+The APK build and host gates returned zero with forty-four cached passing tests.
+The UI audit returned zero with zero violations across one Java file.
+Log: `build/pr362-mupdf-fixture-build.log`.
+Design review: isolate the fixture from cache cleanup without changing production behavior, dependencies, or public APIs.
+Both full runs retain their original APKs and remain separate from the focused result.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.payload.PayloadDialogFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.reader.MupdfPackDeviceTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mupdf-files-ordered-api31.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/reader/MupdfPackDeviceTest.java
+git diff --check
+```
+
 ## Production repairs
 
 The repair commits appear in [PR_362_FOLLOW_UP_FIXES.md](PR_362_FOLLOW_UP_FIXES.md).
