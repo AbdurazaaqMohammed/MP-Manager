@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/graphDetailCard"
+    style="@style/Widget.MPManager.Card.Elevated"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:layout_margin="@dimen/mp_space_md_sm"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/mp_space_md"
+            android:paddingTop="@dimen/mp_space_xs"
+            android:paddingEnd="@dimen/mp_space_xs"
+            android:paddingBottom="@dimen/mp_space_xs">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/graphDetailTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.MPManager.TitleMedium"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <TextView
+                    android:id="@+id/graphDetailMeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.MPManager.LabelMedium"
+                    android:textColor="?attr/colorPrimary" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/graphDetailCloseSlot"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target" />
+        </LinearLayout>
+
+        <com.google.android.material.divider.MaterialDivider
+            style="@style/Widget.MPManager.Divider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/mp_graph_detail_height"
+            android:fillViewport="false">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/mp_space_md"
+                android:paddingTop="@dimen/mp_space_sm"
+                android:paddingEnd="@dimen/mp_space_md"
+                android:paddingBottom="@dimen/mp_space_sm">
+
+                <TextView
+                    android:id="@+id/graphDetailColumnsHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/sqlite_graph_columns"
+                    android:textAppearance="@style/TextAppearance.MPManager.SectionHeader"
+                    android:textColor="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/graphDetailColumnsText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.MPManager.Mono"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textIsSelectable="true" />
+
+                <TextView
+                    android:id="@+id/graphDetailIndexesHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/mp_space_md_sm"
+                    android:text="@string/sqlite_schema_indexes"
+                    android:textAppearance="@style/TextAppearance.MPManager.SectionHeader"
+                    android:textColor="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/graphDetailIndexesText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.MPManager.Mono"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textIsSelectable="true" />
+
+                <TextView
+                    android:id="@+id/graphDetailFksHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/mp_space_md_sm"
+                    android:text="@string/sqlite_graph_foreign_keys"
+                    android:textAppearance="@style/TextAppearance.MPManager.SectionHeader"
+                    android:textColor="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/graphDetailFksText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.MPManager.Mono"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textIsSelectable="true" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/mp_space_md_sm"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/graphDetailPreviewHeader"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/preview"
+                        android:textAppearance="@style/TextAppearance.MPManager.SectionHeader"
+                        android:textColor="?attr/colorPrimary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/graphDetailPreviewButton"
+                        style="@style/Widget.MPManager.Button.Tonal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sqlite_graph_load_preview" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/graphDetailPreviewStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.MPManager.LabelMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/graphDetailPreviewText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.MPManager.Mono"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textIsSelectable="true" />
+            </LinearLayout>
+        </ScrollView>
+
+        <com.google.android.material.divider.MaterialDivider
+            style="@style/Widget.MPManager.Divider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/mp_space_md_sm"
+            android:paddingTop="@dimen/mp_space_xs"
+            android:paddingEnd="@dimen/mp_space_md_sm"
+            android:paddingBottom="@dimen/mp_space_xs">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/graphDetailOpenData"
+                style="@style/Widget.MPManager.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sqlite_graph_open_data" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

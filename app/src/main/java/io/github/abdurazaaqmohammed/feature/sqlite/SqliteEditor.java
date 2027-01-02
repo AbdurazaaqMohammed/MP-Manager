@@ -82,14 +82,17 @@ public final class SqliteEditor implements Closeable {
                         @Nullable TransferControl control) {
         if (file == null) throw new IllegalArgumentException("file == null");
         this.context = context == null ? null : context.getApplicationContext();
-        this.file = file;
-        this.passphrase = passphrase;
-        this.progress = progress;
-        this.control = control;
+        this.file = file; this.passphrase = passphrase; this.progress = progress; this.control = control;
     }
 
     public File file() {
         return file;
+    }
+
+    /** Returns a read-only source for schema extraction and previews. */
+    public io.github.abdurazaaqmohammed.domain.database.graph.SchemaSource schemaSource() {
+        if (db == null || !db.isOpen()) throw new IllegalStateException("Database is not open");
+        return new AndroidSchemaSource(db);
     }
 
     public boolean isOpen() {
@@ -296,13 +299,7 @@ public final class SqliteEditor implements Closeable {
 
     @Override
     public void close() {
-        if (db != null) {
-            try {
-                db.close();
-            } catch (Exception ignored) {
-            }
-            db = null;
-        }
+        if (db != null) { try { db.close(); } catch (Exception ignored) { } db = null; }
     }
 
     // ---------------------------------------------------------------- schema

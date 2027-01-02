@@ -69,6 +69,7 @@ import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.CsvCodec;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Cell;
+import io.github.abdurazaaqmohammed.ui.database.graph.SchemaGraphPanel;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Page;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.RowKey;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.TableInfo;
@@ -133,6 +134,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private LinearLayout dataPage;
     private ScrollView structurePage;
     private ScrollView infoPage;
+    private SchemaGraphPanel graphPanel;
     LinearLayout structureBody;
     private LinearLayout infoBody;
     private String filter = "";
@@ -250,9 +252,7 @@ public class SqliteViewerActivity extends BaseActivity {
         outState.putInt(STATE_TAB, activeTab);
         outState.putInt(STATE_HSCROLL, dataScroll == null ? 0 : dataScroll.getScrollX());
         outState.putInt(STATE_VSCROLL, dataVertical == null ? 0 : dataVertical.getScrollY());
-        if (originalFingerprint != null) {
-            outState.putString(STATE_FINGERPRINT, originalFingerprint);
-        }
+        if (originalFingerprint != null) outState.putString(STATE_FINGERPRINT, originalFingerprint);
     }
 
     // -------------------------------------------------------------------- UI
@@ -268,9 +268,7 @@ public class SqliteViewerActivity extends BaseActivity {
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(safeName());
         toolbar.setSubtitle(parentPath());
-        for (int i = 0; i < toolbar.getChildCount(); i++) {
-            if (toolbar.getChildAt(i) instanceof TextView text) AppFont.applyTo(text);
-        }
+        applyFontToTexts(toolbar);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> attemptFinish());
         root.addView(toolbar, matchWrap());
@@ -281,7 +279,8 @@ public class SqliteViewerActivity extends BaseActivity {
         tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_data));
         tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_structure));
         tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_info));
-        applyFontToTabTexts(tabLayout);
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.sqlite_tab_graph));
+        applyFontToTexts(tabLayout);
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -312,6 +311,9 @@ public class SqliteViewerActivity extends BaseActivity {
         infoPage = buildInfoPage();
         infoPage.setVisibility(View.GONE);
         pages.addView(infoPage, matchMatch());
+
+        graphPanel = new SchemaGraphPanel(this, this::openNamedTable);
+        pages.addView(graphPanel.view(), matchMatch());
 
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
@@ -533,11 +535,11 @@ public class SqliteViewerActivity extends BaseActivity {
         return root;
     }
 
-    private static void applyFontToTabTexts(ViewGroup parent) {
+    private static void applyFontToTexts(ViewGroup parent) {
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
             if (child instanceof TextView text) AppFont.applyTo(text);
-            if (child instanceof ViewGroup group) applyFontToTabTexts(group);
+            if (child instanceof ViewGroup group) applyFontToTexts(group);
         }
     }
 
@@ -558,8 +560,11 @@ public class SqliteViewerActivity extends BaseActivity {
         dataPage.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
         structurePage.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
         infoPage.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
+        graphPanel.view().setVisibility(index == 3 ? View.VISIBLE : View.GONE);
         if (index == 1) renderStructure();
         else if (index == 2) renderInfo();
+        else if (index == 3) graphPanel.showFor(editor);
+        else graphPanel.onHidden();
     }
 
     private ScrollView buildStructurePage() {
@@ -1100,10 +1105,6 @@ public class SqliteViewerActivity extends BaseActivity {
         }
     }
 
-    private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored) {
-        onDatabaseReady(loaded, ro, restored, null);
-    }
-
     private void onDatabaseReady(List<TableInfo> loaded, boolean ro, boolean restored,
                                  @Nullable String preferredTable) {
         tables = loaded;
@@ -1111,6 +1112,7 @@ public class SqliteViewerActivity extends BaseActivity {
         readOnly = ro;
         readonlyView.setVisibility(ro ? View.VISIBLE : View.GONE);
         setBusy(false);
+        graphPanel.reset(editor, activeTab == 3);
 
         if (tables.isEmpty()) {
             tableButton.setText(R.string.sqlite_choose_table);
@@ -1128,24 +1130,14 @@ public class SqliteViewerActivity extends BaseActivity {
 
         table = null;
         if (restored && !TextUtils.isEmpty(restoreTableName)) {
-            for (TableInfo candidate : tables) {
-                if (candidate.name.equals(restoreTableName)) {
-                    table = candidate;
-                    break;
-                }
-            }
+            table = findTable(restoreTableName);
             filter = restoreFilter;
             sortColumn = restoreSortColumn;
             sortAsc = restoreSortAsc;
             pageIndex = restorePage;
         }
         if (table == null && !TextUtils.isEmpty(preferredTable)) {
-            for (TableInfo candidate : tables) {
-                if (candidate.name.equals(preferredTable)) {
-                    table = candidate;
-                    break;
-                }
-            }
+            table = findTable(preferredTable);
         }
         if (table == null) {
             table = defaultTable();
@@ -1164,6 +1156,13 @@ public class SqliteViewerActivity extends BaseActivity {
             TabLayout.Tab tab = tabLayout.getTabAt(restoreTab);
             if (tab != null) tab.select();
         }
+    }
+
+    private TableInfo findTable(String name) {
+        for (TableInfo candidate : tables) {
+            if (candidate.name.equals(name)) return candidate;
+        }
+        return null;
     }
 
     private void loadPage() {
@@ -2336,6 +2335,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private void openNamedTable(String name) {
         SqliteEditor active = editor;
         if (active == null || busy) return;
+        if (tabLayout != null) tabLayout.selectTab(tabLayout.getTabAt(0));
         setBusy(true);
         AppExecutors.io().execute(() -> {
             TableInfo selected = null;
@@ -2392,20 +2392,14 @@ public class SqliteViewerActivity extends BaseActivity {
                     tableCount = loaded.size();
                     setBusy(false);
                     if (tables.isEmpty()) {
-                        onDatabaseReady(loaded, readOnly, false);
+                        onDatabaseReady(loaded, readOnly, false, null);
                         return;
                     }
-                    TableInfo replacement = tables.get(0);
-                    if (current != null) {
-                        for (TableInfo candidate : tables) {
-                            if (candidate.name.equals(current)) {
-                                replacement = candidate;
-                                break;
-                            }
-                        }
-                    }
+                    TableInfo replacement = current == null ? null : findTable(current);
+                    if (replacement == null) replacement = tables.get(0);
                     pageIndex = 0;
                     table = replacement;
+                    graphPanel.reset(editor, activeTab == 3);
                     updateTableButton();
                     loadPage();
                 });
@@ -2488,6 +2482,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
+                    graphPanel.reset(editor, activeTab == 3);
                     feedback( getString(R.string.sqlite_saved_verified,
                             SqliteSqlUtils.formatBytes(saved.bytes)));
                     if (finishAfter) {
@@ -2709,6 +2704,7 @@ public class SqliteViewerActivity extends BaseActivity {
     }
     @Override
     protected void onDestroy() {
+        if (graphPanel != null) graphPanel.dispose();
         TransferControl ctrl = activeCipherControl;
         activeCipherControl = null;
         if (ctrl != null) ctrl.cancel();

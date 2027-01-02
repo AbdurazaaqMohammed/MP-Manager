@@ -51,4 +51,5 @@
     <dimen name="mp_elevation_flat">0dp</dimen>
     <dimen name="mp_elevation_raised">2dp</dimen>
     <dimen name="mp_elevation_overlay">4dp</dimen>
+    <dimen name="mp_graph_detail_height">240dp</dimen>
 </resources>
