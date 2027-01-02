@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerSaveOps.java",
+ "lines": 123,
+ "members": [
+  {
+   "name": "SqliteViewerSaveOps",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "saveDatabase",
+   "mods": "static",
+   "type": "void",
+   "start": 25,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "attemptFinish",
+   "mods": "static",
+   "type": "void",
+   "start": 110,
+   "end": 122,
+   "doc": ""
+  }
+ ],
+ "sha": "9680e1b85fd5"
+}

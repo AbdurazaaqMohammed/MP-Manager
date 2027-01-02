@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerCipherProgressOps.java",
+ "lines": 41,
+ "members": [
+  {
+   "name": "SqliteViewerCipherProgressOps",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 11,
+   "doc": ""
+  },
+  {
+   "name": "ensureDependencyProgress",
+   "mods": "static",
+   "type": "ProgressManager",
+   "start": 13,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "hideDependencyProgress",
+   "mods": "static",
+   "type": "void",
+   "start": 30,
+   "end": 40,
+   "doc": ""
+  }
+ ],
+ "sha": "1896523fd461"
+}

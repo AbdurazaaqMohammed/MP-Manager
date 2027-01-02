@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerRowWriteOps.java",
+ "lines": 64,
+ "members": [
+  {
+   "name": "SqliteViewerRowWriteOps",
+   "mods": "",
+   "type": "private",
+   "start": 12,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "duplicateRow",
+   "mods": "static",
+   "type": "void",
+   "start": 15,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "deleteRow",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 63,
+   "doc": ""
+  }
+ ],
+ "sha": "2d4675b631d3"
+}

@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerStateOps.java",
+ "lines": 26,
+ "members": [
+  {
+   "name": "SqliteViewerStateOps",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 11,
+   "doc": ""
+  },
+  {
+   "name": "restoreState",
+   "mods": "static",
+   "type": "void",
+   "start": 13,
+   "end": 25,
+   "doc": ""
+  }
+ ],
+ "sha": "59e210e2e329"
+}

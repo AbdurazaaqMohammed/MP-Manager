@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerLifecycleOps.java",
+ "lines": 47,
+ "members": [
+  {
+   "name": "SqliteViewerLifecycleOps",
+   "mods": "",
+   "type": "private",
+   "start": 16,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "static",
+   "type": "void",
+   "start": 19,
+   "end": 46,
+   "doc": ""
+  }
+ ],
+ "sha": "79455224a690"
+}

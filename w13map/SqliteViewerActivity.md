@@ -1,213 +1,207 @@
-# SqliteViewerActivity — 2729L  (sha 53fea82edbc9)
+# SqliteViewerActivity — 589L  (sha 745ee4ebdbe1)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java` · 成员 207 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java` · 成员 201 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
-| 98-98 | public | `static final String EXTRA_DB_PATH(...)` |  |
-| 99-99 | public | `static final String EXTRA_ORIGINAL_PATH(...)` |  |
-| 101-101 | public | `static final String EXTRA_ENCRYPTED(...)` |  |
-| 103-103 | private | `static final String STATE_WORKING(...)` |  |
-| 104-104 | private | `static final String STATE_DIRTY(...)` |  |
-| 105-105 | private | `static final String STATE_TABLE(...)` |  |
-| 106-106 | private | `static final String STATE_PAGE(...)` |  |
-| 107-107 | private | `static final String STATE_FILTER(...)` |  |
-| 108-108 | private | `static final String STATE_SORT_COLUMN(...)` |  |
-| 109-109 | private | `static final String STATE_SORT_ASC(...)` |  |
-| 110-110 | private | `static final String STATE_TAB(...)` |  |
-| 111-111 | private | `static final String STATE_HSCROLL(...)` |  |
-| 112-112 | private | `static final String STATE_VSCROLL(...)` |  |
-| 113-113 | private | `static final String STATE_FINGERPRINT(...)` |  |
-| 114-114 | package | `final String WORK_DIR(...)` |  |
-| 115-115 | package | `final long STALE_COPY_MS(...)` |  |
-| 117-117 | package | `String dbPath(...)` |  |
-| 118-118 | package | `String originalPath(...)` |  |
-| 119-119 | package | `File workingFile(...)` |  |
-| 120-120 | package | `String originalFingerprint(...)` |  |
-| 121-121 | package | `char delimiter(...)` |  |
-| 122-122 | package | `int pendingExport(...)` |  |
-| 123-123 | package | `volatile SqliteEditor editor(...)` |  |
-| 124-124 | package | `String passphrase(...)` |  |
-| 125-125 | package | `boolean hintedEncrypted(...)` |  |
-| 126-126 | package | `List<TableInfo> tables(...)` |  |
-| 127-127 | package | `TableInfo table(...)` |  |
-| 128-128 | package | `Page page(...)` |  |
-| 129-129 | package | `int pageIndex(...)` |  |
-| 130-130 | package | `int pageSize(...)` |  |
-| 131-131 | package | `int activeTab(...)` |  |
-| 132-132 | package | `TabLayout tabLayout(...)` |  |
-| 133-133 | package | `LinearLayout dataPage(...)` |  |
-| 134-134 | package | `ScrollView structurePage(...)` |  |
-| 135-135 | package | `ScrollView infoPage(...)` |  |
-| 136-136 | package | `LinearLayout structureBody(...)` |  |
-| 137-137 | package | `LinearLayout infoBody(...)` |  |
-| 138-138 | package | `String filter(...)` |  |
-| 139-139 | package | `String sortColumn(...)` |  |
-| 140-140 | package | `boolean sortAsc(...)` |  |
-| 141-141 | package | `boolean dirty(...)` |  |
-| 142-142 | package | `boolean busy(...)` |  |
-| 143-143 | package | `boolean readOnly(...)` |  |
-| 144-144 | package | `long loadToken(...)` |  |
-| 146-146 | package | `String restoreTableName(...)` |  |
-| 147-147 | package | `int restoreTab(...)` |  |
-| 148-148 | package | `boolean pendingScrollRestore(...)` |  |
-| 149-149 | package | `int pendingScrollX(...)` |  |
-| 150-150 | package | `int pendingScrollY(...)` |  |
-| 151-151 | package | `int restorePage(...)` |  |
-| 152-152 | package | `String restoreFilter(...)` |  |
-| 153-153 | package | `String restoreSortColumn(...)` |  |
-| 154-154 | package | `boolean restoreSortAsc(...)` |  |
-| 156-156 | package | `MaterialToolbar toolbar(...)` |  |
-| 157-157 | package | `MaterialButton tableButton(...)` |  |
-| 158-158 | package | `MaterialButton schemaButton(...)` |  |
-| 159-159 | package | `MaterialButton consoleButton(...)` |  |
-| 160-160 | package | `MaterialButton toolsButton(...)` |  |
-| 161-161 | package | `MaterialButton addButton(...)` |  |
-| 162-162 | package | `MaterialButton saveButton(...)` |  |
-| 163-163 | package | `MaterialButton previousButton(...)` |  |
-| 164-164 | package | `MaterialButton nextButton(...)` |  |
-| 165-165 | package | `TextInputLayout searchLayout(...)` |  |
-| 166-166 | package | `TextInputEditText searchInput(...)` |  |
-| 167-167 | package | `TextView infoView(...)` |  |
-| 168-168 | package | `TextView readonlyView(...)` |  |
-| 169-169 | package | `TextView pageView(...)` |  |
-| 170-170 | package | `TextView emptyView(...)` |  |
-| 171-171 | package | `ProgressBar progress(...)` |  |
-| 172-172 | package | `HorizontalScrollView headerScroll(...)` |  |
-| 173-173 | package | `HorizontalScrollView dataScroll(...)` |  |
-| 174-174 | package | `ScrollView dataVertical(...)` |  |
-| 175-175 | package | `TableLayout headerTable(...)` |  |
-| 176-176 | package | `TableLayout dataTable(...)` |  |
-| 177-177 | package | `boolean syncingScroll(...)` |  |
-| 178-178 | private | `Runnable pendingSearch(...)` |  |
-| 180-180 | package | `ActivityResultLauncher<Intent> consoleLauncher(...)` |  |
-| 181-181 | package | `ActivityResultLauncher<Intent> schemaLauncher(...)` |  |
-| 182-182 | package | `ActivityResultLauncher<String> exportLauncher(...)` |  |
-| 183-183 | package | `ActivityResultLauncher<String[]> importLauncher(...)` |  |
-| 186-224 | protected | `void onCreate(...)` |  |
-| 226-238 | private | `void restoreState(...)` |  |
-| 241-256 | protected | `void onSaveInstanceState(...)` |  |
-| 260-534 | private | `View buildUi(...)` |  |
-| 536-542 | private | `static void applyFontToTabTexts(...)` |  |
-| 544-548 | package | `AlertDialog showDialog(...)` |  |
-| 550-552 | package | `void applyDialogChrome(...)` |  |
-| 555-563 | package | `void showTab(...)` |  |
-| 565-572 | private | `ScrollView buildStructurePage(...)` |  |
-| 574-581 | private | `ScrollView buildInfoPage(...)` |  |
-| 585-664 | package | `void renderStructure(...)` |  |
-| 666-707 | private | `void renderInfo(...)` |  |
-| 709-709 | package | `long infoToken(...)` |  |
-| 710-710 | package | `int tableCount(...)` |  |
-| 712-733 | private | `void addInfoRow(...)` |  |
-| 735-743 | package | `TextView emptyNote(...)` |  |
-| 745-755 | package | `TextView cellHeader(...)` |  |
-| 757-766 | package | `TextView cellValue(...)` |  |
-| 769-793 | package | `CharSequence highlightSql(...)` |  |
-| 795-798 | package | `void copySql(...)` |  |
-| 800-804 | private | `static String shortFingerprint(...)` |  |
-| 806-819 | private | `void wireScrollSync(...)` |  |
-| 823-886 | private | `void openDatabase(...)` |  |
-| 889-920 | private | `void promptPassphrase(...)` |  |
-| 922-931 | private | `void showOpenFailure(...)` |  |
-| 933-944 | private | `void showDependencyFailure(...)` |  |
-| 946-953 | private | `static Throwable causeOf(...)` |  |
-| 957-957 | private | `final Object dependencyProgressLock(...)` |  |
-| 958-958 | private | `volatile ProgressManager dependencyProgressPm(...)` |  |
-| 959-959 | package | `volatile TransferControl activeCipherControl(...)` |  |
-| 965-979 | package | `SqlCipherLibraries.Progress dependencyProgress(...)` | Progress sink for the SQLCipher download. Callbacks arrive on the |
-| 981-996 | private | `ProgressManager ensureDependencyProgress(...)` |  |
-| 998-1008 | package | `void hideDependencyProgress(...)` |  |
-| 1010-1043 | private | `File prepareWorkingCopy(...)` |  |
-| 1045-1078 | private | `void stageSidecar(...)` |  |
-| 1080-1086 | private | `File workDir(...)` |  |
-| 1088-1101 | private | `void cleanupStaleCopies(...)` |  |
-| 1103-1105 | private | `void onDatabaseReady(...)` |  |
-| 1107-1167 | private | `void onDatabaseReady(...)` |  |
-| 1169-1197 | private | `void loadPage(...)` |  |
-| 1201-1258 | private | `void renderPage(...)` |  |
-| 1260-1275 | private | `int[] columnWidths(...)` |  |
-| 1277-1330 | private | `void renderHeader(...)` |  |
-| 1332-1338 | private | `android.graphics.drawable.Drawable headerBackground(...)` |  |
-| 1340-1351 | private | `void addIndexHeader(...)` |  |
-| 1353-1428 | private | `void renderRows(...)` |  |
-| 1430-1436 | private | `android.graphics.drawable.Drawable cellBackground(...)` |  |
-| 1438-1448 | private | `void toggleSort(...)` |  |
-| 1451-1465 | private | `static String pickInitialTable(...)` |  |
-| 1467-1481 | private | `TableInfo defaultTable(...)` |  |
-| 1483-1489 | private | `void updateTableButton(...)` |  |
-| 1493-1512 | private | `void showTablePicker(...)` |  |
-| 1514-1526 | private | `void selectTable(...)` |  |
-| 1528-1602 | private | `void showCellEditor(...)` |  |
-| 1604-1626 | private | `void applyCell(...)` |  |
-| 1631-1631 | private | `static final int MAX_BLOB_EDIT(...)` |  |
-| 1632-1632 | private | `static final int EXPORT_CSV(...)` |  |
-| 1633-1633 | private | `static final int EXPORT_JSON(...)` |  |
-| 1634-1634 | private | `static final int EXPORT_SQL(...)` |  |
-| 1636-1657 | private | `void openBlobEditor(...)` |  |
-| 1659-1713 | package | `void showBlobDialog(...)` |  |
-| 1717-1735 | private | `void showTools(...)` |  |
-| 1737-1766 | private | `void runIntegrityCheck(...)` |  |
-| 1768-1782 | private | `void startExport(...)` |  |
-| 1785-1799 | private | `void choosePageSize(...)` |  |
-| 1801-1811 | private | `void chooseDelimiter(...)` |  |
-| 1813-1847 | private | `void onExportUri(...)` |  |
-| 1849-1860 | private | `void startImport(...)` |  |
-| 1862-1899 | private | `void onImportUri(...)` |  |
-| 1901-1925 | private | `void showRestorePoints(...)` |  |
-| 1927-1960 | private | `void confirmRestore(...)` |  |
-| 1969-1969 | package | `private final TableInfo target(...)` |  |
-| 1970-1970 | package | `private final CsvCodec.CsvReader reader(...)` |  |
-| 1971-1971 | package | `private final List<SqliteEditor.Column> mapped(...)` |  |
-| 1972-1972 | package | `private final List<Integer> indices(...)` |  |
-| 1973-1973 | package | `private boolean headerRead(...)` |  |
-| 1974-1974 | package | `private int lineNumber(...)` |  |
-| 1976-1979 | package | ` CsvTableRows(...)` |  |
-| 1982-2000 | package | `public java.util.Iterator<Map<String, Object>> iterator(...)` |  |
-| 2003-2052 | package | `private Map<String, Object> readNext(...)` |  |
-| 2055-2068 | private | `Object convertImportValue(...)` |  |
-| 2070-2103 | private | `void showRowMenu(...)` |  |
-| 2105-2128 | private | `void duplicateRow(...)` |  |
-| 2130-2137 | private | `void confirmDeleteRow(...)` |  |
-| 2139-2162 | private | `void deleteRow(...)` |  |
-| 2166-2267 | package | `void showRowForm(...)` |  |
-| 2269-2292 | package | `void insertRow(...)` |  |
-| 2294-2316 | package | `void updateRow(...)` |  |
-| 2320-2327 | private | `void showSchema(...)` |  |
-| 2329-2334 | private | `void onSchemaResult(...)` |  |
-| 2336-2360 | private | `void openNamedTable(...)` |  |
-| 2364-2372 | private | `void openConsole(...)` |  |
-| 2374-2380 | private | `void onConsoleResult(...)` |  |
-| 2382-2420 | private | `void reloadTables(...)` |  |
-| 2424-2507 | private | `void saveDatabase(...)` |  |
-| 2509-2521 | package | `void attemptFinish(...)` |  |
-| 2523-2530 | package | `void updateSaveState(...)` |  |
-| 2532-2549 | package | `void setBusy(...)` |  |
-| 2553-2564 | package | `void scheduleSearch(...)` |  |
-| 2566-2575 | package | `Field field(...)` |  |
-| 2577-2593 | private | `String rowAsJson(...)` |  |
-| 2595-2616 | private | `String rowAsInsert(...)` |  |
-| 2618-2623 | package | `void copyToClipboard(...)` |  |
-| 2625-2630 | private | `String safeName(...)` |  |
-| 2632-2637 | private | `String parentPath(...)` |  |
-| 2639-2641 | package | `String safeFileName(...)` |  |
-| 2643-2645 | package | `int color(...)` |  |
-| 2647-2649 | package | `int dp(...)` |  |
-| 2651-2654 | package | `void feedback(...)` |  |
-| 2656-2658 | package | `void feedback(...)` |  |
-| 2660-2662 | package | `int match(...)` |  |
-| 2664-2666 | package | `int wrap(...)` |  |
-| 2668-2670 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
-| 2672-2674 | package | `LinearLayout.LayoutParams wrapWrap(...)` |  |
-| 2676-2678 | package | `FrameLayout.LayoutParams matchMatch(...)` |  |
-| 2681-2681 | package | `TextInputLayout layout(...)` |  |
-| 2682-2682 | package | `TextInputEditText input(...)` |  |
-| 2686-2686 | package | `final SqliteEditor.Column column(...)` |  |
-| 2687-2687 | package | `final Field field(...)` |  |
-| 2688-2688 | package | `final MaterialCheckBox nullBox(...)` |  |
-| 2689-2689 | package | `final boolean blob(...)` |  |
-| 2691-2696 | package | ` FormField(...)` |  |
-| 2700-2700 | package | `final SqliteEditor.RowKey key(...)` |  |
-| 2701-2701 | package | `final Cell[] cells(...)` |  |
-| 2702-2702 | package | `final List<String> names(...)` |  |
-| 2704-2708 | package | ` RowKeyRef(...)` |  |
-| 2711-2728 | protected | `void onDestroy(...)` |  |
+| 64-64 | public | `static final String EXTRA_DB_PATH(...)` |  |
+| 65-65 | public | `static final String EXTRA_ORIGINAL_PATH(...)` |  |
+| 67-67 | public | `static final String EXTRA_ENCRYPTED(...)` |  |
+| 69-69 | package | `final String STATE_WORKING(...)` |  |
+| 70-70 | package | `final String STATE_DIRTY(...)` |  |
+| 71-71 | package | `final String STATE_TABLE(...)` |  |
+| 72-72 | package | `final String STATE_PAGE(...)` |  |
+| 73-73 | package | `final String STATE_FILTER(...)` |  |
+| 74-74 | package | `final String STATE_SORT_COLUMN(...)` |  |
+| 75-75 | package | `final String STATE_SORT_ASC(...)` |  |
+| 76-76 | package | `final String STATE_TAB(...)` |  |
+| 77-77 | package | `final String STATE_HSCROLL(...)` |  |
+| 78-78 | package | `final String STATE_VSCROLL(...)` |  |
+| 79-79 | package | `final String STATE_FINGERPRINT(...)` |  |
+| 80-80 | package | `final String WORK_DIR(...)` |  |
+| 81-81 | package | `final long STALE_COPY_MS(...)` |  |
+| 83-83 | package | `String dbPath(...)` |  |
+| 84-84 | package | `String originalPath(...)` |  |
+| 85-85 | package | `File workingFile(...)` |  |
+| 86-86 | package | `String originalFingerprint(...)` |  |
+| 87-87 | package | `char delimiter(...)` |  |
+| 88-88 | package | `int pendingExport(...)` |  |
+| 89-89 | package | `volatile SqliteEditor editor(...)` |  |
+| 90-90 | package | `String passphrase(...)` |  |
+| 91-91 | package | `boolean hintedEncrypted(...)` |  |
+| 92-92 | package | `List<TableInfo> tables(...)` |  |
+| 93-93 | package | `TableInfo table(...)` |  |
+| 94-94 | package | `Page page(...)` |  |
+| 95-95 | package | `int pageIndex(...)` |  |
+| 96-96 | package | `int pageSize(...)` |  |
+| 97-97 | package | `int activeTab(...)` |  |
+| 98-98 | package | `TabLayout tabLayout(...)` |  |
+| 99-99 | package | `LinearLayout dataPage(...)` |  |
+| 100-100 | package | `ScrollView structurePage(...)` |  |
+| 101-101 | package | `ScrollView infoPage(...)` |  |
+| 102-102 | package | `LinearLayout structureBody(...)` |  |
+| 103-103 | package | `LinearLayout infoBody(...)` |  |
+| 104-104 | package | `String filter(...)` |  |
+| 105-105 | package | `String sortColumn(...)` |  |
+| 106-106 | package | `boolean sortAsc(...)` |  |
+| 107-107 | package | `boolean dirty(...)` |  |
+| 108-108 | package | `boolean busy(...)` |  |
+| 109-109 | package | `boolean readOnly(...)` |  |
+| 110-110 | package | `long loadToken(...)` |  |
+| 112-112 | package | `String restoreTableName(...)` |  |
+| 113-113 | package | `int restoreTab(...)` |  |
+| 114-114 | package | `boolean pendingScrollRestore(...)` |  |
+| 115-115 | package | `int pendingScrollX(...)` |  |
+| 116-116 | package | `int pendingScrollY(...)` |  |
+| 117-117 | package | `int restorePage(...)` |  |
+| 118-118 | package | `String restoreFilter(...)` |  |
+| 119-119 | package | `String restoreSortColumn(...)` |  |
+| 120-120 | package | `boolean restoreSortAsc(...)` |  |
+| 122-122 | package | `MaterialToolbar toolbar(...)` |  |
+| 123-123 | package | `MaterialButton tableButton(...)` |  |
+| 124-124 | package | `MaterialButton schemaButton(...)` |  |
+| 125-125 | package | `MaterialButton consoleButton(...)` |  |
+| 126-126 | package | `MaterialButton toolsButton(...)` |  |
+| 127-127 | package | `MaterialButton addButton(...)` |  |
+| 128-128 | package | `MaterialButton saveButton(...)` |  |
+| 129-129 | package | `MaterialButton previousButton(...)` |  |
+| 130-130 | package | `MaterialButton nextButton(...)` |  |
+| 131-131 | package | `TextInputLayout searchLayout(...)` |  |
+| 132-132 | package | `TextInputEditText searchInput(...)` |  |
+| 133-133 | package | `TextView infoView(...)` |  |
+| 134-134 | package | `TextView readonlyView(...)` |  |
+| 135-135 | package | `TextView pageView(...)` |  |
+| 136-136 | package | `TextView emptyView(...)` |  |
+| 137-137 | package | `ProgressBar progress(...)` |  |
+| 138-138 | package | `HorizontalScrollView headerScroll(...)` |  |
+| 139-139 | package | `HorizontalScrollView dataScroll(...)` |  |
+| 140-140 | package | `ScrollView dataVertical(...)` |  |
+| 141-141 | package | `TableLayout headerTable(...)` |  |
+| 142-142 | package | `TableLayout dataTable(...)` |  |
+| 143-143 | package | `boolean syncingScroll(...)` |  |
+| 144-144 | package | `Runnable pendingSearch(...)` |  |
+| 146-146 | package | `ActivityResultLauncher<Intent> consoleLauncher(...)` |  |
+| 147-147 | package | `ActivityResultLauncher<Intent> schemaLauncher(...)` |  |
+| 148-148 | package | `ActivityResultLauncher<String> exportLauncher(...)` |  |
+| 149-149 | package | `ActivityResultLauncher<String[]> importLauncher(...)` |  |
+| 152-163 | protected | `void onCreate(...)` |  |
+| 165-165 | private | `void restoreState(...)` |  |
+| 168-183 | protected | `void onSaveInstanceState(...)` |  |
+| 187-187 | private | `View buildUi(...)` |  |
+| 189-189 | private | `static void applyFontToTabTexts(...)` |  |
+| 191-191 | package | `AlertDialog showDialog(...)` |  |
+| 193-193 | package | `void applyDialogChrome(...)` |  |
+| 196-198 | package | `void showTab(...)` |  |
+| 200-200 | private | `ScrollView buildStructurePage(...)` |  |
+| 202-202 | private | `ScrollView buildInfoPage(...)` |  |
+| 206-206 | package | `void renderStructure(...)` |  |
+| 208-208 | private | `void renderInfo(...)` |  |
+| 210-210 | package | `long infoToken(...)` |  |
+| 211-211 | package | `int tableCount(...)` |  |
+| 213-213 | private | `void addInfoRow(...)` |  |
+| 215-215 | package | `TextView emptyNote(...)` |  |
+| 220-220 | package | `void copySql(...)` |  |
+| 222-222 | private | `static String shortFingerprint(...)` |  |
+| 224-224 | private | `void wireScrollSync(...)` |  |
+| 228-228 | private | `void openDatabase(...)` |  |
+| 231-233 | private | `void promptPassphrase(...)` |  |
+| 235-235 | private | `void showOpenFailure(...)` |  |
+| 237-237 | private | `void showDependencyFailure(...)` |  |
+| 239-239 | private | `static Throwable causeOf(...)` |  |
+| 243-243 | package | `Object dependencyProgressLock(...)` |  |
+| 244-244 | package | `volatile ProgressManager dependencyProgressPm(...)` |  |
+| 245-245 | package | `volatile TransferControl activeCipherControl(...)` |  |
+| 251-265 | package | `SqlCipherLibraries.Progress dependencyProgress(...)` | Progress sink for the SQLCipher download. Callbacks arrive on the |
+| 267-267 | private | `ProgressManager ensureDependencyProgress(...)` |  |
+| 269-269 | package | `void hideDependencyProgress(...)` |  |
+| 271-271 | private | `File prepareWorkingCopy(...)` |  |
+| 276-276 | private | `void onDatabaseReady(...)` |  |
+| 278-281 | private | `void onDatabaseReady(...)` |  |
+| 283-283 | package | `void loadPage(...)` |  |
+| 287-287 | private | `void renderPage(...)` |  |
+| 289-289 | private | `int[] columnWidths(...)` |  |
+| 291-291 | private | `void renderHeader(...)` |  |
+| 293-293 | private | `android.graphics.drawable.Drawable headerBackground(...)` |  |
+| 295-295 | private | `void addIndexHeader(...)` |  |
+| 297-297 | private | `void renderRows(...)` |  |
+| 299-299 | private | `android.graphics.drawable.Drawable cellBackground(...)` |  |
+| 301-301 | private | `void toggleSort(...)` |  |
+| 304-306 | private | `static String pickInitialTable(...)` |  |
+| 308-308 | private | `TableInfo defaultTable(...)` |  |
+| 310-310 | private | `void updateTableButton(...)` |  |
+| 314-314 | private | `void showTablePicker(...)` |  |
+| 316-316 | private | `void selectTable(...)` |  |
+| 318-318 | private | `void showCellEditor(...)` |  |
+| 320-320 | private | `void applyCell(...)` |  |
+| 325-325 | package | `final int MAX_BLOB_EDIT(...)` |  |
+| 326-326 | private | `static final int EXPORT_CSV(...)` |  |
+| 327-327 | private | `static final int EXPORT_JSON(...)` |  |
+| 328-328 | private | `static final int EXPORT_SQL(...)` |  |
+| 330-330 | private | `void openBlobEditor(...)` |  |
+| 332-335 | package | `void showBlobDialog(...)` |  |
+| 339-339 | private | `void showTools(...)` |  |
+| 341-341 | private | `void runIntegrityCheck(...)` |  |
+| 343-343 | private | `void startExport(...)` |  |
+| 346-348 | private | `void choosePageSize(...)` |  |
+| 350-350 | private | `void chooseDelimiter(...)` |  |
+| 352-352 | private | `void onExportUri(...)` |  |
+| 354-354 | package | `void startImport(...)` |  |
+| 356-356 | package | `void onImportUri(...)` |  |
+| 358-358 | package | `void showRestorePoints(...)` |  |
+| 360-360 | private | `void confirmRestore(...)` |  |
+| 369-369 | package | `private final TableInfo target(...)` |  |
+| 370-370 | package | `private final CsvCodec.CsvReader reader(...)` |  |
+| 371-371 | package | `private final List<SqliteEditor.Column> mapped(...)` |  |
+| 372-372 | package | `private final List<Integer> indices(...)` |  |
+| 373-373 | package | `private boolean headerRead(...)` |  |
+| 374-374 | package | `private int lineNumber(...)` |  |
+| 376-379 | package | ` CsvTableRows(...)` |  |
+| 382-400 | package | `public java.util.Iterator<Map<String, Object>> iterator(...)` |  |
+| 403-452 | package | `private Map<String, Object> readNext(...)` |  |
+| 455-455 | private | `Object convertImportValue(...)` |  |
+| 457-457 | package | `void showRowMenu(...)` |  |
+| 459-459 | private | `void duplicateRow(...)` |  |
+| 461-461 | private | `void confirmDeleteRow(...)` |  |
+| 463-463 | private | `void deleteRow(...)` |  |
+| 467-470 | package | `void showRowForm(...)` |  |
+| 472-472 | package | `void insertRow(...)` |  |
+| 474-474 | package | `void updateRow(...)` |  |
+| 478-478 | package | `void showSchema(...)` |  |
+| 480-480 | package | `void onSchemaResult(...)` |  |
+| 483-483 | private | `void openNamedTable(...)` |  |
+| 487-487 | package | `void openConsole(...)` |  |
+| 489-489 | package | `void onConsoleResult(...)` |  |
+| 492-492 | private | `void reloadTables(...)` |  |
+| 496-496 | package | `void saveDatabase(...)` |  |
+| 498-498 | package | `void attemptFinish(...)` |  |
+| 500-500 | package | `void updateSaveState(...)` |  |
+| 502-502 | package | `void setBusy(...)` |  |
+| 506-506 | package | `void scheduleSearch(...)` |  |
+| 508-508 | package | `Field field(...)` |  |
+| 510-510 | private | `String rowAsJson(...)` |  |
+| 512-512 | private | `String rowAsInsert(...)` |  |
+| 514-514 | package | `void copyToClipboard(...)` |  |
+| 516-516 | package | `String safeName(...)` |  |
+| 518-518 | package | `String parentPath(...)` |  |
+| 520-520 | package | `String safeFileName(...)` |  |
+| 522-522 | package | `int color(...)` |  |
+| 524-524 | package | `int dp(...)` |  |
+| 526-526 | package | `void feedback(...)` |  |
+| 528-528 | package | `void feedback(...)` |  |
+| 530-530 | package | `int match(...)` |  |
+| 532-532 | package | `int wrap(...)` |  |
+| 534-534 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
+| 536-536 | package | `LinearLayout.LayoutParams wrapWrap(...)` |  |
+| 538-538 | package | `FrameLayout.LayoutParams matchMatch(...)` |  |
+| 541-541 | package | `TextInputLayout layout(...)` |  |
+| 542-542 | package | `TextInputEditText input(...)` |  |
+| 546-546 | package | `final SqliteEditor.Column column(...)` |  |
+| 547-547 | package | `final Field field(...)` |  |
+| 548-548 | package | `final MaterialCheckBox nullBox(...)` |  |
+| 549-549 | package | `final boolean blob(...)` |  |
+| 551-556 | package | ` FormField(...)` |  |
+| 560-560 | package | `final SqliteEditor.RowKey key(...)` |  |
+| 561-561 | package | `final Cell[] cells(...)` |  |
+| 562-562 | package | `final List<String> names(...)` |  |
+| 564-568 | package | ` RowKeyRef(...)` |  |
+| 571-588 | protected | `void onDestroy(...)` |  |

@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerSearchOps.java",
+ "lines": 23,
+ "members": [
+  {
+   "name": "SqliteViewerSearchOps",
+   "mods": "",
+   "type": "private",
+   "start": 8,
+   "end": 9,
+   "doc": ""
+  },
+  {
+   "name": "scheduleSearch",
+   "mods": "static",
+   "type": "void",
+   "start": 11,
+   "end": 22,
+   "doc": ""
+  }
+ ],
+ "sha": "34323d9641fb"
+}

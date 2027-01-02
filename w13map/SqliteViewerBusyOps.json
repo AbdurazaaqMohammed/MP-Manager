@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerBusyOps.java",
+ "lines": 38,
+ "members": [
+  {
+   "name": "SqliteViewerBusyOps",
+   "mods": "",
+   "type": "private",
+   "start": 8,
+   "end": 9,
+   "doc": ""
+  },
+  {
+   "name": "updateSaveState",
+   "mods": "static",
+   "type": "void",
+   "start": 11,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "setBusy",
+   "mods": "static",
+   "type": "void",
+   "start": 20,
+   "end": 37,
+   "doc": ""
+  }
+ ],
+ "sha": "ad53fa15a428"
+}

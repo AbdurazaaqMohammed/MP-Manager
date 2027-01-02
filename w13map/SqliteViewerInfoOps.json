@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerInfoOps.java",
+ "lines": 46,
+ "members": [
+  {
+   "name": "SqliteViewerInfoOps",
+   "mods": "",
+   "type": "private",
+   "start": 15,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "addInfoRow",
+   "mods": "static",
+   "type": "void",
+   "start": 18,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "shortFingerprint",
+   "mods": "static",
+   "type": "String",
+   "start": 41,
+   "end": 45,
+   "doc": ""
+  }
+ ],
+ "sha": "50449021d026"
+}

@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerBlobOps.java",
+ "lines": 83,
+ "members": [
+  {
+   "name": "SqliteViewerBlobOps",
+   "mods": "",
+   "type": "private",
+   "start": 25,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "showBlobDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 28,
+   "end": 82,
+   "doc": ""
+  }
+ ],
+ "sha": "1d394d82c90e"
+}

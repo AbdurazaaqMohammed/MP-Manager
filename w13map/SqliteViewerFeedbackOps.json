@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerFeedbackOps.java",
+ "lines": 20,
+ "members": [
+  {
+   "name": "SqliteViewerFeedbackOps",
+   "mods": "",
+   "type": "private",
+   "start": 9,
+   "end": 10,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "static",
+   "type": "void",
+   "start": 12,
+   "end": 15,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "static",
+   "type": "void",
+   "start": 17,
+   "end": 19,
+   "doc": ""
+  }
+ ],
+ "sha": "bbeac9b31381"
+}

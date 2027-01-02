@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerRowFormOps.java",
+ "lines": 152,
+ "members": [
+  {
+   "name": "SqliteViewerRowFormOps",
+   "mods": "",
+   "type": "private",
+   "start": 35,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "showRowForm",
+   "mods": "static",
+   "type": "void",
+   "start": 38,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "field",
+   "mods": "static",
+   "type": "SqliteViewerActivity.Field",
+   "start": 141,
+   "end": 151,
+   "doc": ""
+  }
+ ],
+ "sha": "7f6218e41318"
+}
