@@ -114,6 +114,16 @@ def dismiss_startup():
             time.sleep(3)
 
 
+def allow_network():
+    """Answer the system question about this network, if it is shown."""
+    if find("Allow") is not None:
+        show("network question")
+        wait_tap("Always allow on this network", 1)
+        wait_tap("Allow", 3)
+    else:
+        print("no network question")
+
+
 def enable_developer_options():
     """Tap Build number seven times, as a person does."""
     sh("am start -a android.settings.DEVICE_INFO_SETTINGS")
@@ -144,7 +154,7 @@ def pairing_code():
     need(wait_tap("Wireless debugging", 25, scroll=True), "developer options: wireless row")
     if find("Pair device with pairing code") is None:
         wait_tap("Use wireless debugging|Off", 2)
-        wait_tap("Allow", 3)
+        allow_network()
     need(wait_tap("Pair device with pairing code", 10, scroll=False), "pairing dialog")
     for _ in range(8):
         for t in texts():
@@ -209,7 +219,7 @@ def reconnect():
     need(find("Wireless debugging access") is not None, "off: the window explains")
     sh("settings put global adb_wifi_enabled 1")
     time.sleep(4)
-    wait_tap("Allow", 3)
+    allow_network()
     # The app may reconnect by itself and close the window first.
     wait_tap("Retry", 3)
     time.sleep(20)
@@ -269,7 +279,7 @@ def main():
     enable_developer_options()
     sh("settings put global adb_wifi_enabled 1")
     time.sleep(4)
-    wait_tap("Allow", 4)
+    allow_network()
     print("adb_wifi_enabled =", sh("settings get global adb_wifi_enabled"))
     print("plain adb shell:", sh("id; ls /storage/emulated/0/Android/data 2>&1"))
     adb("logcat", "-c")
@@ -309,7 +319,7 @@ def main():
 def logs():
     out = adb("logcat", "-d")
     keep = [l for l in out.splitlines()
-            if re.search(r"ShizukuShell|adb|Adb|mpio|AndroidRuntime|FATAL|mdns|Nsd", l)
+            if re.search(r"ShizukuShell|adb|Adb|WifiDebug|Wireless|mpio|AndroidRuntime|FATAL|mdns|Nsd", l)
             and "uiautomator" not in l.lower()]
     print("\n=== logcat\n" + "\n".join(keep[-250:]))
 
