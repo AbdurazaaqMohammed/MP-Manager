@@ -235,7 +235,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ApkManifestEditor.java", 2001);
         FROZEN_CAPS.put("io/github/abdu/ui/common/icon/FileIconArt.java", 1169);
         FROZEN_CAPS.put("io/github/abdu/ui/common/theme/ThemeEditorDialog.java", 1909);
-        FROZEN_CAPS.put("io/github/abdu/ui/common/theme/ThemePackEditorColors.java", 634);
         FROZEN_CAPS.put("io/github/abdu/ui/common/theme/ThemeRegistry.java", 1724);
         FROZEN_CAPS.put("io/github/abdu/ui/common/util/MinimizedEditors.java", 768);
         FROZEN_CAPS.put("io/github/abdu/ui/database/H2ViewerActivity.java", 1111);
