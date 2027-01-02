@@ -7,6 +7,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.provider.Settings;
+import android.util.Log;
 
 /**
  * Turns the Wireless debugging system switch back on. This needs
@@ -16,6 +17,7 @@ import android.provider.Settings;
 public final class WirelessDebugging {
 
     private static final String SETTING = "adb_wifi_enabled";
+    private static final String TAG = "MpAdbWifi";
 
     private WirelessDebugging() {
     }
@@ -27,13 +29,18 @@ public final class WirelessDebugging {
 
     /** Does nothing without the permission or without Wi-Fi. */
     public static void turnOn(Context context) {
-        if (!allowed(context) || !onWifi(context)) return;
+        boolean allowed = allowed(context);
+        boolean wifi = onWifi(context);
+        Log.i(TAG, "turn on: allowed=" + allowed + " wifi=" + wifi);
+        if (!allowed || !wifi) return;
         try {
             if (Settings.Global.getInt(context.getContentResolver(), SETTING, 0) != 1) {
-                Settings.Global.putInt(context.getContentResolver(), SETTING, 1);
+                boolean written = Settings.Global.putInt(context.getContentResolver(), SETTING, 1);
+                Log.i(TAG, "turn on: written=" + written);
             }
         } catch (SecurityException refused) {
             // Some system versions refuse. The dialog then shows the manual steps.
+            Log.w(TAG, "turn on: refused by the system", refused);
         }
     }
 
