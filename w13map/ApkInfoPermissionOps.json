@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoPermissionOps.java",
+ "lines": 225,
+ "members": [
+  {
+   "name": "setupPermissionsSection",
+   "mods": "public",
+   "type": "static void",
+   "start": 39,
+   "end": 218,
+   "doc": ""
+  },
+  {
+   "name": "toUiRisk",
+   "mods": "public",
+   "type": "static ApkPermissionAnalysis.Risk",
+   "start": 220,
+   "end": 224,
+   "doc": ""
+  }
+ ],
+ "sha": "1b69ef10391e"
+}

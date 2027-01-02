@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoRefactorOps.java",
+ "lines": 142,
+ "members": [
+  {
+   "name": "ApkInfoRefactorOps",
+   "mods": "",
+   "type": "private",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "onRefactorOk",
+   "mods": "static",
+   "type": "boolean",
+   "start": 33,
+   "end": 141,
+   "doc": "REFACTOR dialog OK dispatch (§8.151). Returns {@code true} when the dialog"
+  }
+ ],
+ "sha": "f548e0543eb5"
+}

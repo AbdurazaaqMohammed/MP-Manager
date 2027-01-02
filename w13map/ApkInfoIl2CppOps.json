@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoIl2CppOps.java",
+ "lines": 203,
+ "members": [
+  {
+   "name": "ApkInfoIl2CppOps",
+   "mods": "",
+   "type": "private",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "showIl2CppDumpDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 48,
+   "end": 190,
+   "doc": "il2cppdumper: adds libil2cppdumper.so to every supported ABI folder of"
+  },
+  {
+   "name": "targetLabel",
+   "mods": "static",
+   "type": "String",
+   "start": 193,
+   "end": 202,
+   "doc": ""
+  }
+ ],
+ "sha": "e920a32e7783"
+}

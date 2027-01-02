@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoRootInfoOps.java",
+ "lines": 78,
+ "members": [
+  {
+   "name": "addRootInfoRow",
+   "mods": "public",
+   "type": "static void",
+   "start": 20,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "public",
+   "type": "static int",
+   "start": 75,
+   "end": 77,
+   "doc": ""
+  }
+ ],
+ "sha": "169ddc25d34f"
+}
