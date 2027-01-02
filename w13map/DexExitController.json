@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexExitController.java",
+ "lines": 393,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 166,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "promptDoublePressExit",
+   "mods": "",
+   "type": "void",
+   "start": 169,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "optionsEffectKey",
+   "mods": "",
+   "type": "String",
+   "start": 179,
+   "end": 185,
+   "doc": ""
+  },
+  {
+   "name": "confirmExitIfOptionsEffective",
+   "mods": "",
+   "type": "void",
+   "start": 187,
+   "end": 236,
+   "doc": ""
+  },
+  {
+   "name": "showExitConfirmation",
+   "mods": "",
+   "type": "void",
+   "start": 238,
+   "end": 272,
+   "doc": ""
+  },
+  {
+   "name": "getMinimizeTitle",
+   "mods": "protected",
+   "type": "String",
+   "start": 274,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "minimizeThis",
+   "mods": "public",
+   "type": "void",
+   "start": 294,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "exitActivity",
+   "mods": "",
+   "type": "void",
+   "start": 298,
+   "end": 325,
+   "doc": ""
+  },
+  {
+   "name": "onDestroy",
+   "mods": "",
+   "type": "void",
+   "start": 327,
+   "end": 344,
+   "doc": ""
+  },
+  {
+   "name": "onBackPressed",
+   "mods": "",
+   "type": "void",
+   "start": 346,
+   "end": 391,
+   "doc": ""
+  }
+ ],
+ "sha": "d27dcf93c14d"
+}

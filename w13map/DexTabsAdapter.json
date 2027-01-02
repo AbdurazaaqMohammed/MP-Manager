@@ -1,0 +1,207 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexTabsAdapter.java",
+ "lines": 252,
+ "members": [
+  {
+   "name": "swipedPosition",
+   "mods": "",
+   "type": "private int",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "DexTabsAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 27,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "",
+   "type": "public ViewHolder",
+   "start": 33,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "",
+   "type": "public void",
+   "start": 40,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "closeOtherTabs",
+   "mods": "",
+   "type": "public void",
+   "start": 152,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "closeAllTabs",
+   "mods": "",
+   "type": "public void",
+   "start": 161,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "closeUnmodifiedTabs",
+   "mods": "",
+   "type": "public void",
+   "start": 168,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "closeTabsAbove",
+   "mods": "",
+   "type": "public void",
+   "start": 177,
+   "end": 182,
+   "doc": ""
+  },
+  {
+   "name": "closeTabsBelow",
+   "mods": "",
+   "type": "public void",
+   "start": 184,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "",
+   "type": "public int",
+   "start": 192,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "title",
+   "mods": "",
+   "type": "final TextView",
+   "start": 197,
+   "end": 197,
+   "doc": ""
+  },
+  {
+   "name": "path",
+   "mods": "",
+   "type": "final TextView",
+   "start": 198,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "icon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 199,
+   "end": 199,
+   "doc": ""
+  },
+  {
+   "name": "mainView",
+   "mods": "",
+   "type": "final View",
+   "start": 200,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "menuView",
+   "mods": "",
+   "type": "final View",
+   "start": 201,
+   "end": 201,
+   "doc": ""
+  },
+  {
+   "name": "menuClose",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 202,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "menuLocate",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 203,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "public",
+   "start": 205,
+   "end": 214,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 219,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "TabAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 220,
+   "end": 223,
+   "doc": ""
+  },
+  {
+   "name": "createFragment",
+   "mods": "public",
+   "type": "Fragment",
+   "start": 227,
+   "end": 233,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 236,
+   "end": 238,
+   "doc": ""
+  },
+  {
+   "name": "getItemId",
+   "mods": "public",
+   "type": "long",
+   "start": 241,
+   "end": 243,
+   "doc": ""
+  },
+  {
+   "name": "containsItem",
+   "mods": "public",
+   "type": "boolean",
+   "start": 246,
+   "end": 251,
+   "doc": ""
+  }
+ ],
+ "sha": "cd207cd50b3e"
+}

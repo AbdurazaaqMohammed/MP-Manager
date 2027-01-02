@@ -17,5 +17,6 @@ public record ApkMoreMenuTexts(String signApk, String optimizeApk,
                                String multiplexApk, String il2cppDumpNative,
                                String patchNativeLibs, String flutterTools,
                                String fridaGadget, String jiaguUnpack,
-                               String privacyAuditTitle) {
+                               String privacyAuditTitle,
+                               String apkEndpointsTitle) {
 }

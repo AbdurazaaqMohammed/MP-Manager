@@ -1,4 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.viewer.compare;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -20,6 +22,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.text.TextUtils;
+import android.text.Selection;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -34,8 +37,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -49,6 +54,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.github.difflib.text.DiffRow;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -1606,6 +1612,17 @@ public class CompareDexActivity extends BaseActivity {
         });
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
+    }
+
     static DiffSelectionOverlayView.Host createSelectionHost(CompareDexActivity host) {
         return new DiffSelectionOverlayView.Host() {
             @Override
@@ -2194,6 +2211,44 @@ public class CompareDexActivity extends BaseActivity {
         @Override
         public int getItemCount() {
             return diffLines.size();
+        }
+
+        class SideHolder extends RecyclerView.ViewHolder {
+            final TextView numOld;
+            final TextView old;
+            final TextView numNew;
+            final TextView newText;
+
+            SideHolder(View view) {
+                super(view);
+                numOld = view.findViewById(R.id.side_num_old);
+                old = view.findViewById(R.id.side_old);
+                numNew = view.findViewById(R.id.side_num_new);
+                newText = view.findViewById(R.id.side_new);
+            }
+        }
+
+        class UnifiedHolder extends RecyclerView.ViewHolder {
+            final View rowOld;
+            final View rowNew;
+            final TextView numOld;
+            final TextView markerOld;
+            final TextView textOld;
+            final TextView numNew;
+            final TextView markerNew;
+            final TextView textNew;
+
+            UnifiedHolder(View view) {
+                super(view);
+                rowOld = view.findViewById(R.id.unified_row_old);
+                rowNew = view.findViewById(R.id.unified_row_new);
+                numOld = view.findViewById(R.id.unified_num_old);
+                markerOld = view.findViewById(R.id.unified_marker_old);
+                textOld = view.findViewById(R.id.unified_text_old);
+                numNew = view.findViewById(R.id.unified_num_new);
+                markerNew = view.findViewById(R.id.unified_marker_new);
+                textNew = view.findViewById(R.id.unified_text_new);
+            }
         }
     }
 

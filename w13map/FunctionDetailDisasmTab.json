@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDisasmTab.java",
+ "lines": 446,
+ "members": [
+  {
+   "name": "currentPalette",
+   "mods": "",
+   "type": "RowPalette",
+   "start": 40,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "findNeighborFunction",
+   "mods": "",
+   "type": "ArmFunction",
+   "start": 51,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "addFunctionHeaderDivider",
+   "mods": "",
+   "type": "void",
+   "start": 84,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "addBoundaryHeaderRow",
+   "mods": "",
+   "type": "void",
+   "start": 90,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "renderDisassemblyTab",
+   "mods": "",
+   "type": "void",
+   "start": 152,
+   "end": 287,
+   "doc": ""
+  },
+  {
+   "name": "appendInstructionRows",
+   "mods": "",
+   "type": "void",
+   "start": 289,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "highlightAsmSyntax",
+   "mods": "",
+   "type": "SpannableStringBuilder",
+   "start": 297,
+   "end": 321,
+   "doc": ""
+  },
+  {
+   "name": "addDisassemblyFooter",
+   "mods": "",
+   "type": "void",
+   "start": 323,
+   "end": 354,
+   "doc": ""
+  },
+  {
+   "name": "makeInsnRow",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 356,
+   "end": 445,
+   "doc": ""
+  }
+ ],
+ "sha": "72d0bc1d8ba8"
+}

@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
+import io.github.abdurazaaqmohammed.re.elf.ElfDynamicStructure;
 import io.github.abdurazaaqmohammed.re.elf.ElfRelocation;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import java.io.File;

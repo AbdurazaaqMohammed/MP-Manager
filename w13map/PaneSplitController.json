@@ -1,0 +1,183 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/PaneSplitController.java",
+ "lines": 239,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "STATE_PANE_SPLIT_RATIO",
+   "mods": "static",
+   "type": "final String",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "DEFAULT_PANE_SPLIT_RATIO",
+   "mods": "static",
+   "type": "final float",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "PREF_PANE_SPLIT_RATIO",
+   "mods": "private",
+   "type": "static final String",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "MIN_PANE_WIDTH_DP",
+   "mods": "private",
+   "type": "static final int",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "paneSplitRatio",
+   "mods": "private",
+   "type": "float",
+   "start": 34,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "paneDividerDragStartX",
+   "mods": "private",
+   "type": "float",
+   "start": 35,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "paneDividerDragStartRatio",
+   "mods": "private",
+   "type": "float",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "paneDividerDragging",
+   "mods": "private",
+   "type": "boolean",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "paneResizeMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "paneSplitRatio",
+   "mods": "",
+   "type": "float",
+   "start": 44,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "setupPaneDivider",
+   "mods": "",
+   "type": "void",
+   "start": 48,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "setupPaneResizeExitButton",
+   "mods": "private",
+   "type": "void",
+   "start": 65,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "setPaneResizeMode",
+   "mods": "public",
+   "type": "void",
+   "start": 81,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "handlePaneDividerTouch",
+   "mods": "private",
+   "type": "boolean",
+   "start": 124,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "handlePaneDividerKey",
+   "mods": "private",
+   "type": "boolean",
+   "start": 157,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "paneDividerWidth",
+   "mods": "private",
+   "type": "int",
+   "start": 178,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "updatePaneSplitRatioFromTouch",
+   "mods": "private",
+   "type": "void",
+   "start": 184,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "clampPaneSplitRatio",
+   "mods": "private",
+   "type": "float",
+   "start": 197,
+   "end": 204,
+   "doc": ""
+  },
+  {
+   "name": "applyPaneSplitRatio",
+   "mods": "private",
+   "type": "void",
+   "start": 205,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "setPaneWidth",
+   "mods": "private",
+   "type": "void",
+   "start": 223,
+   "end": 231,
+   "doc": ""
+  },
+  {
+   "name": "persistPaneSplitRatio",
+   "mods": "private",
+   "type": "void",
+   "start": 233,
+   "end": 238,
+   "doc": ""
+  }
+ ],
+ "sha": "3832c754fb22"
+}

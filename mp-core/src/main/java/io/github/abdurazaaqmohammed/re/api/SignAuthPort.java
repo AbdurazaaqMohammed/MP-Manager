@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
 
 /** UI boundary port for signing dialogs. */
 public interface SignAuthPort {

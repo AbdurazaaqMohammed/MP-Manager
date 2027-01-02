@@ -19,4 +19,5 @@ public final class UiPortsPrefs {
     public static io.github.abdurazaaqmohammed.domain.settings.theme.HapticsPrefsPort hapticsPrefs() { return ServiceBridge.services().hapticsPrefs(); }
     public static io.github.abdurazaaqmohammed.domain.settings.theme.ShortcutPrefsPort shortcutPrefs() { return ServiceBridge.services().shortcutPrefs(); }
     public static io.github.abdurazaaqmohammed.mcp.api.McpPrefsPort mcpPrefs() { return ServiceBridge.services().mcpPrefs(); }
+    public static boolean genBackup() { return ServiceBridge.services().genBackup(); }
 }

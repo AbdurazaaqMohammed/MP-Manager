@@ -7,9 +7,7 @@ import io.github.abdurazaaqmohammed.ui.apk.AppDetailsDialog;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
-import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.ui.apk.InstallPackageAdapter;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
@@ -308,7 +306,7 @@ public class APKExtractorActivity extends BaseActivity {
         });
 
         UiStorePort.Store defaultSettings =
-                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(getPackageName() + "_preferences");
         CheckBox autosignBox = settingsMenu.findViewById(R.id.autosign);
         autosignBox.setChecked(defaultSettings.getBoolean("autosign", true));
         autosignBox.setOnCheckedChangeListener((buttonView, isChecked) -> defaultSettings.edit().putBoolean("autosign", isChecked).apply());
@@ -372,7 +370,7 @@ public class APKExtractorActivity extends BaseActivity {
         try {
             AutoCompleteTextView compressTv = settingsMenu.findViewById(R.id.compressLevelTv);
             if (compressTv != null) {
-                UiStorePort.Store defSettings = ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences");
+                UiStorePort.Store defSettings = UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences");
                 CompressionSelector.bindApk(compressTv,
                         defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()),
                         level -> defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, level).apply());
@@ -840,7 +838,7 @@ public class APKExtractorActivity extends BaseActivity {
             actionIds.add(110);
         }
 
-        if (ServiceLocator.get().apkExtractPackageInstallQuery().isRootExtractorAvailable()) {
+        if (UiPortsApkExtract.apkExtractPackageInstallQuery().isRootExtractorAvailable()) {
             displayList.add(getString(R.string.clear_app_data));
             iconList.add(R.drawable.baseline_delete_24);
             actionIds.add(200);
@@ -883,20 +881,20 @@ public class APKExtractorActivity extends BaseActivity {
             String packageName = ai.packageName;
             switch (actionId) {
                     case 100: // Launch
-                        if (!ServiceLocator.get().apkExtractPackageInstallQuery().launchApp(packageName))
+                        if (!UiPortsApkExtract.apkExtractPackageInstallQuery().launchApp(packageName))
                             feedback(getString(R.string.cannot_launch_app));
                         break;
                     case 111: // Open in Play Store
-                        ServiceLocator.get().apkExtractPackageInstallQuery().openPlayStore(packageName);
+                        UiPortsApkExtract.apkExtractPackageInstallQuery().openPlayStore(packageName);
                         break;
                     case 101: // App Info
-                        ServiceLocator.get().apkExtractPackageInstallQuery().openAppInfoSettings(packageName);
+                        UiPortsApkExtract.apkExtractPackageInstallQuery().openAppInfoSettings(packageName);
                         break;
                     case 102: // Uninstall
-                        ServiceLocator.get().apkExtractPackageInstallQuery().requestUninstall(packageName);
+                        UiPortsApkExtract.apkExtractPackageInstallQuery().requestUninstall(packageName);
                         break;
                     case 103: // Choose split APK
-                        List<File> siblingApks = ServiceLocator.get().apkExtractPackageInstallQuery()
+                        List<File> siblingApks = UiPortsApkExtract.apkExtractPackageInstallQuery()
                                 .listSiblingApks(new File(ai.filePath));
                         ArrayList<File> splitting = new ArrayList<>();
                         ArrayList<String> splitties = new ArrayList<>();
@@ -937,7 +935,7 @@ public class APKExtractorActivity extends BaseActivity {
                         break;
                     case 107: // Launch activity
                         try {
-                            List<String> activities = ServiceLocator.get().apkExtractPackageInstallQuery()
+                            List<String> activities = UiPortsApkExtract.apkExtractPackageInstallQuery()
                                     .getPackageActivities(ai.packageName);
                             if (activities.isEmpty()) feedback(getString(R.string.no_launch_activities));
 
@@ -986,7 +984,7 @@ public class APKExtractorActivity extends BaseActivity {
                                         tv.setText(selected);
                                         holder.itemView.setOnClickListener(v -> {
                                             dialog.dismiss();
-                                            ServiceLocator.get().apkExtractPackageInstallQuery()
+                                            UiPortsApkExtract.apkExtractPackageInstallQuery()
                                                     .launchActivity(packageName, selected);
                                         });
                                     }
@@ -1016,31 +1014,31 @@ public class APKExtractorActivity extends BaseActivity {
                         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                                 .setTitle(R.string.clear_app_data)
                                 .setMessage(getString(R.string.clear_all_data_for, ai.name))
-                                .setPositiveButton(R.string.clear_app_data, (d, w) -> executeRootAction("Clear data", () -> ServiceLocator.get().apkExtractPackageInstallQuery().clearAppData(packageName), packageName))
+                                .setPositiveButton(R.string.clear_app_data, (d, w) -> executeRootAction("Clear data", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().clearAppData(packageName), packageName))
                                 .setNegativeButton(android.R.string.cancel, null)));
                         break;
                     case 201: // Force stop (root)
                         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                                 .setTitle(R.string.force_stop)
                                 .setMessage(getString(R.string.force_stop_x, ai.name))
-                                .setPositiveButton(R.string.force_stop, (d, w) -> executeRootAction("Force stop", () -> ServiceLocator.get().apkExtractPackageInstallQuery().forceStopApp(packageName), packageName))
+                                .setPositiveButton(R.string.force_stop, (d, w) -> executeRootAction("Force stop", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().forceStopApp(packageName), packageName))
                                 .setNegativeButton(android.R.string.cancel, null)));
                         break;
                     case 202: // Enable app (root)
-                        executeRootAction("Enable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, true), packageName);
+                        executeRootAction("Enable app", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().setAppEnabled(packageName, true), packageName);
                         break;
                     case 203: // Disable app (root)
                         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                                 .setTitle(R.string.disable_app)
                                 .setMessage(getString(R.string.disable_x, ai.name))
-                                .setPositiveButton(R.string.disable, (d, w) -> executeRootAction("Disable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, false), packageName))
+                                .setPositiveButton(R.string.disable, (d, w) -> executeRootAction("Disable app", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().setAppEnabled(packageName, false), packageName))
                                 .setNegativeButton(android.R.string.cancel, null)));
                         break;
                     case 204: // uninstall (root)
                         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                                 .setTitle(R.string.root_uninstall)
                                 .setMessage(rss.getString(R.string.uninstall_root, ai.name))
-                                .setPositiveButton(rss.getString(R.string.uninstall), (d, w) -> executeRootAction("Uninstall", () -> ServiceLocator.get().apkExtractPackageInstallQuery().uninstallRoot(packageName), packageName))
+                                .setPositiveButton(rss.getString(R.string.uninstall), (d, w) -> executeRootAction("Uninstall", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().uninstallRoot(packageName), packageName))
                                 .setNegativeButton(android.R.string.cancel, null)));
                         break;
             }
@@ -2035,9 +2033,9 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     private void requireSigningAuth(SigningConfigCallback callback, Runnable onAbandoned) {
-        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
+        ApkInstallAnalysisPort analysis = UiPortsApkExtract.apkExtractInstallAnalysis();
         UiStorePort.Store prefs =
-                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(getPackageName() + "_preferences");
         ApkSigningConfig base = analysis.loadSavedSigningConfig();
         String keyPath = base.keyPath;
         if (keyPath == null || keyPath.isEmpty()) {
@@ -2125,9 +2123,9 @@ public class APKExtractorActivity extends BaseActivity {
 
     private void requestSigningPassword(ApkSigningConfig base, SigningConfigCallback callback,
                                         Runnable onAbandoned) {
-        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
+        ApkInstallAnalysisPort analysis = UiPortsApkExtract.apkExtractInstallAnalysis();
         UiStorePort.Store prefs =
-                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(getPackageName() + "_preferences");
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
         EditText pwInput = new EditText(dialogContext);
@@ -2139,7 +2137,7 @@ public class APKExtractorActivity extends BaseActivity {
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(48, 24, 48, 24);
-        layout.addView(UiFields.wrap(dialogContext, pwInput, null, 0));
+        layout.addView(UiFields.wrap(pwInput, 0));
         layout.addView(cbRemember);
         boolean[] handled = {false};
         Runnable abandonOnce = () -> {
@@ -2403,11 +2401,17 @@ public class APKExtractorActivity extends BaseActivity {
         startActivity(Intent.createChooser(intent, rss.getString(R.string.share_apk)));
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    static void applyDialogChrome(AlertDialog dialog) {
+        DialogUtil.applyAppFont(dialog);
+    }
+
     public void styleAlertDialog(AlertDialog ad) {
         AppExecutors.runOnUiIfAlive(APKExtractorActivity.this, () -> {
             ad.show();
             DialogUtil.keepButtonsHorizontal(ad);
-            DialogUtil.applyAppFont(ad);
+            applyDialogChrome(ad);
         });
     }
 

@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorStatusOps.java",
+ "lines": 119,
+ "members": [
+  {
+   "name": "UnifiedEditorStatusOps",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "LINEBREAKS",
+   "mods": "private",
+   "type": "static final String[]",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "setupInteractiveStatusStrip",
+   "mods": "static",
+   "type": "void",
+   "start": 25,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "eolLabel",
+   "mods": "static",
+   "type": "String",
+   "start": 50,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "updateInteractiveStatusStrip",
+   "mods": "static",
+   "type": "void",
+   "start": 55,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "toggleLineEndings",
+   "mods": "static",
+   "type": "void",
+   "start": 83,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "refreshStatusStrip",
+   "mods": "static",
+   "type": "void",
+   "start": 98,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "showLinebreakDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 107,
+   "end": 117,
+   "doc": ""
+  }
+ ],
+ "sha": "1e7bf898598d"
+}

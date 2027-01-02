@@ -206,7 +206,8 @@ final class RbTextBindingsT2 {
                 context.getString(R.string.flutter_tools),
                 context.getString(R.string.frida_gadget),
                 context.getString(R.string.jiagu_unpack),
-                context.getString(R.string.privacy_audit_title)));
+                context.getString(R.string.privacy_audit_title),
+                context.getString(R.string.apk_endpoints_title)));
         ApkPermissionAnalysis.setTexts(() -> new ApkPermissionAnalysisTexts(
                 context.getString(R.string.perm_desc_foreground_service),
                 context.getString(R.string.perm_desc_dynamic_receiver),

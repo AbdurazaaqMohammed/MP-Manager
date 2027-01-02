@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/DirEntryHelper.java",
+ "lines": 102,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "dirListingCache",
+   "mods": "private",
+   "type": "final Map<String, String[]>",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "getUnusedDest",
+   "mods": "",
+   "type": "File",
+   "start": 30,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "dirHasEntry",
+   "mods": "",
+   "type": "boolean",
+   "start": 55,
+   "end": 96,
+   "doc": "Existence test inside one folder, backed by a single directory listing."
+  },
+  {
+   "name": "clearDirListingCache",
+   "mods": "",
+   "type": "void",
+   "start": 99,
+   "end": 101,
+   "doc": ""
+  }
+ ],
+ "sha": "39c9763b9817"
+}

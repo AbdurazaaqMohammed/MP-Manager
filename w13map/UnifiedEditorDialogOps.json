@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorDialogOps.java",
+ "lines": 67,
+ "members": [
+  {
+   "name": "UnifiedEditorDialogOps",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "showJumpToLineDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 24,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "showStatistics",
+   "mods": "public",
+   "type": "static void",
+   "start": 56,
+   "end": 66,
+   "doc": ""
+  }
+ ],
+ "sha": "be6371463602"
+}

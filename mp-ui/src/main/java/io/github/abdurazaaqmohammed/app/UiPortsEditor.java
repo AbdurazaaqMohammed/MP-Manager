@@ -26,4 +26,5 @@ public final class UiPortsEditor {
     public static io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules annotationValueRules() { return ServiceBridge.services().annotationValueRules(); }
     public static io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules manifestRules() { return ServiceBridge.services().manifestRules(); }
     public static io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors themeColors() { return ServiceBridge.services().themeColors(); }
+    public static io.github.abdurazaaqmohammed.domain.editor.dex.ClassExportPort classExport() { return ServiceBridge.services().classExport(); }
 }

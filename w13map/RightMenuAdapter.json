@@ -1,0 +1,567 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RightMenuAdapter.java",
+ "lines": 586,
+ "members": [
+  {
+   "name": "RightEntry",
+   "mods": "public",
+   "type": "record",
+   "start": 50,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "EntrySnapshot",
+   "mods": "private",
+   "type": "record",
+   "start": 54,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "onItemClicked",
+   "mods": "",
+   "type": "void",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "onCheckboxChanged",
+   "mods": "",
+   "type": "void",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "onMinimizedClicked",
+   "mods": "",
+   "type": "void",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "onMinimizedClosed",
+   "mods": "",
+   "type": "void",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "onHeaderToggle",
+   "mods": "",
+   "type": "void",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "onDragHandleTouched",
+   "mods": "",
+   "type": "void",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "onHideRequested",
+   "mods": "",
+   "type": "void",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Context",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "callbacks",
+   "mods": "private",
+   "type": "final Callbacks",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "entries",
+   "mods": "private",
+   "type": "final List<RightEntry>",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "lastSnapshots",
+   "mods": "private",
+   "type": "List<EntrySnapshot>",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "sectionOrder",
+   "mods": "private",
+   "type": "final List<String>",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "itemOrder",
+   "mods": "private",
+   "type": "final List<String>",
+   "start": 72,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "hiddenIds",
+   "mods": "private",
+   "type": "final Set<String>",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "collapsed",
+   "mods": "private",
+   "type": "final Map<String, Boolean>",
+   "start": 74,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "organizeMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 75,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "marqueeActive",
+   "mods": "private",
+   "type": "boolean",
+   "start": 76,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "hideSectionHeaders",
+   "mods": "private",
+   "type": "boolean",
+   "start": 77,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "animateToggleSection",
+   "mods": "private",
+   "type": "String",
+   "start": 78,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "hasMedia",
+   "mods": "private",
+   "type": "boolean",
+   "start": 79,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "mediaTitle",
+   "mods": "private",
+   "type": "String",
+   "start": 80,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "hasSearchResults",
+   "mods": "private",
+   "type": "boolean",
+   "start": 81,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "inSearchMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 82,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "showMinimizedInRight",
+   "mods": "private",
+   "type": "boolean",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "individualMinimized",
+   "mods": "private",
+   "type": "boolean",
+   "start": 84,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "minimizedItems",
+   "mods": "private",
+   "type": "final List<MinimizedEditors.Item>",
+   "start": 85,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "showSystemHidden",
+   "mods": "private",
+   "type": "boolean",
+   "start": 86,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "showManualHidden",
+   "mods": "private",
+   "type": "boolean",
+   "start": 87,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "setData",
+   "mods": "public",
+   "type": "void",
+   "start": 91,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "setOrganizeMode",
+   "mods": "public",
+   "type": "void",
+   "start": 134,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "isOrganizeMode",
+   "mods": "public",
+   "type": "boolean",
+   "start": 139,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "updateCheckboxValue",
+   "mods": "public",
+   "type": "void",
+   "start": 140,
+   "end": 155,
+   "doc": ""
+  },
+  {
+   "name": "setCollapsed",
+   "mods": "public",
+   "type": "void",
+   "start": 156,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "isCollapsed",
+   "mods": "public",
+   "type": "boolean",
+   "start": 162,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "getCollapsedSections",
+   "mods": "public",
+   "type": "Set<String>",
+   "start": 163,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "toggleHidden",
+   "mods": "public",
+   "type": "void",
+   "start": 170,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "isHidden",
+   "mods": "public",
+   "type": "boolean",
+   "start": 176,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "getHiddenIds",
+   "mods": "public",
+   "type": "Set<String>",
+   "start": 181,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "getSectionOrder",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 182,
+   "end": 182,
+   "doc": ""
+  },
+  {
+   "name": "getItemOrder",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 183,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "getEntry",
+   "mods": "public",
+   "type": "RightEntry",
+   "start": 184,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "setMarqueeActive",
+   "mods": "public",
+   "type": "void",
+   "start": 185,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "applyMarquee",
+   "mods": "private",
+   "type": "static void",
+   "start": 197,
+   "end": 226,
+   "doc": ""
+  },
+  {
+   "name": "buildSectionEntries",
+   "mods": "private",
+   "type": "List<RightEntry>",
+   "start": 228,
+   "end": 281,
+   "doc": ""
+  },
+  {
+   "name": "captureSnapshots",
+   "mods": "private",
+   "type": "List<EntrySnapshot>",
+   "start": 283,
+   "end": 294,
+   "doc": ""
+  },
+  {
+   "name": "dispatchEntriesDiff",
+   "mods": "private",
+   "type": "void",
+   "start": 296,
+   "end": 302,
+   "doc": ""
+  },
+  {
+   "name": "canDragMove",
+   "mods": "public",
+   "type": "boolean",
+   "start": 304,
+   "end": 311,
+   "doc": ""
+  },
+  {
+   "name": "dragMoveEntry",
+   "mods": "public",
+   "type": "boolean",
+   "start": 313,
+   "end": 342,
+   "doc": ""
+  },
+  {
+   "name": "dragMoveSectionBlock",
+   "mods": "private",
+   "type": "boolean",
+   "start": 344,
+   "end": 385,
+   "doc": ""
+  },
+  {
+   "name": "moveSingleItemWithNotify",
+   "mods": "private",
+   "type": "void",
+   "start": 387,
+   "end": 392,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 395,
+   "end": 397,
+   "doc": ""
+  },
+  {
+   "name": "getItemViewType",
+   "mods": "public",
+   "type": "int",
+   "start": 400,
+   "end": 403,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "ViewHolder",
+   "start": 407,
+   "end": 413,
+   "doc": ""
+  },
+  {
+   "name": "onViewAttachedToWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 416,
+   "end": 419,
+   "doc": ""
+  },
+  {
+   "name": "onViewDetachedFromWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 422,
+   "end": 425,
+   "doc": ""
+  },
+  {
+   "name": "onViewRecycled",
+   "mods": "public",
+   "type": "void",
+   "start": 428,
+   "end": 431,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 434,
+   "end": 545,
+   "doc": ""
+  },
+  {
+   "name": "viewType",
+   "mods": "",
+   "type": "final int",
+   "start": 548,
+   "end": 548,
+   "doc": ""
+  },
+  {
+   "name": "headerTitle",
+   "mods": "",
+   "type": "final TextView",
+   "start": 549,
+   "end": 549,
+   "doc": ""
+  },
+  {
+   "name": "headerDragHandle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 550,
+   "end": 550,
+   "doc": ""
+  },
+  {
+   "name": "headerToggle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 551,
+   "end": 551,
+   "doc": ""
+  },
+  {
+   "name": "optionIcon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 552,
+   "end": 552,
+   "doc": ""
+  },
+  {
+   "name": "optionText",
+   "mods": "",
+   "type": "final TextView",
+   "start": 553,
+   "end": 553,
+   "doc": ""
+  },
+  {
+   "name": "checkbox",
+   "mods": "",
+   "type": "final CompoundButton",
+   "start": 554,
+   "end": 554,
+   "doc": ""
+  },
+  {
+   "name": "closeButton",
+   "mods": "",
+   "type": "final ImageButton",
+   "start": 555,
+   "end": 555,
+   "doc": ""
+  },
+  {
+   "name": "hideButton",
+   "mods": "",
+   "type": "final ImageButton",
+   "start": 556,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "dragHandle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 557,
+   "end": 557,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 558,
+   "end": 584,
+   "doc": ""
+  }
+ ],
+ "sha": "39db5735095b"
+}

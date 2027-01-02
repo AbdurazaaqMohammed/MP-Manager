@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainSetupOps.java",
+ "lines": 274,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "",
+   "type": "void",
+   "start": 60,
+   "end": 242,
+   "doc": ""
+  },
+  {
+   "name": "setupPaneDivider",
+   "mods": "",
+   "type": "void",
+   "start": 244,
+   "end": 247,
+   "doc": ""
+  },
+  {
+   "name": "setupSystemBars",
+   "mods": "",
+   "type": "void",
+   "start": 249,
+   "end": 254,
+   "doc": ""
+  },
+  {
+   "name": "setupPullToRefresh",
+   "mods": "",
+   "type": "void",
+   "start": 256,
+   "end": 259,
+   "doc": ""
+  },
+  {
+   "name": "showBuildApkDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 261,
+   "end": 264,
+   "doc": ""
+  },
+  {
+   "name": "compileResourceFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 266,
+   "end": 269,
+   "doc": ""
+  },
+  {
+   "name": "compileSmaliFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 271,
+   "end": 273,
+   "doc": ""
+  }
+ ],
+ "sha": "319bf26a6343"
+}

@@ -1360,7 +1360,7 @@ public class ApkManifestEditor {
 
         AlertDialog d = dialogUtil.getDialogBuilder()
                 .setTitle(rss.getString(R.string.me_edit_prefix, entry.getMiddleTag().trim()))
-                .setView(UiFields.wrap(context, input, null, 16))
+                .setView(UiFields.wrap(input, 16))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                     String newVal = input.getText().toString();

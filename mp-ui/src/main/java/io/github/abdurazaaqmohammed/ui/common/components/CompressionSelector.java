@@ -5,7 +5,7 @@ import android.widget.AutoCompleteTextView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
+import io.github.abdurazaaqmohammed.ui.common.util.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 /** Binds the four APK compression choices to an existing field. */

@@ -17,7 +17,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfVersionNeedInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeAnalysisResult;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.ElfVersionInfo;
 

@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/DrawerStateOps.java",
+ "lines": 112,
+ "members": [
+  {
+   "name": "DrawerStateOps",
+   "mods": "",
+   "type": "private",
+   "start": 19,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "bindBookmarksSheet",
+   "mods": "static",
+   "type": "void",
+   "start": 22,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "bindDrawerListener",
+   "mods": "static",
+   "type": "void",
+   "start": 56,
+   "end": 111,
+   "doc": ""
+  }
+ ],
+ "sha": "cabecce5a078"
+}

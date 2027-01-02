@@ -1,0 +1,159 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexSaveController.java",
+ "lines": 543,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 171,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "saveCurrentTab",
+   "mods": "",
+   "type": "void",
+   "start": 174,
+   "end": 179,
+   "doc": ""
+  },
+  {
+   "name": "showCompilationOptionsDialog",
+   "mods": "",
+   "type": "void",
+   "start": 181,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "applyPersistedCompilationOptions",
+   "mods": "",
+   "type": "void",
+   "start": 190,
+   "end": 203,
+   "doc": "Restores the persisted compilation options (and starts the background compiler when the"
+  },
+  {
+   "name": "resetSessionCompilationOptions",
+   "mods": "",
+   "type": "void",
+   "start": 206,
+   "end": 214,
+   "doc": ""
+  },
+  {
+   "name": "isCompilationOptionsActive",
+   "mods": "",
+   "type": "boolean",
+   "start": 216,
+   "end": 225,
+   "doc": ""
+  },
+  {
+   "name": "tab",
+   "mods": "",
+   "type": "final DexEditorActivity.EditorTab",
+   "start": 228,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "code",
+   "mods": "",
+   "type": "final String",
+   "start": 229,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "TabSaveEntry",
+   "mods": "",
+   "type": "",
+   "start": 230,
+   "end": 233,
+   "doc": ""
+  },
+  {
+   "name": "saveMultipleTabs",
+   "mods": "public",
+   "type": "void",
+   "start": 237,
+   "end": 239,
+   "doc": ""
+  },
+  {
+   "name": "isBusinessDirtyTab",
+   "mods": "",
+   "type": "boolean",
+   "start": 242,
+   "end": 247,
+   "doc": ""
+  },
+  {
+   "name": "businessDirtyTabs",
+   "mods": "public",
+   "type": "List<DexEditorActivity.EditorTab>",
+   "start": 250,
+   "end": 256,
+   "doc": ""
+  },
+  {
+   "name": "saveMultipleTabsInternal",
+   "mods": "",
+   "type": "void",
+   "start": 258,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "saveType0Sequentially",
+   "mods": "private",
+   "type": "void",
+   "start": 285,
+   "end": 323,
+   "doc": ""
+  },
+  {
+   "name": "runLegacyTabSaves",
+   "mods": "private",
+   "type": "void",
+   "start": 325,
+   "end": 387,
+   "doc": ""
+  },
+  {
+   "name": "applySavedTabsState",
+   "mods": "private",
+   "type": "void",
+   "start": 389,
+   "end": 404,
+   "doc": ""
+  },
+  {
+   "name": "saveTab",
+   "mods": "",
+   "type": "void",
+   "start": 408,
+   "end": 491,
+   "doc": ""
+  },
+  {
+   "name": "observeSaveCompletion",
+   "mods": "private",
+   "type": "void",
+   "start": 498,
+   "end": 507,
+   "doc": "Observes one session-owned save future: applies the completion rule on"
+  },
+  {
+   "name": "finishSaveUi",
+   "mods": "private",
+   "type": "void",
+   "start": 510,
+   "end": 542,
+   "doc": ""
+  }
+ ],
+ "sha": "a1455a359832"
+}

@@ -1,0 +1,287 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchTask.java",
+ "lines": 596,
+ "members": [
+  {
+   "name": "editorActivity",
+   "mods": "",
+   "type": "DexEditorActivity",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "fragmentRef",
+   "mods": "final",
+   "type": "WeakReference<SearchFragment>",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "highlightQuery",
+   "mods": "final",
+   "type": "String query, path, type,",
+   "start": 74,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "finalIsNumberValid",
+   "mods": "final",
+   "type": "boolean searchSubfolders, matchCase, isRegex, exactlyMatch,",
+   "start": 75,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "typeIsClassName",
+   "mods": "private",
+   "type": "final boolean typeIsInteger,",
+   "start": 77,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "poolPrefilterEnabled",
+   "mods": "private",
+   "type": "final boolean queryHasDotOrSlash, queryHasNewline,",
+   "start": 78,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "excludeList",
+   "mods": "private",
+   "type": "final List<String> scopeClasses,",
+   "start": 79,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "excludeArray",
+   "mods": "private",
+   "type": "final String[]",
+   "start": 81,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "compiledPattern",
+   "mods": "final",
+   "type": "Pattern",
+   "start": 82,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "finalTargetValue",
+   "mods": "private",
+   "type": "final long",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "foundCount",
+   "mods": "final",
+   "type": "AtomicInteger",
+   "start": 84,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "final",
+   "type": "Handler",
+   "start": 85,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "openEditorsContent",
+   "mods": "final",
+   "type": "Map<String, String>",
+   "start": 86,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "ProgressManager",
+   "start": 87,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "",
+   "type": "volatile boolean",
+   "start": 88,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "isFinalized",
+   "mods": "private",
+   "type": "final AtomicBoolean",
+   "start": 89,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "lastProgressUpdateTime",
+   "mods": "final",
+   "type": "AtomicLong",
+   "start": 91,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "executor",
+   "mods": "",
+   "type": "volatile ExecutorService",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "dexMatchedStrings",
+   "mods": "private",
+   "type": "Map<DexBackedDexFile, Set<String>>",
+   "start": 93,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "queryCouldMatchHeader",
+   "mods": "private",
+   "type": "final boolean",
+   "start": 94,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "targetValue",
+   "mods": "",
+   "type": "long",
+   "start": 111,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "isNumberValid",
+   "mods": "",
+   "type": "boolean",
+   "start": 112,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "hq",
+   "mods": "",
+   "type": "String",
+   "start": 113,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "q",
+   "mods": "",
+   "type": "String",
+   "start": 116,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "q",
+   "mods": "",
+   "type": "",
+   "start": 118,
+   "end": 118,
+   "doc": ""
+  },
+  {
+   "name": "targetValue",
+   "mods": "",
+   "type": "",
+   "start": 119,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "hq",
+   "mods": "",
+   "type": "",
+   "start": 120,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "targetValue",
+   "mods": "",
+   "type": "",
+   "start": 122,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "hq",
+   "mods": "",
+   "type": "",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "isNumberValid",
+   "mods": "",
+   "type": "",
+   "start": 125,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "frag",
+   "mods": "",
+   "type": "SearchFragment",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "savedExcludes",
+   "mods": "",
+   "type": "String",
+   "start": 134,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "t",
+   "mods": "",
+   "type": "String",
+   "start": 137,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "lowerQuery",
+   "mods": "",
+   "type": "String",
+   "start": 153,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 163,
+   "end": 594,
+   "doc": ""
+  }
+ ],
+ "sha": "6f2b534d42a0"
+}

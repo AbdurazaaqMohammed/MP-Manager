@@ -2,4 +2,4 @@
 # The test prunes stale entries and fails once; commit the file and rerun.
 # Never grow. One entry per line: path -> fully.qualified.Target
 io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity
-io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity
+io/github/abdurazaaqmohammed/re/api/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity

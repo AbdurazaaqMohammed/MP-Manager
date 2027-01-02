@@ -1,4 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor.text;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 
 import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
@@ -6,7 +8,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
@@ -18,9 +19,9 @@ import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRecord;
 import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRepository;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.GlobalEditorPreviewHelper;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.GlobalEditorPreviewHelper;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter;
+import io.github.abdurazaaqmohammed.re.api.ManifestPermissionCommenter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -172,21 +173,21 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         volatile int loadToken;
     }
 
-    private DrawerLayout drawerLayout;
-    private FastScrollerRecyclerView tabsRecyclerView;
-    private TabRowAdapter tabAdapter;
-    private ImageButton btnUndo, btnRedo, btnSave, btnWebPreview, btnEdit, btnFile;
-    private int previewCheckToken = 0;
+    DrawerLayout drawerLayout;
+    FastScrollerRecyclerView tabsRecyclerView;
+    TextTabAdapter tabAdapter;
+    ImageButton btnUndo, btnRedo, btnSave, btnWebPreview, btnEdit, btnFile;
+    int previewCheckToken = 0;
 
-    private Uri currentFileUri;
-    private File currentFile;
-    private boolean axml;
-    private boolean abx;
-    private boolean manualFinish;
-    private List<ResEntry> resEntries;
+    Uri currentFileUri;
+    File currentFile;
+    boolean axml;
+    boolean abx;
+    boolean manualFinish;
+    List<ResEntry> resEntries;
 
     final List<EditorTab> tabs = new ArrayList<>();
-    private int currentIndex = -1;
+    int currentIndex = -1;
 
     public boolean isCurrentTabTailPending() {
         EditorTab tab = getCurrentTab();
@@ -229,29 +230,21 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     final Set<String> siblingScannedFolders = new HashSet<>();
     static final int MAX_AUTO_SIBLINGS = 50;
 
-    private UnifiedEditorFragment editorFragment;
+    UnifiedEditorFragment editorFragment;
     // shortcut: session snapshot writes need single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
     private final ExecutorService sessionWriter = Executors.newSingleThreadExecutor();
-    private TextSessionsHolder textSessionsHolder;
+    TextSessionController.TextSessionsHolder textSessionsHolder;
 
-    /** Holds one business session per open tab across configuration recreation. */
-    public static final class TextSessionsHolder extends ViewModel {
-        final Map<Long, EditorSession> sessions = new HashMap<>();
-
-        @Override
-        protected void onCleared() {
-            for (EditorSession session : sessions.values()) {
-                session.close();
-            }
-            sessions.clear();
-        }
-    }
-
-    private TextSessionsHolder textSessions() {
+    TextSessionController.TextSessionsHolder textSessions() {
         if (textSessionsHolder == null) {
-            textSessionsHolder = new ViewModelProvider(this).get(TextSessionsHolder.class);
+            textSessionsHolder = new ViewModelProvider(this)
+                    .get(TextSessionController.TextSessionsHolder.class);
         }
         return textSessionsHolder;
+    }
+
+    boolean wasMinimizedFinishForOps() {
+        return wasMinimizedFinish();
     }
 
     EditorSession sessionFor(EditorTab tab) {
@@ -262,7 +255,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         CharSequence initial = tab.document != null ? tab.document
                 : (tab.content != null ? tab.content
                 : (tab.pendingDecoded != null ? tab.pendingDecoded : ""));
-        EditorSession session = ServiceLocator.get().editorSessionFactory()
+        EditorSession session = UiPortsEditor.editorSessionFactory()
                 .create(docId, initial.toString());
         sessions.put(tab.id, session);
         return session;
@@ -441,14 +434,14 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return source != null ? source : "default";
     }
 
-    private File sessionFile() {
+    File sessionFile() {
         String source = sessionSource();
         return new File(getCacheDir(), source == null ? "text_editor_session.json"
                 : "text_editor_session_" + Integer.toHexString(source.hashCode()) + ".json");
     }
 
     private TextSessionRepository sessionStore() {
-        return ServiceLocator.get().textSessionStore(getCacheDir(), sessionSourceKey());
+        return UiPortsEditor.textSessionStore(getCacheDir(), sessionSourceKey());
     }
 
     void persistSession() {
@@ -641,7 +634,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
         tabsRecyclerView = findViewById(R.id.tabs_recycler_view);
         tabsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-        tabAdapter = new TabRowAdapter();
+        tabAdapter = new TextTabAdapter(this);
         tabsRecyclerView.setAdapter(tabAdapter);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
@@ -749,51 +742,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return MinimizedEditors.formatTitle(baseName, parentName);
     }
 
-    private class TabRowAdapter extends RecyclerView.Adapter<TabRowAdapter.TabVH> {
-
-        private static class TabVH extends RecyclerView.ViewHolder {
-            final TextView title;
-            final View close;
-
-            TabVH(@NonNull View itemView) {
-                super(itemView);
-                title = itemView.findViewById(R.id.tab_title);
-                close = itemView.findViewById(R.id.tab_close);
-            }
-        }
-
-        @NonNull
-        @Override
-        public TabVH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new TabVH(getLayoutInflater().inflate(R.layout.editor_tab_item, parent, false));
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull TabVH holder, int position) {
-            EditorTab tab = tabs.get(position);
-            holder.title.setText(getTabLabel(tab));
-            holder.title.setTextColor(position == currentIndex
-                    ? MaterialColors.getColor(holder.title, android.R.attr.colorPrimary, Color.BLUE)
-                    : MaterialColors.getColor(holder.title, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
-            holder.close.setOnClickListener(v -> {
-                int pos = holder.getBindingAdapterPosition();
-                if (pos >= 0) closeTab(pos);
-            });
-            holder.itemView.setOnClickListener(v -> {
-                int pos = holder.getBindingAdapterPosition();
-                if (pos >= 0) {
-                    selectTab(pos);
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                }
-            });
-        }
-
-        @Override
-        public int getItemCount() {
-            return tabs.size();
-        }
-    }
-
     void updateTabsList() {
         syncAllTabDirty();
         if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
@@ -809,7 +757,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         toolbar.setSubtitle(t != null ? t.title : null);
     }
 
-    private void selectTab(int index) {
+    void selectTab(int index) {
         if (index < 0 || index >= tabs.size()) return;
         UnifiedEditorFragment f = getFragment();
 
@@ -862,7 +810,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         tabsRecyclerView.scrollToPosition(index);
     }
 
-    private void addTabAndOpen(EditorTab tab) {
+    void addTabAndOpen(EditorTab tab) {
         tabs.add(tab);
         // selectTab() starts the load, so this tab is read exactly once.
         selectTab(tabs.size() - 1);
@@ -875,7 +823,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      * is one tap. Runs once per folder per activity; elevated (root/Shizuku)
      * siblings are added as lazy root tabs and staged only when selected.
      */
-    private void maybeAutoOpenSiblings(final EditorTab source) {
+    void maybeAutoOpenSiblings(final EditorTab source) {
         if (source == null || source.axml || source.abx || source.pendingDecoded != null) return;
         if (source.zipFilePath != null && !source.zipFilePath.isEmpty()) return;
         boolean elevated = source.rootOriginalPath != null && !source.rootOriginalPath.isEmpty()
@@ -1147,7 +1095,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return null;
     }
 
-    private void offerLargeFileWarning(final EditorTab tab,
+    void offerLargeFileWarning(final EditorTab tab,
                                        final int token) {
         if (isFinishing() || isDestroyed() || tab.loadToken != token || !tabs.contains(tab)) return;
         String path = tab.file != null ? tab.file.getAbsolutePath() : null;
@@ -1253,7 +1201,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         applyDialogChrome(dialog);
     }
 
-    private void loadTabContent(EditorTab tab) {
+    void loadTabContent(EditorTab tab) {
         if (tab == null) return;
         tab.loading = true;
         tab.loadFailed = false;
@@ -1372,7 +1320,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         MpFeedback.show(this, message, findViewById(R.id.bottomBar));
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
+    void feedback(@androidx.annotation.StringRes int resId) {
         feedback(getString(resId));
     }
 
@@ -1575,7 +1523,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         saveTabText(tab, text, null);
     }
 
-    private void saveTabText(EditorTab tab, String text, Runnable onDone) {
+    void saveTabText(EditorTab tab, String text, Runnable onDone) {
         if (tab.tailLoading || tab.tailIncomplete) {
             feedback(getString(tab.tailIncomplete ? R.string.cannot_open_item : R.string.loading));
             return;
@@ -1752,9 +1700,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             TextFileEncoding encoding, String text, Runnable onDone, @Nullable TransferControl control) {
         try {
             if (control != null) control.checkpoint();
-            DocumentRepository repository = ServiceLocator.get().textDocumentRepository(
+            DocumentRepository repository = UiPortsEditor.textDocumentRepository(
                     tab.file.toPath(), () -> tab.textEncoding,
-                    () -> ServiceLocator.get().genBackup(), control);
+                    () -> UiPortsPrefs.genBackup(), control);
             SaveResult result = repository.save(snapshot).get();
             if (result.status() == SaveResult.Status.FAILED) {
                 Throwable failure = result.failure();
@@ -1897,19 +1845,19 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     /** "Save a copy": pick a destination folder and write the buffer there. */
-    private void pickSaveCopyDir(EditorTab tab, String text) {
+    void pickSaveCopyDir(EditorTab tab, String text) {
         pickSaveCopyDir(tab, text, false);
     }
 
-    private void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy) {
+    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy) {
         pickSaveCopyDir(tab, text, isExportCopy, false);
     }
 
-    private void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy, boolean plainXml) {
+    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy, boolean plainXml) {
         pickSaveCopyDir(tab, text, isExportCopy, plainXml, false);
     }
 
-    private void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy,
+    void pickSaveCopyDir(EditorTab tab, String text, boolean isExportCopy,
                                  boolean plainXml, boolean compiledAxml) {
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
@@ -2017,7 +1965,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return output.toByteArray();
     }
 
-    private String tabText(EditorTab tab) {
+    String tabText(EditorTab tab) {
         return tab.document != null ? tab.document.toString() : (tab.content == null ? "" : tab.content);
     }
 
@@ -2290,7 +2238,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         pickSaveCopyDir(t, f.getEditor().getText().toString(), false, false, true);
     }
 
-    private boolean isXmlFile(EditorTab tab) {
+    boolean isXmlFile(EditorTab tab) {
         try {
             String name = null;
             if (tab.file != null) name = tab.file.getName();
@@ -2583,7 +2531,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private void backupForSave(File directFile, String rootOriginal) {
         try {
-            if (!ServiceLocator.get().genBackup()) return;
+            if (!UiPortsPrefs.genBackup()) return;
             if (rootOriginal != null) {
                 if (PrivilegeManager.Files.fileOpsOn(this) && PrivilegeManager.Files.exists(this, rootOriginal)) {
                     File bak = new File(rootOriginal + ".bak");
@@ -2599,7 +2547,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
     }
 
-    private void saveFile() {
+    void saveFile() {
         UnifiedEditorFragment f = getFragment();
         if (f == null || f.getEditor() == null) return;
         EditorTab tab = getCurrentTab();
@@ -2607,7 +2555,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         saveFile(null);
     }
 
-    private void saveButtonFlow() {
+    void saveButtonFlow() {
         UnifiedEditorFragment f = getFragment();
         EditorTab tab = getCurrentTab();
         if (f == null || f.getEditor() == null || tab == null) return;
@@ -2623,7 +2571,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         });
     }
 
-    private void finishWithArchiveResult(EditorTab tab) {
+    void finishWithArchiveResult(EditorTab tab) {
         if (tab == null) return;
         manualFinish = true;
         Uri dataUri = tab.fileUri != null ? tab.fileUri
@@ -2640,7 +2588,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         finish();
     }
 
-    private void saveFile(Runnable onDone) {
+    void saveFile(Runnable onDone) {
         UnifiedEditorFragment f = getFragment();
         if (f == null || f.getEditor() == null) {
             if (onDone != null) onDone.run();
@@ -2697,9 +2645,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     return;
                 }
                 if (plainSession != null && repoSnapshot != null) {
-                    SaveResult result = ServiceLocator.get().textDocumentRepository(
+                    SaveResult result = UiPortsEditor.textDocumentRepository(
                             tab.file.toPath(), () -> tab.textEncoding,
-                            () -> ServiceLocator.get().genBackup(), progress.control())
+                            () -> UiPortsPrefs.genBackup(), progress.control())
                             .save(repoSnapshot).get();
                     if (result.status() == SaveResult.Status.FAILED) {
                         tab.dirtyHold = true;

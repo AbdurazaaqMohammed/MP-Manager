@@ -2,13 +2,13 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownPreviewActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
+import io.github.abdurazaaqmohammed.domain.editor.text.CustomSyntaxInfo;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
@@ -30,7 +30,7 @@ import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerMigration;
 import io.github.abdurazaaqmohammed.util.Exceptions;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
@@ -149,6 +149,8 @@ import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorMergeDecisionRules;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -159,7 +161,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private static final String[] LINEBREAKS = { "LF (\\n)", "CRLF (\\r\\n)", "CR (\\r)" };
 
     // Storage key for editor search history; string preserved across the domain store switch.
-    private static final String KEY_EDITOR_SEARCH = "editor_search_history";
+    static final String KEY_EDITOR_SEARCH = "editor_search_history";
 
     public static final String[] SYMBOLS = {
             "->", "{", "}", "(", ")",
@@ -175,10 +177,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             ">", "[", "]", ":"
     };
 
-    private CodeEditor editor;
-    private TextActionWindow currentActionWindow;
-    private String lastMenuOrderSnapshot;
-    private final ActivityResultLauncher<Intent> externalEditorLauncher =
+    CodeEditor editor;
+    TextActionWindow currentActionWindow;
+    String lastMenuOrderSnapshot;
+    final ActivityResultLauncher<Intent> externalEditorLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 try {
                     if (currentActionWindow != null) {
@@ -188,11 +190,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 } catch (Exception ignored) {
                 }
             });
-    private String pendingExportSyntaxScope;
-    private String pendingExportSyntaxLabel;
-    private boolean pendingExportSyntaxCustom;
-    private boolean pendingExportAsMtsx;
-    private final ActivityResultLauncher<Intent> syntaxExportLauncher =
+    String pendingExportSyntaxScope;
+    String pendingExportSyntaxLabel;
+    boolean pendingExportSyntaxCustom;
+    boolean pendingExportAsMtsx;
+    final ActivityResultLauncher<Intent> syntaxExportLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result == null || result.getResultCode() != Activity.RESULT_OK
                         || result.getData() == null || result.getData().getData() == null) {
@@ -238,7 +240,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 final Context appContext = ctx.getApplicationContext();
                 final android.net.Uri uri = result.getData().getData();
                 AppExecutors.io().execute(() -> {
-                    CustomSyntaxManager.CustomSyntaxInfo imported = null;
+                    CustomSyntaxInfo imported = null;
                     Exception error = null;
                     try {
                         imported = CustomSyntaxManager.importSyntax(appContext, uri);
@@ -246,7 +248,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                         error = e;
                         Log.e("UnifiedEditor", "Syntax import failed", e);
                     }
-                    final CustomSyntaxManager.CustomSyntaxInfo info = imported;
+                    final CustomSyntaxInfo info = imported;
                     final Exception err = error;
                     if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                         AppExecutors.runOnUiIfAlive(act, () -> {
@@ -263,65 +265,63 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     }
                 });
             });
-    private LinearLayout searchPanel, replacePanel, linearHeader;
-    private SymbolDrawerView symbolInputView;
-    private SoraSymbolActionHost symbolActionHost;
-    private TextInputLayout searchInputLayout;
-    private EditText searchInput, replaceInput;
-    private View btnSearchPrev, btnSearchNext, btnReplaceToggle, btnSearchMenu, btnStopSearch;
-    private MaterialButton btnReplaceAll;
-    //private SymbolInputView symbolInput;
-    private ProgressBar loadingProgress;
-    private TextView textviewLineNo, methodName, textviewLeft;
-    //private View symbolInputContainer;
+    LinearLayout searchPanel, replacePanel, linearHeader;
+    SymbolDrawerView symbolInputView;
+    SoraSymbolActionHost symbolActionHost;
+    TextInputLayout searchInputLayout;
+    EditText searchInput, replaceInput;
+    View btnSearchPrev, btnSearchNext, btnReplaceToggle, btnSearchMenu, btnStopSearch;
+    MaterialButton btnReplaceAll;
+    ProgressBar loadingProgress;
+    TextView textviewLineNo, methodName, textviewLeft;
 
-    private String className = "";
-    private String title = "";
+    String className = "";
+    String title = "";
     // Real file name backing this editor, used to auto-detect the syntax.
-    private String fileName = null;
+    String fileName = null;
     // Syntax request bookkeeping: scope requested last, worker generation and the
     // language actually live on the editor. The policy must decide from the real
     // editor state instead of a recorded scope alone, otherwise a scope that
     // matches a previous request is never re-applied after the editor view is
     // recreated (config change) or after a dropped/failed async load, which left
     // XML/AndroidManifest.xml intermittently without highlighting.
-    private final SyntaxApplyPolicy syntaxPolicy = new SyntaxApplyPolicy();
-    private int type = TYPE_TEXT;
-    private boolean isSmali = false;
-    private String initialContentText;
+    final SyntaxApplyPolicy syntaxPolicy = new SyntaxApplyPolicy();
+    int type = TYPE_TEXT;
+    boolean isSmali = false;
+    String initialContentText;
     // shortcut: legacy dirty flag for non-DEX text editors only.
     // PagedTextEditorActivity still calls markSaved(). DEX smali tabs
     // use isBusinessDirty(); do not read this flag on the DEX path.
-    private boolean saved = true;
-    private boolean axml = false;
+    boolean saved = true;
+    boolean axml = false;
     /** ARSC resource editor uses a dedicated MT Manager-style highlighter, not generic XML. */
-    private boolean arscResourceSyntax = false;
+    boolean arscResourceSyntax = false;
 
-    private boolean matchCase = false, regex = false, wholeWord = false, replaceMode = false;
-    private String lastSearchQuery;
-    private Integer lastSearchType;
-    private boolean lastIgnoreCase;
-    private int pendingReplaceGeneration = 0;
-    private final List<int[]> navigationHistory = new ArrayList<>();
-    private int historyPointer = -1;
-    private boolean isNavigating = false;
+    boolean matchCase = false, regex = false, wholeWord = false, replaceMode = false;
+    String lastSearchQuery;
+    Integer lastSearchType;
+    boolean lastIgnoreCase;
+    int pendingReplaceGeneration = 0;
+    final List<int[]> navigationHistory = new ArrayList<>();
+    int historyPointer = -1;
+    boolean isNavigating = false;
 
-    private boolean isClosing = false, isReload = false, isInitializing = true, contentApplied = false;
-    private EditorPositionManager positionManager;
-    private UiStorePort.Store editorPrefs, sharedPreferences;
-    private UiStorePort.Store.Editor preferencesEditor;
-    private PackageManager packageManager;
-    private String savedFont = "normal";
-    private SmaliCursorUtils.MethodInfo currentMethodInfo;
+    boolean isClosing = false, isReload = false, isInitializing = true, contentApplied = false;
+    EditorPositionManager positionManager;
+    UiStorePort.Store editorPrefs, sharedPreferences;
+    UiStorePort.Store.Editor preferencesEditor;
+    PackageManager packageManager;
+    String savedFont = "normal";
+    SmaliCursorUtils.MethodInfo currentMethodInfo;
 
     private static boolean tmRegistered = false;
     private static volatile String[] cachedInstructions;
     private static String cachedThemeName;
 
     /** Signature of the editor theme state this fragment last applied (epoch diff). */
-    private String appliedThemeSignature;
+    String appliedThemeSignature;
     /** Registry backing the currently live TextMate language (null = global). */
-    private ThemeRegistry lastTextMateRegistry;
+    ThemeRegistry lastTextMateRegistry;
 
     // Built-in scopes use assets/fast_syntaxes; TextMate initializes lazily only for user custom syntaxes.
     private static final String[] SYNTAX_LABELS = {
@@ -350,7 +350,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         default void onSaveAsPlainRequested() { }
         default void onSaveAsAxmlRequested() { }
     }
-    private EditorCallback callback;
+    EditorCallback callback;
     private static final ConcurrentHashMap<String, String> COMPLETED_JSON_TRANSLATIONS =
             new ConcurrentHashMap<>();
 
@@ -360,8 +360,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private java.io.File pendingJsonTranslationFile;
-    private final ActivityResultLauncher<Intent> jsonTranslationLauncher =
+    java.io.File pendingJsonTranslationFile;
+    final ActivityResultLauncher<Intent> jsonTranslationLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 java.io.File staged = pendingJsonTranslationFile;
                 pendingJsonTranslationFile = null;
@@ -503,7 +503,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private void initViews(View view) {
+    void initViews(View view) {
         editor = view.findViewById(R.id.editor);
         symbolInputView = view.findViewById(R.id.symbol_input_view);
         searchPanel = view.findViewById(R.id.search_panel);
@@ -562,8 +562,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         setupInteractiveStatusStrip(view);
 
         positionManager = EditorPositionManager.getInstance(requireContext());
-        editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
-        sharedPreferences = ServiceLocator.get().uiStore().open("SelectedTranslationPackageName");
+        editorPrefs = UiPortsPrefs.uiStore().open("editor_prefs");
+        sharedPreferences = UiPortsPrefs.uiStore().open("SelectedTranslationPackageName");
         preferencesEditor = sharedPreferences.edit();
         packageManager = requireContext().getPackageManager();
 
@@ -712,7 +712,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
     }
 
-    private void initializeLogic() {
+    void initializeLogic() {
         savedFont = SettingsFragment.getFontType(requireContext());
         editor.setLineNumberEnabled(resolveShowLineNumbers(editorPrefs));
         editor.subscribeEvent(ContentChangeEvent.class, (event, unsubscribe) -> {
@@ -779,9 +779,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
     }
 
-    private TextView statusCursorBtn;
-    private TextView statusEolBtn;
-    private TextView statusCharsetBtn;
+    TextView statusCursorBtn;
+    TextView statusEolBtn;
+    TextView statusCharsetBtn;
 
     private void setupInteractiveStatusStrip(@NonNull View root) {
         statusCursorBtn = root.findViewById(R.id.status_cursor_btn);
@@ -813,7 +813,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 : separator == LineSeparator.CR ? "CR" : "LF";
     }
 
-    private void updateInteractiveStatusStrip() {
+    void updateInteractiveStatusStrip() {
         if (editor == null) return;
         if (statusCursorBtn != null) {
             int line = editor.getCursor().getLeftLine();
@@ -1026,7 +1026,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
      * changed value means the user edited the menu, so loadEditorSettings
      * constructs a fresh TextActionWindow from the new JSON.
      */
-    private void reloadActionWindowIfMenuOrderChanged() {
+    void reloadActionWindowIfMenuOrderChanged() {
         if (editorPrefs == null || editor == null) return;
         String current = editorPrefs.getString("menu_order", null);
         if (java.util.Objects.equals(current, lastMenuOrderSnapshot)) return;
@@ -1094,7 +1094,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                             ? new CustomAutoComplete(editor, smaliInstr, language)
                             : language;
                     ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
-                            innerLang, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(targetScope))
+                            innerLang, editor, io.github.abdurazaaqmohammed.ui.editor.StructuredCodeFormatter.forScope(targetScope))
                             .setHighlightSmaliMethods(targetScope.contains("smali"));
                     editor.setEditorLanguage(wrapper);
                     lastTextMateRegistry = customLang != null ? editorRegistry : null;
@@ -1172,35 +1172,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
      * through the epoch-diff fallback in {@link #maybeApplyThemeInPlace()}.
      */
     public void applyThemeInPlace() {
-        if (editor == null || !isAdded() || isClosing) return;
-        try {
-            // The update path is idempotent and only replaces the language /
-            // scheme; the Content, cursor and scroll position stay intact.
-            updateEditorUI();
-            // Restore the read-only state that onResume would otherwise
-            // re-apply, so a mid-session refresh never unlocks a tab.
-            Activity activity = getActivity();
-            if ((isSmali || type == TYPE_JAVA) && activity instanceof DexEditorActivity) {
-                DexEditorActivity.EditorTab tab =
-                        ((DexEditorActivity) activity).getTabForClassName(className, type == TYPE_JAVA ? 1 : 0);
-                if (tab != null) {
-                    if (type == TYPE_JAVA) editor.setEditable(false);
-                    else editor.setEditable(!tab.isReadOnly);
-                }
-            }
-            ThemePackEditorColors.refreshActivityChrome(activity);
-            if (currentActionWindow != null) {
-                currentActionWindow.applyTheme();
-            }
-        } catch (Exception e) {
-            Log.e("UnifiedEditor", "In-place theme refresh failed", e);
-            // Keep at least the surface colors correct on the live scheme.
-            try {
-                applyPackEditorColors();
-            } catch (Exception ignored) {
-            }
-        }
-        recordAppliedThemeSignature();
+        UnifiedEditorSyntaxUiOps.applyThemeInPlace(this);
     }
 
     /**
@@ -1294,7 +1266,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void applyPreferences() {
-        UiStorePort.Store editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
+        UiStorePort.Store editorPrefs = UiPortsPrefs.uiStore().open("editor_prefs");
         if (FastSyntaxRegistry.isFastLanguageActive(editor)
                 || (!isSmali && syntaxPolicy.requestedScope() == null)) {
             applySchemePreference();
@@ -1337,7 +1309,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (arscResourceSyntax) ArscResourceLanguage.applyColors(editor.getColorScheme());
     }
 
-    private static void syncLanguageTabSize(Language lang, int tabSize) {
+    static void syncLanguageTabSize(Language lang, int tabSize) {
         if (lang instanceof ColorPreviewLanguageWrapper) {
             lang = ((ColorPreviewLanguageWrapper) lang).getDelegate();
         }
@@ -1436,8 +1408,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public CodeEditor getEditor() { return editor; }
 
     // Wiring scaffold. Lane U1 owns the real binding implementation.
-    private EditorSession businessSession;
-    private SoraEditorBinding soraBinding;
+    EditorSession businessSession;
+    SoraEditorBinding soraBinding;
 
     /**
      * Binds one business session to this view. Binding the same session
@@ -1631,12 +1603,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return true;
     }
 
-    private boolean largeFileMode;
-    private boolean hasUltraLongLine;
+    boolean largeFileMode;
+    boolean hasUltraLongLine;
     @Nullable
-    private Boolean sessionWordWrapOverride;
+    Boolean sessionWordWrapOverride;
     @Nullable
-    private Boolean lastObservedPrefWordWrap;
+    Boolean lastObservedPrefWordWrap;
 
     private boolean resolveEffectiveWordWrap() {
         return resolveEffectiveWordWrap(
@@ -1852,7 +1824,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             lastSearchType = type;
             lastIgnoreCase = ignoreCase;
             if (!query.trim().isEmpty() && getContext() != null) {
-                ServiceLocator.get().searchHistoryStore().push(KEY_EDITOR_SEARCH, query);
+                UiPortsFiles.searchHistoryStore().push(KEY_EDITOR_SEARCH, query);
             }
             jumpWhenReady(searcher, 0, next);
         } catch (PatternSyntaxException e) {
@@ -1961,7 +1933,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 lastSearchType = type;
                 lastIgnoreCase = ignoreCase;
                 if (!queryStr.trim().isEmpty() && getContext() != null) {
-                    ServiceLocator.get().searchHistoryStore().push(KEY_EDITOR_SEARCH, queryStr);
+                    UiPortsFiles.searchHistoryStore().push(KEY_EDITOR_SEARCH, queryStr);
                 }
                 editor.postDelayed(() -> ensureSearchReadyAndRun(replaceAll, replacement, 1, gen), 60);
                 return;
@@ -2210,7 +2182,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         String original = editor.getText().toString();
         Activity activity = getActivity();
         AppExecutors.io().execute(() -> {
-            String cleaned = io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner
+            String cleaned = io.github.abdurazaaqmohammed.re.api.DexControlFlowCleaner
                     .cleanSmaliControlFlow(original);
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (!isAdded() || editor == null
@@ -2260,7 +2232,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int tabSize = 4;
         if (!compress && ctx != null) {
             try {
-                tabSize = Integer.parseInt(ServiceLocator.get().uiStore().open("editor_prefs")
+                tabSize = Integer.parseInt(UiPortsPrefs.uiStore().open("editor_prefs")
                         .getString("pref_tab_size", "4"));
             } catch (Exception ignored) {}
         }
@@ -2425,7 +2397,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     sessionWordWrapOverride = ww;
                     lastObservedPrefWordWrap = ww;
                     editor.setWordwrap(ww, antiWordBreak, true);
-                    UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
+                    UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("editor_prefs");
                     prefs.edit()
                             .putBoolean("wrap_text", ww)
                             .putBoolean("pref_word_wrap", ww)
@@ -2952,8 +2924,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 entries.add(new SyntaxEntry(SYNTAX_LABELS[i], SYNTAX_SCOPES[i], false));
             }
         }
-        List<CustomSyntaxManager.CustomSyntaxInfo> customList = CustomSyntaxManager.listCustomSyntaxes(context);
-        for (CustomSyntaxManager.CustomSyntaxInfo info : customList) {
+        List<CustomSyntaxInfo> customList = CustomSyntaxManager.listCustomSyntaxes(context);
+        for (CustomSyntaxInfo info : customList) {
             entries.add(new SyntaxEntry(info.displayName, info.scopeName, true));
         }
         return entries;
@@ -3200,7 +3172,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 ? new CustomAutoComplete(editor, smaliInstr, language)
                 : language;
         ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
-                langToWrap, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(reqScope));
+                langToWrap, editor, io.github.abdurazaaqmohammed.ui.editor.StructuredCodeFormatter.forScope(reqScope));
         if (isSmali || (reqScope != null && reqScope.contains("smali"))) {
             wrapper.setHighlightSmaliMethods(true);
         }
@@ -3361,12 +3333,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private void setClipboard(CharSequence text) {
+    void setClipboard(CharSequence text) {
         ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
         clipboard.setPrimaryClip(ClipData.newPlainText("editor_text", text));
     }
 
-    private CharSequence getClipboard() {
+    CharSequence getClipboard() {
         ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard.hasPrimaryClip() && clipboard.getPrimaryClip().getItemCount() > 0)
             return clipboard.getPrimaryClip().getItemAt(0).getText();
@@ -3517,7 +3489,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private class TextActionCallback implements TextActionWindow.ItemClickCallBack {
+    class TextActionCallback implements TextActionWindow.ItemClickCallBack {
         private final String currentClassName;
         TextActionCallback(String className) { this.currentClassName = className; }
 

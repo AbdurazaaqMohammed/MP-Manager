@@ -6,7 +6,6 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.endpoints.ApkEndpointEntry;
 import io.github.abdurazaaqmohammed.domain.apk.endpoints.ApkEndpointReport;
 import io.github.abdurazaaqmohammed.domain.apk.endpoints.EndpointCategory;
@@ -19,9 +18,11 @@ import io.github.abdurazaaqmohammed.domain.apk.endpoints.EndpointEvidence;
 public final class McpEndpointTools {
 
     private final McpApkTools apkTools;
+    private final io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools endpoints;
 
-    public McpEndpointTools(McpApkTools apkTools) {
+    public McpEndpointTools(McpApkTools apkTools, io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools endpoints) {
         this.apkTools = apkTools;
+        this.endpoints = endpoints;
     }
 
     public JsonObject extractEndpoints(JsonObject args) throws McpJson.McpToolException {
@@ -47,11 +48,11 @@ public final class McpEndpointTools {
         int maxResults = Math.max(1, Math.min(5000, McpJson.intVal(args, "max_results", 500)));
         ApkEndpointReport report;
         try {
-            report = ServiceLocator.get().apkToolsEndpoints().extract(apk);
+            report = endpoints.extract(apk);
         } catch (Exception e) {
             throw new McpJson.McpToolException("Endpoint extraction failed: " + e.getMessage());
         }
-        List<ApkEndpointEntry> matched = ServiceLocator.get().apkToolsEndpoints()
+        List<ApkEndpointEntry> matched = endpoints
                 .filter(report, filter, category);
         JsonArray results = new JsonArray();
         int returned = Math.min(matched.size(), maxResults);

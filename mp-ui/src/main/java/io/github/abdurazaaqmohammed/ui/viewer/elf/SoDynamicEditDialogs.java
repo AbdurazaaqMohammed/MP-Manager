@@ -17,7 +17,7 @@ import java.io.IOException;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.elf.ElfDynamicEditor;
+import io.github.abdurazaaqmohammed.re.api.ElfDynamicEditor;
 import io.github.abdurazaaqmohammed.re.api.ElfStructureData;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;

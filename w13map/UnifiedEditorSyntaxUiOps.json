@@ -1,0 +1,111 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSyntaxUiOps.java",
+ "lines": 303,
+ "members": [
+  {
+   "name": "UnifiedEditorSyntaxUiOps",
+   "mods": "",
+   "type": "private",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "reloadActionWindowIfMenuOrderChanged",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 47,
+   "doc": "Rebuilds the floating text-action menu when the customize screen changed"
+  },
+  {
+   "name": "loadEditorSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 49,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "updateEditorUI",
+   "mods": "static",
+   "type": "void",
+   "start": 78,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "tryApplyFastSyntax",
+   "mods": "static",
+   "type": "boolean",
+   "start": 137,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "onCustomSyntaxesLoaded",
+   "mods": "static",
+   "type": "void",
+   "start": 141,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "applySchemePreference",
+   "mods": "static",
+   "type": "void",
+   "start": 146,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "applyPackEditorColors",
+   "mods": "static",
+   "type": "void",
+   "start": 176,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "applyThemeInPlace",
+   "mods": "static",
+   "type": "void",
+   "start": 193,
+   "end": 223,
+   "doc": "Rebuilds ONLY the editor color scheme (and the TextMate theme when the"
+  },
+  {
+   "name": "themeChangedSinceLastApply",
+   "mods": "static",
+   "type": "boolean",
+   "start": 229,
+   "end": 236,
+   "doc": "True when the theme/pack state changed since this fragment last applied"
+  },
+  {
+   "name": "maybeApplyThemeInPlace",
+   "mods": "static",
+   "type": "void",
+   "start": 243,
+   "end": 249,
+   "doc": "onResume fallback: applies the theme in place when the epoch/theme"
+  },
+  {
+   "name": "recordAppliedThemeSignature",
+   "mods": "static",
+   "type": "void",
+   "start": 252,
+   "end": 258,
+   "doc": ""
+  },
+  {
+   "name": "applyPreferences",
+   "mods": "static",
+   "type": "void",
+   "start": 260,
+   "end": 302,
+   "doc": ""
+  }
+ ],
+ "sha": "6d52b58cfd92"
+}

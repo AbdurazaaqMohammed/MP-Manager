@@ -1,0 +1,55 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/ShizukuFileOps.java",
+ "lines": 68,
+ "members": [
+  {
+   "name": "appContext",
+   "mods": "private",
+   "type": "static Context",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "init",
+   "mods": "public",
+   "type": "static void",
+   "start": 26,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "materialize",
+   "mods": "public",
+   "type": "static File",
+   "start": 32,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "involvesShizukuPath",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 43,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "shellCopy",
+   "mods": "public",
+   "type": "static File",
+   "start": 51,
+   "end": 57,
+   "doc": "Copy src into destFolder via shell (cp -r). Returns the created file, or null on failure."
+  },
+  {
+   "name": "shellMove",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 60,
+   "end": 67,
+   "doc": ""
+  }
+ ],
+ "sha": "2ed11f1ba288"
+}

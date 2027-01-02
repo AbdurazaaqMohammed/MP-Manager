@@ -21,6 +21,7 @@ import java.io.File;
 import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.ToolbarTitlePopup;
@@ -38,7 +39,7 @@ final class ArscTextDrawerHelper {
     private final ApkEditorSwitcher.DrawerSwitchRow dexRow;
     private final ApkEditorSwitcher.DrawerSwitchRow arscRow;
     private final ToolbarTitlePopup titlePopup;
-    private ApkEditorSwitcher.Target dexSwitchTarget;
+    private ApkEditorSwitchTargets.Target dexSwitchTarget;
 
     private ArscTextDrawerHelper(BaseActivity activity, MaterialToolbar toolbar, View mainContent,
                                  Intent launchIntent, File arscFile, File apkFile,
@@ -116,7 +117,7 @@ final class ArscTextDrawerHelper {
         applyThemeColors();
 
         AppExecutors.io().execute(() -> {
-            ApkEditorSwitcher.Target target = ApkEditorSwitcher.resolveDexFromArsc(
+            ApkEditorSwitchTargets.Target target = ApkEditorSwitcher.resolveDexFromArsc(
                     launchIntent, arscFile, apkFile);
             if (target != null) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {

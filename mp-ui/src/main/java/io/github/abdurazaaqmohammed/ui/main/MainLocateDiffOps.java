@@ -225,11 +225,4 @@ public final class MainLocateDiffOps {
         RecyclerView pane2 = main.findViewById(R.id.listViewPane2);
         if (pane2 != null && pane2.getAdapter() != null) pane2.getAdapter().notifyDataSetChanged();
     }
-
-    public void reloadPaneHighlight() {
-        try {
-            main.paneHighlight.reload();
-        } catch (Exception ignored) {
-        }
-    }
 }

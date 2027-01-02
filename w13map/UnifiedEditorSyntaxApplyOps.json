@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSyntaxApplyOps.java",
+ "lines": 203,
+ "members": [
+  {
+   "name": "UnifiedEditorSyntaxApplyOps",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "setFileName",
+   "mods": "static",
+   "type": "void",
+   "start": 25,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "setArscResourceSyntax",
+   "mods": "static",
+   "type": "void",
+   "start": 34,
+   "end": 37,
+   "doc": "Enables the dedicated highlighting for the ARSC resource editor. Only"
+  },
+  {
+   "name": "applyAutoSyntax",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "applyArscResourceSyntax",
+   "mods": "private",
+   "type": "static void",
+   "start": 52,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "resolveAutoScope",
+   "mods": "static",
+   "type": "String",
+   "start": 61,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "applySyntax",
+   "mods": "static",
+   "type": "void",
+   "start": 83,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "setTextMateLanguage",
+   "mods": "private",
+   "type": "static void",
+   "start": 162,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "ensureTextMateScheme",
+   "mods": "private",
+   "type": "static void",
+   "start": 186,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "ensureTextMateScheme",
+   "mods": "private",
+   "type": "static void",
+   "start": 193,
+   "end": 202,
+   "doc": "The scheme instance is always fresh and per-editor; pack colors are"
+  }
+ ],
+ "sha": "f8cb8efcd2f4"
+}

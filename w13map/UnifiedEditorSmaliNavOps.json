@@ -1,0 +1,119 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSmaliNavOps.java",
+ "lines": 246,
+ "members": [
+  {
+   "name": "UnifiedEditorSmaliNavOps",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "showMethodFieldList",
+   "mods": "static",
+   "type": "void",
+   "start": 25,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "updateEditorLineNumber",
+   "mods": "static",
+   "type": "void",
+   "start": 33,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "smali2java",
+   "mods": "static",
+   "type": "void",
+   "start": 43,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "showInstructionsQuery",
+   "mods": "static",
+   "type": "void",
+   "start": 50,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "extractProto",
+   "mods": "static",
+   "type": "String",
+   "start": 59,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "showLabelsCompletion",
+   "mods": "static",
+   "type": "void",
+   "start": 65,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "loadSmaliInBackground",
+   "mods": "static",
+   "type": "void",
+   "start": 83,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "updateSmaliCursorInfo",
+   "mods": "static",
+   "type": "void",
+   "start": 114,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "postInitialize",
+   "mods": "static",
+   "type": "void",
+   "start": 142,
+   "end": 178,
+   "doc": ""
+  },
+  {
+   "name": "retryPendingNavigation",
+   "mods": "private",
+   "type": "static void",
+   "start": 181,
+   "end": 185,
+   "doc": ""
+  },
+  {
+   "name": "consumePendingNavigation",
+   "mods": "static",
+   "type": "boolean",
+   "start": 197,
+   "end": 221,
+   "doc": "Consumes the tab's pending search-result navigation when the editor is"
+  },
+  {
+   "name": "extractMethodFieldInfo",
+   "mods": "static",
+   "type": "void",
+   "start": 223,
+   "end": 226,
+   "doc": ""
+  },
+  {
+   "name": "getCurrentLineSmaliInstruction",
+   "mods": "static",
+   "type": "String",
+   "start": 228,
+   "end": 244,
+   "doc": ""
+  }
+ ],
+ "sha": "18c7619fbcb3"
+}

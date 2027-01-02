@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/FilePickerSupport.java",
+ "lines": 35,
+ "members": [
+  {
+   "name": "PREF_LAST_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 8,
+   "end": 8,
+   "doc": ""
+  },
+  {
+   "name": "FilePickerSupport",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 10,
+   "doc": ""
+  },
+  {
+   "name": "resolveLastPathPreferenceKey",
+   "mods": "public",
+   "type": "static String",
+   "start": 13,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "normalizeSaveFileName",
+   "mods": "public",
+   "type": "static String",
+   "start": 22,
+   "end": 34,
+   "doc": "Validates a Save-As file name (rejects blank, dot segments, path separators, NUL)"
+  }
+ ],
+ "sha": "72a9a26072cf"
+}

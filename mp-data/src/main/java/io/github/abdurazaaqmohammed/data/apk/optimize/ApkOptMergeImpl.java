@@ -19,6 +19,7 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -34,8 +35,7 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
-import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.MergeCompressionRules;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -65,14 +65,14 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
 
     @Override
     public List<String> getCompressionLevels() {
-        return new ArrayList<>(CompressionLevelLabels.apkLevels());
+        return new ArrayList<>(Arrays.asList("NO_COMPRESSION", "FASTEST", "NORMAL", "ULTRA"));
     }
 
     @Override
     public void setPreferredCompressionLevel(String levelName) {
         if (levelName == null) return;
         try {
-            String normalized = CompressionLevelLabels.normalizeApkLevel(levelName);
+            String normalized = normalizeApkLevel(levelName);
             prefs.edit().putString(mergeEngine.compressionLevelKey(), normalized).apply();
         } catch (Exception ignored) {
         }
@@ -83,7 +83,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
         CompressionLevel level = CompressionLevel.NO_COMPRESSION;
         try {
             if (levelName != null) {
-                level = CompressionLevel.valueOf(CompressionLevelLabels.normalizeApkLevel(levelName));
+                level = CompressionLevel.valueOf(normalizeApkLevel(levelName));
             }
         } catch (Exception ignored) {
         }
@@ -252,7 +252,9 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                                 String.valueOf(e.getMessage()));
                         if (log != null) log.onLog(msg);
                     }
-                    MergeUtil.applyUltraMergeCompression(mergedModule, context, logger);
+                    String saved = prefs.getString("apk_compress_level", "NORMAL");
+                    boolean ultra = "ULTRA".equals(normalizeApkLevel(saved));
+                    MergeCompressionRules.applyUltraMergeCompression(mergedModule, ultra, logger);
                     mergedModule.refreshTable();
                     mergedModule.refreshManifest();
                     ApkOptDataSupport.checkpoint(transfer, control);
@@ -301,5 +303,13 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
             }
             Util.deleteDir(dir);
         }
+    }
+
+    /** Inline copy of ui.common.util.CompressionLevelLabels.normalizeApkLevel mapping. */
+    private static String normalizeApkLevel(String storedName) {
+        if ("FASTEST".equals(storedName) || "NORMAL".equals(storedName) || "ULTRA".equals(storedName)) {
+            return storedName;
+        }
+        return "NO_COMPRESSION";
     }
 }

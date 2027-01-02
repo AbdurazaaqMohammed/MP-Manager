@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -44,6 +46,7 @@ import androidx.exifinterface.media.ExifInterface;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -57,6 +60,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -1579,7 +1583,7 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void chooseCropMode(Runnable lossless, Runnable precise) {
-        String mode = ServiceLocator.get().uiStore().open(PREFS_EDITOR)
+        String mode = UiPortsPrefs.uiStore().open(PREFS_EDITOR)
                 .getString(PREF_JPEG_CROP_MODE, CROP_MODE_ASK);
         if (CROP_MODE_LOSSLESS.equals(mode)) {
             lossless.run();
@@ -2033,6 +2037,15 @@ public class ImageEditActivity extends BaseActivity {
 
     void showError(String message) {
         if (message != null) MpFeedback.show(this, message, null);
+    }
+
+    private static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     int dp(int value) {

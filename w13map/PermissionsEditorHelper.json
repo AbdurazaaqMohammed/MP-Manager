@@ -1,0 +1,167 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/PermissionsEditorHelper.java",
+ "lines": 341,
+ "members": [
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Context",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "ownerExec",
+   "mods": "private",
+   "type": "MaterialCheckBox ownerRead, ownerWrite,",
+   "start": 28,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "groupExec",
+   "mods": "private",
+   "type": "MaterialCheckBox groupRead, groupWrite,",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "otherExec",
+   "mods": "private",
+   "type": "MaterialCheckBox otherRead, otherWrite,",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "sticky",
+   "mods": "private",
+   "type": "MaterialCheckBox setUid, setGid,",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "symbolicPreview",
+   "mods": "private",
+   "type": "TextView",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "numericInput",
+   "mods": "private",
+   "type": "EditText",
+   "start": 33,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "PermissionsEditorHelper",
+   "mods": "",
+   "type": "public",
+   "start": 35,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "createPermissionsEditor",
+   "mods": "public",
+   "type": "View",
+   "start": 39,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "getSymbolicString",
+   "mods": "public",
+   "type": "String",
+   "start": 177,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "getNumericValue",
+   "mods": "public",
+   "type": "int",
+   "start": 200,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "numericToSymbolic",
+   "mods": "public",
+   "type": "static String",
+   "start": 208,
+   "end": 230,
+   "doc": ""
+  },
+  {
+   "name": "parseNumericPerms",
+   "mods": "public",
+   "type": "static int[]",
+   "start": 232,
+   "end": 256,
+   "doc": ""
+  },
+  {
+   "name": "setCheckboxesFromBits",
+   "mods": "private",
+   "type": "void",
+   "start": 258,
+   "end": 271,
+   "doc": ""
+  },
+  {
+   "name": "createPermCheckbox",
+   "mods": "private",
+   "type": "MaterialCheckBox",
+   "start": 273,
+   "end": 281,
+   "doc": ""
+  },
+  {
+   "name": "createPermRow",
+   "mods": "private",
+   "type": "LinearLayout",
+   "start": 283,
+   "end": 308,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "private",
+   "type": "int",
+   "start": 310,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "octalOnly",
+   "mods": "private",
+   "type": "static InputFilter",
+   "start": 318,
+   "end": 327,
+   "doc": "Keeps the numeric field to octal digits. Character.getNumericValue returns"
+  },
+  {
+   "name": "applyNumericPerms",
+   "mods": "public",
+   "type": "void",
+   "start": 330,
+   "end": 336,
+   "doc": ""
+  },
+  {
+   "name": "isReady",
+   "mods": "public",
+   "type": "boolean",
+   "start": 338,
+   "end": 340,
+   "doc": ""
+  }
+ ],
+ "sha": "607a1f15a4ea"
+}

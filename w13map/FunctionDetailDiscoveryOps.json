@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailDiscoveryOps.java",
+ "lines": 346,
+ "members": [
+  {
+   "name": "startAnalysis",
+   "mods": "static",
+   "type": "void",
+   "start": 32,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "buildFallbackFunction",
+   "mods": "static",
+   "type": "ArmFunction",
+   "start": 160,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "loadFunctionCode",
+   "mods": "static",
+   "type": "void",
+   "start": 172,
+   "end": 232,
+   "doc": ""
+  },
+  {
+   "name": "loadMoreCode",
+   "mods": "static",
+   "type": "void",
+   "start": 234,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "applyFunction",
+   "mods": "static",
+   "type": "void",
+   "start": 298,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "toWidgetCfg",
+   "mods": "static",
+   "type": "CfgGraph",
+   "start": 314,
+   "end": 320,
+   "doc": ""
+  },
+  {
+   "name": "findFunction",
+   "mods": "static",
+   "type": "ArmFunction",
+   "start": 322,
+   "end": 329,
+   "doc": ""
+  },
+  {
+   "name": "findInstructionIndex",
+   "mods": "static",
+   "type": "int",
+   "start": 331,
+   "end": 337,
+   "doc": ""
+  },
+  {
+   "name": "getDisplayName",
+   "mods": "static",
+   "type": "String",
+   "start": 339,
+   "end": 345,
+   "doc": ""
+  }
+ ],
+ "sha": "cde0d734606f"
+}

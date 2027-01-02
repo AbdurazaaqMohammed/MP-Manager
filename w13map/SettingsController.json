@@ -1,0 +1,679 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsController.java",
+ "lines": 569,
+ "members": [
+  {
+   "name": "findViewById",
+   "mods": "",
+   "type": "<T extends View> T",
+   "start": 138,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "final",
+   "type": "BaseActivity",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "final",
+   "type": "SettingsHost",
+   "start": 141,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "externalSettingLauncher",
+   "mods": "final",
+   "type": "ExternalSettingLauncher",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "suppressChannelListeners",
+   "mods": "final",
+   "type": "boolean[]",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "cloudBackupInFlight",
+   "mods": "final",
+   "type": "AtomicBoolean",
+   "start": 145,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "refreshBottomBarsUi",
+   "mods": "",
+   "type": "Runnable",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "RESULT_OK",
+   "mods": "static",
+   "type": "final int",
+   "start": 148,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "autoBackupPathText",
+   "mods": "",
+   "type": "TextView",
+   "start": 149,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "SettingsController",
+   "mods": "",
+   "type": "public",
+   "start": 150,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "SettingsController",
+   "mods": "",
+   "type": "public",
+   "start": 154,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "refreshTheme",
+   "mods": "",
+   "type": "void",
+   "start": 161,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "appPrefs",
+   "mods": "",
+   "type": "AppSettingsPrefsPort",
+   "start": 165,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "themeEditorLauncherIcons",
+   "mods": "static",
+   "type": "LauncherIconChoices",
+   "start": 170,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "updateInstalledThemeButton",
+   "mods": "",
+   "type": "void",
+   "start": 174,
+   "end": 176,
+   "doc": ""
+  },
+  {
+   "name": "showInstalledThemes",
+   "mods": "",
+   "type": "void",
+   "start": 178,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "setupClearCache",
+   "mods": "",
+   "type": "void",
+   "start": 182,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "performClearCache",
+   "mods": "private",
+   "type": "void",
+   "start": 186,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "setupPacksSection",
+   "mods": "",
+   "type": "void",
+   "start": 190,
+   "end": 192,
+   "doc": ""
+  },
+  {
+   "name": "renderPacksList",
+   "mods": "private",
+   "type": "void",
+   "start": 194,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "buildPackHeaderView",
+   "mods": "private",
+   "type": "View",
+   "start": 198,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "buildPackRowView",
+   "mods": "private",
+   "type": "View",
+   "start": 202,
+   "end": 204,
+   "doc": ""
+  },
+  {
+   "name": "confirmDeletePack",
+   "mods": "private",
+   "type": "void",
+   "start": 206,
+   "end": 208,
+   "doc": ""
+  },
+  {
+   "name": "showPackDeleted",
+   "mods": "private",
+   "type": "void",
+   "start": 210,
+   "end": 212,
+   "doc": ""
+  },
+  {
+   "name": "setupPluginSettings",
+   "mods": "",
+   "type": "void",
+   "start": 214,
+   "end": 216,
+   "doc": ""
+  },
+  {
+   "name": "openExternalSetting",
+   "mods": "private",
+   "type": "void",
+   "start": 218,
+   "end": 220,
+   "doc": ""
+  },
+  {
+   "name": "renderPluginSettingsCard",
+   "mods": "private",
+   "type": "void",
+   "start": 222,
+   "end": 225,
+   "doc": ""
+  },
+  {
+   "name": "wireSingleSelect",
+   "mods": "static",
+   "type": "void",
+   "start": 227,
+   "end": 231,
+   "doc": ""
+  },
+  {
+   "name": "attach",
+   "mods": "public",
+   "type": "void",
+   "start": 233,
+   "end": 237,
+   "doc": ""
+  },
+  {
+   "name": "attachPage",
+   "mods": "public",
+   "type": "void",
+   "start": 239,
+   "end": 249,
+   "doc": ""
+  },
+  {
+   "name": "setupHaptics",
+   "mods": "",
+   "type": "void",
+   "start": 251,
+   "end": 267,
+   "doc": ""
+  },
+  {
+   "name": "refreshFileLists",
+   "mods": "",
+   "type": "void",
+   "start": 269,
+   "end": 275,
+   "doc": ""
+  },
+  {
+   "name": "refreshSidebar",
+   "mods": "",
+   "type": "void",
+   "start": 277,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "refreshRightMenu",
+   "mods": "",
+   "type": "void",
+   "start": 285,
+   "end": 291,
+   "doc": ""
+  },
+  {
+   "name": "applySystemThemeFlag",
+   "mods": "",
+   "type": "void",
+   "start": 293,
+   "end": 295,
+   "doc": ""
+  },
+  {
+   "name": "updateAutoBackupPathText",
+   "mods": "",
+   "type": "void",
+   "start": 297,
+   "end": 301,
+   "doc": ""
+  },
+  {
+   "name": "performExportSettings",
+   "mods": "",
+   "type": "void",
+   "start": 303,
+   "end": 334,
+   "doc": ""
+  },
+  {
+   "name": "performImportSettings",
+   "mods": "",
+   "type": "void",
+   "start": 336,
+   "end": 376,
+   "doc": ""
+  },
+  {
+   "name": "bindFilesPage",
+   "mods": "",
+   "type": "void",
+   "start": 377,
+   "end": 379,
+   "doc": ""
+  },
+  {
+   "name": "bindRootPage",
+   "mods": "",
+   "type": "void",
+   "start": 381,
+   "end": 383,
+   "doc": ""
+  },
+  {
+   "name": "bindGeneralPage",
+   "mods": "",
+   "type": "void",
+   "start": 385,
+   "end": 387,
+   "doc": ""
+  },
+  {
+   "name": "bindBehaviorPage",
+   "mods": "",
+   "type": "void",
+   "start": 389,
+   "end": 391,
+   "doc": ""
+  },
+  {
+   "name": "bindOtherPage",
+   "mods": "",
+   "type": "void",
+   "start": 393,
+   "end": 395,
+   "doc": ""
+  },
+  {
+   "name": "attachOtherSections",
+   "mods": "",
+   "type": "void",
+   "start": 397,
+   "end": 399,
+   "doc": ""
+  },
+  {
+   "name": "persist",
+   "mods": "public",
+   "type": "void",
+   "start": 401,
+   "end": 403,
+   "doc": ""
+  },
+  {
+   "name": "setupBottomAndSelectionBarSettings",
+   "mods": "",
+   "type": "void",
+   "start": 405,
+   "end": 407,
+   "doc": ""
+  },
+  {
+   "name": "bindConfigurableBarCard",
+   "mods": "",
+   "type": "Runnable",
+   "start": 409,
+   "end": 414,
+   "doc": ""
+  },
+  {
+   "name": "setupOverflowModeSettings",
+   "mods": "",
+   "type": "Runnable",
+   "start": 416,
+   "end": 418,
+   "doc": ""
+  },
+  {
+   "name": "moveBarButton",
+   "mods": "",
+   "type": "void",
+   "start": 420,
+   "end": 423,
+   "doc": ""
+  },
+  {
+   "name": "setRowControlActive",
+   "mods": "",
+   "type": "void",
+   "start": 425,
+   "end": 427,
+   "doc": ""
+  },
+  {
+   "name": "isLogEnabled",
+   "mods": "",
+   "type": "boolean",
+   "start": 429,
+   "end": 431,
+   "doc": ""
+  },
+  {
+   "name": "setLogEnabled",
+   "mods": "",
+   "type": "void",
+   "start": 433,
+   "end": 435,
+   "doc": ""
+  },
+  {
+   "name": "isCheckForUpdates",
+   "mods": "",
+   "type": "boolean",
+   "start": 437,
+   "end": 439,
+   "doc": ""
+  },
+  {
+   "name": "setCheckForUpdates",
+   "mods": "",
+   "type": "void",
+   "start": 441,
+   "end": 443,
+   "doc": ""
+  },
+  {
+   "name": "showRebootDialog",
+   "mods": "",
+   "type": "void",
+   "start": 445,
+   "end": 447,
+   "doc": ""
+  },
+  {
+   "name": "setupAccessSettings",
+   "mods": "",
+   "type": "void",
+   "start": 449,
+   "end": 451,
+   "doc": ""
+  },
+  {
+   "name": "setupDeadManProtectionCard",
+   "mods": "",
+   "type": "void",
+   "start": 453,
+   "end": 455,
+   "doc": ""
+  },
+  {
+   "name": "requestShizukuPerm",
+   "mods": "",
+   "type": "void",
+   "start": 457,
+   "end": 459,
+   "doc": ""
+  },
+  {
+   "name": "requestDhizukuPerm",
+   "mods": "",
+   "type": "void",
+   "start": 461,
+   "end": 463,
+   "doc": ""
+  },
+  {
+   "name": "saveSuCommand",
+   "mods": "",
+   "type": "void",
+   "start": 465,
+   "end": 467,
+   "doc": ""
+  },
+  {
+   "name": "performCloudBackupNow",
+   "mods": "",
+   "type": "void",
+   "start": 469,
+   "end": 471,
+   "doc": ""
+  },
+  {
+   "name": "showRemoteCloudProfilePicker",
+   "mods": "",
+   "type": "void",
+   "start": 473,
+   "end": 475,
+   "doc": ""
+  },
+  {
+   "name": "startRemoteCloudBackup",
+   "mods": "",
+   "type": "void",
+   "start": 477,
+   "end": 479,
+   "doc": ""
+  },
+  {
+   "name": "performBmgrCloudBackupNow",
+   "mods": "",
+   "type": "void",
+   "start": 481,
+   "end": 483,
+   "doc": ""
+  },
+  {
+   "name": "showCloudBackupSettingsPrompt",
+   "mods": "",
+   "type": "void",
+   "start": 485,
+   "end": 487,
+   "doc": ""
+  },
+  {
+   "name": "openSystemBackupSettings",
+   "mods": "",
+   "type": "void",
+   "start": 489,
+   "end": 491,
+   "doc": ""
+  },
+  {
+   "name": "attachFilesSection",
+   "mods": "",
+   "type": "MpFields.SettingsSection",
+   "start": 493,
+   "end": 497,
+   "doc": ""
+  },
+  {
+   "name": "attachRootSection",
+   "mods": "",
+   "type": "MpFields.SettingsSection",
+   "start": 499,
+   "end": 503,
+   "doc": ""
+  },
+  {
+   "name": "saveDateFormat",
+   "mods": "",
+   "type": "void",
+   "start": 505,
+   "end": 507,
+   "doc": ""
+  },
+  {
+   "name": "saveSearchHistoryLimit",
+   "mods": "",
+   "type": "void",
+   "start": 509,
+   "end": 511,
+   "doc": ""
+  },
+  {
+   "name": "setupFolderSettings",
+   "mods": "",
+   "type": "void",
+   "start": 513,
+   "end": 515,
+   "doc": ""
+  },
+  {
+   "name": "setupFileOpsSettings",
+   "mods": "",
+   "type": "void",
+   "start": 517,
+   "end": 519,
+   "doc": ""
+  },
+  {
+   "name": "pickDirInto",
+   "mods": "",
+   "type": "void",
+   "start": 521,
+   "end": 523,
+   "doc": ""
+  },
+  {
+   "name": "refreshStartupOptions",
+   "mods": "",
+   "type": "void",
+   "start": 525,
+   "end": 527,
+   "doc": ""
+  },
+  {
+   "name": "alignStartupDropdownPopup",
+   "mods": "",
+   "type": "void",
+   "start": 529,
+   "end": 531,
+   "doc": ""
+  },
+  {
+   "name": "setupLanguageSettings",
+   "mods": "",
+   "type": "void",
+   "start": 533,
+   "end": 535,
+   "doc": ""
+  },
+  {
+   "name": "setupAppearanceSettings",
+   "mods": "",
+   "type": "void",
+   "start": 537,
+   "end": 539,
+   "doc": ""
+  },
+  {
+   "name": "setupPaneHighlightSettings",
+   "mods": "",
+   "type": "void",
+   "start": 541,
+   "end": 543,
+   "doc": ""
+  },
+  {
+   "name": "setupFontSettings",
+   "mods": "",
+   "type": "void",
+   "start": 545,
+   "end": 547,
+   "doc": ""
+  },
+  {
+   "name": "wireGeneralSelect",
+   "mods": "",
+   "type": "void",
+   "start": 549,
+   "end": 552,
+   "doc": ""
+  },
+  {
+   "name": "showDatePatternDialog",
+   "mods": "",
+   "type": "void",
+   "start": 554,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "selectRowOf",
+   "mods": "static",
+   "type": "MpFields.SettingsSelectRow",
+   "start": 558,
+   "end": 560,
+   "doc": ""
+  },
+  {
+   "name": "detachFromParent",
+   "mods": "static",
+   "type": "void",
+   "start": 562,
+   "end": 564,
+   "doc": ""
+  },
+  {
+   "name": "homeDirPath",
+   "mods": "",
+   "type": "String",
+   "start": 566,
+   "end": 568,
+   "doc": ""
+  }
+ ],
+ "sha": "4237b2af13ba"
+}

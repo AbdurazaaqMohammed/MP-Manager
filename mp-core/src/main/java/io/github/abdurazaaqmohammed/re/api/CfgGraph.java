@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.domain.re.CfgGraphRules;
 import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
 
 /**
  * Control-flow graph built from decoded instructions.

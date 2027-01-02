@@ -1,0 +1,255 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/InstallPackageAdapter.java",
+ "lines": 318,
+ "members": [
+  {
+   "name": "IO",
+   "mods": "private",
+   "type": "static final ExecutorService",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "MAIN",
+   "mods": "private",
+   "type": "static final Handler",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "ICON_CACHE_MAX",
+   "mods": "private",
+   "type": "static final int",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Context",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "all",
+   "mods": "private",
+   "type": "final List<InstallPackage>",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "filtered",
+   "mods": "private",
+   "type": "final List<InstallPackage>",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "filter",
+   "mods": "private",
+   "type": "final PackageFilter",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "iconCache",
+   "mods": "private",
+   "type": "final LruCache<String, Drawable>",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "labelCache",
+   "mods": "private",
+   "type": "final LruCache<String, String>",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "clickListener",
+   "mods": "private",
+   "type": "OnPackageClickListener",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "InstallPackageAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 56,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "onPackageClick",
+   "mods": "",
+   "type": "void",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "setOnPackageClickListener",
+   "mods": "public",
+   "type": "void",
+   "start": 65,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "setItems",
+   "mods": "public",
+   "type": "void",
+   "start": 70,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 77,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "ViewHolder",
+   "start": 83,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 88,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "getFilter",
+   "mods": "public",
+   "type": "Filter",
+   "start": 93,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "createRow",
+   "mods": "private",
+   "type": "View",
+   "start": 97,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "icon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 191,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "name",
+   "mods": "",
+   "type": "final TextView",
+   "start": 192,
+   "end": 192,
+   "doc": ""
+  },
+  {
+   "name": "path",
+   "mods": "",
+   "type": "final TextView",
+   "start": 193,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "format",
+   "mods": "",
+   "type": "final TextView",
+   "start": 194,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "RowViews",
+   "mods": "",
+   "type": "",
+   "start": 196,
+   "end": 201,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 205,
+   "end": 207,
+   "doc": ""
+  },
+  {
+   "name": "bind",
+   "mods": "",
+   "type": "void",
+   "start": 209,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "applySubtitle",
+   "mods": "private",
+   "type": "static void",
+   "start": 232,
+   "end": 237,
+   "doc": ""
+  },
+  {
+   "name": "loadIconAsync",
+   "mods": "private",
+   "type": "void",
+   "start": 239,
+   "end": 261,
+   "doc": ""
+  },
+  {
+   "name": "loadLabelAsync",
+   "mods": "private",
+   "type": "void",
+   "start": 263,
+   "end": 287,
+   "doc": ""
+  },
+  {
+   "name": "performFiltering",
+   "mods": "",
+   "type": "protected FilterResults",
+   "start": 291,
+   "end": 308,
+   "doc": ""
+  },
+  {
+   "name": "publishResults",
+   "mods": "",
+   "type": "protected void",
+   "start": 312,
+   "end": 316,
+   "doc": ""
+  }
+ ],
+ "sha": "54588ddc745a"
+}

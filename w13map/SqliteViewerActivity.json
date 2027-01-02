@@ -1,0 +1,1663 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java",
+ "lines": 2729,
+ "members": [
+  {
+   "name": "EXTRA_DB_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 98,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ORIGINAL_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 99,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ENCRYPTED",
+   "mods": "public",
+   "type": "static final String",
+   "start": 101,
+   "end": 101,
+   "doc": ""
+  },
+  {
+   "name": "STATE_WORKING",
+   "mods": "private",
+   "type": "static final String",
+   "start": 103,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "STATE_DIRTY",
+   "mods": "private",
+   "type": "static final String",
+   "start": 104,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "STATE_TABLE",
+   "mods": "private",
+   "type": "static final String",
+   "start": 105,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "STATE_PAGE",
+   "mods": "private",
+   "type": "static final String",
+   "start": 106,
+   "end": 106,
+   "doc": ""
+  },
+  {
+   "name": "STATE_FILTER",
+   "mods": "private",
+   "type": "static final String",
+   "start": 107,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "STATE_SORT_COLUMN",
+   "mods": "private",
+   "type": "static final String",
+   "start": 108,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "STATE_SORT_ASC",
+   "mods": "private",
+   "type": "static final String",
+   "start": 109,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "STATE_TAB",
+   "mods": "private",
+   "type": "static final String",
+   "start": 110,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "STATE_HSCROLL",
+   "mods": "private",
+   "type": "static final String",
+   "start": 111,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "STATE_VSCROLL",
+   "mods": "private",
+   "type": "static final String",
+   "start": 112,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "STATE_FINGERPRINT",
+   "mods": "private",
+   "type": "static final String",
+   "start": 113,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "WORK_DIR",
+   "mods": "static",
+   "type": "final String",
+   "start": 114,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "STALE_COPY_MS",
+   "mods": "static",
+   "type": "final long",
+   "start": 115,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "dbPath",
+   "mods": "",
+   "type": "String",
+   "start": 117,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "originalPath",
+   "mods": "",
+   "type": "String",
+   "start": 118,
+   "end": 118,
+   "doc": ""
+  },
+  {
+   "name": "workingFile",
+   "mods": "",
+   "type": "File",
+   "start": 119,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "originalFingerprint",
+   "mods": "",
+   "type": "String",
+   "start": 120,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "delimiter",
+   "mods": "",
+   "type": "char",
+   "start": 121,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "pendingExport",
+   "mods": "",
+   "type": "int",
+   "start": 122,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "editor",
+   "mods": "",
+   "type": "volatile SqliteEditor",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "passphrase",
+   "mods": "",
+   "type": "String",
+   "start": 124,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "hintedEncrypted",
+   "mods": "",
+   "type": "boolean",
+   "start": 125,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "tables",
+   "mods": "",
+   "type": "List<TableInfo>",
+   "start": 126,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "table",
+   "mods": "",
+   "type": "TableInfo",
+   "start": 127,
+   "end": 127,
+   "doc": ""
+  },
+  {
+   "name": "page",
+   "mods": "",
+   "type": "Page",
+   "start": 128,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "pageIndex",
+   "mods": "",
+   "type": "int",
+   "start": 129,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "pageSize",
+   "mods": "",
+   "type": "int",
+   "start": 130,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "activeTab",
+   "mods": "",
+   "type": "int",
+   "start": 131,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "tabLayout",
+   "mods": "",
+   "type": "TabLayout",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "dataPage",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 133,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "structurePage",
+   "mods": "",
+   "type": "ScrollView",
+   "start": 134,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "infoPage",
+   "mods": "",
+   "type": "ScrollView",
+   "start": 135,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "structureBody",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 136,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "infoBody",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 137,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "filter",
+   "mods": "",
+   "type": "String",
+   "start": 138,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "sortColumn",
+   "mods": "",
+   "type": "String",
+   "start": 139,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "sortAsc",
+   "mods": "",
+   "type": "boolean",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "dirty",
+   "mods": "",
+   "type": "boolean",
+   "start": 141,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "busy",
+   "mods": "",
+   "type": "boolean",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "readOnly",
+   "mods": "",
+   "type": "boolean",
+   "start": 143,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "loadToken",
+   "mods": "",
+   "type": "long",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "restoreTableName",
+   "mods": "",
+   "type": "String",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "restoreTab",
+   "mods": "",
+   "type": "int",
+   "start": 147,
+   "end": 147,
+   "doc": ""
+  },
+  {
+   "name": "pendingScrollRestore",
+   "mods": "",
+   "type": "boolean",
+   "start": 148,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "pendingScrollX",
+   "mods": "",
+   "type": "int",
+   "start": 149,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "pendingScrollY",
+   "mods": "",
+   "type": "int",
+   "start": 150,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "restorePage",
+   "mods": "",
+   "type": "int",
+   "start": 151,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "restoreFilter",
+   "mods": "",
+   "type": "String",
+   "start": 152,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "restoreSortColumn",
+   "mods": "",
+   "type": "String",
+   "start": 153,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "restoreSortAsc",
+   "mods": "",
+   "type": "boolean",
+   "start": 154,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "toolbar",
+   "mods": "",
+   "type": "MaterialToolbar",
+   "start": 156,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "tableButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 157,
+   "end": 157,
+   "doc": ""
+  },
+  {
+   "name": "schemaButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 158,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "consoleButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 159,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "toolsButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 160,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "addButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 161,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "saveButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 162,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "previousButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 163,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "nextButton",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 164,
+   "end": 164,
+   "doc": ""
+  },
+  {
+   "name": "searchLayout",
+   "mods": "",
+   "type": "TextInputLayout",
+   "start": 165,
+   "end": 165,
+   "doc": ""
+  },
+  {
+   "name": "searchInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 166,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "infoView",
+   "mods": "",
+   "type": "TextView",
+   "start": 167,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "readonlyView",
+   "mods": "",
+   "type": "TextView",
+   "start": 168,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "pageView",
+   "mods": "",
+   "type": "TextView",
+   "start": 169,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "emptyView",
+   "mods": "",
+   "type": "TextView",
+   "start": 170,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "progress",
+   "mods": "",
+   "type": "ProgressBar",
+   "start": 171,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "headerScroll",
+   "mods": "",
+   "type": "HorizontalScrollView",
+   "start": 172,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "dataScroll",
+   "mods": "",
+   "type": "HorizontalScrollView",
+   "start": 173,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "dataVertical",
+   "mods": "",
+   "type": "ScrollView",
+   "start": 174,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "headerTable",
+   "mods": "",
+   "type": "TableLayout",
+   "start": 175,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "dataTable",
+   "mods": "",
+   "type": "TableLayout",
+   "start": 176,
+   "end": 176,
+   "doc": ""
+  },
+  {
+   "name": "syncingScroll",
+   "mods": "",
+   "type": "boolean",
+   "start": 177,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "pendingSearch",
+   "mods": "private",
+   "type": "Runnable",
+   "start": 178,
+   "end": 178,
+   "doc": ""
+  },
+  {
+   "name": "consoleLauncher",
+   "mods": "",
+   "type": "ActivityResultLauncher<Intent>",
+   "start": 180,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "schemaLauncher",
+   "mods": "",
+   "type": "ActivityResultLauncher<Intent>",
+   "start": 181,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "exportLauncher",
+   "mods": "",
+   "type": "ActivityResultLauncher<String>",
+   "start": 182,
+   "end": 182,
+   "doc": ""
+  },
+  {
+   "name": "importLauncher",
+   "mods": "",
+   "type": "ActivityResultLauncher<String[]>",
+   "start": 183,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "protected",
+   "type": "void",
+   "start": 186,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "restoreState",
+   "mods": "private",
+   "type": "void",
+   "start": 226,
+   "end": 238,
+   "doc": ""
+  },
+  {
+   "name": "onSaveInstanceState",
+   "mods": "protected",
+   "type": "void",
+   "start": 241,
+   "end": 256,
+   "doc": ""
+  },
+  {
+   "name": "buildUi",
+   "mods": "private",
+   "type": "View",
+   "start": 260,
+   "end": 534,
+   "doc": ""
+  },
+  {
+   "name": "applyFontToTabTexts",
+   "mods": "private",
+   "type": "static void",
+   "start": 536,
+   "end": 542,
+   "doc": ""
+  },
+  {
+   "name": "showDialog",
+   "mods": "",
+   "type": "AlertDialog",
+   "start": 544,
+   "end": 548,
+   "doc": ""
+  },
+  {
+   "name": "applyDialogChrome",
+   "mods": "",
+   "type": "void",
+   "start": 550,
+   "end": 552,
+   "doc": ""
+  },
+  {
+   "name": "showTab",
+   "mods": "",
+   "type": "void",
+   "start": 555,
+   "end": 563,
+   "doc": ""
+  },
+  {
+   "name": "buildStructurePage",
+   "mods": "private",
+   "type": "ScrollView",
+   "start": 565,
+   "end": 572,
+   "doc": ""
+  },
+  {
+   "name": "buildInfoPage",
+   "mods": "private",
+   "type": "ScrollView",
+   "start": 574,
+   "end": 581,
+   "doc": ""
+  },
+  {
+   "name": "renderStructure",
+   "mods": "",
+   "type": "void",
+   "start": 585,
+   "end": 664,
+   "doc": ""
+  },
+  {
+   "name": "renderInfo",
+   "mods": "private",
+   "type": "void",
+   "start": 666,
+   "end": 707,
+   "doc": ""
+  },
+  {
+   "name": "infoToken",
+   "mods": "",
+   "type": "long",
+   "start": 709,
+   "end": 709,
+   "doc": ""
+  },
+  {
+   "name": "tableCount",
+   "mods": "",
+   "type": "int",
+   "start": 710,
+   "end": 710,
+   "doc": ""
+  },
+  {
+   "name": "addInfoRow",
+   "mods": "private",
+   "type": "void",
+   "start": 712,
+   "end": 733,
+   "doc": ""
+  },
+  {
+   "name": "emptyNote",
+   "mods": "",
+   "type": "TextView",
+   "start": 735,
+   "end": 743,
+   "doc": ""
+  },
+  {
+   "name": "cellHeader",
+   "mods": "",
+   "type": "TextView",
+   "start": 745,
+   "end": 755,
+   "doc": ""
+  },
+  {
+   "name": "cellValue",
+   "mods": "",
+   "type": "TextView",
+   "start": 757,
+   "end": 766,
+   "doc": ""
+  },
+  {
+   "name": "highlightSql",
+   "mods": "static",
+   "type": "CharSequence",
+   "start": 769,
+   "end": 793,
+   "doc": ""
+  },
+  {
+   "name": "copySql",
+   "mods": "",
+   "type": "void",
+   "start": 795,
+   "end": 798,
+   "doc": ""
+  },
+  {
+   "name": "shortFingerprint",
+   "mods": "private",
+   "type": "static String",
+   "start": 800,
+   "end": 804,
+   "doc": ""
+  },
+  {
+   "name": "wireScrollSync",
+   "mods": "private",
+   "type": "void",
+   "start": 806,
+   "end": 819,
+   "doc": ""
+  },
+  {
+   "name": "openDatabase",
+   "mods": "private",
+   "type": "void",
+   "start": 823,
+   "end": 886,
+   "doc": ""
+  },
+  {
+   "name": "promptPassphrase",
+   "mods": "private",
+   "type": "void",
+   "start": 889,
+   "end": 920,
+   "doc": ""
+  },
+  {
+   "name": "showOpenFailure",
+   "mods": "private",
+   "type": "void",
+   "start": 922,
+   "end": 931,
+   "doc": ""
+  },
+  {
+   "name": "showDependencyFailure",
+   "mods": "private",
+   "type": "void",
+   "start": 933,
+   "end": 944,
+   "doc": ""
+  },
+  {
+   "name": "causeOf",
+   "mods": "private",
+   "type": "static Throwable",
+   "start": 946,
+   "end": 953,
+   "doc": ""
+  },
+  {
+   "name": "dependencyProgressLock",
+   "mods": "private",
+   "type": "final Object",
+   "start": 957,
+   "end": 957,
+   "doc": ""
+  },
+  {
+   "name": "dependencyProgressPm",
+   "mods": "private",
+   "type": "volatile ProgressManager",
+   "start": 958,
+   "end": 958,
+   "doc": ""
+  },
+  {
+   "name": "activeCipherControl",
+   "mods": "",
+   "type": "volatile TransferControl",
+   "start": 959,
+   "end": 959,
+   "doc": ""
+  },
+  {
+   "name": "dependencyProgress",
+   "mods": "",
+   "type": "SqlCipherLibraries.Progress",
+   "start": 965,
+   "end": 979,
+   "doc": "Progress sink for the SQLCipher download. Callbacks arrive on the"
+  },
+  {
+   "name": "ensureDependencyProgress",
+   "mods": "private",
+   "type": "ProgressManager",
+   "start": 981,
+   "end": 996,
+   "doc": ""
+  },
+  {
+   "name": "hideDependencyProgress",
+   "mods": "",
+   "type": "void",
+   "start": 998,
+   "end": 1008,
+   "doc": ""
+  },
+  {
+   "name": "prepareWorkingCopy",
+   "mods": "private",
+   "type": "File",
+   "start": 1010,
+   "end": 1043,
+   "doc": ""
+  },
+  {
+   "name": "stageSidecar",
+   "mods": "private",
+   "type": "void",
+   "start": 1045,
+   "end": 1078,
+   "doc": ""
+  },
+  {
+   "name": "workDir",
+   "mods": "private",
+   "type": "File",
+   "start": 1080,
+   "end": 1086,
+   "doc": ""
+  },
+  {
+   "name": "cleanupStaleCopies",
+   "mods": "private",
+   "type": "void",
+   "start": 1088,
+   "end": 1101,
+   "doc": ""
+  },
+  {
+   "name": "onDatabaseReady",
+   "mods": "private",
+   "type": "void",
+   "start": 1103,
+   "end": 1105,
+   "doc": ""
+  },
+  {
+   "name": "onDatabaseReady",
+   "mods": "private",
+   "type": "void",
+   "start": 1107,
+   "end": 1167,
+   "doc": ""
+  },
+  {
+   "name": "loadPage",
+   "mods": "private",
+   "type": "void",
+   "start": 1169,
+   "end": 1197,
+   "doc": ""
+  },
+  {
+   "name": "renderPage",
+   "mods": "private",
+   "type": "void",
+   "start": 1201,
+   "end": 1258,
+   "doc": ""
+  },
+  {
+   "name": "columnWidths",
+   "mods": "private",
+   "type": "int[]",
+   "start": 1260,
+   "end": 1275,
+   "doc": ""
+  },
+  {
+   "name": "renderHeader",
+   "mods": "private",
+   "type": "void",
+   "start": 1277,
+   "end": 1330,
+   "doc": ""
+  },
+  {
+   "name": "headerBackground",
+   "mods": "private",
+   "type": "android.graphics.drawable.Drawable",
+   "start": 1332,
+   "end": 1338,
+   "doc": ""
+  },
+  {
+   "name": "addIndexHeader",
+   "mods": "private",
+   "type": "void",
+   "start": 1340,
+   "end": 1351,
+   "doc": ""
+  },
+  {
+   "name": "renderRows",
+   "mods": "private",
+   "type": "void",
+   "start": 1353,
+   "end": 1428,
+   "doc": ""
+  },
+  {
+   "name": "cellBackground",
+   "mods": "private",
+   "type": "android.graphics.drawable.Drawable",
+   "start": 1430,
+   "end": 1436,
+   "doc": ""
+  },
+  {
+   "name": "toggleSort",
+   "mods": "private",
+   "type": "void",
+   "start": 1438,
+   "end": 1448,
+   "doc": ""
+  },
+  {
+   "name": "pickInitialTable",
+   "mods": "private",
+   "type": "static String",
+   "start": 1451,
+   "end": 1465,
+   "doc": ""
+  },
+  {
+   "name": "defaultTable",
+   "mods": "private",
+   "type": "TableInfo",
+   "start": 1467,
+   "end": 1481,
+   "doc": ""
+  },
+  {
+   "name": "updateTableButton",
+   "mods": "private",
+   "type": "void",
+   "start": 1483,
+   "end": 1489,
+   "doc": ""
+  },
+  {
+   "name": "showTablePicker",
+   "mods": "private",
+   "type": "void",
+   "start": 1493,
+   "end": 1512,
+   "doc": ""
+  },
+  {
+   "name": "selectTable",
+   "mods": "private",
+   "type": "void",
+   "start": 1514,
+   "end": 1526,
+   "doc": ""
+  },
+  {
+   "name": "showCellEditor",
+   "mods": "private",
+   "type": "void",
+   "start": 1528,
+   "end": 1602,
+   "doc": ""
+  },
+  {
+   "name": "applyCell",
+   "mods": "private",
+   "type": "void",
+   "start": 1604,
+   "end": 1626,
+   "doc": ""
+  },
+  {
+   "name": "MAX_BLOB_EDIT",
+   "mods": "private",
+   "type": "static final int",
+   "start": 1631,
+   "end": 1631,
+   "doc": ""
+  },
+  {
+   "name": "EXPORT_CSV",
+   "mods": "private",
+   "type": "static final int",
+   "start": 1632,
+   "end": 1632,
+   "doc": ""
+  },
+  {
+   "name": "EXPORT_JSON",
+   "mods": "private",
+   "type": "static final int",
+   "start": 1633,
+   "end": 1633,
+   "doc": ""
+  },
+  {
+   "name": "EXPORT_SQL",
+   "mods": "private",
+   "type": "static final int",
+   "start": 1634,
+   "end": 1634,
+   "doc": ""
+  },
+  {
+   "name": "openBlobEditor",
+   "mods": "private",
+   "type": "void",
+   "start": 1636,
+   "end": 1657,
+   "doc": ""
+  },
+  {
+   "name": "showBlobDialog",
+   "mods": "",
+   "type": "void",
+   "start": 1659,
+   "end": 1713,
+   "doc": ""
+  },
+  {
+   "name": "showTools",
+   "mods": "private",
+   "type": "void",
+   "start": 1717,
+   "end": 1735,
+   "doc": ""
+  },
+  {
+   "name": "runIntegrityCheck",
+   "mods": "private",
+   "type": "void",
+   "start": 1737,
+   "end": 1766,
+   "doc": ""
+  },
+  {
+   "name": "startExport",
+   "mods": "private",
+   "type": "void",
+   "start": 1768,
+   "end": 1782,
+   "doc": ""
+  },
+  {
+   "name": "choosePageSize",
+   "mods": "private",
+   "type": "void",
+   "start": 1785,
+   "end": 1799,
+   "doc": ""
+  },
+  {
+   "name": "chooseDelimiter",
+   "mods": "private",
+   "type": "void",
+   "start": 1801,
+   "end": 1811,
+   "doc": ""
+  },
+  {
+   "name": "onExportUri",
+   "mods": "private",
+   "type": "void",
+   "start": 1813,
+   "end": 1847,
+   "doc": ""
+  },
+  {
+   "name": "startImport",
+   "mods": "private",
+   "type": "void",
+   "start": 1849,
+   "end": 1860,
+   "doc": ""
+  },
+  {
+   "name": "onImportUri",
+   "mods": "private",
+   "type": "void",
+   "start": 1862,
+   "end": 1899,
+   "doc": ""
+  },
+  {
+   "name": "showRestorePoints",
+   "mods": "private",
+   "type": "void",
+   "start": 1901,
+   "end": 1925,
+   "doc": ""
+  },
+  {
+   "name": "confirmRestore",
+   "mods": "private",
+   "type": "void",
+   "start": 1927,
+   "end": 1960,
+   "doc": ""
+  },
+  {
+   "name": "target",
+   "mods": "",
+   "type": "private final TableInfo",
+   "start": 1969,
+   "end": 1969,
+   "doc": ""
+  },
+  {
+   "name": "reader",
+   "mods": "",
+   "type": "private final CsvCodec.CsvReader",
+   "start": 1970,
+   "end": 1970,
+   "doc": ""
+  },
+  {
+   "name": "mapped",
+   "mods": "",
+   "type": "private final List<SqliteEditor.Column>",
+   "start": 1971,
+   "end": 1971,
+   "doc": ""
+  },
+  {
+   "name": "indices",
+   "mods": "",
+   "type": "private final List<Integer>",
+   "start": 1972,
+   "end": 1972,
+   "doc": ""
+  },
+  {
+   "name": "headerRead",
+   "mods": "",
+   "type": "private boolean",
+   "start": 1973,
+   "end": 1973,
+   "doc": ""
+  },
+  {
+   "name": "lineNumber",
+   "mods": "",
+   "type": "private int",
+   "start": 1974,
+   "end": 1974,
+   "doc": ""
+  },
+  {
+   "name": "CsvTableRows",
+   "mods": "",
+   "type": "",
+   "start": 1976,
+   "end": 1979,
+   "doc": ""
+  },
+  {
+   "name": "iterator",
+   "mods": "",
+   "type": "public java.util.Iterator<Map<String, Object>>",
+   "start": 1982,
+   "end": 2000,
+   "doc": ""
+  },
+  {
+   "name": "readNext",
+   "mods": "",
+   "type": "private Map<String, Object>",
+   "start": 2003,
+   "end": 2052,
+   "doc": ""
+  },
+  {
+   "name": "convertImportValue",
+   "mods": "private",
+   "type": "Object",
+   "start": 2055,
+   "end": 2068,
+   "doc": ""
+  },
+  {
+   "name": "showRowMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 2070,
+   "end": 2103,
+   "doc": ""
+  },
+  {
+   "name": "duplicateRow",
+   "mods": "private",
+   "type": "void",
+   "start": 2105,
+   "end": 2128,
+   "doc": ""
+  },
+  {
+   "name": "confirmDeleteRow",
+   "mods": "private",
+   "type": "void",
+   "start": 2130,
+   "end": 2137,
+   "doc": ""
+  },
+  {
+   "name": "deleteRow",
+   "mods": "private",
+   "type": "void",
+   "start": 2139,
+   "end": 2162,
+   "doc": ""
+  },
+  {
+   "name": "showRowForm",
+   "mods": "",
+   "type": "void",
+   "start": 2166,
+   "end": 2267,
+   "doc": ""
+  },
+  {
+   "name": "insertRow",
+   "mods": "",
+   "type": "void",
+   "start": 2269,
+   "end": 2292,
+   "doc": ""
+  },
+  {
+   "name": "updateRow",
+   "mods": "",
+   "type": "void",
+   "start": 2294,
+   "end": 2316,
+   "doc": ""
+  },
+  {
+   "name": "showSchema",
+   "mods": "private",
+   "type": "void",
+   "start": 2320,
+   "end": 2327,
+   "doc": ""
+  },
+  {
+   "name": "onSchemaResult",
+   "mods": "private",
+   "type": "void",
+   "start": 2329,
+   "end": 2334,
+   "doc": ""
+  },
+  {
+   "name": "openNamedTable",
+   "mods": "private",
+   "type": "void",
+   "start": 2336,
+   "end": 2360,
+   "doc": ""
+  },
+  {
+   "name": "openConsole",
+   "mods": "private",
+   "type": "void",
+   "start": 2364,
+   "end": 2372,
+   "doc": ""
+  },
+  {
+   "name": "onConsoleResult",
+   "mods": "private",
+   "type": "void",
+   "start": 2374,
+   "end": 2380,
+   "doc": ""
+  },
+  {
+   "name": "reloadTables",
+   "mods": "private",
+   "type": "void",
+   "start": 2382,
+   "end": 2420,
+   "doc": ""
+  },
+  {
+   "name": "saveDatabase",
+   "mods": "private",
+   "type": "void",
+   "start": 2424,
+   "end": 2507,
+   "doc": ""
+  },
+  {
+   "name": "attemptFinish",
+   "mods": "",
+   "type": "void",
+   "start": 2509,
+   "end": 2521,
+   "doc": ""
+  },
+  {
+   "name": "updateSaveState",
+   "mods": "",
+   "type": "void",
+   "start": 2523,
+   "end": 2530,
+   "doc": ""
+  },
+  {
+   "name": "setBusy",
+   "mods": "",
+   "type": "void",
+   "start": 2532,
+   "end": 2549,
+   "doc": ""
+  },
+  {
+   "name": "scheduleSearch",
+   "mods": "",
+   "type": "void",
+   "start": 2553,
+   "end": 2564,
+   "doc": ""
+  },
+  {
+   "name": "field",
+   "mods": "",
+   "type": "Field",
+   "start": 2566,
+   "end": 2575,
+   "doc": ""
+  },
+  {
+   "name": "rowAsJson",
+   "mods": "private",
+   "type": "String",
+   "start": 2577,
+   "end": 2593,
+   "doc": ""
+  },
+  {
+   "name": "rowAsInsert",
+   "mods": "private",
+   "type": "String",
+   "start": 2595,
+   "end": 2616,
+   "doc": ""
+  },
+  {
+   "name": "copyToClipboard",
+   "mods": "",
+   "type": "void",
+   "start": 2618,
+   "end": 2623,
+   "doc": ""
+  },
+  {
+   "name": "safeName",
+   "mods": "private",
+   "type": "String",
+   "start": 2625,
+   "end": 2630,
+   "doc": ""
+  },
+  {
+   "name": "parentPath",
+   "mods": "private",
+   "type": "String",
+   "start": 2632,
+   "end": 2637,
+   "doc": ""
+  },
+  {
+   "name": "safeFileName",
+   "mods": "static",
+   "type": "String",
+   "start": 2639,
+   "end": 2641,
+   "doc": ""
+  },
+  {
+   "name": "color",
+   "mods": "",
+   "type": "int",
+   "start": 2643,
+   "end": 2645,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "",
+   "type": "int",
+   "start": 2647,
+   "end": 2649,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 2651,
+   "end": 2654,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 2656,
+   "end": 2658,
+   "doc": ""
+  },
+  {
+   "name": "match",
+   "mods": "",
+   "type": "int",
+   "start": 2660,
+   "end": 2662,
+   "doc": ""
+  },
+  {
+   "name": "wrap",
+   "mods": "",
+   "type": "int",
+   "start": 2664,
+   "end": 2666,
+   "doc": ""
+  },
+  {
+   "name": "matchWrap",
+   "mods": "",
+   "type": "LinearLayout.LayoutParams",
+   "start": 2668,
+   "end": 2670,
+   "doc": ""
+  },
+  {
+   "name": "wrapWrap",
+   "mods": "",
+   "type": "LinearLayout.LayoutParams",
+   "start": 2672,
+   "end": 2674,
+   "doc": ""
+  },
+  {
+   "name": "matchMatch",
+   "mods": "",
+   "type": "FrameLayout.LayoutParams",
+   "start": 2676,
+   "end": 2678,
+   "doc": ""
+  },
+  {
+   "name": "layout",
+   "mods": "",
+   "type": "TextInputLayout",
+   "start": 2681,
+   "end": 2681,
+   "doc": ""
+  },
+  {
+   "name": "input",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 2682,
+   "end": 2682,
+   "doc": ""
+  },
+  {
+   "name": "column",
+   "mods": "",
+   "type": "final SqliteEditor.Column",
+   "start": 2686,
+   "end": 2686,
+   "doc": ""
+  },
+  {
+   "name": "field",
+   "mods": "",
+   "type": "final Field",
+   "start": 2687,
+   "end": 2687,
+   "doc": ""
+  },
+  {
+   "name": "nullBox",
+   "mods": "",
+   "type": "final MaterialCheckBox",
+   "start": 2688,
+   "end": 2688,
+   "doc": ""
+  },
+  {
+   "name": "blob",
+   "mods": "",
+   "type": "final boolean",
+   "start": 2689,
+   "end": 2689,
+   "doc": ""
+  },
+  {
+   "name": "FormField",
+   "mods": "",
+   "type": "",
+   "start": 2691,
+   "end": 2696,
+   "doc": ""
+  },
+  {
+   "name": "key",
+   "mods": "",
+   "type": "final SqliteEditor.RowKey",
+   "start": 2700,
+   "end": 2700,
+   "doc": ""
+  },
+  {
+   "name": "cells",
+   "mods": "",
+   "type": "final Cell[]",
+   "start": 2701,
+   "end": 2701,
+   "doc": ""
+  },
+  {
+   "name": "names",
+   "mods": "",
+   "type": "final List<String>",
+   "start": 2702,
+   "end": 2702,
+   "doc": ""
+  },
+  {
+   "name": "RowKeyRef",
+   "mods": "",
+   "type": "",
+   "start": 2704,
+   "end": 2708,
+   "doc": ""
+  },
+  {
+   "name": "onDestroy",
+   "mods": "protected",
+   "type": "void",
+   "start": 2711,
+   "end": 2728,
+   "doc": ""
+  }
+ ],
+ "sha": "32ce5e68b86a"
+}

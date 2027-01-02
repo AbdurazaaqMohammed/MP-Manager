@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ShizukuGuideOps.java",
+ "lines": 52,
+ "members": [
+  {
+   "name": "ShizukuGuideOps",
+   "mods": "",
+   "type": "private",
+   "start": 18,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "showShizukuGuideOnce",
+   "mods": "static",
+   "type": "void",
+   "start": 23,
+   "end": 51,
+   "doc": ""
+  }
+ ],
+ "sha": "8f2d2c0ed6ef"
+}

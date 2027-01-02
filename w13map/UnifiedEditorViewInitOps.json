@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorViewInitOps.java",
+ "lines": 316,
+ "members": [
+  {
+   "name": "UnifiedEditorViewInitOps",
+   "mods": "",
+   "type": "private",
+   "start": 36,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "initViews",
+   "mods": "static",
+   "type": "void",
+   "start": 39,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "routeHistoryCommand",
+   "mods": "static",
+   "type": "boolean",
+   "start": 140,
+   "end": 154,
+   "doc": "Routes symbol-bar history commands. A bound business session owns"
+  },
+  {
+   "name": "setupHeaderListeners",
+   "mods": "static",
+   "type": "void",
+   "start": 156,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "setupSearchListeners",
+   "mods": "static",
+   "type": "void",
+   "start": 204,
+   "end": 246,
+   "doc": ""
+  },
+  {
+   "name": "initializeLogic",
+   "mods": "static",
+   "type": "void",
+   "start": 248,
+   "end": 310,
+   "doc": ""
+  },
+  {
+   "name": "openSymbolDrawerScreen",
+   "mods": "static",
+   "type": "void",
+   "start": 312,
+   "end": 315,
+   "doc": ""
+  }
+ ],
+ "sha": "48b4ec6edf01"
+}

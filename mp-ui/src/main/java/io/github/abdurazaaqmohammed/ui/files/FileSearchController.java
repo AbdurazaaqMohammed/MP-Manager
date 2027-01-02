@@ -13,7 +13,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
@@ -21,7 +20,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Parcelable;
@@ -66,7 +64,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.files.ContentHit;
 import io.github.abdurazaaqmohammed.domain.files.FileSearch;
@@ -119,6 +117,8 @@ import io.github.abdurazaaqmohammed.domain.files.FileGlobRules;
 import io.github.abdurazaaqmohammed.domain.files.SizeUnit;
 import io.github.abdurazaaqmohammed.domain.files.SizeUnitRules;
 import io.github.abdurazaaqmohammed.domain.files.SearchHistoryRules;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /**
  * File search + find-in-files dialogs extracted from MainActivity.
@@ -141,24 +141,25 @@ public class FileSearchController {
     private static final String PREF_SEARCH_CONTENT_REGEX = "file_search_content_regex";
 
     final MainActivity activity;
-    private List<File> lastSearchResults = null;
-    private File lastSearchStartDir = null;
-    private boolean lastSearchIsPane1 = true;
-    private Parcelable searchResultsScrollState = null;
+    final FileSearchDialogChrome dialogChrome;
+    List<File> lastSearchResults = null;
+    File lastSearchStartDir = null;
+    boolean lastSearchIsPane1 = true;
+    Parcelable searchResultsScrollState = null;
 
-    private List<ZipEntryInfo> lastZipResults = null;
-    private File lastZipFile = null;
-    private String lastZipSubPath = null;
+    List<ZipEntryInfo> lastZipResults = null;
+    File lastZipFile = null;
+    String lastZipSubPath = null;
 
     List<ContentHit> lastXmlHits = null;
     String lastXmlQuery = null;
-    private boolean lastXmlRegex = false;
-    private boolean lastXmlMatchCase = false;
-    private XmlSearchType lastXmlSearchType = XmlSearchType.XML;
-    private boolean lastXmlId2Name = false;
-    private boolean lastXmlSubfolders = true;
-    private enum SearchType { NONE, REGULAR, ZIP, XML }
-    private SearchType lastSearchType = SearchType.NONE;
+    boolean lastXmlRegex = false;
+    boolean lastXmlMatchCase = false;
+    XmlSearchType lastXmlSearchType = XmlSearchType.XML;
+    boolean lastXmlId2Name = false;
+    boolean lastXmlSubfolders = true;
+    enum SearchType { NONE, REGULAR, ZIP, XML }
+    SearchType lastSearchType = SearchType.NONE;
 
     public boolean hasSearchResults() {
         return (lastSearchType == SearchType.REGULAR && lastSearchResults != null && !lastSearchResults.isEmpty())
@@ -218,32 +219,33 @@ public class FileSearchController {
 
     public FileSearchController(MainActivity activity) {
         this.activity = activity;
+        this.dialogChrome = new FileSearchDialogChrome(this);
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
+    void feedback(@androidx.annotation.StringRes int resId) {
         feedback(activity.getString(resId));
     }
 
     // Build the field error text for an invalid regex pattern.
-    private static String invalidRegexMessage(Context context, PatternSyntaxException e) {
+    static String invalidRegexMessage(Context context, PatternSyntaxException e) {
         return e.getIndex() >= 0
                 ? context.getString(R.string.invalid_regex_at_index, e.getIndex())
                 : context.getString(R.string.invalid_regex);
     }
 
     // Show the invalid regex error when no field is available.
-    private void feedbackInvalidRegex(PatternSyntaxException e) {
+    void feedbackInvalidRegex(PatternSyntaxException e) {
         feedback(invalidRegexMessage(activity, e));
         InvalidRegexDialog.show(activity, e);
     }
 
     /** Where a search runs: the current folder, the selection, or the folder minus the selection. */
-    private enum SearchScope { CURRENT, SELECTED, EXCLUDE_SELECTED }
+    enum SearchScope { CURRENT, SELECTED, EXCLUDE_SELECTED }
 
     public void showSearchDialog() {
         List<File> selected = selectedSearchItems();
@@ -289,7 +291,7 @@ public class FileSearchController {
         return paths;
     }
 
-    private void showSearchDialogUi(SearchScope scope, List<File> selected) {
+    void showSearchDialogUi(SearchScope scope, List<File> selected) {
         View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_search_files, null);
         DialogScrollView scrollView = dialogView.findViewById(R.id.searchDialogScroll);
         TextView dialogTitle = dialogView.findViewById(R.id.searchDialogTitle);
@@ -332,7 +334,7 @@ public class FileSearchController {
         AppFont.applyTo(matchCase);
         AppFont.applyTo(contentRegex);
 
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences");
         final NameMatchMode[] selectedMode = {NameMatchMode.fromKey(prefs.getString(PREF_SEARCH_MODE, null))};
         final SizePreset[] selectedSizePreset = {SizePreset.fromKey(prefs.getString(PREF_SEARCH_SIZE_PRESET, null))};
         final long[] customMinSize = {prefs.getLong(PREF_SEARCH_SIZE_MIN, -1L)};
@@ -359,7 +361,7 @@ public class FileSearchController {
         matchCase.setChecked(prefs.getBoolean(PREF_SEARCH_MATCH_CASE, false));
         contentRegex.setChecked(prefs.getBoolean(PREF_SEARCH_CONTENT_REGEX, false));
 
-        String lastMain = ServiceLocator.get().searchHistoryStore().lastQuery("search_history");
+        String lastMain = UiPortsFiles.searchHistoryStore().lastQuery("search_history");
         if (searchQuery.length() == 0 && !lastMain.isEmpty()) {
             searchQuery.setText(lastMain);
             searchQuery.setSelection(lastMain.length());
@@ -586,10 +588,10 @@ public class FileSearchController {
                 }
 
                 if (!query.isEmpty()) {
-                    ServiceLocator.get().searchHistoryStore().push("search_history", query);
+                    UiPortsFiles.searchHistoryStore().push("search_history", query);
                 }
                 if (!textInside.isEmpty()) {
-                    ServiceLocator.get().searchHistoryStore().push("search_content_history", textInside);
+                    UiPortsFiles.searchHistoryStore().push("search_content_history", textInside);
                 }
                 saveSearchUiPrefs.run();
                 dialog.dismiss();
@@ -1087,7 +1089,7 @@ public class FileSearchController {
         TextView countView = new TextView(dialogContext);
         countView.setText(activity.getString(R.string.search_found_count, 0));
         countView.setTextSize(14);
-        countView.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(countView);
         AppFont.applyTo(countView);
         layout.addView(countView);
 
@@ -1414,7 +1416,7 @@ public class FileSearchController {
         TextView titleText = new TextView(dialogContext);
         titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
         titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleText);
         AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
@@ -1532,7 +1534,7 @@ public class FileSearchController {
 
                 FileNameTextView title = new FileNameTextView(dialogContext);
                 title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(title);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.END);
@@ -1901,7 +1903,6 @@ public class FileSearchController {
         });
     }
 
-
     private static TextView smallLabel(Context context) {
         TextView label = new TextView(context);
         label.setTextAppearance(
@@ -1911,7 +1912,6 @@ public class FileSearchController {
         AppFont.applyTo(label);
         return label;
     }
-
 
     private void applyRefinement(List<File> matched, Map<File, String> newSnippets,
             List<File> filteredResults, List<File> refinedBase,
@@ -2107,7 +2107,7 @@ public class FileSearchController {
         TextView titleText = new TextView(dialogContext);
         titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
         titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleText);
         AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
@@ -2212,7 +2212,7 @@ public class FileSearchController {
 
                 TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(title);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.START);
@@ -2714,7 +2714,7 @@ public class FileSearchController {
         }
     }
 
-    private void showContentHitsDialog(final List<ContentHit> hits,
+    void showContentHitsDialog(final List<ContentHit> hits,
             String query, boolean regex, boolean matchCase) {
         LinkedHashMap<String, XmlFileGroup> groupsMap = new LinkedHashMap<>();
         for (ContentHit hit : hits) {
@@ -2744,7 +2744,7 @@ public class FileSearchController {
         TextView titleText = new TextView(dialogContext);
         titleText.setText(activity.getString(R.string.search_results_count, filteredGroups.size()));
         titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleText);
         AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
@@ -2847,7 +2847,7 @@ public class FileSearchController {
 
                 TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(title);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.START);

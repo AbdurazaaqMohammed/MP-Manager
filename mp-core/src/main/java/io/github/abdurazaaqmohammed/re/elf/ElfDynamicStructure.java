@@ -1,9 +1,13 @@
 package io.github.abdurazaaqmohammed.re.elf;
 
+import io.github.abdurazaaqmohammed.re.api.ElfDynamicEditor;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import io.github.abdurazaaqmohammed.re.api.ElfStructureData;
 
 /**
  * Builds structure-tab library rows and dynamic-tag rows from

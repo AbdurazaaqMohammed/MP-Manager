@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/AppDetailsDialogHelper.java",
+ "lines": 78,
+ "members": [
+  {
+   "name": "AppDetailsDialogHelper",
+   "mods": "",
+   "type": "private",
+   "start": 19,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "addRow",
+   "mods": "public",
+   "type": "static TextView",
+   "start": 22,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "addDivider",
+   "mods": "public",
+   "type": "static void",
+   "start": 57,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "getSelectableBackground",
+   "mods": "public",
+   "type": "static int",
+   "start": 69,
+   "end": 77,
+   "doc": ""
+  }
+ ],
+ "sha": "fbf15aefc6cb"
+}

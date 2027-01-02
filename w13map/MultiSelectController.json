@@ -1,0 +1,199 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/MultiSelectController.java",
+ "lines": 202,
+ "members": [
+  {
+   "name": "ADD_ROTATION_MAX_LEVEL",
+   "mods": "public",
+   "type": "static final int",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "ADD_ROTATION_DURATION_MS",
+   "mods": "private",
+   "type": "static final int",
+   "start": 33,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "ROTATION_INTERPOLATOR",
+   "mods": "private",
+   "type": "static final DecelerateInterpolator",
+   "start": 34,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "multiSelectUIActive",
+   "mods": "private",
+   "type": "boolean",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "uiGeneration",
+   "mods": "private",
+   "type": "int",
+   "start": 39,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "addRotationLevel",
+   "mods": "private",
+   "type": "int",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "addRotationAnimator",
+   "mods": "private",
+   "type": "Animator",
+   "start": 41,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "MultiSelectController",
+   "mods": "",
+   "type": "public",
+   "start": 43,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "clearPaneSelection",
+   "mods": "public",
+   "type": "void",
+   "start": 47,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "setMultiSelectModeUI",
+   "mods": "public",
+   "type": "void",
+   "start": 56,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "bindAddRotation",
+   "mods": "public",
+   "type": "void",
+   "start": 76,
+   "end": 106,
+   "doc": "Applies the classic plus-to-X transition to the currently bound bottom-bar"
+  },
+  {
+   "name": "resetAddRotation",
+   "mods": "public",
+   "type": "void",
+   "start": 109,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "cancelAddRotation",
+   "mods": "private",
+   "type": "void",
+   "start": 114,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "plusDrawable",
+   "mods": "private",
+   "type": "Drawable",
+   "start": 121,
+   "end": 127,
+   "doc": ""
+  },
+  {
+   "name": "onSurfaceColor",
+   "mods": "private",
+   "type": "int",
+   "start": 129,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "clampRotationLevel",
+   "mods": "private",
+   "type": "static int",
+   "start": 136,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "executeSelectionAction",
+   "mods": "public",
+   "type": "boolean",
+   "start": 141,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "showHelp",
+   "mods": "private",
+   "type": "void",
+   "start": 165,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "getMainFilesAdapter",
+   "mods": "private",
+   "type": "MainFilesArrayAdapter",
+   "start": 173,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "onPaneTouched",
+   "mods": "public",
+   "type": "void",
+   "start": 179,
+   "end": 182,
+   "doc": ""
+  },
+  {
+   "name": "isActive",
+   "mods": "public",
+   "type": "boolean",
+   "start": 184,
+   "end": 186,
+   "doc": ""
+  },
+  {
+   "name": "exitAll",
+   "mods": "public",
+   "type": "void",
+   "start": 188,
+   "end": 190,
+   "doc": ""
+  },
+  {
+   "name": "activeMultiSelectAdapters",
+   "mods": "private",
+   "type": "List<MainFilesArrayAdapter>",
+   "start": 192,
+   "end": 201,
+   "doc": ""
+  }
+ ],
+ "sha": "2991b5872473"
+}

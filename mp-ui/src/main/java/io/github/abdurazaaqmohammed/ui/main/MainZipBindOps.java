@@ -3,24 +3,13 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.ui.files.NavigationHistoryEntry;
-import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
-import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.ui.main.ZipListingOps.ZipRead;
 import android.view.MenuItem;
 import android.view.View;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.snackbar.Snackbar;
 import java.io.File;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
@@ -30,110 +19,6 @@ public final class MainZipBindOps {
 
     MainZipBindOps(MainActivity activity) {
         this.main = activity;
-    }
-
-    void bindZipFolder(ZipRead read, File zipFile, String path, boolean pane1, boolean addToHistory) {
-        main.setPaneBuildType(pane1, null);
-        List<ZipEntryInfo> entries = read.entries();
-        ZipEntryInfo parent = read.parent();
-        if (pane1) {
-            main.currentPane1ZipEntries = entries;
-            main.pane1Folder = zipFile;
-        } else {
-            main.currentPane2ZipEntries = entries;
-            main.pane2Folder = zipFile;
-        }
-        if (addToHistory) {
-            ArchiveParent ap = zipFile == null ? null : main.archiveParentOf(zipFile.getAbsolutePath());
-            if (ap != null && ap.outerZip() != null) {
-                main.navigation.updateCurrentZipPath(pane1, ap.outerZip(), ap.parentDir());
-            }
-            main.pushNavigationHistory(pane1, new NavigationHistoryEntry(zipFile, true, path));
-        }
-        if (pane1 == (main.lastPaneSelected == 1)) main.paneStateOps.setCurrentFolder(ArchiveLocationDisplay.format(zipFile, path), entries);
-        RecyclerView pane = main.paneView(pane1);
-        if (pane != null) {
-            boolean isCurrentPane = pane1 ? main.lastPaneSelected == 1 : main.lastPaneSelected == 2;
-            pane.setAdapter(new MainFilesArrayAdapter(main, entries.toArray(new ZipEntryInfo[0]), parent, pane1, true, path, read.archiveMutable()));
-            boolean hasRealEntry = false;
-            for (ZipEntryInfo z : entries) {
-                if (z != null && z.getFullPath() != null) {
-                    hasRealEntry = true;
-                    break;
-                }
-            }
-            updatePaneEmptyState(pane1, !hasRealEntry);
-            main.playPaneTransition(pane, pane1);
-            // Fresh listing = no selection in this pane; sync the bottom bar if it's current.
-            if (isCurrentPane) main.multiSelect.setMultiSelectModeUI(false);
-            main.paneStateOps.markInitialPaneLoaded(pane1);
-            main.updateNavigationButtons();
-        }
-        maybeShowArchivePasswordNotice(read, zipFile, pane1);
-    }
-
-    void clearArchivePasswordNotice(boolean pane1) {
-        if (pane1) main.pane1PasswordNoticeArchive = null;
-        else main.pane2PasswordNoticeArchive = null;
-        if (main.activeArchivePasswordSnackbar != null) {
-            try {
-                main.activeArchivePasswordSnackbar.dismiss();
-            } catch (Exception ignored) {
-            }
-            main.activeArchivePasswordSnackbar = null;
-        }
-    }
-
-    void maybeShowArchivePasswordNotice(ZipRead read, File zipFile, boolean pane1) {
-        if (zipFile == null || !read.passwordProtected()) {
-            clearArchivePasswordNotice(pane1);
-            return;
-        }
-        String archiveKey = zipFile.getAbsolutePath() + ":" + zipFile.lastModified() + ":" + zipFile.length();
-        String prev = pane1 ? main.pane1PasswordNoticeArchive : main.pane2PasswordNoticeArchive;
-        if (ArchiveBrowseUtil.getCachedPassword(zipFile) != null) {
-            if (pane1) main.pane1PasswordNoticeArchive = archiveKey;
-            else main.pane2PasswordNoticeArchive = archiveKey;
-            return;
-        }
-        if (archiveKey.equals(prev)) return;
-        if (pane1) main.pane1PasswordNoticeArchive = archiveKey;
-        else main.pane2PasswordNoticeArchive = archiveKey;
-
-        View anchorRoot = main.findViewById(R.id.drawer_layout);
-        if (anchorRoot == null) anchorRoot = main.findViewById(android.R.id.content);
-        if (anchorRoot == null) return;
-        if (main.activeArchivePasswordSnackbar != null) {
-            try {
-                main.activeArchivePasswordSnackbar.dismiss();
-            } catch (Exception ignored) {
-            }
-        }
-        Snackbar sb = Snackbar.make(anchorRoot, R.string.archive_password_protected_notice, Snackbar.LENGTH_LONG);
-        View bottomBar = main.findViewById(R.id.bottomBar);
-        if (bottomBar != null) sb.setAnchorView(bottomBar);
-        sb.setAction(R.string.enter, v -> AppExecutors.io().execute(() -> {
-            try {
-                boolean unlocked = ArchivePasswordPrompt.promptAndCache(main, zipFile);
-                if (unlocked) {
-                    AppExecutors.runOnUiIfAlive(main, () ->
-                            MpFeedback.show(main, main.getString(R.string.password_saved_for_session), main.findViewById(R.id.bottomBar)));
-                }
-            } catch (Exception e) {
-                AppExecutors.runOnUiIfAlive(main, () -> {
-                    if (!main.isFinishing() && !main.isDestroyed()) new ErrorUtil(main).showError(e);
-                });
-            }
-        }));
-        main.activeArchivePasswordSnackbar = sb;
-        sb.show();
-    }
-
-    void updatePaneEmptyState(boolean pane1, boolean empty) {
-        View emptyView = main.findViewById(pane1 ? R.id.emptyPane1 : R.id.emptyPane2);
-        if (emptyView != null) {
-            emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
-        }
     }
 
 

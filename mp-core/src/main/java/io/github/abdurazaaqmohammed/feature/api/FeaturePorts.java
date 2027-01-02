@@ -55,6 +55,9 @@ public interface FeaturePorts {
     /** APK tools security inspection. */
     ApkSecurityInspection apkToolsSecurityInspection();
 
+    /** MCP endpoint extraction tools. */
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools apkToolsEndpoints();
+
     /** App settings preference port. */
     AppSettingsPrefsPort appSettingsPrefs();
 

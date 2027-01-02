@@ -1,0 +1,207 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayFontOps.java",
+ "lines": 282,
+ "members": [
+  {
+   "name": "shell",
+   "mods": "private",
+   "type": "final ApkOverlayTools",
+   "start": 28,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final ApkOverlayTools.Host",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 36,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 40,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "fontLabel",
+   "mods": "static",
+   "type": "String",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "FONT_LABELS",
+   "mods": "private",
+   "type": "static final String[]",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "FONT_VALUES",
+   "mods": "private",
+   "type": "static final String[]",
+   "start": 47,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "onFont",
+   "mods": "",
+   "type": "void",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "apply",
+   "mods": "",
+   "type": "void",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "onVideo",
+   "mods": "",
+   "type": "void",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "onAudio",
+   "mods": "",
+   "type": "void",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "pickAudioFile",
+   "mods": "",
+   "type": "void",
+   "start": 66,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "pickVideoFile",
+   "mods": "",
+   "type": "void",
+   "start": 94,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "pickFontFile",
+   "mods": "private",
+   "type": "void",
+   "start": 121,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "onFontFilePicked",
+   "mods": "private",
+   "type": "void",
+   "start": 140,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "baseName",
+   "mods": "private",
+   "type": "static String",
+   "start": 175,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "loadTypeface",
+   "mods": "static",
+   "type": "Typeface",
+   "start": 177,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "refreshFontLabels",
+   "mods": "",
+   "type": "void",
+   "start": 191,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "refreshAdvFontLabels",
+   "mods": "",
+   "type": "void",
+   "start": 200,
+   "end": 208,
+   "doc": ""
+  },
+  {
+   "name": "widgetFontLabel",
+   "mods": "",
+   "type": "String",
+   "start": 210,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "effectivePreviewFont",
+   "mods": "private",
+   "type": "static String",
+   "start": 217,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "effectivePreviewFontPath",
+   "mods": "private",
+   "type": "static String",
+   "start": 223,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "applyWidgetTypeface",
+   "mods": "static",
+   "type": "void",
+   "start": 229,
+   "end": 238,
+   "doc": ""
+  },
+  {
+   "name": "showFontPickerDialog",
+   "mods": "",
+   "type": "void",
+   "start": 240,
+   "end": 272,
+   "doc": ""
+  },
+  {
+   "name": "showFontPicker",
+   "mods": "",
+   "type": "void",
+   "start": 274,
+   "end": 280,
+   "doc": ""
+  }
+ ],
+ "sha": "5ee801721f8d"
+}

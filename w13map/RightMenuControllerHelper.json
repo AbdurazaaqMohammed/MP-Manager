@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RightMenuControllerHelper.java",
+ "lines": 83,
+ "members": [
+  {
+   "name": "RightMenuControllerHelper",
+   "mods": "",
+   "type": "private",
+   "start": 21,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "updatePreferencesFooterVisibility",
+   "mods": "public",
+   "type": "static void",
+   "start": 24,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "setHiddenPref",
+   "mods": "public",
+   "type": "static void",
+   "start": 68,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "uiPrefs",
+   "mods": "public",
+   "type": "static UiPrefsPort",
+   "start": 76,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "appSettings",
+   "mods": "public",
+   "type": "static AppSettingsPrefsPort",
+   "start": 80,
+   "end": 82,
+   "doc": ""
+  }
+ ],
+ "sha": "ad20b47755cf"
+}

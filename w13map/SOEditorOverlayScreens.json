@@ -1,0 +1,215 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorOverlayScreens.java",
+ "lines": 456,
+ "members": [
+  {
+   "name": "PREF_GOTO_HISTORY",
+   "mods": "static",
+   "type": "final String",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "MAX_GOTO_HISTORY",
+   "mods": "static",
+   "type": "final int",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "overlayScreenView",
+   "mods": "",
+   "type": "View",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "changesListContainer",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "changesEmptyView",
+   "mods": "",
+   "type": "TextView",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "overlaySaveBtn",
+   "mods": "",
+   "type": "ImageButton",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "patchUndoStack",
+   "mods": "final",
+   "type": "java.util.Deque<SOEditorShared.PatchUndoOp>",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "patchRedoStack",
+   "mods": "final",
+   "type": "java.util.Deque<SOEditorShared.PatchUndoOp>",
+   "start": 72,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "showOverflowMenu",
+   "mods": "",
+   "type": "void",
+   "start": 74,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "showChangesOverflowMenu",
+   "mods": "",
+   "type": "void",
+   "start": 104,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "undoLastPatchChange",
+   "mods": "",
+   "type": "void",
+   "start": 138,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "redoLastPatchChange",
+   "mods": "",
+   "type": "void",
+   "start": 150,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "updateOverlaySaveButton",
+   "mods": "",
+   "type": "void",
+   "start": 162,
+   "end": 164,
+   "doc": ""
+  },
+  {
+   "name": "closeOverlayScreen",
+   "mods": "",
+   "type": "void",
+   "start": 166,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "createOverlayScaffold",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 176,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "showGotoDialog",
+   "mods": "",
+   "type": "void",
+   "start": 193,
+   "end": 317,
+   "doc": ""
+  },
+  {
+   "name": "soEditorShowExtraPref",
+   "mods": "",
+   "type": "boolean",
+   "start": 319,
+   "end": 326,
+   "doc": ""
+  },
+  {
+   "name": "soEditorReadableNamesPref",
+   "mods": "",
+   "type": "boolean",
+   "start": 328,
+   "end": 335,
+   "doc": ""
+  },
+  {
+   "name": "setSoEditorReadableNamesPref",
+   "mods": "",
+   "type": "void",
+   "start": 337,
+   "end": 343,
+   "doc": ""
+  },
+  {
+   "name": "convertAddress",
+   "mods": "",
+   "type": "long",
+   "start": 345,
+   "end": 353,
+   "doc": ""
+  },
+  {
+   "name": "loadGotoHistory",
+   "mods": "",
+   "type": "List<String>",
+   "start": 355,
+   "end": 364,
+   "doc": ""
+  },
+  {
+   "name": "saveGotoHistory",
+   "mods": "",
+   "type": "void",
+   "start": 366,
+   "end": 380,
+   "doc": ""
+  },
+  {
+   "name": "jumpToVa",
+   "mods": "",
+   "type": "void",
+   "start": 382,
+   "end": 405,
+   "doc": ""
+  },
+  {
+   "name": "openFileMarksScreen",
+   "mods": "",
+   "type": "void",
+   "start": 408,
+   "end": 408,
+   "doc": ""
+  },
+  {
+   "name": "openChangesScreen",
+   "mods": "",
+   "type": "void",
+   "start": 410,
+   "end": 414,
+   "doc": ""
+  },
+  {
+   "name": "renderChangesList",
+   "mods": "",
+   "type": "void",
+   "start": 416,
+   "end": 454,
+   "doc": ""
+  }
+ ],
+ "sha": "22e83aeaec66"
+}

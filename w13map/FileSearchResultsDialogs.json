@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchResultsDialogs.java",
+ "lines": 509,
+ "members": [
+  {
+   "name": "ctrl",
+   "mods": "private",
+   "type": "final FileSearchController",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "refineDialogs",
+   "mods": "private",
+   "type": "final FileSearchRefineDialogs",
+   "start": 124,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "showSearchResultsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 131,
+   "end": 235,
+   "doc": ""
+  },
+  {
+   "name": "showSearchResultRowActions",
+   "mods": "private",
+   "type": "void",
+   "start": 237,
+   "end": 267,
+   "doc": ""
+  },
+  {
+   "name": "showLocateResultMenu",
+   "mods": "",
+   "type": "void",
+   "start": 269,
+   "end": 290,
+   "doc": ""
+  },
+  {
+   "name": "copyTextToClipboard",
+   "mods": "",
+   "type": "void",
+   "start": 292,
+   "end": 300,
+   "doc": ""
+  },
+  {
+   "name": "openSearchResultsInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 302,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "ResultsDialogChrome",
+   "mods": "",
+   "type": "record",
+   "start": 314,
+   "end": 317,
+   "doc": ""
+  },
+  {
+   "name": "buildResultsDialogChrome",
+   "mods": "",
+   "type": "ResultsDialogChrome",
+   "start": 323,
+   "end": 418,
+   "doc": "Builds the shared results dialog chrome: header, filter field, result"
+  },
+  {
+   "name": "createResultsRowView",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 424,
+   "end": 471,
+   "doc": "Builds one result row: icon plus two text lines. Zip rows use a plain"
+  },
+  {
+   "name": "addResultsFilterWatcher",
+   "mods": "",
+   "type": "<T> void",
+   "start": 478,
+   "end": 497,
+   "doc": "Adds the shared name filter to the results dialog. The base supplier"
+  },
+  {
+   "name": "restoreResultsListScrollState",
+   "mods": "",
+   "type": "void",
+   "start": 500,
+   "end": 508,
+   "doc": ""
+  }
+ ],
+ "sha": "8d13e8dd4738"
+}

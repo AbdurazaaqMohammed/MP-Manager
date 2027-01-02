@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexAddClassController.java",
+ "lines": 202,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 33,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "showAddClassDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 39,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "createAndSaveNewClass",
+   "mods": "private",
+   "type": "void",
+   "start": 130,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "createAndSaveNewClass",
+   "mods": "private",
+   "type": "void",
+   "start": 134,
+   "end": 201,
+   "doc": ""
+  }
+ ],
+ "sha": "a30e72bc06dc"
+}

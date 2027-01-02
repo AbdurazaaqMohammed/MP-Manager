@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -224,7 +225,7 @@ public class EntryDialogs {
                                 () -> {
                                     context.flashPaneItem(pane1, target);
                                     if (!deferStage) {
-                                        context.lifecycleOps.offerOuterUpdate(entry.getZipFile(), pane1);
+                                        context.offerOuterUpdate(entry.getZipFile(), pane1);
                                     }
                                 });
                         if (signIt) {
@@ -237,7 +238,7 @@ public class EntryDialogs {
                                             context.flashPaneItem(pane1, target);
                                             RenameUtil.signArchiveAfterEdit(context, zipFile, sw,
                                                     state.currentZipPath(), pane1,
-                                                    () -> context.lifecycleOps.offerOuterUpdate(zipFile, pane1));
+                                                    () -> context.offerOuterUpdate(zipFile, pane1));
                                         });
                             });
                         } else doRename.run();
@@ -466,7 +467,7 @@ public class EntryDialogs {
                             }
                             File changedZip = zipFile != null ? zipFile
                                     : (selected.isEmpty() ? null : selected.get(0).getZipFile());
-                            if (!deferStage) context.lifecycleOps.offerOuterUpdate(changedZip, pane1);
+                            if (!deferStage) context.offerOuterUpdate(changedZip, pane1);
                             context.handler.post(state::clearSelection);
                         } else {
                             pm.setProgress(0, 1);
@@ -481,7 +482,7 @@ public class EntryDialogs {
                                 pm.setText(context.rss.getString(R.string.signing, zipFile.getName()));
                                 wrapper[0].signApk(zipFile, pm, 60, 100);
                             }
-                            if (!deferStage) context.lifecycleOps.offerOuterUpdate(zipFile, pane1);
+                            if (!deferStage) context.offerOuterUpdate(zipFile, pane1);
                             context.handler.post(state::clearSelection);
                         }
                         pm.onFinished();
@@ -951,13 +952,13 @@ public class EntryDialogs {
 
         moveDialog.setTitle(context.rss.getString(R.string.warning))
                 .setPositiveButton(context.rss.getString(R.string.yes), (dialog, which) -> {
-                    SigningKey[] wrapper = new SigningKey[1];
+                    SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable doMove = () -> {
                         Object item = multi ? null : (values != null && position >= 0 && position < values.length ? values[position] : entry);
                         fileOps.moveZipEntryWithSigning(item, targetZip, isApk && sign[0], wrapper[0]);
                     };
                     if (isApk && sign[0]) {
-                        ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
+                        SignWrapper.requireAuth(context, sw -> {
                             wrapper[0] = sw;
                             doMove.run();
                         });

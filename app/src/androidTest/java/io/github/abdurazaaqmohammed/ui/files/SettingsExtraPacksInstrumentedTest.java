@@ -21,7 +21,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.settings.InstalledExtraPacksFileAdapter;
 import io.github.abdurazaaqmohammed.domain.settings.InstalledExtraPacks;
-import io.github.abdurazaaqmohammed.feature.files.SettingsController;
+import io.github.abdurazaaqmohammed.ui.files.SettingsController;
 import io.github.abdurazaaqmohammed.feature.reader.DjvuPack;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 

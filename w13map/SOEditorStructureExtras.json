@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorStructureExtras.java",
+ "lines": 280,
+ "members": [
+  {
+   "name": "SOEditorStructureExtras",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "categoryTitleRes",
+   "mods": "static",
+   "type": "int",
+   "start": 23,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "categoryIconRes",
+   "mods": "static",
+   "type": "int",
+   "start": 37,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "extraTitleRes",
+   "mods": "static",
+   "type": "int",
+   "start": 51,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "extraIconRes",
+   "mods": "static",
+   "type": "int",
+   "start": 63,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "loadCategoryBlocking",
+   "mods": "static",
+   "type": "List<ElfStructureData.Entry>",
+   "start": 75,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "loadExtraEntries",
+   "mods": "static",
+   "type": "SOEditorStructureTab.ExtraLoadResult",
+   "start": 80,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "buildUnwindEntries",
+   "mods": "static",
+   "type": "List<ElfStructureData.Entry>",
+   "start": 132,
+   "end": 197,
+   "doc": ""
+  },
+  {
+   "name": "buildSecurityEntries",
+   "mods": "static",
+   "type": "List<ElfStructureData.Entry>",
+   "start": 199,
+   "end": 241,
+   "doc": ""
+  },
+  {
+   "name": "buildFlutterEntries",
+   "mods": "static",
+   "type": "List<ElfStructureData.Entry>",
+   "start": 243,
+   "end": 279,
+   "doc": ""
+  }
+ ],
+ "sha": "c05c76a0d6be"
+}

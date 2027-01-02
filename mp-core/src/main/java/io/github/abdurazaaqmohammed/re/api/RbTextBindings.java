@@ -11,7 +11,7 @@ import io.github.abdurazaaqmohammed.domain.re.SignToolsTexts;
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.re.impl.DexDialogApiImpl;
 import io.github.abdurazaaqmohammed.re.impl.ReAppBinds;

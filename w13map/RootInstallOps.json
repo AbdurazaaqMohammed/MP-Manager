@@ -1,0 +1,71 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootInstallOps.java",
+ "lines": 159,
+ "members": [
+  {
+   "name": "rm",
+   "mods": "private",
+   "type": "final RootManager",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "installSilent",
+   "mods": "public",
+   "type": "void",
+   "start": 63,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "installWithInstaller",
+   "mods": "public",
+   "type": "void",
+   "start": 73,
+   "end": 131,
+   "doc": "Session-based silent install that attributes the install to"
+  },
+  {
+   "name": "lastInstallWarning",
+   "mods": "private",
+   "type": "volatile String",
+   "start": 133,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "getLastInstallWarning",
+   "mods": "public",
+   "type": "String",
+   "start": 135,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "cleanupInstallTag",
+   "mods": "private",
+   "type": "void",
+   "start": 139,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "parseSessionId",
+   "mods": "private",
+   "type": "static String",
+   "start": 152,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "installSplitSilent",
+   "mods": "public",
+   "type": "void",
+   "start": 156,
+   "end": 158,
+   "doc": ""
+  }
+ ],
+ "sha": "7d6799022d68"
+}

@@ -122,7 +122,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
                     @Override
                     public boolean onSingleTapUp(@NonNull MotionEvent e) {
-                        context.paneStateOps.setCurrentPane(pane);
+                        context.setCurrentPane(pane);
                         if (!isSwiping) {
                             MainFilesArrayAdapter live = liveAdapter();
                             int pos = resolvePosition();
@@ -145,7 +145,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
 
                     @Override
                     public void onLongPress(@NonNull MotionEvent e) {
-                        context.paneStateOps.setCurrentPane(pane);
+                        context.setCurrentPane(pane);
                         if (!isSwiping) {
                             if (touchView != null) {
                                 Haptics.perform(touchView,

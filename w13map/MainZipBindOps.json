@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainZipBindOps.java",
+ "lines": 82,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 18,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "showHiddenFilesMenu",
+   "mods": "",
+   "type": "void",
+   "start": 25,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "locateZipEntryInPane",
+   "mods": "public",
+   "type": "boolean",
+   "start": 78,
+   "end": 81,
+   "doc": ""
+  }
+ ],
+ "sha": "4df410ce2f60"
+}

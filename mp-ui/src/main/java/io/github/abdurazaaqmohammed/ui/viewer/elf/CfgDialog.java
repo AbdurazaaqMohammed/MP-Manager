@@ -13,7 +13,8 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.api.CfgGraph;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.CfgLegacyAdapter;
+import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.GraphDialogFrame;
@@ -38,7 +39,7 @@ public final class CfgDialog {
 
     public static void show(Activity activity, NativeAnalyzer.Function function) {
         if (activity == null || function == null) return;
-        CfgGraph graph = CfgGraph.fromFunction(function);
+        CfgGraph graph = CfgLegacyAdapter.fromFunction(function);
         show(activity, function.displayName + " \u00B7 CFG", graph);
     }
 

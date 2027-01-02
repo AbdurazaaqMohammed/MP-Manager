@@ -1,0 +1,47 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootStreamOps.java",
+ "lines": 228,
+ "members": [
+  {
+   "name": "rm",
+   "mods": "private",
+   "type": "final RootManager",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "openReadPipe",
+   "mods": "public",
+   "type": "ParcelFileDescriptor",
+   "start": 71,
+   "end": 106,
+   "doc": "Streams a root-only file into a pipe and hands out the read end."
+  },
+  {
+   "name": "closeQuietly",
+   "mods": "private",
+   "type": "static void",
+   "start": 108,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "streamFromRoot",
+   "mods": "public",
+   "type": "long",
+   "start": 115,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "streamToRoot",
+   "mods": "public",
+   "type": "void",
+   "start": 181,
+   "end": 227,
+   "doc": "Binary-safe root write-back: streams a local staged file into"
+  }
+ ],
+ "sha": "5576247717a8"
+}

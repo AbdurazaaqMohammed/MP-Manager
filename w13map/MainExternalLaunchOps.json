@@ -1,0 +1,119 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainExternalLaunchOps.java",
+ "lines": 147,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "externalFileLauncher",
+   "mods": "",
+   "type": "",
+   "start": 26,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "externalSettingLauncher",
+   "mods": "",
+   "type": "",
+   "start": 36,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "externalApkLauncher",
+   "mods": "",
+   "type": "",
+   "start": 46,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "launchExternalFile",
+   "mods": "public",
+   "type": "void",
+   "start": 59,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "launchExternalApk",
+   "mods": "public",
+   "type": "void",
+   "start": 74,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "launchExternalSetting",
+   "mods": "",
+   "type": "void",
+   "start": 89,
+   "end": 101,
+   "doc": ""
+  },
+  {
+   "name": "checkPendingEditorResult",
+   "mods": "",
+   "type": "void",
+   "start": 103,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "pendingExternalFile",
+   "mods": "",
+   "type": "Consumer<ActivityResult>",
+   "start": 136,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "externalFileLauncher",
+   "mods": "final",
+   "type": "ActivityResultLauncher<Intent>",
+   "start": 138,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "pendingExternalSetting",
+   "mods": "",
+   "type": "Consumer<ActivityResult>",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "externalSettingLauncher",
+   "mods": "final",
+   "type": "ActivityResultLauncher<Intent>",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "pendingExternalApk",
+   "mods": "",
+   "type": "Consumer<ActivityResult>",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "externalApkLauncher",
+   "mods": "final",
+   "type": "ActivityResultLauncher<Intent>",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  }
+ ],
+ "sha": "6ab04b9ac6d9"
+}

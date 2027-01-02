@@ -1,0 +1,311 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java",
+ "lines": 2183,
+ "members": [
+  {
+   "name": "context",
+   "mods": "final",
+   "type": "MainActivity",
+   "start": 156,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "dialogUtil",
+   "mods": "final",
+   "type": "DialogUtil",
+   "start": 157,
+   "end": 157,
+   "doc": ""
+  },
+  {
+   "name": "uiHelper",
+   "mods": "private",
+   "type": "final UIHelper",
+   "start": 158,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "pane1",
+   "mods": "final",
+   "type": "boolean",
+   "start": 159,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "manifestEditor",
+   "mods": "private",
+   "type": "final ApkManifestEditor",
+   "start": 160,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "signatures",
+   "mods": "private",
+   "type": "final ApkSignatureDialogsApi",
+   "start": 161,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "overlay",
+   "mods": "private",
+   "type": "final ApkOverlayTools",
+   "start": 162,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "dialogs",
+   "mods": "private",
+   "type": "final ApkToolsDialogApi",
+   "start": 163,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "nativeScanFile",
+   "mods": "private",
+   "type": "File",
+   "start": 165,
+   "end": 165,
+   "doc": ""
+  },
+  {
+   "name": "nativeScanSize",
+   "mods": "private",
+   "type": "long",
+   "start": 166,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "nativeScanModified",
+   "mods": "private",
+   "type": "long",
+   "start": 167,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "nativeScanResult",
+   "mods": "private",
+   "type": "boolean[]",
+   "start": 168,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "ApkInfoDialogs",
+   "mods": "",
+   "type": "public",
+   "start": 170,
+   "end": 182,
+   "doc": ""
+  },
+  {
+   "name": "showMultiplexDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 190,
+   "end": 192,
+   "doc": "APK data multiplexing (full flavor): redirects entries that are identical"
+  },
+  {
+   "name": "nativeScanCached",
+   "mods": "synchronized",
+   "type": "boolean[]",
+   "start": 201,
+   "end": 207,
+   "doc": "Last known availability for the native/Flutter More entries:"
+  },
+  {
+   "name": "setNativeScan",
+   "mods": "private",
+   "type": "synchronized void",
+   "start": 210,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "nativeScanAsync",
+   "mods": "",
+   "type": "void",
+   "start": 224,
+   "end": 245,
+   "doc": "Ensures {@link #nativeScanCached(File)} has a result for {@code file}"
+  },
+  {
+   "name": "showIl2CppDumpDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 253,
+   "end": 395,
+   "doc": "il2cppdumper: adds libil2cppdumper.so to every supported ABI folder of"
+  },
+  {
+   "name": "targetLabel",
+   "mods": "private",
+   "type": "String",
+   "start": 398,
+   "end": 407,
+   "doc": ""
+  },
+  {
+   "name": "onRefactorOk",
+   "mods": "private",
+   "type": "boolean",
+   "start": 414,
+   "end": 522,
+   "doc": "REFACTOR dialog OK dispatch (§8.151). Returns {@code true} when the dialog"
+  },
+  {
+   "name": "resGuardProgress",
+   "mods": "private",
+   "type": "static io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress",
+   "start": 524,
+   "end": 531,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 533,
+   "end": 535,
+   "doc": ""
+  },
+  {
+   "name": "discardOutput",
+   "mods": "",
+   "type": "void",
+   "start": 538,
+   "end": 545,
+   "doc": ""
+  },
+  {
+   "name": "applyChrome",
+   "mods": "static",
+   "type": "void",
+   "start": 549,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "applyBodyChrome",
+   "mods": "static",
+   "type": "void",
+   "start": 558,
+   "end": 565,
+   "doc": ""
+  },
+  {
+   "name": "showApkMoreDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 567,
+   "end": 661,
+   "doc": ""
+  },
+  {
+   "name": "dispatchApkMoreAction",
+   "mods": "",
+   "type": "void",
+   "start": 663,
+   "end": 1135,
+   "doc": ""
+  },
+  {
+   "name": "handleApkToJava",
+   "mods": "public",
+   "type": "void",
+   "start": 1137,
+   "end": 1207,
+   "doc": ""
+  },
+  {
+   "name": "showDecompileOptionsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 1209,
+   "end": 1492,
+   "doc": ""
+  },
+  {
+   "name": "downloadFrameworksThen",
+   "mods": "",
+   "type": "void",
+   "start": 1501,
+   "end": 1535,
+   "doc": "Downloads the pinned framework archive under a controllable progress"
+  },
+  {
+   "name": "showApkInfoDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 1538,
+   "end": 1540,
+   "doc": ""
+  },
+  {
+   "name": "showApkInfoDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 1543,
+   "end": 1857,
+   "doc": ""
+  },
+  {
+   "name": "openZipFile",
+   "mods": "private",
+   "type": "void",
+   "start": 1859,
+   "end": 1861,
+   "doc": ""
+  },
+  {
+   "name": "addRootInfoRow",
+   "mods": "private",
+   "type": "void",
+   "start": 1863,
+   "end": 1916,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "",
+   "type": "int",
+   "start": 1918,
+   "end": 1920,
+   "doc": ""
+  },
+  {
+   "name": "exportApkIconZip",
+   "mods": "private",
+   "type": "void",
+   "start": 1921,
+   "end": 1996,
+   "doc": ""
+  },
+  {
+   "name": "setupPermissionsSection",
+   "mods": "private",
+   "type": "void",
+   "start": 1997,
+   "end": 2176,
+   "doc": ""
+  },
+  {
+   "name": "toUiRisk",
+   "mods": "private",
+   "type": "static ApkPermissionAnalysis.Risk",
+   "start": 2178,
+   "end": 2182,
+   "doc": ""
+  }
+ ],
+ "sha": "00dd1fb32c9d"
+}

@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/EditorClipboardOps.java",
+ "lines": 31,
+ "members": [
+  {
+   "name": "EditorClipboardOps",
+   "mods": "",
+   "type": "private",
+   "start": 14,
+   "end": 15,
+   "doc": ""
+  },
+  {
+   "name": "setClipboard",
+   "mods": "static",
+   "type": "void",
+   "start": 20,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "getClipboard",
+   "mods": "static",
+   "type": "CharSequence",
+   "start": 25,
+   "end": 30,
+   "doc": ""
+  }
+ ],
+ "sha": "cd8a9007b383"
+}

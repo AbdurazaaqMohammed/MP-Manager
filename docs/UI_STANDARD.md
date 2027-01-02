@@ -192,6 +192,30 @@ Supply the graph canvas and callbacks from the owning module.
 Keep graph models outside the shared frame.
 The frame uses `BaseDialog`, XML, `UiButtons`, and the app font.
 
+### Padded input wrap
+
+Use `UiFields.wrap` to place a field inside a horizontally padded container.
+This pattern covers dialog input fields that need side margins.
+Do not hand-write a padded `LinearLayout` around a field.
+Extend `UiFields` with a new parameter instead.
+
+```java
+// Wrap a field with 16dp horizontal padding for a dialog body.
+View wrapped = UiFields.wrap(input, 16);
+builder.setView(wrapped);
+```
+
+| Consumer | Call site | Padding |
+| --- | --- | --- |
+| `ApkManifestEditor` | `.setView(UiFields.wrap(input, 16))` | 16dp |
+| `HexEditorActivity` | `container.addView(UiFields.wrap(etStart, 0))` | 0dp |
+| `HexEditorActivity` | `container.addView(UiFields.wrap(etLength, 0))` | 0dp |
+| `APKExtractorActivity` | `layout.addView(UiFields.wrap(pwInput, 0))` | 0dp |
+
+The helper returns a `LinearLayout` with `MATCH_PARENT` width and `WRAP_CONTENT` height.
+It applies horizontal padding only, through the shared `dp()` conversion.
+Pass `0` when the parent container already owns the margins.
+
 ## 6. Popup Menus
 
 Show every popup menu with `PopupMenus.show`.

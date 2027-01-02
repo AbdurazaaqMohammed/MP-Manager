@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
 
 /**
  * Structural pseudocode derived from decoded instructions.

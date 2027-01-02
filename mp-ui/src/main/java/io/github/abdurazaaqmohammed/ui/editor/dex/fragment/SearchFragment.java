@@ -107,11 +107,10 @@ import com.android.tools.smali.dexlib2.iface.value.*;
 import com.android.tools.smali.dexlib2.dexbacked.*;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
@@ -130,6 +129,8 @@ import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 // Author : @developer-krushna
 // Got some LOGICS from AI but thought , idea other resources copied from mt manager interface
@@ -142,7 +143,7 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules;
 public class SearchFragment extends Fragment {
 
     /** Minimum gap between two progress-dialog updates. Shared by both search tasks. */
-    private static final long PROGRESS_UPDATE_INTERVAL_MS = 100;
+    static final long PROGRESS_UPDATE_INTERVAL_MS = 100;
 
     private LinearLayout layoutSearchInfo;
     private View btnSearchInResults, btnReplaceInResults, btnClearResults;
@@ -342,7 +343,6 @@ public class SearchFragment extends Fragment {
         }
     }
 
-
     void updateUIState() {
         boolean hasResults = !searchResults.isEmpty();
         boolean hasQuery = currentQuery != null;
@@ -422,7 +422,7 @@ public class SearchFragment extends Fragment {
     }
 
     @SuppressLint("SetTextI18n")
-    private void updateSearchInfoBar() {
+    void updateSearchInfoBar() {
         boolean hasResults = !searchResults.isEmpty();
         boolean hasQuery = currentQuery != null;
         if (!hasQuery && !hasResults) {
@@ -446,7 +446,7 @@ public class SearchFragment extends Fragment {
     }
 
     void showExcludeListDialog() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("search_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("search_prefs");
         String savedExcludes = prefs.getString("exclude_list", "");
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
@@ -507,7 +507,7 @@ public class SearchFragment extends Fragment {
         CheckBox cbUseExcludeList = dialogView.findViewById(R.id.cb_use_exclude_list);
         TextView tvExcludeList = dialogView.findViewById(R.id.tv_exclude_list);
 
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("search_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("search_prefs");
         // Options persist across sessions (search_prefs), not just this fragment.
         lastUseExcludeList = prefs.getBoolean("use_exclude_list", false);
         lastIsRegex = prefs.getBoolean("is_regex", false);
@@ -521,7 +521,7 @@ public class SearchFragment extends Fragment {
         if (savedPath != null && !savedPath.isEmpty()) lastSearchPath = savedPath;
 
         if (lastSearchQuery == null || lastSearchQuery.isEmpty())
-            lastSearchQuery = ServiceLocator.get().searchHistoryStore().lastQuery(SearchHistoryStore.KEY_DEX);
+            lastSearchQuery = UiPortsFiles.searchHistoryStore().lastQuery(SearchHistoryStore.KEY_DEX);
         etFind.setText(lastSearchQuery);
         if (searchInResults) {
             etPath.setText("");
@@ -648,7 +648,7 @@ public class SearchFragment extends Fragment {
                 showInvalidRegexError(etFind, e);
                 return;
             }
-            if (!query.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, query);
+            if (!query.trim().isEmpty()) UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, query);
             if (!searchInResults) { lastSearchPath = path; lastSearchSubfolders = effectiveSearchSubfolders; lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply(); }
             searchResults.clear(); currentQuery = null; adapter.refreshVisibleNodes(); updateUIState();
             task.start();
@@ -680,7 +680,7 @@ public class SearchFragment extends Fragment {
 
         // Same persisted options as the search dialog, so a fresh session
         // does not silently reset match case / regex / exactly-match.
-        UiStorePort.Store replacePrefs = ServiceLocator.get().uiStore().open("search_prefs");
+        UiStorePort.Store replacePrefs = UiPortsPrefs.uiStore().open("search_prefs");
         lastIsRegex = replacePrefs.getBoolean("is_regex", lastIsRegex);
         lastMatchCase = replacePrefs.getBoolean("match_case", lastMatchCase);
         lastExactlyMatch = replacePrefs.getBoolean("exactly_match", lastExactlyMatch);
@@ -762,7 +762,7 @@ public class SearchFragment extends Fragment {
                 showInvalidRegexError(etFind, e);
                 return;
             }
-            if (!find.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, find);
+            if (!find.trim().isEmpty()) UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, find);
             replaceDialog.dismiss();
             task.start();
         });
@@ -827,7 +827,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -866,7 +866,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -890,7 +890,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -1912,7 +1912,7 @@ public class SearchFragment extends Fragment {
 
             SearchFragment frag = fragmentRef.get();
             if (frag != null && useExcludeList && (this.path.equals("/") || this.path.isEmpty())) {
-                String savedExcludes = ServiceLocator.get().uiStore().open("search_prefs").getString("exclude_list", "");
+                String savedExcludes = UiPortsPrefs.uiStore().open("search_prefs").getString("exclude_list", "");
                 if (!savedExcludes.isEmpty()) {
                     for (String s : savedExcludes.split("\n")) {
                         String t = s.trim();

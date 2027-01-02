@@ -40,6 +40,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodec;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesMatcher;
@@ -51,7 +52,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -59,7 +60,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  * Export and import dialog controller for {@link TranslationModeActivity}.
  */
 final class TranslationEntriesUiHelper {
-
     static final int REQUEST_EXPORT_ENTRIES = 4243;
     static final int REQUEST_IMPORT_ENTRIES = 4244;
     private static final String PREF_LAST_EXPORT_DIR = "last_entries_export_dir";
@@ -676,7 +676,7 @@ final class TranslationEntriesUiHelper {
             try {
                 File parent = outFile.getParentFile();
                 String payload = encodeEntriesPayload(snapshot, format);
-                ServiceLocator.get().translationEntriesStore().writeFile(outFile.getAbsolutePath(), payload);
+                UiPortsEditor.translationEntriesStore().writeFile(outFile.getAbsolutePath(), payload);
                 rememberDir.accept(parent);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -710,7 +710,7 @@ final class TranslationEntriesUiHelper {
             try {
                 String displayName = queryDisplayName(activity, uri);
                 String payload = encodeEntriesPayload(snapshot, format);
-                ServiceLocator.get().translationEntriesStore().writeUri(uri.toString(), payload);
+                UiPortsEditor.translationEntriesStore().writeUri(uri.toString(), payload);
                 String fileLabel = displayName != null && !displayName.isEmpty() ? displayName : defaultFileName;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -737,7 +737,7 @@ final class TranslationEntriesUiHelper {
         AppExecutors.io().execute(() -> {
             try {
                 String displayName = chosenName != null ? chosenName : queryDisplayName(activity, uri);
-                String content = ServiceLocator.get().translationEntriesStore().readUri(uri.toString());
+                String content = UiPortsEditor.translationEntriesStore().readUri(uri.toString());
                 TranslationEntriesCodec.Format format =
                         TranslationEntriesCodec.detectFormat(displayName, content);
                 List<TranslationEntriesCodec.Entry> parsed;
@@ -786,6 +786,6 @@ final class TranslationEntriesUiHelper {
     }
 
     static String queryDisplayName(Context context, Uri uri) {
-        return ServiceLocator.get().translationEntriesStore().displayName(uri.toString());
+        return UiPortsEditor.translationEntriesStore().displayName(uri.toString());
     }
 }

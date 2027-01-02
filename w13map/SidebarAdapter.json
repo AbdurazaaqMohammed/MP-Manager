@@ -1,0 +1,727 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SidebarAdapter.java",
+ "lines": 497,
+ "members": [
+  {
+   "name": "SidebarEntry",
+   "mods": "public",
+   "type": "record",
+   "start": 40,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "EntrySnapshot",
+   "mods": "private",
+   "type": "record",
+   "start": 48,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "onEntryClicked",
+   "mods": "",
+   "type": "void",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "onHeaderToggle",
+   "mods": "",
+   "type": "void",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "onStorageHeaderLongPressed",
+   "mods": "",
+   "type": "default void",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "onEntryStorageLongPressed",
+   "mods": "",
+   "type": "void",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "onEntryLongPressed",
+   "mods": "",
+   "type": "void",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "onEntryDragHandleTouched",
+   "mods": "",
+   "type": "void",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "onEntryHideRequested",
+   "mods": "",
+   "type": "void",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "final",
+   "type": "Context",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "callbacks",
+   "mods": "final",
+   "type": "Callbacks",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "BOOKMARK_GROUP_PREFIX",
+   "mods": "static",
+   "type": "final String",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "PACK_TOOL_PREFIX",
+   "mods": "public",
+   "type": "static final String",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "entries",
+   "mods": "final",
+   "type": "List<SidebarEntry>",
+   "start": 74,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "lastSnapshots",
+   "mods": "",
+   "type": "List<EntrySnapshot>",
+   "start": 75,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "collapsed",
+   "mods": "final",
+   "type": "Map<String, Boolean>",
+   "start": 76,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "sectionOrder",
+   "mods": "final",
+   "type": "List<String>",
+   "start": 77,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "storage",
+   "mods": "final",
+   "type": "List<StorageUtil.StorageInfo>",
+   "start": 78,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "defaultBookmarks",
+   "mods": "final",
+   "type": "List<File>",
+   "start": 79,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "groups",
+   "mods": "final",
+   "type": "Map<String, List<File>>",
+   "start": 80,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "showBookmarks",
+   "mods": "",
+   "type": "boolean",
+   "start": 81,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "showGroups",
+   "mods": "",
+   "type": "boolean",
+   "start": 82,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "showPlugins",
+   "mods": "",
+   "type": "boolean",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "organizeMode",
+   "mods": "",
+   "type": "boolean",
+   "start": 84,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "hideSectionHeaders",
+   "mods": "",
+   "type": "boolean",
+   "start": 85,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "toolOrder",
+   "mods": "final",
+   "type": "List<String>",
+   "start": 86,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "addedTools",
+   "mods": "final",
+   "type": "Set<String>",
+   "start": 88,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "labels",
+   "mods": "final",
+   "type": "Map<String, String>",
+   "start": 89,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "hiddenItems",
+   "mods": "final",
+   "type": "Set<String>",
+   "start": 90,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "pinned",
+   "mods": "final",
+   "type": "List<SidebarEntry>",
+   "start": 91,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "builtinBookmarks",
+   "mods": "final",
+   "type": "List<SidebarEntry>",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "animateToggleSection",
+   "mods": "",
+   "type": "String",
+   "start": 93,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "marqueeActive",
+   "mods": "",
+   "type": "boolean",
+   "start": 94,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "SidebarAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 96,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "captureSnapshots",
+   "mods": "",
+   "type": "List<EntrySnapshot>",
+   "start": 105,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "dispatchEntriesDiff",
+   "mods": "",
+   "type": "void",
+   "start": 123,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "dispatchDiff",
+   "mods": "static",
+   "type": "<T> void",
+   "start": 131,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "setData",
+   "mods": "public",
+   "type": "void",
+   "start": 152,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "refreshStorage",
+   "mods": "public",
+   "type": "void",
+   "start": 191,
+   "end": 195,
+   "doc": ""
+  },
+  {
+   "name": "setPinned",
+   "mods": "public",
+   "type": "void",
+   "start": 203,
+   "end": 207,
+   "doc": "Rows shown after the storage volumes: pinned provider locations and FTP"
+  },
+  {
+   "name": "setBuiltinBookmarks",
+   "mods": "public",
+   "type": "void",
+   "start": 214,
+   "end": 217,
+   "doc": "Built-in bookmark rows shown after the user bookmarks. They use"
+  },
+  {
+   "name": "setOrganizeMode",
+   "mods": "public",
+   "type": "void",
+   "start": 219,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "setHideSectionHeaders",
+   "mods": "public",
+   "type": "void",
+   "start": 224,
+   "end": 226,
+   "doc": ""
+  },
+  {
+   "name": "setHiddenItems",
+   "mods": "public",
+   "type": "void",
+   "start": 228,
+   "end": 231,
+   "doc": ""
+  },
+  {
+   "name": "getHiddenItems",
+   "mods": "public",
+   "type": "Set<String>",
+   "start": 233,
+   "end": 235,
+   "doc": ""
+  },
+  {
+   "name": "setAddedTools",
+   "mods": "public",
+   "type": "void",
+   "start": 238,
+   "end": 241,
+   "doc": ""
+  },
+  {
+   "name": "getAddedTools",
+   "mods": "public",
+   "type": "Set<String>",
+   "start": 243,
+   "end": 245,
+   "doc": ""
+  },
+  {
+   "name": "hideEntry",
+   "mods": "public",
+   "type": "void",
+   "start": 247,
+   "end": 251,
+   "doc": ""
+  },
+  {
+   "name": "unhideEntry",
+   "mods": "public",
+   "type": "void",
+   "start": 253,
+   "end": 257,
+   "doc": ""
+  },
+  {
+   "name": "isHidden",
+   "mods": "public",
+   "type": "boolean",
+   "start": 259,
+   "end": 261,
+   "doc": ""
+  },
+  {
+   "name": "entryKey",
+   "mods": "",
+   "type": "String",
+   "start": 263,
+   "end": 265,
+   "doc": ""
+  },
+  {
+   "name": "setToolOrder",
+   "mods": "public",
+   "type": "void",
+   "start": 267,
+   "end": 270,
+   "doc": ""
+  },
+  {
+   "name": "getToolOrder",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 272,
+   "end": 278,
+   "doc": ""
+  },
+  {
+   "name": "setCollapsedState",
+   "mods": "public",
+   "type": "void",
+   "start": 280,
+   "end": 282,
+   "doc": ""
+  },
+  {
+   "name": "rebuild",
+   "mods": "public",
+   "type": "void",
+   "start": 284,
+   "end": 286,
+   "doc": ""
+  },
+  {
+   "name": "setShowPlugins",
+   "mods": "public",
+   "type": "void",
+   "start": 288,
+   "end": 290,
+   "doc": ""
+  },
+  {
+   "name": "setCollapsed",
+   "mods": "public",
+   "type": "void",
+   "start": 292,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "isCollapsed",
+   "mods": "public",
+   "type": "boolean",
+   "start": 298,
+   "end": 300,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 303,
+   "end": 305,
+   "doc": ""
+  },
+  {
+   "name": "getCount",
+   "mods": "public",
+   "type": "int",
+   "start": 307,
+   "end": 309,
+   "doc": ""
+  },
+  {
+   "name": "getEntry",
+   "mods": "public",
+   "type": "SidebarEntry",
+   "start": 311,
+   "end": 313,
+   "doc": ""
+  },
+  {
+   "name": "getSectionOrder",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 315,
+   "end": 317,
+   "doc": ""
+  },
+  {
+   "name": "canDragMove",
+   "mods": "public",
+   "type": "boolean",
+   "start": 320,
+   "end": 322,
+   "doc": ""
+  },
+  {
+   "name": "dragMoveEntry",
+   "mods": "public",
+   "type": "boolean",
+   "start": 328,
+   "end": 330,
+   "doc": "Smoothly reorders items or section blocks during {@code ItemTouchHelper} dragging via"
+  },
+  {
+   "name": "getPinnedOrderIds",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 332,
+   "end": 338,
+   "doc": ""
+  },
+  {
+   "name": "getBookmarkListForGroup",
+   "mods": "public",
+   "type": "List<File>",
+   "start": 340,
+   "end": 344,
+   "doc": ""
+  },
+  {
+   "name": "indexOf",
+   "mods": "private",
+   "type": "int",
+   "start": 346,
+   "end": 349,
+   "doc": ""
+  },
+  {
+   "name": "getItemViewType",
+   "mods": "public",
+   "type": "int",
+   "start": 352,
+   "end": 358,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "ViewHolder",
+   "start": 362,
+   "end": 371,
+   "doc": ""
+  },
+  {
+   "name": "setMarqueeActive",
+   "mods": "public",
+   "type": "void",
+   "start": 373,
+   "end": 384,
+   "doc": ""
+  },
+  {
+   "name": "applyMarquee",
+   "mods": "private",
+   "type": "static void",
+   "start": 386,
+   "end": 390,
+   "doc": ""
+  },
+  {
+   "name": "onViewAttachedToWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 393,
+   "end": 396,
+   "doc": ""
+  },
+  {
+   "name": "postAttachMarquee",
+   "mods": "static",
+   "type": "<VH extends RecyclerView.ViewHolder> void",
+   "start": 398,
+   "end": 409,
+   "doc": ""
+  },
+  {
+   "name": "onViewDetachedFromWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 412,
+   "end": 415,
+   "doc": ""
+  },
+  {
+   "name": "onViewRecycled",
+   "mods": "public",
+   "type": "void",
+   "start": 418,
+   "end": 421,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 424,
+   "end": 426,
+   "doc": ""
+  },
+  {
+   "name": "getView",
+   "mods": "public",
+   "type": "View",
+   "start": 430,
+   "end": 436,
+   "doc": ""
+  },
+  {
+   "name": "viewType",
+   "mods": "",
+   "type": "final int",
+   "start": 439,
+   "end": 439,
+   "doc": ""
+  },
+  {
+   "name": "headerTitle",
+   "mods": "",
+   "type": "final TextView",
+   "start": 440,
+   "end": 440,
+   "doc": ""
+  },
+  {
+   "name": "headerDragHandle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 441,
+   "end": 441,
+   "doc": ""
+  },
+  {
+   "name": "headerToggle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 442,
+   "end": 442,
+   "doc": ""
+  },
+  {
+   "name": "storageName",
+   "mods": "",
+   "type": "final TextView",
+   "start": 443,
+   "end": 443,
+   "doc": ""
+  },
+  {
+   "name": "storageUsedPercent",
+   "mods": "",
+   "type": "final TextView",
+   "start": 444,
+   "end": 444,
+   "doc": ""
+  },
+  {
+   "name": "storageFreeSpace",
+   "mods": "",
+   "type": "final TextView",
+   "start": 445,
+   "end": 445,
+   "doc": ""
+  },
+  {
+   "name": "storageProgress",
+   "mods": "",
+   "type": "final ProgressBar",
+   "start": 446,
+   "end": 446,
+   "doc": ""
+  },
+  {
+   "name": "optionIcon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 447,
+   "end": 447,
+   "doc": ""
+  },
+  {
+   "name": "optionText",
+   "mods": "",
+   "type": "final TextView",
+   "start": 448,
+   "end": 448,
+   "doc": ""
+  },
+  {
+   "name": "optionDragHandle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 449,
+   "end": 449,
+   "doc": ""
+  },
+  {
+   "name": "optionHideButton",
+   "mods": "",
+   "type": "final ImageButton",
+   "start": 450,
+   "end": 450,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 452,
+   "end": 495,
+   "doc": ""
+  }
+ ],
+ "sha": "a906f136388b"
+}

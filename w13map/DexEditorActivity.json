@@ -1,0 +1,2407 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java",
+ "lines": 5213,
+ "members": [
+  {
+   "name": "DOUBLE_PRESS_INTERVAL",
+   "mods": "static",
+   "type": "final long",
+   "start": 220,
+   "end": 220,
+   "doc": ""
+  },
+  {
+   "name": "session",
+   "mods": "",
+   "type": "DexEditorSession",
+   "start": 221,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "obtainEditorSession",
+   "mods": "public",
+   "type": "EditorSession",
+   "start": 223,
+   "end": 225,
+   "doc": ""
+  },
+  {
+   "name": "retainedView",
+   "mods": "",
+   "type": "EditorViewState",
+   "start": 226,
+   "end": 226,
+   "doc": ""
+  },
+  {
+   "name": "classTree",
+   "mods": "public",
+   "type": "volatile DexTreePort",
+   "start": 227,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "isChanged",
+   "mods": "public",
+   "type": "boolean",
+   "start": 228,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "isSaved",
+   "mods": "public",
+   "type": "boolean",
+   "start": 229,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "tabs",
+   "mods": "public",
+   "type": "final List<EditorTab>",
+   "start": 230,
+   "end": 230,
+   "doc": ""
+  },
+  {
+   "name": "smaliMethodsFieldsStringsFragment",
+   "mods": "public",
+   "type": "SmaliMethodFieldListFragment",
+   "start": 232,
+   "end": 232,
+   "doc": ""
+  },
+  {
+   "name": "methodRecyclerViewState",
+   "mods": "public",
+   "type": "Parcelable",
+   "start": 233,
+   "end": 233,
+   "doc": ""
+  },
+  {
+   "name": "stringsRecyclerViewState",
+   "mods": "public",
+   "type": "Parcelable",
+   "start": 234,
+   "end": 234,
+   "doc": ""
+  },
+  {
+   "name": "wasStringsVisible",
+   "mods": "public",
+   "type": "boolean",
+   "start": 235,
+   "end": 235,
+   "doc": ""
+  },
+  {
+   "name": "lastSmaliFilePath",
+   "mods": "public",
+   "type": "String",
+   "start": 236,
+   "end": 236,
+   "doc": ""
+  },
+  {
+   "name": "currentTabIndex",
+   "mods": "",
+   "type": "int",
+   "start": 237,
+   "end": 237,
+   "doc": ""
+  },
+  {
+   "name": "historyNodes",
+   "mods": "final",
+   "type": "List<TreeNode>",
+   "start": 238,
+   "end": 238,
+   "doc": ""
+  },
+  {
+   "name": "stringList",
+   "mods": "final",
+   "type": "List<String>",
+   "start": 239,
+   "end": 239,
+   "doc": ""
+  },
+  {
+   "name": "stringsVersion",
+   "mods": "",
+   "type": "int",
+   "start": 240,
+   "end": 240,
+   "doc": ""
+  },
+  {
+   "name": "translationCounterShown",
+   "mods": "public",
+   "type": "boolean",
+   "start": 242,
+   "end": 242,
+   "doc": ""
+  },
+  {
+   "name": "openTabRequested",
+   "mods": "",
+   "type": "int",
+   "start": 245,
+   "end": 245,
+   "doc": "async class-tree load must not override it with the Explorer tab. */"
+  },
+  {
+   "name": "stringsLoading",
+   "mods": "",
+   "type": "volatile boolean",
+   "start": 248,
+   "end": 248,
+   "doc": "tab entry does not spawn a second loader / loading dialog. */"
+  },
+  {
+   "name": "stringsLoadToken",
+   "mods": "",
+   "type": "volatile Object",
+   "start": 251,
+   "end": 251,
+   "doc": "A cancelled worker clears the loading state only for its own token. */"
+  },
+  {
+   "name": "projectSubtitle",
+   "mods": "public",
+   "type": "String",
+   "start": 253,
+   "end": 253,
+   "doc": ""
+  },
+  {
+   "name": "tabNavigationHistory",
+   "mods": "final",
+   "type": "Stack<Integer>",
+   "start": 254,
+   "end": 254,
+   "doc": ""
+  },
+  {
+   "name": "searchOrigins",
+   "mods": "final",
+   "type": "List<DexTabNavigationController.SearchOrigin>",
+   "start": 255,
+   "end": 255,
+   "doc": ""
+  },
+  {
+   "name": "preserveSearchOrigins",
+   "mods": "",
+   "type": "boolean",
+   "start": 256,
+   "end": 256,
+   "doc": ""
+  },
+  {
+   "name": "suppressTabHistoryPush",
+   "mods": "",
+   "type": "boolean",
+   "start": 257,
+   "end": 257,
+   "doc": ""
+  },
+  {
+   "name": "sessionOptions",
+   "mods": "final",
+   "type": "CompilationOptions",
+   "start": 258,
+   "end": 258,
+   "doc": ""
+  },
+  {
+   "name": "treeRoots",
+   "mods": "final",
+   "type": "List<TreeNode>",
+   "start": 259,
+   "end": 259,
+   "doc": ""
+  },
+  {
+   "name": "modifiedNodes",
+   "mods": "final",
+   "type": "List<TreeNode>",
+   "start": 260,
+   "end": 260,
+   "doc": ""
+  },
+  {
+   "name": "dexVersion",
+   "mods": "public",
+   "type": "int",
+   "start": 262,
+   "end": 262,
+   "doc": ""
+  },
+  {
+   "name": "searchNodes",
+   "mods": "public",
+   "type": "final List<TreeNode>",
+   "start": 263,
+   "end": 263,
+   "doc": ""
+  },
+  {
+   "name": "pendingSearchPath",
+   "mods": "public",
+   "type": "String",
+   "start": 264,
+   "end": 264,
+   "doc": ""
+  },
+  {
+   "name": "pendingStringSearchQuery",
+   "mods": "public",
+   "type": "String",
+   "start": 265,
+   "end": 265,
+   "doc": ""
+  },
+  {
+   "name": "pendingUsageSearch",
+   "mods": "public",
+   "type": "Runnable",
+   "start": 266,
+   "end": 266,
+   "doc": ""
+  },
+  {
+   "name": "tabsAdapter",
+   "mods": "public",
+   "type": "DexTabsAdapter",
+   "start": 267,
+   "end": 267,
+   "doc": ""
+  },
+  {
+   "name": "needsModifiedTreeRebuild",
+   "mods": "",
+   "type": "boolean",
+   "start": 268,
+   "end": 268,
+   "doc": ""
+  },
+  {
+   "name": "needsExplorerRefresh",
+   "mods": "",
+   "type": "boolean",
+   "start": 269,
+   "end": 269,
+   "doc": ""
+  },
+  {
+   "name": "lastBackPressTime",
+   "mods": "",
+   "type": "long",
+   "start": 270,
+   "end": 270,
+   "doc": ""
+  },
+  {
+   "name": "dexPref",
+   "mods": "",
+   "type": "UiStorePort.Store",
+   "start": 271,
+   "end": 271,
+   "doc": ""
+  },
+  {
+   "name": "optionsMenu",
+   "mods": "",
+   "type": "Menu",
+   "start": 272,
+   "end": 272,
+   "doc": ""
+  },
+  {
+   "name": "isJavaMode",
+   "mods": "",
+   "type": "boolean",
+   "start": 273,
+   "end": 273,
+   "doc": ""
+  },
+  {
+   "name": "drawerLayout",
+   "mods": "",
+   "type": "DrawerLayout",
+   "start": 275,
+   "end": 275,
+   "doc": ""
+  },
+  {
+   "name": "toolbar",
+   "mods": "",
+   "type": "Toolbar",
+   "start": 276,
+   "end": 276,
+   "doc": ""
+  },
+  {
+   "name": "drawerToolbar",
+   "mods": "",
+   "type": "Toolbar",
+   "start": 277,
+   "end": 277,
+   "doc": ""
+  },
+  {
+   "name": "drawerDexHome",
+   "mods": "",
+   "type": "View",
+   "start": 278,
+   "end": 278,
+   "doc": ""
+  },
+  {
+   "name": "drawerArscSwitch",
+   "mods": "",
+   "type": "View",
+   "start": 279,
+   "end": 279,
+   "doc": ""
+  },
+  {
+   "name": "drawerDexHomeIcon",
+   "mods": "",
+   "type": "ImageView",
+   "start": 280,
+   "end": 280,
+   "doc": ""
+  },
+  {
+   "name": "drawerArscSwitchIcon",
+   "mods": "",
+   "type": "ImageView",
+   "start": 281,
+   "end": 281,
+   "doc": ""
+  },
+  {
+   "name": "drawerDexHomeTitle",
+   "mods": "",
+   "type": "TextView",
+   "start": 282,
+   "end": 282,
+   "doc": ""
+  },
+  {
+   "name": "drawerArscSwitchTitle",
+   "mods": "",
+   "type": "TextView",
+   "start": 283,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "arscSwitchTarget",
+   "mods": "",
+   "type": "ApkEditorSwitchTargets.Target",
+   "start": 284,
+   "end": 284,
+   "doc": ""
+  },
+  {
+   "name": "drawerToggle",
+   "mods": "",
+   "type": "ActionBarDrawerToggle",
+   "start": 285,
+   "end": 285,
+   "doc": ""
+  },
+  {
+   "name": "titlePopup",
+   "mods": "",
+   "type": "ToolbarTitlePopup",
+   "start": 286,
+   "end": 286,
+   "doc": ""
+  },
+  {
+   "name": "viewPager",
+   "mods": "",
+   "type": "ViewPager2",
+   "start": 287,
+   "end": 287,
+   "doc": ""
+  },
+  {
+   "name": "tabAdapter",
+   "mods": "",
+   "type": "TabAdapter",
+   "start": 288,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "tabsRecyclerView",
+   "mods": "",
+   "type": "FastScrollerRecyclerView",
+   "start": 289,
+   "end": 289,
+   "doc": ""
+  },
+  {
+   "name": "classListContainer",
+   "mods": "",
+   "type": "View",
+   "start": 290,
+   "end": 290,
+   "doc": ""
+  },
+  {
+   "name": "explorerViewPager",
+   "mods": "",
+   "type": "ViewPager2",
+   "start": 291,
+   "end": 291,
+   "doc": ""
+  },
+  {
+   "name": "fabDelete",
+   "mods": "",
+   "type": "FloatingActionButton",
+   "start": 292,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "fabBackground",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 293,
+   "end": 293,
+   "doc": ""
+  },
+  {
+   "name": "coreProgressDialog",
+   "mods": "",
+   "type": "volatile ProgressManager",
+   "start": 294,
+   "end": 294,
+   "doc": ""
+  },
+  {
+   "name": "coreTaskFuture",
+   "mods": "",
+   "type": "volatile Future<?>",
+   "start": 295,
+   "end": 295,
+   "doc": ""
+  },
+  {
+   "name": "coreLoadCancelled",
+   "mods": "",
+   "type": "volatile boolean",
+   "start": 296,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "volatile ProgressManager",
+   "start": 297,
+   "end": 297,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "protected",
+   "type": "void",
+   "start": 304,
+   "end": 335,
+   "doc": ""
+  },
+  {
+   "name": "onThemeChanged",
+   "mods": "protected",
+   "type": "void",
+   "start": 338,
+   "end": 348,
+   "doc": ""
+  },
+  {
+   "name": "onCompanionSwitchRollback",
+   "mods": "public",
+   "type": "void",
+   "start": 351,
+   "end": 353,
+   "doc": ""
+  },
+  {
+   "name": "isLightTheme",
+   "mods": "public",
+   "type": "boolean",
+   "start": 359,
+   "end": 367,
+   "doc": "True when the applied theme is a light one. Resolved from the theme itself"
+  },
+  {
+   "name": "onSurfaceColor",
+   "mods": "public",
+   "type": "int",
+   "start": 370,
+   "end": 374,
+   "doc": ""
+  },
+  {
+   "name": "surfaceColor",
+   "mods": "public",
+   "type": "int",
+   "start": 377,
+   "end": 381,
+   "doc": ""
+  },
+  {
+   "name": "themeColor",
+   "mods": "",
+   "type": "int",
+   "start": 383,
+   "end": 396,
+   "doc": ""
+  },
+  {
+   "name": "onSaveInstanceState",
+   "mods": "protected",
+   "type": "void",
+   "start": 399,
+   "end": 403,
+   "doc": ""
+  },
+  {
+   "name": "onDestroy",
+   "mods": "protected",
+   "type": "void",
+   "start": 406,
+   "end": 423,
+   "doc": ""
+  },
+  {
+   "name": "superOnDestroy",
+   "mods": "",
+   "type": "void",
+   "start": 425,
+   "end": 425,
+   "doc": ""
+  },
+  {
+   "name": "discardStateOnDestroy",
+   "mods": "",
+   "type": "boolean",
+   "start": 427,
+   "end": 427,
+   "doc": ""
+  },
+  {
+   "name": "createParkedStateForMinimize",
+   "mods": "public",
+   "type": "MinimizedEditors.ParkedState",
+   "start": 430,
+   "end": 451,
+   "doc": ""
+  },
+  {
+   "name": "session",
+   "mods": "",
+   "type": "final DexEditorSession",
+   "start": 454,
+   "end": 454,
+   "doc": ""
+  },
+  {
+   "name": "tabs",
+   "mods": "",
+   "type": "final List<EditorTab>",
+   "start": 455,
+   "end": 455,
+   "doc": ""
+  },
+  {
+   "name": "history",
+   "mods": "",
+   "type": "final List<TreeNode>",
+   "start": 456,
+   "end": 456,
+   "doc": ""
+  },
+  {
+   "name": "selectedTab",
+   "mods": "",
+   "type": "final int",
+   "start": 457,
+   "end": 457,
+   "doc": ""
+  },
+  {
+   "name": "explorerTab",
+   "mods": "",
+   "type": "final int",
+   "start": 458,
+   "end": 458,
+   "doc": ""
+  },
+  {
+   "name": "editorVisible",
+   "mods": "",
+   "type": "final boolean",
+   "start": 459,
+   "end": 459,
+   "doc": ""
+  },
+  {
+   "name": "changed",
+   "mods": "",
+   "type": "final boolean",
+   "start": 460,
+   "end": 460,
+   "doc": ""
+  },
+  {
+   "name": "saved",
+   "mods": "",
+   "type": "final boolean",
+   "start": 461,
+   "end": 461,
+   "doc": ""
+  },
+  {
+   "name": "ParkedDexState",
+   "mods": "",
+   "type": "",
+   "start": 463,
+   "end": 474,
+   "doc": ""
+  },
+  {
+   "name": "discard",
+   "mods": "",
+   "type": "public void",
+   "start": 477,
+   "end": 481,
+   "doc": ""
+  },
+  {
+   "name": "retainViewState",
+   "mods": "",
+   "type": "void",
+   "start": 484,
+   "end": 498,
+   "doc": ""
+  },
+  {
+   "name": "tabs",
+   "mods": "",
+   "type": "final List<EditorTab>",
+   "start": 501,
+   "end": 501,
+   "doc": ""
+  },
+  {
+   "name": "history",
+   "mods": "",
+   "type": "final List<TreeNode>",
+   "start": 502,
+   "end": 502,
+   "doc": ""
+  },
+  {
+   "name": "searchOrigins",
+   "mods": "",
+   "type": "final List<DexTabNavigationController.SearchOrigin>",
+   "start": 503,
+   "end": 503,
+   "doc": ""
+  },
+  {
+   "name": "selectedTab",
+   "mods": "",
+   "type": "int",
+   "start": 504,
+   "end": 504,
+   "doc": ""
+  },
+  {
+   "name": "explorerTab",
+   "mods": "",
+   "type": "int",
+   "start": 505,
+   "end": 505,
+   "doc": ""
+  },
+  {
+   "name": "editorVisible",
+   "mods": "",
+   "type": "boolean",
+   "start": 506,
+   "end": 506,
+   "doc": ""
+  },
+  {
+   "name": "changed",
+   "mods": "",
+   "type": "boolean",
+   "start": 507,
+   "end": 507,
+   "doc": ""
+  },
+  {
+   "name": "saved",
+   "mods": "",
+   "type": "boolean",
+   "start": 508,
+   "end": 508,
+   "doc": ""
+  },
+  {
+   "name": "initialized",
+   "mods": "",
+   "type": "boolean",
+   "start": 509,
+   "end": 509,
+   "doc": ""
+  },
+  {
+   "name": "onBackPressed",
+   "mods": "public",
+   "type": "void",
+   "start": 514,
+   "end": 559,
+   "doc": ""
+  },
+  {
+   "name": "promptDoublePressExit",
+   "mods": "",
+   "type": "void",
+   "start": 561,
+   "end": 569,
+   "doc": ""
+  },
+  {
+   "name": "optionsEffectCacheKey",
+   "mods": "",
+   "type": "String",
+   "start": 572,
+   "end": 572,
+   "doc": ""
+  },
+  {
+   "name": "optionsEffectCacheValue",
+   "mods": "",
+   "type": "boolean",
+   "start": 573,
+   "end": 573,
+   "doc": ""
+  },
+  {
+   "name": "optionsEffectKey",
+   "mods": "private",
+   "type": "String",
+   "start": 575,
+   "end": 581,
+   "doc": ""
+  },
+  {
+   "name": "confirmExitIfOptionsEffective",
+   "mods": "",
+   "type": "void",
+   "start": 589,
+   "end": 638,
+   "doc": "Decides whether the exit prompt is needed while compilation options are active but no"
+  },
+  {
+   "name": "initialize",
+   "mods": "",
+   "type": "void",
+   "start": 645,
+   "end": 776,
+   "doc": ""
+  },
+  {
+   "name": "initializeExplorerTabs",
+   "mods": "",
+   "type": "void",
+   "start": 778,
+   "end": 838,
+   "doc": ""
+  },
+  {
+   "name": "initializeLogic",
+   "mods": "",
+   "type": "void",
+   "start": 840,
+   "end": 886,
+   "doc": ""
+  },
+  {
+   "name": "loadStrings",
+   "mods": "public",
+   "type": "void",
+   "start": 888,
+   "end": 928,
+   "doc": ""
+  },
+  {
+   "name": "finishCancelledStringsLoad",
+   "mods": "",
+   "type": "void",
+   "start": 932,
+   "end": 943,
+   "doc": "The token check prevents hiding a newer load dialog. */"
+  },
+  {
+   "name": "setupTabsTouchHelper",
+   "mods": "",
+   "type": "void",
+   "start": 945,
+   "end": 984,
+   "doc": ""
+  },
+  {
+   "name": "updateToolbar",
+   "mods": "",
+   "type": "void",
+   "start": 990,
+   "end": 992,
+   "doc": ""
+  },
+  {
+   "name": "setToolbarSubtitle",
+   "mods": "public",
+   "type": "void",
+   "start": 994,
+   "end": 1002,
+   "doc": ""
+  },
+  {
+   "name": "setToolbarTitle",
+   "mods": "public",
+   "type": "void",
+   "start": 1004,
+   "end": 1007,
+   "doc": ""
+  },
+  {
+   "name": "toggleDrawer",
+   "mods": "public",
+   "type": "void",
+   "start": 1009,
+   "end": 1013,
+   "doc": ""
+  },
+  {
+   "name": "onCreateOptionsMenu",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1016,
+   "end": 1028,
+   "doc": ""
+  },
+  {
+   "name": "onMenuOpened",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1031,
+   "end": 1037,
+   "doc": ""
+  },
+  {
+   "name": "tintMenuIcons",
+   "mods": "private",
+   "type": "void",
+   "start": 1045,
+   "end": 1053,
+   "doc": "The editor menu icons are white resources; on a light toolbar they were"
+  },
+  {
+   "name": "tintMenuItemAndSubmenu",
+   "mods": "private",
+   "type": "void",
+   "start": 1055,
+   "end": 1065,
+   "doc": ""
+  },
+  {
+   "name": "onPrepareOptionsMenu",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1068,
+   "end": 1143,
+   "doc": ""
+  },
+  {
+   "name": "superOnOptionsItemSelected",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1146,
+   "end": 1146,
+   "doc": ""
+  },
+  {
+   "name": "superOnPrepareOptionsMenu",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1147,
+   "end": 1147,
+   "doc": ""
+  },
+  {
+   "name": "saveAndExitClicked",
+   "mods": "",
+   "type": "void",
+   "start": 1148,
+   "end": 1148,
+   "doc": ""
+  },
+  {
+   "name": "onOptionsItemSelected",
+   "mods": "public",
+   "type": "boolean",
+   "start": 1151,
+   "end": 1321,
+   "doc": ""
+  },
+  {
+   "name": "getCurrentLineSmaliInstruction",
+   "mods": "public",
+   "type": "String",
+   "start": 1324,
+   "end": 1347,
+   "doc": ""
+  },
+  {
+   "name": "syncCurrentTabReadOnly",
+   "mods": "public",
+   "type": "void",
+   "start": 1349,
+   "end": 1353,
+   "doc": ""
+  },
+  {
+   "name": "closeCurrentTab",
+   "mods": "public",
+   "type": "void",
+   "start": 1355,
+   "end": 1358,
+   "doc": ""
+  },
+  {
+   "name": "reloadCurrentTab",
+   "mods": "public",
+   "type": "void",
+   "start": 1360,
+   "end": 1426,
+   "doc": ""
+  },
+  {
+   "name": "readClassSmaliFromTree",
+   "mods": "",
+   "type": "String",
+   "start": 1428,
+   "end": 1436,
+   "doc": ""
+  },
+  {
+   "name": "decompileClassToJava",
+   "mods": "",
+   "type": "String",
+   "start": 1438,
+   "end": 1450,
+   "doc": ""
+  },
+  {
+   "name": "decompileTabToJava",
+   "mods": "",
+   "type": "String",
+   "start": 1452,
+   "end": 1465,
+   "doc": ""
+  },
+  {
+   "name": "closeTabWithPrompt",
+   "mods": "",
+   "type": "void",
+   "start": 1468,
+   "end": 1504,
+   "doc": ""
+  },
+  {
+   "name": "clearPositionSaving",
+   "mods": "private",
+   "type": "void",
+   "start": 1506,
+   "end": 1508,
+   "doc": ""
+  },
+  {
+   "name": "smali2java",
+   "mods": "public",
+   "type": "void",
+   "start": 1511,
+   "end": 1549,
+   "doc": ""
+  },
+  {
+   "name": "exportCurrentTabAsJava",
+   "mods": "private",
+   "type": "void",
+   "start": 1551,
+   "end": 1553,
+   "doc": ""
+  },
+  {
+   "name": "exportCurrentTab",
+   "mods": "private",
+   "type": "void",
+   "start": 1555,
+   "end": 1565,
+   "doc": ""
+  },
+  {
+   "name": "toggleComment",
+   "mods": "",
+   "type": "void",
+   "start": 1568,
+   "end": 1574,
+   "doc": ""
+  },
+  {
+   "name": "showJumpToLineDialog",
+   "mods": "",
+   "type": "void",
+   "start": 1577,
+   "end": 1617,
+   "doc": ""
+  },
+  {
+   "name": "handleUndoRedo",
+   "mods": "public",
+   "type": "void",
+   "start": 1620,
+   "end": 1659,
+   "doc": ""
+  },
+  {
+   "name": "getCurrentFragment",
+   "mods": "public",
+   "type": "UnifiedEditorFragment",
+   "start": 1661,
+   "end": 1663,
+   "doc": ""
+  },
+  {
+   "name": "getFragmentAtIndex",
+   "mods": "public",
+   "type": "UnifiedEditorFragment",
+   "start": 1665,
+   "end": 1672,
+   "doc": ""
+  },
+  {
+   "name": "showTreeView",
+   "mods": "",
+   "type": "void",
+   "start": 1674,
+   "end": 1678,
+   "doc": ""
+  },
+  {
+   "name": "refreshExplorerPage",
+   "mods": "public",
+   "type": "void",
+   "start": 1680,
+   "end": 1703,
+   "doc": ""
+  },
+  {
+   "name": "locateClass",
+   "mods": "public",
+   "type": "void",
+   "start": 1706,
+   "end": 1738,
+   "doc": ""
+  },
+  {
+   "name": "openClass",
+   "mods": "public",
+   "type": "void",
+   "start": 1741,
+   "end": 1785,
+   "doc": ""
+  },
+  {
+   "name": "openClassInJava",
+   "mods": "public",
+   "type": "void",
+   "start": 1787,
+   "end": 1821,
+   "doc": ""
+  },
+  {
+   "name": "openClassInSmali",
+   "mods": "public",
+   "type": "void",
+   "start": 1823,
+   "end": 1840,
+   "doc": ""
+  },
+  {
+   "name": "openClassAtLine",
+   "mods": "public",
+   "type": "void",
+   "start": 1843,
+   "end": 1845,
+   "doc": ""
+  },
+  {
+   "name": "openClassAtLine",
+   "mods": "public",
+   "type": "void",
+   "start": 1847,
+   "end": 1876,
+   "doc": ""
+  },
+  {
+   "name": "openSearchResult",
+   "mods": "public",
+   "type": "void",
+   "start": 1879,
+   "end": 1887,
+   "doc": ""
+  },
+  {
+   "name": "openSearchResultAtLine",
+   "mods": "public",
+   "type": "void",
+   "start": 1890,
+   "end": 1898,
+   "doc": ""
+  },
+  {
+   "name": "captureSearchOrigin",
+   "mods": "",
+   "type": "void",
+   "start": 1901,
+   "end": 1926,
+   "doc": ""
+  },
+  {
+   "name": "restoreSearchOrigin",
+   "mods": "",
+   "type": "boolean",
+   "start": 1929,
+   "end": 1963,
+   "doc": ""
+  },
+  {
+   "name": "findTabIndex",
+   "mods": "",
+   "type": "int",
+   "start": 1965,
+   "end": 1972,
+   "doc": ""
+  },
+  {
+   "name": "retryPendingNavigation",
+   "mods": "private",
+   "type": "void",
+   "start": 1974,
+   "end": 1978,
+   "doc": ""
+  },
+  {
+   "name": "addMethodJavaTab",
+   "mods": "public",
+   "type": "void",
+   "start": 1981,
+   "end": 1983,
+   "doc": ""
+  },
+  {
+   "name": "addTab",
+   "mods": "public",
+   "type": "void",
+   "start": 1986,
+   "end": 1988,
+   "doc": ""
+  },
+  {
+   "name": "addTab",
+   "mods": "public",
+   "type": "void",
+   "start": 1991,
+   "end": 1993,
+   "doc": ""
+  },
+  {
+   "name": "addTab",
+   "mods": "private",
+   "type": "void",
+   "start": 1996,
+   "end": 2017,
+   "doc": ""
+  },
+  {
+   "name": "showEditor",
+   "mods": "public",
+   "type": "void",
+   "start": 2020,
+   "end": 2022,
+   "doc": ""
+  },
+  {
+   "name": "showEditorInternal",
+   "mods": "private",
+   "type": "void",
+   "start": 2025,
+   "end": 2074,
+   "doc": ""
+  },
+  {
+   "name": "hideEditor",
+   "mods": "",
+   "type": "void",
+   "start": 2077,
+   "end": 2114,
+   "doc": ""
+  },
+  {
+   "name": "getTabForClassName",
+   "mods": "public",
+   "type": "EditorTab",
+   "start": 2116,
+   "end": 2118,
+   "doc": ""
+  },
+  {
+   "name": "getTabForClassName",
+   "mods": "public",
+   "type": "EditorTab",
+   "start": 2120,
+   "end": 2125,
+   "doc": ""
+  },
+  {
+   "name": "onContentModified",
+   "mods": "public",
+   "type": "void",
+   "start": 2127,
+   "end": 2148,
+   "doc": ""
+  },
+  {
+   "name": "saveCurrentTab",
+   "mods": "",
+   "type": "void",
+   "start": 2150,
+   "end": 2155,
+   "doc": ""
+  },
+  {
+   "name": "showCompilationOptionsDialog",
+   "mods": "",
+   "type": "void",
+   "start": 2160,
+   "end": 2278,
+   "doc": ""
+  },
+  {
+   "name": "applyPersistedCompilationOptions",
+   "mods": "",
+   "type": "void",
+   "start": 2285,
+   "end": 2298,
+   "doc": "Restores the persisted compilation options (and starts the background compiler when the"
+  },
+  {
+   "name": "resetSessionCompilationOptions",
+   "mods": "",
+   "type": "void",
+   "start": 2301,
+   "end": 2309,
+   "doc": ""
+  },
+  {
+   "name": "showSmaliNavigation",
+   "mods": "public",
+   "type": "void",
+   "start": 2311,
+   "end": 2320,
+   "doc": ""
+  },
+  {
+   "name": "showSmaliNavigationForClass",
+   "mods": "public",
+   "type": "void",
+   "start": 2323,
+   "end": 2339,
+   "doc": ""
+  },
+  {
+   "name": "goTo",
+   "mods": "public",
+   "type": "void",
+   "start": 2341,
+   "end": 2366,
+   "doc": ""
+  },
+  {
+   "name": "showClassNotfound",
+   "mods": "public",
+   "type": "void",
+   "start": 2368,
+   "end": 2370,
+   "doc": ""
+  },
+  {
+   "name": "openClassWithMethod",
+   "mods": "private",
+   "type": "void",
+   "start": 2372,
+   "end": 2380,
+   "doc": ""
+  },
+  {
+   "name": "removeTabsForClass",
+   "mods": "public",
+   "type": "void",
+   "start": 2382,
+   "end": 2397,
+   "doc": ""
+  },
+  {
+   "name": "isCompilationOptionsActive",
+   "mods": "",
+   "type": "boolean",
+   "start": 2399,
+   "end": 2408,
+   "doc": ""
+  },
+  {
+   "name": "showExitConfirmation",
+   "mods": "",
+   "type": "void",
+   "start": 2410,
+   "end": 2444,
+   "doc": ""
+  },
+  {
+   "name": "getMinimizeTitle",
+   "mods": "protected",
+   "type": "String",
+   "start": 2447,
+   "end": 2465,
+   "doc": ""
+  },
+  {
+   "name": "minimizeThis",
+   "mods": "public",
+   "type": "void",
+   "start": 2467,
+   "end": 2469,
+   "doc": ""
+  },
+  {
+   "name": "tab",
+   "mods": "",
+   "type": "final EditorTab",
+   "start": 2472,
+   "end": 2472,
+   "doc": ""
+  },
+  {
+   "name": "code",
+   "mods": "",
+   "type": "final String",
+   "start": 2473,
+   "end": 2473,
+   "doc": ""
+  },
+  {
+   "name": "TabSaveEntry",
+   "mods": "",
+   "type": "",
+   "start": 2474,
+   "end": 2477,
+   "doc": ""
+  },
+  {
+   "name": "saveMultipleTabs",
+   "mods": "public",
+   "type": "void",
+   "start": 2481,
+   "end": 2483,
+   "doc": ""
+  },
+  {
+   "name": "isBusinessDirtyTab",
+   "mods": "",
+   "type": "boolean",
+   "start": 2486,
+   "end": 2491,
+   "doc": ""
+  },
+  {
+   "name": "businessDirtyTabs",
+   "mods": "public",
+   "type": "List<EditorTab>",
+   "start": 2494,
+   "end": 2500,
+   "doc": ""
+  },
+  {
+   "name": "saveMultipleTabsInternal",
+   "mods": "",
+   "type": "void",
+   "start": 2502,
+   "end": 2527,
+   "doc": ""
+  },
+  {
+   "name": "saveType0Sequentially",
+   "mods": "private",
+   "type": "void",
+   "start": 2529,
+   "end": 2567,
+   "doc": ""
+  },
+  {
+   "name": "runLegacyTabSaves",
+   "mods": "private",
+   "type": "void",
+   "start": 2569,
+   "end": 2631,
+   "doc": ""
+  },
+  {
+   "name": "applySavedTabsState",
+   "mods": "private",
+   "type": "void",
+   "start": 2633,
+   "end": 2648,
+   "doc": ""
+  },
+  {
+   "name": "saveTab",
+   "mods": "",
+   "type": "void",
+   "start": 2652,
+   "end": 2735,
+   "doc": ""
+  },
+  {
+   "name": "observeSaveCompletion",
+   "mods": "private",
+   "type": "void",
+   "start": 2742,
+   "end": 2751,
+   "doc": "Observes one session-owned save future: applies the completion rule on"
+  },
+  {
+   "name": "finishSaveUi",
+   "mods": "private",
+   "type": "void",
+   "start": 2754,
+   "end": 2786,
+   "doc": ""
+  },
+  {
+   "name": "exitActivity",
+   "mods": "",
+   "type": "void",
+   "start": 2788,
+   "end": 2815,
+   "doc": ""
+  },
+  {
+   "name": "isSelectionModeActive",
+   "mods": "",
+   "type": "boolean",
+   "start": 2817,
+   "end": 2826,
+   "doc": ""
+  },
+  {
+   "name": "cancelSelectionMode",
+   "mods": "",
+   "type": "void",
+   "start": 2829,
+   "end": 2839,
+   "doc": ""
+  },
+  {
+   "name": "deleteRecursive",
+   "mods": "private",
+   "type": "void",
+   "start": 2841,
+   "end": 2851,
+   "doc": ""
+  },
+  {
+   "name": "showProcessingProgress",
+   "mods": "",
+   "type": "void",
+   "start": 2854,
+   "end": 2882,
+   "doc": ""
+  },
+  {
+   "name": "showMultipleFabs",
+   "mods": "",
+   "type": "void",
+   "start": 2884,
+   "end": 2893,
+   "doc": ""
+  },
+  {
+   "name": "initializeFab",
+   "mods": "",
+   "type": "void",
+   "start": 2896,
+   "end": 2948,
+   "doc": ""
+  },
+  {
+   "name": "getDip",
+   "mods": "public",
+   "type": "float",
+   "start": 2950,
+   "end": 2952,
+   "doc": ""
+  },
+  {
+   "name": "showErrorDialog",
+   "mods": "",
+   "type": "void",
+   "start": 2954,
+   "end": 2956,
+   "doc": ""
+  },
+  {
+   "name": "closeTab",
+   "mods": "",
+   "type": "void",
+   "start": 2958,
+   "end": 2960,
+   "doc": ""
+  },
+  {
+   "name": "removeTab",
+   "mods": "",
+   "type": "void",
+   "start": 2963,
+   "end": 2977,
+   "doc": ""
+  },
+  {
+   "name": "removeTab",
+   "mods": "",
+   "type": "void",
+   "start": 2979,
+   "end": 2984,
+   "doc": ""
+  },
+  {
+   "name": "reduceDragSensitivity",
+   "mods": "private",
+   "type": "void",
+   "start": 2986,
+   "end": 2998,
+   "doc": ""
+  },
+  {
+   "name": "setupDrawerToolbar",
+   "mods": "private",
+   "type": "void",
+   "start": 3000,
+   "end": 3028,
+   "doc": ""
+  },
+  {
+   "name": "updateDrawerMenuState",
+   "mods": "",
+   "type": "void",
+   "start": 3030,
+   "end": 3032,
+   "doc": ""
+  },
+  {
+   "name": "idCounter",
+   "mods": "",
+   "type": "private static long",
+   "start": 3035,
+   "end": 3035,
+   "doc": ""
+  },
+  {
+   "name": "id",
+   "mods": "",
+   "type": "public final long",
+   "start": 3036,
+   "end": 3036,
+   "doc": ""
+  },
+  {
+   "name": "className",
+   "mods": "",
+   "type": "public String",
+   "start": 3037,
+   "end": 3037,
+   "doc": ""
+  },
+  {
+   "name": "title",
+   "mods": "",
+   "type": "public String",
+   "start": 3038,
+   "end": 3038,
+   "doc": ""
+  },
+  {
+   "name": "subtitle",
+   "mods": "",
+   "type": "public String",
+   "start": 3039,
+   "end": 3039,
+   "doc": ""
+  },
+  {
+   "name": "content",
+   "mods": "",
+   "type": "public String",
+   "start": 3040,
+   "end": 3040,
+   "doc": ""
+  },
+  {
+   "name": "originalContent",
+   "mods": "",
+   "type": "public String",
+   "start": 3041,
+   "end": 3041,
+   "doc": ""
+  },
+  {
+   "name": "type",
+   "mods": "",
+   "type": "public final int",
+   "start": 3042,
+   "end": 3043,
+   "doc": ""
+  },
+  {
+   "name": "isReadOnly",
+   "mods": "",
+   "type": "public boolean",
+   "start": 3044,
+   "end": 3044,
+   "doc": ""
+  },
+  {
+   "name": "javaMethodName",
+   "mods": "",
+   "type": "public String",
+   "start": 3045,
+   "end": 3045,
+   "doc": ""
+  },
+  {
+   "name": "pendingLine",
+   "mods": "",
+   "type": "public int",
+   "start": 3048,
+   "end": 3048,
+   "doc": ""
+  },
+  {
+   "name": "pendingColumn",
+   "mods": "",
+   "type": "public int",
+   "start": 3049,
+   "end": 3049,
+   "doc": ""
+  },
+  {
+   "name": "pendingQuery",
+   "mods": "",
+   "type": "public String",
+   "start": 3050,
+   "end": 3050,
+   "doc": ""
+  },
+  {
+   "name": "EditorTab",
+   "mods": "",
+   "type": "",
+   "start": 3052,
+   "end": 3062,
+   "doc": ""
+  },
+  {
+   "name": "rv",
+   "mods": "",
+   "type": "FastScrollerRecyclerView",
+   "start": 3066,
+   "end": 3066,
+   "doc": ""
+  },
+  {
+   "name": "position",
+   "mods": "",
+   "type": "private int",
+   "start": 3067,
+   "end": 3067,
+   "doc": ""
+  },
+  {
+   "name": "currentAdapter",
+   "mods": "",
+   "type": "private RecyclerView.Adapter<?>",
+   "start": 3068,
+   "end": 3068,
+   "doc": ""
+  },
+  {
+   "name": "lastStringsVersion",
+   "mods": "",
+   "type": "private int",
+   "start": 3069,
+   "end": 3069,
+   "doc": ""
+  },
+  {
+   "name": "newInstance",
+   "mods": "",
+   "type": "public static ExplorerPageFragment",
+   "start": 3071,
+   "end": 3077,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "",
+   "type": "public void",
+   "start": 3080,
+   "end": 3083,
+   "doc": ""
+  },
+  {
+   "name": "onCreateView",
+   "mods": "",
+   "type": "public View",
+   "start": 3086,
+   "end": 3103,
+   "doc": ""
+  },
+  {
+   "name": "updateSubtitle",
+   "mods": "",
+   "type": "private void",
+   "start": 3106,
+   "end": 3132,
+   "doc": ""
+  },
+  {
+   "name": "locateNode",
+   "mods": "",
+   "type": "public void",
+   "start": 3135,
+   "end": 3151,
+   "doc": ""
+  },
+  {
+   "name": "findNodeRecursive",
+   "mods": "",
+   "type": "private TreeNode",
+   "start": 3153,
+   "end": 3160,
+   "doc": ""
+  },
+  {
+   "name": "updateUI",
+   "mods": "",
+   "type": "public void",
+   "start": 3163,
+   "end": 3368,
+   "doc": ""
+  },
+  {
+   "name": "showStringEditDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 3371,
+   "end": 3413,
+   "doc": ""
+  },
+  {
+   "name": "showInvalidRegexError",
+   "mods": "",
+   "type": "void",
+   "start": 3416,
+   "end": 3422,
+   "doc": ""
+  },
+  {
+   "name": "showStringFilterDialog",
+   "mods": "public",
+   "type": "AlertDialog",
+   "start": 3424,
+   "end": 3426,
+   "doc": ""
+  },
+  {
+   "name": "showStringReplaceAllDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 3428,
+   "end": 3479,
+   "doc": ""
+  },
+  {
+   "name": "applyStringChanges",
+   "mods": "public",
+   "type": "void",
+   "start": 3481,
+   "end": 3489,
+   "doc": ""
+  },
+  {
+   "name": "updateTranslationCounter",
+   "mods": "public",
+   "type": "void",
+   "start": 3492,
+   "end": 3498,
+   "doc": ""
+  },
+  {
+   "name": "searchStringInClasses",
+   "mods": "public",
+   "type": "void",
+   "start": 3501,
+   "end": 3512,
+   "doc": ""
+  },
+  {
+   "name": "runUsageOnSearchTab",
+   "mods": "private",
+   "type": "void",
+   "start": 3514,
+   "end": 3523,
+   "doc": ""
+  },
+  {
+   "name": "showSearchTab",
+   "mods": "public",
+   "type": "void",
+   "start": 3525,
+   "end": 3534,
+   "doc": ""
+  },
+  {
+   "name": "revealSearchResultsTab",
+   "mods": "public",
+   "type": "void",
+   "start": 3537,
+   "end": 3540,
+   "doc": ""
+  },
+  {
+   "name": "searchMethodUsages",
+   "mods": "public",
+   "type": "void",
+   "start": 3542,
+   "end": 3549,
+   "doc": ""
+  },
+  {
+   "name": "traceMethodCallers",
+   "mods": "public",
+   "type": "void",
+   "start": 3551,
+   "end": 3561,
+   "doc": ""
+  },
+  {
+   "name": "decompileMethodToJava",
+   "mods": "public",
+   "type": "void",
+   "start": 3563,
+   "end": 3634,
+   "doc": ""
+  },
+  {
+   "name": "searchMethodOverrides",
+   "mods": "public",
+   "type": "void",
+   "start": 3636,
+   "end": 3643,
+   "doc": ""
+  },
+  {
+   "name": "searchFieldUsages",
+   "mods": "public",
+   "type": "void",
+   "start": 3645,
+   "end": 3652,
+   "doc": ""
+  },
+  {
+   "name": "searchClassUsages",
+   "mods": "public",
+   "type": "void",
+   "start": 3654,
+   "end": 3661,
+   "doc": ""
+  },
+  {
+   "name": "searchSubclasses",
+   "mods": "public",
+   "type": "void",
+   "start": 3663,
+   "end": 3670,
+   "doc": ""
+  },
+  {
+   "name": "ExplorerTabAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 3673,
+   "end": 3675,
+   "doc": ""
+  },
+  {
+   "name": "createFragment",
+   "mods": "",
+   "type": "public Fragment",
+   "start": 3679,
+   "end": 3682,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "",
+   "type": "public int",
+   "start": 3685,
+   "end": 3687,
+   "doc": ""
+  },
+  {
+   "name": "getItemId",
+   "mods": "",
+   "type": "public long",
+   "start": 3690,
+   "end": 3692,
+   "doc": ""
+  },
+  {
+   "name": "containsItem",
+   "mods": "",
+   "type": "public boolean",
+   "start": 3695,
+   "end": 3697,
+   "doc": ""
+  },
+  {
+   "name": "activityRef",
+   "mods": "",
+   "type": "private final WeakReference<DexEditorActivity>",
+   "start": 3701,
+   "end": 3701,
+   "doc": ""
+  },
+  {
+   "name": "exactReplacements",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 3702,
+   "end": 3704,
+   "doc": ""
+  },
+  {
+   "name": "matchCase",
+   "mods": "",
+   "type": "private final boolean",
+   "start": 3705,
+   "end": 3705,
+   "doc": ""
+  },
+  {
+   "name": "onDone",
+   "mods": "",
+   "type": "private final Runnable",
+   "start": 3706,
+   "end": 3706,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "private final Handler",
+   "start": 3707,
+   "end": 3707,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "private ProgressManager",
+   "start": 3708,
+   "end": 3708,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "",
+   "type": "private volatile boolean",
+   "start": 3709,
+   "end": 3709,
+   "doc": ""
+  },
+  {
+   "name": "StringBatchTask",
+   "mods": "",
+   "type": "",
+   "start": 3711,
+   "end": 3719,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 3721,
+   "end": 3863,
+   "doc": ""
+  },
+  {
+   "name": "computeReplace",
+   "mods": "",
+   "type": "private SmaliSearchText.ReplaceResult",
+   "start": 3865,
+   "end": 3874,
+   "doc": ""
+  },
+  {
+   "name": "applyRules",
+   "mods": "",
+   "type": "private String",
+   "start": 3876,
+   "end": 3890,
+   "doc": ""
+  },
+  {
+   "name": "run",
+   "mods": "",
+   "type": "public void",
+   "start": 3896,
+   "end": 3974,
+   "doc": ""
+  },
+  {
+   "name": "handleUiThreadError",
+   "mods": "",
+   "type": "private void",
+   "start": 3976,
+   "end": 3989,
+   "doc": ""
+  },
+  {
+   "name": "showErrorDialog",
+   "mods": "",
+   "type": "private void",
+   "start": 3991,
+   "end": 4005,
+   "doc": ""
+  },
+  {
+   "name": "AGGREGATE_SAVE_KEY",
+   "mods": "static",
+   "type": "final String",
+   "start": 4008,
+   "end": 4008,
+   "doc": ""
+  },
+  {
+   "name": "onResume",
+   "mods": "protected",
+   "type": "void",
+   "start": 4011,
+   "end": 4017,
+   "doc": ""
+  },
+  {
+   "name": "onClick",
+   "mods": "",
+   "type": "public void",
+   "start": 4021,
+   "end": 4039,
+   "doc": ""
+  },
+  {
+   "name": "imageProgressDialog",
+   "mods": "",
+   "type": "volatile ProgressManager",
+   "start": 4042,
+   "end": 4042,
+   "doc": ""
+  },
+  {
+   "name": "commitImages",
+   "mods": "private",
+   "type": "void",
+   "start": 4044,
+   "end": 4117,
+   "doc": ""
+  },
+  {
+   "name": "observingAggregate",
+   "mods": "",
+   "type": "volatile CompletableFuture<SaveResult>",
+   "start": 4119,
+   "end": 4119,
+   "doc": ""
+  },
+  {
+   "name": "observeAggregate",
+   "mods": "private",
+   "type": "void",
+   "start": 4121,
+   "end": 4144,
+   "doc": ""
+  },
+  {
+   "name": "finishAggregateUi",
+   "mods": "private",
+   "type": "void",
+   "start": 4146,
+   "end": 4209,
+   "doc": ""
+  },
+  {
+   "name": "currentTreeAdapter",
+   "mods": "",
+   "type": "TreeAdapter",
+   "start": 4211,
+   "end": 4220,
+   "doc": ""
+  },
+  {
+   "name": "showBatchExportDialog",
+   "mods": "",
+   "type": "void",
+   "start": 4222,
+   "end": 4236,
+   "doc": ""
+  },
+  {
+   "name": "openExportFolderPicker",
+   "mods": "private",
+   "type": "void",
+   "start": 4238,
+   "end": 4250,
+   "doc": ""
+  },
+  {
+   "name": "runBatchExport",
+   "mods": "private",
+   "type": "void",
+   "start": 4252,
+   "end": 4304,
+   "doc": ""
+  },
+  {
+   "name": "onClick",
+   "mods": "",
+   "type": "public void",
+   "start": 4309,
+   "end": 4338,
+   "doc": ""
+  },
+  {
+   "name": "deleteTreeTargetsWithUndo",
+   "mods": "",
+   "type": "void",
+   "start": 4341,
+   "end": 4404,
+   "doc": ""
+  },
+  {
+   "name": "snapshotTabsForDeletion",
+   "mods": "private",
+   "type": "List<EditorTab>",
+   "start": 4406,
+   "end": 4426,
+   "doc": ""
+  },
+  {
+   "name": "showDeleteUndoSnackbar",
+   "mods": "private",
+   "type": "void",
+   "start": 4428,
+   "end": 4434,
+   "doc": ""
+  },
+  {
+   "name": "undoClassDeletion",
+   "mods": "private",
+   "type": "void",
+   "start": 4436,
+   "end": 4465,
+   "doc": ""
+  },
+  {
+   "name": "showAddClassDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 4467,
+   "end": 4556,
+   "doc": ""
+  },
+  {
+   "name": "createAndSaveNewClass",
+   "mods": "private",
+   "type": "void",
+   "start": 4558,
+   "end": 4560,
+   "doc": ""
+  },
+  {
+   "name": "createAndSaveNewClass",
+   "mods": "private",
+   "type": "void",
+   "start": 4562,
+   "end": 4629,
+   "doc": ""
+  },
+  {
+   "name": "showRenameDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 4632,
+   "end": 4634,
+   "doc": ""
+  },
+  {
+   "name": "executeRename",
+   "mods": "",
+   "type": "void",
+   "start": 4636,
+   "end": 4922,
+   "doc": ""
+  },
+  {
+   "name": "processRenameCandidate",
+   "mods": "",
+   "type": "void",
+   "start": 4924,
+   "end": 4942,
+   "doc": ""
+  },
+  {
+   "name": "file",
+   "mods": "",
+   "type": "final File",
+   "start": 4945,
+   "end": 4945,
+   "doc": ""
+  },
+  {
+   "name": "relativePath",
+   "mods": "",
+   "type": "final String",
+   "start": 4946,
+   "end": 4951,
+   "doc": ""
+  },
+  {
+   "name": "collectImportFiles",
+   "mods": "private",
+   "type": "void",
+   "start": 4954,
+   "end": 4998,
+   "doc": ""
+  },
+  {
+   "name": "importSmaliFiles",
+   "mods": "",
+   "type": "void",
+   "start": 5000,
+   "end": 5102,
+   "doc": ""
+  },
+  {
+   "name": "updateDrawerHomeState",
+   "mods": "",
+   "type": "void",
+   "start": 5104,
+   "end": 5106,
+   "doc": ""
+  },
+  {
+   "name": "resolveResourceIdsInCurrentSmali",
+   "mods": "",
+   "type": "void",
+   "start": 5108,
+   "end": 5134,
+   "doc": ""
+  },
+  {
+   "name": "applyResourceResolutionFromFile",
+   "mods": "private",
+   "type": "void",
+   "start": 5136,
+   "end": 5183,
+   "doc": ""
+  },
+  {
+   "name": "collectExpandedPaths",
+   "mods": "private",
+   "type": "static void",
+   "start": 5185,
+   "end": 5187,
+   "doc": ""
+  },
+  {
+   "name": "remapExpandedPaths",
+   "mods": "private",
+   "type": "static Set<String>",
+   "start": 5189,
+   "end": 5194,
+   "doc": ""
+  },
+  {
+   "name": "addAncestorPaths",
+   "mods": "private",
+   "type": "static void",
+   "start": 5196,
+   "end": 5198,
+   "doc": ""
+  },
+  {
+   "name": "restoreExpandedPaths",
+   "mods": "private",
+   "type": "static void",
+   "start": 5200,
+   "end": 5202,
+   "doc": ""
+  },
+  {
+   "name": "readTextQuiet",
+   "mods": "private",
+   "type": "static String",
+   "start": 5205,
+   "end": 5212,
+   "doc": ""
+  }
+ ],
+ "sha": "acd36c16d020"
+}

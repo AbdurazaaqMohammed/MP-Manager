@@ -468,11 +468,11 @@ public class FtpController {
 
     private void fetchFtpDirAndLoad(IEZFtpClient client, String path, String address, boolean pane1, boolean history) {
         if (closed || client == null || !client.isConnected()) return;
-        long generation = activity.paneLoadOps.beginNetworkPaneLoad(pane1);
+        long generation = activity.beginNetworkPaneLoad(pane1);
         client.getDirectoryFileList(path, new OnEZFtpCallBack<>() {
             @Override public void onSuccess(List<EZFtpFile> response) {
                 AppExecutors.runOnUiIfAlive(activity, () -> {
-                    if (closed || !activity.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation)) return;
+                    if (closed || !activity.isNetworkPaneLoadCurrent(pane1, generation)) return;
                     List<FTPFileWrapper> children = new ArrayList<>();
                     if (response != null) for (EZFtpFile f : response) {
                         if (f.getName().equals(".") || f.getName().equals("..")) continue;
@@ -481,13 +481,13 @@ public class FtpController {
                     }
                     FTPFileWrapper[] files = children.toArray(new FTPFileWrapper[0]);
                     FTPFileWrapper folder = FTPFileWrapper.folder(path, client, address);
-                    activity.sortFilter.sortFiles(files, folder.displayPath());
-                    activity.paneLoadOps.bindFtpFolder(folder, files, pane1, history);
+                    activity.sortFiles(files, folder.displayPath());
+                    activity.bindFtpFolder(folder, files, pane1, history);
                     refreshSpace(client);
                 });
             }
             @Override public void onFail(int code, String message) {
-                if (!closed && activity.paneLoadOps.isNetworkPaneLoadCurrent(pane1, generation))
+                if (!closed && activity.isNetworkPaneLoadCurrent(pane1, generation))
                     feedback(activity.getString(R.string.ftp_connect_failed, message));
             }
         });

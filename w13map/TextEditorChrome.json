@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorChrome.java",
+ "lines": 139,
+ "members": [
+  {
+   "name": "TextEditorChrome",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "initViews",
+   "mods": "static",
+   "type": "void",
+   "start": 25,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "initEditorFragment",
+   "mods": "static",
+   "type": "void",
+   "start": 47,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "setupListeners",
+   "mods": "static",
+   "type": "void",
+   "start": 60,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "getTabMinimizeTitle",
+   "mods": "static",
+   "type": "String",
+   "start": 116,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "updateTitleBar",
+   "mods": "static",
+   "type": "void",
+   "start": 134,
+   "end": 138,
+   "doc": ""
+  }
+ ],
+ "sha": "00eb75c3b452"
+}

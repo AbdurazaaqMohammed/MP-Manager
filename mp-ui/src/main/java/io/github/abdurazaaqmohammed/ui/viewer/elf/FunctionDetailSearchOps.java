@@ -20,7 +20,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmInstruction;
-import io.github.abdurazaaqmohammed.re.search.FunctionSearchEngine;
+import io.github.abdurazaaqmohammed.re.api.FunctionSearchEngine;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**

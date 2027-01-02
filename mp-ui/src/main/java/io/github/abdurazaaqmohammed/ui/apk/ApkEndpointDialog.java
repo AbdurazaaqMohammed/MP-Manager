@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.endpoints.ApkEndpointEntry;
 import io.github.abdurazaaqmohammed.domain.apk.endpoints.ApkEndpointReport;
 import io.github.abdurazaaqmohammed.domain.apk.endpoints.EndpointCategory;
@@ -68,7 +68,7 @@ public final class ApkEndpointDialog {
         };
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                ApkEndpointReport report = ServiceLocator.get().apkToolsEndpoints()
+                ApkEndpointReport report = UiPortsApkTools.apkToolsEndpoints()
                         .extract(apkFile, pm.control(), opProgress);
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (pm.isCancelling()) return;
@@ -162,7 +162,7 @@ public final class ApkEndpointDialog {
         final Runnable applyFilter = () -> {
             String query = searchInput.getText() == null
                     ? "" : searchInput.getText().toString();
-            List<ApkEndpointEntry> next = ServiceLocator.get().apkToolsEndpoints()
+            List<ApkEndpointEntry> next = UiPortsApkTools.apkToolsEndpoints()
                     .filter(report, query, selected[0]);
             filtered.clear();
             filtered.addAll(next);
@@ -222,7 +222,7 @@ public final class ApkEndpointDialog {
                 report.arscStringsScanned(), report.resourcesArscPresent());
         AppExecutors.io().execute(() -> {
             try {
-                ServiceLocator.get().apkToolsEndpoints().exportToFile(export, out);
+                UiPortsApkTools.apkToolsEndpoints().exportToFile(export, out);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (dialog != null && dialog.isShowing()) {
                         Extensions.showMessage(dialog,

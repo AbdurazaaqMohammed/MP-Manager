@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.viewer.compare;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
 
 import androidx.appcompat.app.AlertDialog;
 import android.view.View;
@@ -11,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineDiff;
 import io.github.abdurazaaqmohammed.domain.compare.text.TextDiffHunk;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -104,7 +104,7 @@ final class CompareDexCanvasBridge {
     }
 
     private static List<TextDiffEngine.DiffHunk> canvasHunks(List<LineDiff> lines) {
-        List<TextDiffHunk> hunks = ServiceLocator.get().compareTextDiff().buildHunks(lines);
+        List<TextDiffHunk> hunks = UiPortsCompare.compareTextDiff().buildHunks(lines);
         List<TextDiffEngine.DiffHunk> out = new ArrayList<>(hunks.size());
         for (TextDiffHunk h : hunks) {
             out.add(new TextDiffEngine.DiffHunk(h.tag, h.leftStart, h.leftEnd,

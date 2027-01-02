@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainCompareOps.java",
+ "lines": 25,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 7,
+   "end": 7,
+   "doc": ""
+  },
+  {
+   "name": "outermostArchive",
+   "mods": "",
+   "type": "File",
+   "start": 13,
+   "end": 24,
+   "doc": ""
+  }
+ ],
+ "sha": "282a6f43692f"
+}

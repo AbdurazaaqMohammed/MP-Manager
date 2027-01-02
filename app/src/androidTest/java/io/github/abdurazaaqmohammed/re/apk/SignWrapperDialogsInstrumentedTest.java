@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
+
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 

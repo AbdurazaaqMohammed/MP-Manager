@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
-import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeChannelPrefsPort;
+import io.github.abdurazaaqmohammed.privilege.api.WorkingModePrefsPort;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession.ShellResult;
 import io.github.abdurazaaqmohammed.privilege.internal.PrivilegedInstaller;
@@ -48,17 +48,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.CorePortsHolder;
 import io.github.abdurazaaqmohammed.domain.tools.shell.RootPathRules;
 import io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules;
 
 public class RootManager {
 
     private static volatile RootManager instance;
-    private final Context context;
-    private volatile Boolean rootAvailable = null;
-    private final Object lock = new Object();
-    private final Object rootProbeLock = new Object();
-    private final PersistentRootShell queryShell;
+    Context context;
+    volatile Boolean rootAvailable = null;
+    final Object lock = new Object();
+    final Object rootProbeLock = new Object();
+    final PersistentRootShell queryShell;
 
     /** Shared with {@link ShizukuManager}, whose shell fallback parses the same output. */
     static final Pattern LS_LONG_LINE = Pattern.compile("^(\\S+)\\s+(?:\\d+\\s+)?\\S+\\s+\\S+\\s+(\\d+)\\s+((?:\\d{4}-\\d{2}-\\d{2}|\\d{2}-\\d{2}|[A-Z][a-z]{2}\\s+\\d{1,2})\\s+\\S+|\\d{2}-\\d{2}-\\d{4}|\\d{4}-\\d{2}-\\d{2})\\s+(.*)$");
@@ -88,13 +89,13 @@ public class RootManager {
         return instance;
     }
 
-    public WorkingModePrefs.WorkingMode getWorkingMode() {
-        return WorkingModePrefs.get(context);
+    public WorkingModePrefsPort.WorkingMode getWorkingMode() {
+        return CorePortsHolder.workingMode().get(context);
     }
 
-    public void setWorkingMode(WorkingModePrefs.WorkingMode mode) {
-        WorkingModePrefs.set(context, mode);
-        if (mode != WorkingModePrefs.WorkingMode.ROOT) {
+    public void setWorkingMode(WorkingModePrefsPort.WorkingMode mode) {
+        CorePortsHolder.workingMode().set(context, mode);
+        if (mode != WorkingModePrefsPort.WorkingMode.ROOT) {
             NativeRootManager.resetServe();
             rootAvailable = null;
         }
@@ -112,7 +113,7 @@ public class RootManager {
             if (!isRootAvailable()) return false;
             boolean changed = false;
             if (!modeTouched) {
-                setWorkingMode(WorkingModePrefs.WorkingMode.ROOT);
+                setWorkingMode(WorkingModePrefsPort.WorkingMode.ROOT);
                 changed = true;
             }
             if (!opsTouched) {
@@ -128,7 +129,7 @@ public class RootManager {
     public boolean isRootMode() {
         // Channel switches are authoritative; the derived working mode is
         // only a legacy mirror.
-        return PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT);
+        return CorePortsHolder.privilegeChannel().enabled(context, PrivilegeChannelPrefsPort.Channel.ROOT);
     }
 
     /** True when configured for root and root access has been verified on this device. */
@@ -137,7 +138,7 @@ public class RootManager {
     }
 
     public boolean isShizukuMode() {
-        return PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU);
+        return CorePortsHolder.privilegeChannel().enabled(context, PrivilegeChannelPrefsPort.Channel.SHIZUKU);
     }
 
     public String suBinary() {
@@ -281,7 +282,6 @@ public class RootManager {
         return RootShellRules.defaultInstance.isRebootModeValid(mode);
     }
 
-    
     public ShellResult execute(String command) {
         return execute(command, 30);
     }
@@ -450,7 +450,7 @@ public class RootManager {
         return new String[]{su, "-c", shellCommand};
     }
 
-    private String[] suCommandForFs(String shellCommand) {
+    String[] suCommandForFs(String shellCommand) {
         return suCommandForFs(context, shellCommand);
     }
 
@@ -477,8 +477,8 @@ public class RootManager {
         return spawnSu(wrapped, timeoutSeconds, progress, control);
     }
 
-    private volatile int nsWinner;
-    private volatile boolean nsProbing;
+    volatile int nsWinner;
+    volatile boolean nsProbing;
 
     public void kickNsProbe() {
         boolean start = false;
@@ -1512,7 +1512,7 @@ public class RootManager {
         long totalSize = 0;
         for (String p : apkPaths) totalSize += new File(p).length();
 
-        String createCmd = PrivilegedInstaller.buildCreateCommand(totalSize, installerPkg, flags);
+        String createCmd = PrivilegedInstallerOps.buildCreateCommand(totalSize, installerPkg, flags);
 
         ShellResult copyResult = executeWithInput(copyCmd.toString(), null);
         if (!copyResult.isSuccess()) {
@@ -1523,8 +1523,8 @@ public class RootManager {
 
         ShellResult createResult = execute(createCmd);
         for (int attempt = 0; attempt < 2 && !createResult.isSuccess(); attempt++) {
-            String retry = PrivilegedInstaller.downgradeCreateCommand(createCmd,
-                    PrivilegedInstaller.combinedOutput(createResult.output(), createResult.error()));
+            String retry = PrivilegedInstallerOps.downgradeCreateCommand(createCmd,
+                    PrivilegedInstallerOps.combinedOutput(createResult.output(), createResult.error()));
             if (retry == null) break;
             createCmd = retry;
             createResult = execute(createCmd);
@@ -1978,7 +1978,7 @@ public class RootManager {
         }
     }
 
-    private File[] listRootFilesFresh(String dirPath) {
+    File[] listRootFilesFresh(String dirPath) {
         if (dirPath == null || dirPath.isEmpty() || !isRootUsable()) return null;
         String actual = emulatedAlias(dirPath);
         boolean remappedAlias = !actual.equals(dirPath);

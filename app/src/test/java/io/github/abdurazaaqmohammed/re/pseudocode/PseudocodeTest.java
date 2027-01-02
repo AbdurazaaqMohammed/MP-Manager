@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
 
 /** Structural pseudocode: labels, calls, conditional branches and never bts. */
 public class PseudocodeTest {

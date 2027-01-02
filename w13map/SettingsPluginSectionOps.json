@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsPluginSectionOps.java",
+ "lines": 271,
+ "members": [
+  {
+   "name": "SettingsPluginSectionOps",
+   "mods": "",
+   "type": "private",
+   "start": 42,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "setupPluginSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 45,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "openExternalSetting",
+   "mods": "static",
+   "type": "void",
+   "start": 68,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "renderPluginSettingsCard",
+   "mods": "static",
+   "type": "void",
+   "start": 100,
+   "end": 270,
+   "doc": ""
+  }
+ ],
+ "sha": "07251f580a35"
+}

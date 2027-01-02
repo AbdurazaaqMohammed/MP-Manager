@@ -1,0 +1,799 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayForm.java",
+ "lines": 218,
+ "members": [
+  {
+   "name": "modeTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 21,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "durationTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "gravityTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "posAction",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "negAction",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "neuAction",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "profileTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "messageInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 28,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "xInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "yInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "titleInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "msgInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "posInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 33,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "posUrl",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 34,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "negInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 35,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "negUrl",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "neuInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "neuUrl",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "toastHtml",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 39,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "toastB64",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "cancelSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 41,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "showModeTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "movableSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 43,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "countdownSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "countdownBox",
+   "mods": "",
+   "type": "View",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "countdownSecInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "previewCountdownRow",
+   "mods": "",
+   "type": "View",
+   "start": 47,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "previewCountdownText",
+   "mods": "",
+   "type": "TextView",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "mediaTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "mediaBox",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "pickMediaBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "videoSummaryTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "videoWarnTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "audioSection",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "previewAudioBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "clearAudioBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "audioSummaryTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "audioWarnTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "audioLoopSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "advPickAudioBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "advPreviewAudioBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "advClearAudioBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "advAudioSummaryTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "advAudioWarnTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "advAudioLoopSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "dlgPreviewAudioTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "dlgHtml",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "dlgB64",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "toastSection",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "dialogSection",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "posBox",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "negBox",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 72,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "neuBox",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "toastPreview",
+   "mods": "",
+   "type": "TextView",
+   "start": 74,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "dlgPreviewTitle",
+   "mods": "",
+   "type": "TextView",
+   "start": 75,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "dlgPreviewMsg",
+   "mods": "",
+   "type": "TextView",
+   "start": 76,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "dlgPreviewImage",
+   "mods": "",
+   "type": "ImageView",
+   "start": 77,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "dlgPreviewVideoTv",
+   "mods": "",
+   "type": "TextView",
+   "start": 78,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "dlgPreviewBox",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 79,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "bgSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 80,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "animSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 81,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "bg1Btn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 82,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "bg2Btn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "borderColorBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 84,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "animColorsRow",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 85,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "animColors",
+   "mods": "",
+   "type": "final ArrayList<Integer>",
+   "start": 86,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "renderAnimChips",
+   "mods": "",
+   "type": "Runnable",
+   "start": 88,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "titleColorBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 89,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "titleColorHex",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 90,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "rainbowSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 91,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "animBox",
+   "mods": "",
+   "type": "View",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "dlgFontBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 93,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "advFontBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 94,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "advFontApplyAllBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 95,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "advSnapSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 96,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "dlgFont",
+   "mods": "",
+   "type": "String",
+   "start": 97,
+   "end": 97,
+   "doc": ""
+  },
+  {
+   "name": "dlgFontPath",
+   "mods": "",
+   "type": "String",
+   "start": 98,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "advFont",
+   "mods": "",
+   "type": "String",
+   "start": 99,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "advFontPath",
+   "mods": "",
+   "type": "String",
+   "start": 100,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "orientTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 101,
+   "end": 101,
+   "doc": ""
+  },
+  {
+   "name": "radiusInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 102,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "borderWidthInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 103,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "speedInput",
+   "mods": "",
+   "type": "TextInputEditText",
+   "start": 104,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "bgC1",
+   "mods": "",
+   "type": "int",
+   "start": 105,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "bgC2",
+   "mods": "",
+   "type": "int",
+   "start": 106,
+   "end": 106,
+   "doc": ""
+  },
+  {
+   "name": "bgC2set",
+   "mods": "",
+   "type": "boolean",
+   "start": 107,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "orient",
+   "mods": "",
+   "type": "int",
+   "start": 108,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "radiusDp",
+   "mods": "",
+   "type": "float",
+   "start": 109,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "borderDp",
+   "mods": "",
+   "type": "float",
+   "start": 110,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "borderC",
+   "mods": "",
+   "type": "int",
+   "start": 111,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "animOn",
+   "mods": "",
+   "type": "boolean",
+   "start": 112,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "animMs",
+   "mods": "",
+   "type": "int",
+   "start": 113,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "titleC",
+   "mods": "",
+   "type": "int",
+   "start": 114,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "hookMethodTv",
+   "mods": "",
+   "type": "MaterialAutoCompleteTextView",
+   "start": 115,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "protectCodeSwitch",
+   "mods": "",
+   "type": "MaterialSwitch",
+   "start": 116,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "fillForm",
+   "mods": "static",
+   "type": "OverlayForm",
+   "start": 118,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "textOf",
+   "mods": "static",
+   "type": "String",
+   "start": 202,
+   "end": 204,
+   "doc": ""
+  },
+  {
+   "name": "setText",
+   "mods": "static",
+   "type": "void",
+   "start": 206,
+   "end": 208,
+   "doc": ""
+  },
+  {
+   "name": "applyProtectionUi",
+   "mods": "static",
+   "type": "void",
+   "start": 210,
+   "end": 217,
+   "doc": ""
+  }
+ ],
+ "sha": "929c47f73919"
+}

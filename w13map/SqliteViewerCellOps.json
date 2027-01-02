@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerCellOps.java",
+ "lines": 193,
+ "members": [
+  {
+   "name": "SqliteViewerCellOps",
+   "mods": "",
+   "type": "private",
+   "start": 27,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "showTablePicker",
+   "mods": "static",
+   "type": "void",
+   "start": 30,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "selectTable",
+   "mods": "static",
+   "type": "void",
+   "start": 51,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "showCellEditor",
+   "mods": "static",
+   "type": "void",
+   "start": 65,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "applyCell",
+   "mods": "static",
+   "type": "void",
+   "start": 141,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "MAX_BLOB_EDIT",
+   "mods": "static",
+   "type": "final int",
+   "start": 166,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "EXPORT_CSV",
+   "mods": "static",
+   "type": "final int",
+   "start": 167,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "EXPORT_JSON",
+   "mods": "static",
+   "type": "final int",
+   "start": 168,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "EXPORT_SQL",
+   "mods": "static",
+   "type": "final int",
+   "start": 169,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "openBlobEditor",
+   "mods": "static",
+   "type": "void",
+   "start": 171,
+   "end": 192,
+   "doc": ""
+  }
+ ],
+ "sha": "ba730ac6905b"
+}

@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsPaneFontOps.java",
+ "lines": 279,
+ "members": [
+  {
+   "name": "SettingsPaneFontOps",
+   "mods": "",
+   "type": "private",
+   "start": 134,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "setupPaneHighlightSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 137,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "setupFontSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 176,
+   "end": 236,
+   "doc": ""
+  },
+  {
+   "name": "setFontRowValue",
+   "mods": "static",
+   "type": "void",
+   "start": 239,
+   "end": 246,
+   "doc": ""
+  },
+  {
+   "name": "pickCustomFont",
+   "mods": "static",
+   "type": "void",
+   "start": 248,
+   "end": 276,
+   "doc": ""
+  }
+ ],
+ "sha": "0a467199e207"
+}

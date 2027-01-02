@@ -28,6 +28,7 @@ import android.widget.TextView;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.activity.OnBackPressedCallback;
@@ -2301,9 +2302,7 @@ public class CommandShellActivity extends BaseActivity {
         for (Object[] spec : keySpecs) {
             String label = (String) spec[0];
             TerminalKey key = (TerminalKey) spec[1];
-            MaterialButton btn = new MaterialButton(this, null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            btn.setText(label);
+            MaterialButton btn = UiButtons.create(this, label, UiButtons.Variant.OUTLINED);
             btn.setTextSize(11f);
             btn.setAllCaps(false);
             btn.setMinWidth(0);

@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MediaLaunchOps.java",
+ "lines": 91,
+ "members": [
+  {
+   "name": "MediaLaunchOps",
+   "mods": "",
+   "type": "private",
+   "start": 24,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "addBookmark",
+   "mods": "static",
+   "type": "void",
+   "start": 27,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "openImageViewer",
+   "mods": "static",
+   "type": "void",
+   "start": 36,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "openImageViewer",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "fileExtension",
+   "mods": "static",
+   "type": "String",
+   "start": 47,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "playMediaFile",
+   "mods": "static",
+   "type": "void",
+   "start": 53,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "showMiniPlayer",
+   "mods": "static",
+   "type": "void",
+   "start": 86,
+   "end": 90,
+   "doc": ""
+  }
+ ],
+ "sha": "6fbacba35e98"
+}

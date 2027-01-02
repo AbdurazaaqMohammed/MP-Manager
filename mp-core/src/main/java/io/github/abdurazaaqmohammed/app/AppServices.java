@@ -26,6 +26,8 @@ public boolean smallerFontInTightButtons();
 public java.io.File keysDir();
 public io.github.abdurazaaqmohammed.domain.files.FilesDirPort filesDirs();
 public boolean genBackup();
+public io.github.abdurazaaqmohammed.domain.editor.dex.ClassExportPort classExport();
+public io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools apkToolsEndpoints();
 public boolean minimizedProcessesInLeftMenu();
 public boolean minimizedProcessesIndividual();
 public String appPathDir();

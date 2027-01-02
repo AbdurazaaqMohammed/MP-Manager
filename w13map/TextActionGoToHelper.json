@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/TextActionGoToHelper.java",
+ "lines": 155,
+ "members": [
+  {
+   "name": "MAX_DESCRIPTOR_SCAN",
+   "mods": "public",
+   "type": "static final int",
+   "start": 18,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "TYPE_DESCRIPTOR",
+   "mods": "private",
+   "type": "static final Pattern",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "INVOKE_SIGNATURE",
+   "mods": "private",
+   "type": "static final Pattern",
+   "start": 22,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "LABEL_DECLARATION",
+   "mods": "private",
+   "type": "static final Pattern",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "GETTER_OR_SETTER",
+   "mods": "private",
+   "type": "static final Pattern",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "INVOKE_LINE",
+   "mods": "private",
+   "type": "static final Pattern",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "TextActionGoToHelper",
+   "mods": "",
+   "type": "private",
+   "start": 28,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "resolveGoToTarget",
+   "mods": "public",
+   "type": "static String",
+   "start": 35,
+   "end": 67,
+   "doc": "Resolves the jump / trace target for the active cursor or selection according to {@code capability}."
+  },
+  {
+   "name": "extractSmaliDescriptorOrMember",
+   "mods": "public",
+   "type": "static String",
+   "start": 69,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "extractStringLiteral",
+   "mods": "public",
+   "type": "static String",
+   "start": 93,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "extractSmaliLabel",
+   "mods": "public",
+   "type": "static String",
+   "start": 119,
+   "end": 154,
+   "doc": ""
+  }
+ ],
+ "sha": "c01397b358d6"
+}

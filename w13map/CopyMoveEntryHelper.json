@@ -1,0 +1,127 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/CopyMoveEntryHelper.java",
+ "lines": 247,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "summarizeItems",
+   "mods": "static",
+   "type": "String",
+   "start": 43,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "copyToDestination",
+   "mods": "",
+   "type": "boolean",
+   "start": 55,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "copyToDestination",
+   "mods": "",
+   "type": "boolean",
+   "start": 59,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "isArchivePaneTarget",
+   "mods": "",
+   "type": "boolean",
+   "start": 94,
+   "end": 100,
+   "doc": "True when {@code destinationFolder} is the archive the other pane is"
+  },
+  {
+   "name": "copyFromZip",
+   "mods": "",
+   "type": "boolean",
+   "start": 102,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "copyItemsAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 135,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "copyItemsToFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 140,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "moveItemsToFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 146,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "copyAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 151,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "moveAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 156,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "copy",
+   "mods": "public",
+   "type": "void",
+   "start": 162,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "copyMultiple",
+   "mods": "public",
+   "type": "void",
+   "start": 170,
+   "end": 176,
+   "doc": ""
+  },
+  {
+   "name": "move",
+   "mods": "public",
+   "type": "void",
+   "start": 178,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "moveZipEntryWithSigning",
+   "mods": "public",
+   "type": "void",
+   "start": 204,
+   "end": 244,
+   "doc": ""
+  }
+ ],
+ "sha": "a11b566d56d2"
+}

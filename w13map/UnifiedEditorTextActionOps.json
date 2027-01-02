@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorTextActionOps.java",
+ "lines": 156,
+ "members": [
+  {
+   "name": "UnifiedEditorTextActionOps",
+   "mods": "",
+   "type": "private",
+   "start": 16,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "getGoToCapability",
+   "mods": "static",
+   "type": "io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability",
+   "start": 23,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "onClickGoTo",
+   "mods": "static",
+   "type": "void",
+   "start": 33,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "notifyGoToDexOnly",
+   "mods": "static",
+   "type": "void",
+   "start": 51,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "handleTraceStringClick",
+   "mods": "static",
+   "type": "void",
+   "start": 57,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "onClickTranslate",
+   "mods": "static",
+   "type": "void",
+   "start": 134,
+   "end": 155,
+   "doc": ""
+  }
+ ],
+ "sha": "e1847e5bc6bb"
+}

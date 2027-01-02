@@ -246,11 +246,6 @@ public final class MainSetupOps {
         main.paneSplitController.setupPaneDivider(savedInstanceState);
     }
 
-    public void setPaneResizeMode(boolean enabled) {
-        if (main.paneSplitController == null) main.paneSplitController = new PaneSplitController(main);
-        main.paneSplitController.setPaneResizeMode(enabled);
-    }
-
     void setupSystemBars() {
         // Global insets are applied in BaseActivity; status/navigation bar tinting and
         // light-icon appearance come from the shared ThemeRegistry

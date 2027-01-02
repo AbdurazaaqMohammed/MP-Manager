@@ -1706,8 +1706,6 @@
     <string name="storage_clear_mode">Режим очищення</string>
     <string name="storage_auto_selected">Автоочистити вибране</string>
     <string name="storage_auto_all">Автоочистити все</string>
-    <string name="storage_testing_rw">Перевірка читання+запису з root</string>
-    <string name="storage_roundtrip_done">Круговий тест завершено</string>
     <string name="storage_nothing_selected">Нічого не вибрано, спершу торкніться «Завантажити»</string>
     <string name="storage_enable_autoclear">Увімкнути службу автоочищення</string>
     <string name="storage_autoclear_need">Автоочищення потребує служби доступності MP Manager Cache Cleaner. Увімкніть її в системних налаштуваннях, а потім спробуйте знову.</string>

@@ -7,16 +7,22 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ext.ApkMoreAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.domain.files.MenuOrderRules;
+import io.github.abdurazaaqmohammed.feature.api.ResIds;
 
 public final class ApkMoreMenuOrder {
+
+    /** More-menu texts; the composition root binds them via {@link #setTexts}. */
+    private static volatile java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.ApkMoreMenuTexts> texts =
+            () -> { throw new IllegalStateException("ApkMoreMenuTexts not bound"); };
+
+    /** Binds the more-menu texts at the composition root. */
+    public static void setTexts(java.util.function.Supplier<io.github.abdurazaaqmohammed.domain.apk.ApkMoreMenuTexts> supplier) { texts = supplier; }
 
     public static final String SIGN = "sign";
     public static final String OPT = "opt";
@@ -61,7 +67,7 @@ public final class ApkMoreMenuOrder {
     private ApkMoreMenuOrder() {}
 
     private static AppSettingsPrefsPort appSettingsPrefs() {
-        return ServiceLocator.get().appSettingsPrefs();
+        return FeaturePortsHolder.get().appSettingsPrefs();
     }
 
     /**
@@ -69,7 +75,7 @@ public final class ApkMoreMenuOrder {
      * matches the default settings file, so reads and writes stay byte-identical.
      */
     private static UiStorePort.Store defaultStore(Context context) {
-        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        return FeaturePortsHolder.get().uiStore().open(context.getPackageName() + "_preferences");
     }
 
     public static List<String> load(Context context) {
@@ -86,9 +92,9 @@ public final class ApkMoreMenuOrder {
         } catch (Exception ignored) {}
 
         try {
-            for (ExternalActions.Entry e : ExternalActions.apkEntries(context)) {
-                if (e != null && e.id != null) {
-                    validIds.add(e.id);
+            for (io.github.abdurazaaqmohammed.feature.apk.ApkExternalActionsPort.Entry e : io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.apkExternalActions().apkEntries(context)) {
+                if (e != null && e.id() != null) {
+                    validIds.add(e.id());
                 }
             }
         } catch (Exception ignored) {}
@@ -103,26 +109,32 @@ public final class ApkMoreMenuOrder {
 
     public static void save(Context context, List<String> order) {
         if (order == null) return;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < order.size(); i++) {
-            if (i > 0) sb.append(',');
-            sb.append(order.get(i));
-        }
-        appSettingsPrefs().putString("apk_more_menu_order", sb.toString());
+        appSettingsPrefs().putString("apk_more_menu_order",
+                android.text.TextUtils.join(",", order));
     }
 
     public static Set<String> getHiddenIds(Context context) {
+        return loadStringSet(defaultStore(context), "apk_more_menu_hidden_ids");
+    }
+
+    public static void setHiddenIds(Context context, Set<String> hiddenIds) {
+        saveStringSet(defaultStore(context), "apk_more_menu_hidden_ids", hiddenIds);
+    }
+
+    /** Reads a string-set under {@code key}; empty set when absent or unreadable. */
+    public static Set<String> loadStringSet(UiStorePort.Store store, String key) {
         try {
-            Set<String> set = defaultStore(context).getStringSet("apk_more_menu_hidden_ids", null);
+            Set<String> set = store.getStringSet(key, null);
             if (set != null) return new HashSet<>(set);
         } catch (Exception ignored) {}
         return new HashSet<>();
     }
 
-    public static void setHiddenIds(Context context, Set<String> hiddenIds) {
+    /** Writes a string-set under {@code key}; a null set writes an empty set. */
+    public static void saveStringSet(UiStorePort.Store store, String key, Set<String> values) {
         try {
-            defaultStore(context).edit()
-                    .putStringSet("apk_more_menu_hidden_ids", hiddenIds == null ? new HashSet<>() : new HashSet<>(hiddenIds))
+            store.edit()
+                    .putStringSet(key, values == null ? new HashSet<>() : new HashSet<>(values))
                     .apply();
         } catch (Exception ignored) {}
     }
@@ -130,41 +142,41 @@ public final class ApkMoreMenuOrder {
     public static String labelFor(Context context, String id) {
         if (id == null) return "";
         switch (id) {
-            case SIGN: return context.getString(R.string.sign_apk);
-            case OPT: return context.getString(R.string.optimize_apk);
-            case AAPT2_OPT: return context.getString(R.string.aapt2_optimize);
-            case DECOMPILE: return context.getString(R.string.decompile);
-            case JADX_JAVA: return context.getString(R.string.decompile_to_java_jadx);
-            case REFACTOR: return context.getString(R.string.refactor_obfuscated_resource_names);
-            case PROTECT: return context.getString(R.string.protect_reandroid_apkeditor);
-            case CLONE: return context.getString(R.string.clone_apk);
-            case ADD_TOAST: return context.getString(R.string.add_toast_dialog);
-            case REMOVE_TOASTS: return context.getString(R.string.remove_all_toasts);
-            case LOG_INJECT: return context.getString(R.string.log_inject_title);
-            case SIG_HEALTH: return context.getString(R.string.signature_health);
-            case QUICK_EDIT: return context.getString(R.string.quick_edit);
-            case XML_TRANSLATION: return context.getString(R.string.xml_translation_mode);
-            case MANIFEST_TOGGLES: return context.getString(R.string.manifest_toggles);
-            case HARDEN: return context.getString(R.string.hardening_title);
-            case PERMISSIONS: return context.getString(R.string.permissions);
-            case XPOSED_PATCH: return context.getString(R.string.npatch_integrated);
-            case MULTIPLEX: return context.getString(R.string.multiplex_apk);
-            case IL2CPP: return context.getString(R.string.il2cpp_dump_native);
-            case PATCH_LIBS: return context.getString(R.string.patch_native_libs);
-            case FLUTTER: return context.getString(R.string.flutter_tools);
-            case FRIDA: return context.getString(R.string.frida_gadget);
-            case JIAGU: return context.getString(R.string.jiagu_unpack);
-            case PRIVACY: return context.getString(R.string.privacy_audit_title);
-            case ENDPOINTS: return context.getString(R.string.apk_endpoints_title);
+            case SIGN: return texts.get().signApk();
+            case OPT: return texts.get().optimizeApk();
+            case AAPT2_OPT: return texts.get().aapt2Optimize();
+            case DECOMPILE: return texts.get().decompile();
+            case JADX_JAVA: return texts.get().decompileToJavaJadx();
+            case REFACTOR: return texts.get().refactorObfuscatedResourceNames();
+            case PROTECT: return texts.get().protectReandroidApkeditor();
+            case CLONE: return texts.get().cloneApk();
+            case ADD_TOAST: return texts.get().addToastDialog();
+            case REMOVE_TOASTS: return texts.get().removeAllToasts();
+            case LOG_INJECT: return texts.get().logInjectTitle();
+            case SIG_HEALTH: return texts.get().sigHealth();
+            case QUICK_EDIT: return texts.get().quickEdit();
+            case XML_TRANSLATION: return texts.get().xmlTranslationMode();
+            case MANIFEST_TOGGLES: return texts.get().manifestToggles();
+            case HARDEN: return texts.get().hardeningTitle();
+            case PERMISSIONS: return texts.get().permissions();
+            case XPOSED_PATCH: return texts.get().npatchIntegrated();
+            case MULTIPLEX: return texts.get().multiplexApk();
+            case IL2CPP: return texts.get().il2cppDumpNative();
+            case PATCH_LIBS: return texts.get().patchNativeLibs();
+            case FLUTTER: return texts.get().flutterTools();
+            case FRIDA: return texts.get().fridaGadget();
+            case JIAGU: return texts.get().jiaguUnpack();
+            case PRIVACY: return texts.get().privacyAuditTitle();
+            case ENDPOINTS: return texts.get().apkEndpointsTitle();
             default: {
                 for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {
                     if (ext != null && id.equals(ext.id())) {
                         return ext.title() == null || ext.title().isEmpty() ? ext.id() : ext.title();
                     }
                 }
-                for (ExternalActions.Entry e : ExternalActions.apkEntries(context)) {
-                    if (e != null && id.equals(e.id)) {
-                        return e.title == null || e.title.isEmpty() ? e.id : e.title;
+                for (io.github.abdurazaaqmohammed.feature.apk.ApkExternalActionsPort.Entry e : io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.apkExternalActions().apkEntries(context)) {
+                    if (e != null && id.equals(e.id())) {
+                        return e.title() == null || e.title().isEmpty() ? e.id() : e.title();
                     }
                 }
                 return id;
@@ -173,35 +185,36 @@ public final class ApkMoreMenuOrder {
     }
 
     public static int iconFor(String id) {
-        if (id == null) return R.drawable.baseline_info_24;
+        android.content.Context ctx = FeaturePortsHolder.get().appContext();
+        if (id == null) return ResIds.id(ctx, "drawable", "baseline_info_24");
         switch (id) {
-            case SIGN: return R.drawable.baseline_check_circle_24;
-            case OPT: return R.drawable.gavel_24px;
-            case AAPT2_OPT: return R.drawable.gavel_24px;
-            case DECOMPILE: return R.drawable.code_24px;
-            case JADX_JAVA: return R.drawable.code_24px;
-            case REFACTOR: return R.drawable.baseline_drive_file_rename_outline_24;
-            case PROTECT: return R.drawable.lock_24px;
-            case CLONE: return R.drawable.control_point_duplicate_24px;
-            case ADD_TOAST: return R.drawable.add_24px;
-            case REMOVE_TOASTS: return R.drawable.baseline_remove_circle_24;
-            case LOG_INJECT: return R.drawable.code_24px;
-            case SIG_HEALTH: return R.drawable.baseline_info_24;
-            case QUICK_EDIT: return R.drawable.edit_24px;
-            case XML_TRANSLATION: return R.drawable.ic_translate_mt;
-            case MANIFEST_TOGGLES: return R.drawable.baseline_settings_24;
-            case HARDEN: return R.drawable.ic_shield_24;
-            case PERMISSIONS: return R.drawable.baseline_info_24;
-            case XPOSED_PATCH: return R.drawable.tools_24px;
-            case MULTIPLEX: return R.drawable.stacks_24px;
-            case IL2CPP: return R.drawable.terminal_24px;
-            case PATCH_LIBS: return R.drawable.tools_24px;
-            case FLUTTER: return R.drawable.tools_24px;
-            case FRIDA: return R.drawable.terminal_24px;
-            case JIAGU: return R.drawable.terminal_24px;
-            case PRIVACY: return R.drawable.ic_shield_24;
-            case ENDPOINTS: return R.drawable.ic_link_24;
-            default: return R.drawable.baseline_info_24;
+            case SIGN: return ResIds.id(ctx, "drawable", "baseline_check_circle_24");
+            case OPT: return ResIds.id(ctx, "drawable", "gavel_24px");
+            case AAPT2_OPT: return ResIds.id(ctx, "drawable", "gavel_24px");
+            case DECOMPILE: return ResIds.id(ctx, "drawable", "code_24px");
+            case JADX_JAVA: return ResIds.id(ctx, "drawable", "code_24px");
+            case REFACTOR: return ResIds.id(ctx, "drawable", "baseline_drive_file_rename_outline_24");
+            case PROTECT: return ResIds.id(ctx, "drawable", "lock_24px");
+            case CLONE: return ResIds.id(ctx, "drawable", "control_point_duplicate_24px");
+            case ADD_TOAST: return ResIds.id(ctx, "drawable", "add_24px");
+            case REMOVE_TOASTS: return ResIds.id(ctx, "drawable", "baseline_remove_circle_24");
+            case LOG_INJECT: return ResIds.id(ctx, "drawable", "code_24px");
+            case SIG_HEALTH: return ResIds.id(ctx, "drawable", "baseline_info_24");
+            case QUICK_EDIT: return ResIds.id(ctx, "drawable", "edit_24px");
+            case XML_TRANSLATION: return ResIds.id(ctx, "drawable", "ic_translate_mt");
+            case MANIFEST_TOGGLES: return ResIds.id(ctx, "drawable", "baseline_settings_24");
+            case HARDEN: return ResIds.id(ctx, "drawable", "ic_shield_24");
+            case PERMISSIONS: return ResIds.id(ctx, "drawable", "baseline_info_24");
+            case XPOSED_PATCH: return ResIds.id(ctx, "drawable", "tools_24px");
+            case MULTIPLEX: return ResIds.id(ctx, "drawable", "stacks_24px");
+            case IL2CPP: return ResIds.id(ctx, "drawable", "terminal_24px");
+            case PATCH_LIBS: return ResIds.id(ctx, "drawable", "tools_24px");
+            case FLUTTER: return ResIds.id(ctx, "drawable", "tools_24px");
+            case FRIDA: return ResIds.id(ctx, "drawable", "terminal_24px");
+            case JIAGU: return ResIds.id(ctx, "drawable", "terminal_24px");
+            case PRIVACY: return ResIds.id(ctx, "drawable", "ic_shield_24");
+            case ENDPOINTS: return ResIds.id(ctx, "drawable", "ic_link_24");
+            default: return ResIds.id(ctx, "drawable", "baseline_info_24");
         }
     }
 }

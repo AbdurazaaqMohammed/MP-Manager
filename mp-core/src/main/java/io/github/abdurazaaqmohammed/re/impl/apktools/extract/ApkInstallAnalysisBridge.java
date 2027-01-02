@@ -44,7 +44,7 @@ import io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector;
 import io.github.abdurazaaqmohammed.re.api.InstalledSignerCerts;
 import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.re.apk.SecurityScanReport;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;

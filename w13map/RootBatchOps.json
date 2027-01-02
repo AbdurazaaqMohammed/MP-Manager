@@ -1,0 +1,143 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootBatchOps.java",
+ "lines": 422,
+ "members": [
+  {
+   "name": "rm",
+   "mods": "private",
+   "type": "final RootManager",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 72,
+   "end": 74,
+   "doc": "Runs every copy in one shell process. Copying item by item cost one"
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 76,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "void",
+   "start": 83,
+   "end": 86,
+   "doc": "Copies a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "runBatch",
+   "mods": "private",
+   "type": "void",
+   "start": 94,
+   "end": 133,
+   "doc": "Shared batch core for {@code copyAllPreserving} and {@code moveAll}."
+  },
+  {
+   "name": "moveAll",
+   "mods": "public",
+   "type": "void",
+   "start": 144,
+   "end": 146,
+   "doc": "Moves a whole selection in one {@code su} round trip."
+  },
+  {
+   "name": "moveAll",
+   "mods": "public",
+   "type": "void",
+   "start": 151,
+   "end": 154,
+   "doc": "Moves a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "moveCompletedDespiteError",
+   "mods": "private",
+   "type": "boolean",
+   "start": 169,
+   "end": 181,
+   "doc": "True when a \"failed\" {@code mv} batch actually landed."
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 196,
+   "end": 198,
+   "doc": "Removes every path in one shell process. Deleting a selection item by"
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 200,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 207,
+   "end": 258,
+   "doc": "Deletes a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "deleteSharedPaths",
+   "mods": "private",
+   "type": "List<String>",
+   "start": 261,
+   "end": 290,
+   "doc": ""
+  },
+  {
+   "name": "deleteTree",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 305,
+   "end": 307,
+   "doc": "Deletes each path recursively, reporting progress as it goes."
+  },
+  {
+   "name": "deleteTree",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 312,
+   "end": 362,
+   "doc": "Deletes each path recursively, with a pause / cancel token attached."
+  },
+  {
+   "name": "countDirs",
+   "mods": "public",
+   "type": "int",
+   "start": 368,
+   "end": 378,
+   "doc": "Number of directories under {@code paths}, which is the unit"
+  },
+  {
+   "name": "measure",
+   "mods": "public",
+   "type": "FileUtils.Measure",
+   "start": 388,
+   "end": 390,
+   "doc": "Counts files and totals bytes across {@code paths} using the root shell,"
+  },
+  {
+   "name": "measureSet",
+   "mods": "public",
+   "type": "FileUtils.MeasureSet",
+   "start": 399,
+   "end": 421,
+   "doc": "Same as {@link #measure} but also returns one entry per input path, so a"
+  }
+ ],
+ "sha": "9a91a1c17d29"
+}

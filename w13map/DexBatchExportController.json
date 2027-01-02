@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexBatchExportController.java",
+ "lines": 294,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "currentTreeAdapter",
+   "mods": "",
+   "type": "TreeAdapter",
+   "start": 37,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "showBatchExportDialog",
+   "mods": "",
+   "type": "void",
+   "start": 48,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "openExportFolderPicker",
+   "mods": "private",
+   "type": "void",
+   "start": 64,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "runBatchExport",
+   "mods": "private",
+   "type": "void",
+   "start": 78,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "deleteButtonClickListener",
+   "mods": "",
+   "type": "View.OnClickListener",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "onClick",
+   "mods": "",
+   "type": "public void",
+   "start": 137,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "deleteTreeTargetsWithUndo",
+   "mods": "",
+   "type": "void",
+   "start": 169,
+   "end": 232,
+   "doc": ""
+  },
+  {
+   "name": "snapshotTabsForDeletion",
+   "mods": "private",
+   "type": "List<DexEditorActivity.EditorTab>",
+   "start": 234,
+   "end": 254,
+   "doc": ""
+  },
+  {
+   "name": "showDeleteUndoSnackbar",
+   "mods": "private",
+   "type": "void",
+   "start": 256,
+   "end": 262,
+   "doc": ""
+  },
+  {
+   "name": "undoClassDeletion",
+   "mods": "private",
+   "type": "void",
+   "start": 264,
+   "end": 293,
+   "doc": ""
+  }
+ ],
+ "sha": "8e2ff3278410"
+}

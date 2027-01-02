@@ -1,0 +1,255 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/BookmarksAdapter.java",
+ "lines": 244,
+ "members": [
+  {
+   "name": "labelOf",
+   "mods": "",
+   "type": "String",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "theme",
+   "mods": "",
+   "type": "int",
+   "start": 34,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "isBatchMode",
+   "mods": "",
+   "type": "boolean",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "isBatchSelected",
+   "mods": "",
+   "type": "boolean",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "isOrganizeMode",
+   "mods": "",
+   "type": "boolean",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "onBookmarkClicked",
+   "mods": "",
+   "type": "void",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "onBookmarkLongClicked",
+   "mods": "",
+   "type": "void",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "onEditClicked",
+   "mods": "",
+   "type": "void",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "onDeleteClicked",
+   "mods": "",
+   "type": "void",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "onDragHandleTouched",
+   "mods": "",
+   "type": "void",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final android.content.Context",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "values",
+   "mods": "public",
+   "type": "final ArrayList<File>",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "callbacks",
+   "mods": "private",
+   "type": "final Callbacks",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "marqueeActive",
+   "mods": "private",
+   "type": "boolean",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "BookmarksAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 58,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "setMarqueeActive",
+   "mods": "public",
+   "type": "void",
+   "start": 64,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "dragMove",
+   "mods": "public",
+   "type": "boolean",
+   "start": 77,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 90,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "ViewHolder",
+   "start": 96,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "onViewAttachedToWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 102,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "onViewDetachedFromWindow",
+   "mods": "public",
+   "type": "void",
+   "start": 116,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "onViewRecycled",
+   "mods": "public",
+   "type": "void",
+   "start": 122,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 128,
+   "end": 192,
+   "doc": ""
+  },
+  {
+   "name": "bindBookmarkItem",
+   "mods": "public",
+   "type": "static void",
+   "start": 194,
+   "end": 223,
+   "doc": ""
+  },
+  {
+   "name": "icon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 226,
+   "end": 226,
+   "doc": ""
+  },
+  {
+   "name": "name",
+   "mods": "",
+   "type": "final TextView",
+   "start": 227,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "path",
+   "mods": "",
+   "type": "final TextView",
+   "start": 228,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "editButton",
+   "mods": "",
+   "type": "final ImageButton",
+   "start": 229,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "deleteButton",
+   "mods": "",
+   "type": "final ImageButton",
+   "start": 230,
+   "end": 230,
+   "doc": ""
+  },
+  {
+   "name": "dragHandle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 231,
+   "end": 231,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 233,
+   "end": 242,
+   "doc": ""
+  }
+ ],
+ "sha": "bb428f2d8fd6"
+}

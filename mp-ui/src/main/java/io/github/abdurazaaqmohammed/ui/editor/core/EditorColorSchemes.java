@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import android.content.Context;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.theme.EditorThemeChoice;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
@@ -11,6 +10,7 @@ import io.github.rosemoe.sora.widget.schemes.SchemeEclipse;
 import io.github.rosemoe.sora.widget.schemes.SchemeGitHub;
 import io.github.rosemoe.sora.widget.schemes.SchemeNotepadXX;
 import io.github.rosemoe.sora.widget.schemes.SchemeVS2019;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /**
  * Creates fresh Sora color schemes for the editor theme preference.
@@ -22,7 +22,7 @@ public final class EditorColorSchemes {
 
     /** Returns the effective editor theme key for the current app theme. */
     public static String effectiveKey(Context context) {
-        String stored = ServiceLocator.get().uiStore()
+        String stored = UiPortsPrefs.uiStore()
                 .open("editor_prefs").getString("pref_theme", null);
         boolean pureBlack = context != null && ThemeRegistry.isPureBlackTheme(context);
         return EditorThemeChoice.resolve(stored, pureBlack);

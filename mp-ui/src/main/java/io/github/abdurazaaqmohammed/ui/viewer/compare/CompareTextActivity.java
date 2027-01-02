@@ -1,9 +1,9 @@
 package io.github.abdurazaaqmohammed.ui.viewer.compare;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.app.UiPortsCompare;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 import io.github.abdurazaaqmohammed.domain.compare.CompareTextViewMath;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineDiff;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode;
@@ -815,7 +815,7 @@ public class CompareTextActivity extends BaseActivity {
         if (id == R.id.action_word_wrap) {
             wordWrap = !wordWrap;
             item.setChecked(wordWrap);
-            ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+            UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                     .putBoolean(PREF_WORD_WRAP, wordWrap).apply();
             if (selectionOverlay != null) selectionOverlay.clearSelection();
             diffCanvasView.setWordWrap(wordWrap);
@@ -951,7 +951,7 @@ public class CompareTextActivity extends BaseActivity {
     void openSearchBar() {
         searchBar.setVisibility(View.VISIBLE);
         List<SearchHistoryStore.Item> history =
-                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
+                UiPortsFiles.searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         String last = history.isEmpty() ? "" : history.get(0).query;
         searchInput.setText(last);
         searchInput.setSelection(last.length());
@@ -971,7 +971,7 @@ public class CompareTextActivity extends BaseActivity {
 
     void showSearchHistory(View anchor) {
         List<SearchHistoryStore.Item> history =
-                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
+                UiPortsFiles.searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         if (history.isEmpty()) {
             feedback(R.string.history);
             return;
@@ -986,7 +986,7 @@ public class CompareTextActivity extends BaseActivity {
 
             @Override
             public void onChanged(List<SearchHistoryStore.Item> items) {
-                ServiceLocator.get().searchHistoryStore().save(
+                UiPortsFiles.searchHistoryStore().save(
                         SearchHistoryStore.KEY_COMPARE_TEXT, items);
             }
         });
@@ -1004,7 +1004,7 @@ public class CompareTextActivity extends BaseActivity {
             activeSearchQuery = query;
             lastSearchIndex = direction > 0 ? -1 : visibleLines.size();
             diffCanvasView.setSearchQuery(query, matchCase);
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_TEXT, query);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_TEXT, query);
         }
         String needle = matchCase ? query : query.toLowerCase(Locale.ROOT);
         int found = CompareTextViewMath.defaultInstance.findNextMatch(
@@ -1497,6 +1497,44 @@ public class CompareTextActivity extends BaseActivity {
         @Override
         public int getItemCount() {
             return visibleLines.size();
+        }
+
+        class SideHolder extends RecyclerView.ViewHolder {
+            final TextView numOld;
+            final TextView old;
+            final TextView numNew;
+            final TextView newText;
+
+            SideHolder(View view) {
+                super(view);
+                numOld = view.findViewById(R.id.side_num_old);
+                old = view.findViewById(R.id.side_old);
+                numNew = view.findViewById(R.id.side_num_new);
+                newText = view.findViewById(R.id.side_new);
+            }
+        }
+
+        class UnifiedHolder extends RecyclerView.ViewHolder {
+            final View rowOld;
+            final View rowNew;
+            final TextView numOld;
+            final TextView markerOld;
+            final TextView textOld;
+            final TextView numNew;
+            final TextView markerNew;
+            final TextView textNew;
+
+            UnifiedHolder(View view) {
+                super(view);
+                rowOld = view.findViewById(R.id.unified_row_old);
+                rowNew = view.findViewById(R.id.unified_row_new);
+                numOld = view.findViewById(R.id.unified_num_old);
+                markerOld = view.findViewById(R.id.unified_marker_old);
+                textOld = view.findViewById(R.id.unified_text_old);
+                numNew = view.findViewById(R.id.unified_num_new);
+                markerNew = view.findViewById(R.id.unified_marker_new);
+                textNew = view.findViewById(R.id.unified_text_new);
+            }
         }
     }
 

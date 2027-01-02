@@ -27,7 +27,7 @@ import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
 import io.github.abdurazaaqmohammed.re.api.CfgGraph;
 import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.elf.ElfRelocation;
 
 /** Pure field-mapping helpers between engine models and domain value objects. */

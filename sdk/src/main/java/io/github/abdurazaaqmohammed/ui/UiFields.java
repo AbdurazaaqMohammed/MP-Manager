@@ -47,6 +47,17 @@ public final class UiFields {
         }
     }
 
+    /** Wraps a field in a horizontally padded container. Reconstructed shared helper. */
+    public static android.view.View wrap(android.view.View view, int paddingDp) {
+        int pad = dp(view.getContext(), paddingDp);
+        LinearLayout layout = new LinearLayout(view.getContext());
+        layout.setPadding(pad, 0, pad, 0);
+        layout.addView(view, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return layout;
+    }
+
     public static TextInputEditText field(TextInputLayout layout, int inputType) {
         TextInputEditText edit = new TextInputEditText(layout.getContext());
         if (inputType != 0) edit.setInputType(inputType);

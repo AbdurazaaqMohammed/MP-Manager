@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.dex;
 
+import io.github.abdurazaaqmohammed.re.api.DexControlFlowCleaner;
+
 import io.github.abdurazaaqmohammed.re.api.DexControlFlowApi;
 
 /** Default control-flow port backed by {@link DexControlFlowCleaner}. */

@@ -34,7 +34,7 @@ import java.lang.ref.WeakReference;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**

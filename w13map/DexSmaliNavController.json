@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexSmaliNavController.java",
+ "lines": 261,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 172,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "showSmaliNavigation",
+   "mods": "public",
+   "type": "void",
+   "start": 175,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "showSmaliNavigationForClass",
+   "mods": "public",
+   "type": "void",
+   "start": 186,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "goTo",
+   "mods": "public",
+   "type": "void",
+   "start": 204,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "showClassNotfound",
+   "mods": "public",
+   "type": "void",
+   "start": 231,
+   "end": 233,
+   "doc": ""
+  },
+  {
+   "name": "openClassWithMethod",
+   "mods": "",
+   "type": "void",
+   "start": 235,
+   "end": 243,
+   "doc": ""
+  },
+  {
+   "name": "removeTabsForClass",
+   "mods": "public",
+   "type": "void",
+   "start": 245,
+   "end": 260,
+   "doc": ""
+  }
+ ],
+ "sha": "eaa5bead142b"
+}

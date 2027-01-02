@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerGrid.java",
+ "lines": 262,
+ "members": [
+  {
+   "name": "SqliteViewerGrid",
+   "mods": "",
+   "type": "private",
+   "start": 28,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "renderPage",
+   "mods": "static",
+   "type": "void",
+   "start": 31,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "columnWidths",
+   "mods": "static",
+   "type": "int[]",
+   "start": 74,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "renderHeader",
+   "mods": "static",
+   "type": "void",
+   "start": 91,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "headerBackground",
+   "mods": "static",
+   "type": "android.graphics.drawable.Drawable",
+   "start": 146,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "addIndexHeader",
+   "mods": "static",
+   "type": "void",
+   "start": 154,
+   "end": 165,
+   "doc": ""
+  },
+  {
+   "name": "renderRows",
+   "mods": "static",
+   "type": "void",
+   "start": 166,
+   "end": 241,
+   "doc": ""
+  },
+  {
+   "name": "cellBackground",
+   "mods": "static",
+   "type": "android.graphics.drawable.Drawable",
+   "start": 243,
+   "end": 249,
+   "doc": ""
+  },
+  {
+   "name": "toggleSort",
+   "mods": "static",
+   "type": "void",
+   "start": 251,
+   "end": 261,
+   "doc": ""
+  }
+ ],
+ "sha": "bf97b91fb7bb"
+}

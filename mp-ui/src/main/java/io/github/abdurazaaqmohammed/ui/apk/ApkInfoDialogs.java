@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.apk;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler;
 import io.github.abdurazaaqmohammed.feature.apk.ApkDecompileStaging;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoLoader;
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractor;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
@@ -28,6 +27,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveFacts;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionCounts;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionItem;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionRisk;
@@ -58,6 +58,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -103,6 +104,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResult;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.core.content.res.ResourcesCompat;
@@ -542,13 +544,33 @@ public class ApkInfoDialogs {
         }
     }
 
+    // Inflated dialog title/message/buttons bypass the activity inflater's
+    // app-font factory, so apply it explicitly. No-op without a custom font.
+    static void applyChrome(AlertDialog dialog) {
+        if (dialog == null) return;
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    }
+
+    static void applyBodyChrome(View root) {
+        if (root instanceof TextView text) AppFont.applyTo(text);
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBodyChrome(group.getChildAt(i));
+            }
+        }
+    }
+
     private void showApkMoreDialog(File file, String fileName, String filePath, boolean pane1) {
         MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
         View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_apk_more_menu);
         RecyclerView recyclerView = dialogView.findViewById(R.id.apkMoreMenuList);
         ImageButton editButton = dialogView.findViewById(R.id.apkMoreMenuEditButton);
 
-        final ApkMoreMenuStore moreMenuStore = ServiceLocator.get().apkToolsMoreMenu();
+        final ApkMoreMenuStore moreMenuStore = UiPortsApkTools.apkToolsMoreMenu();
         List<String> order = moreMenuStore.loadOrder();
         Set<String> hidden = moreMenuStore.getHiddenIds();
         List<String> visibleActions = new ArrayList<>();
@@ -1185,7 +1207,7 @@ public class ApkInfoDialogs {
     }
 
     public void showDecompileOptionsDialog(File file, String fileName) {
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        UiStorePort.Store settings = UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_decompile_options);
@@ -1987,9 +2009,9 @@ public class ApkInfoDialogs {
         Chip chipNormal = display.findViewById(R.id.chipPermNormal);
         LinearLayout listContainer = display.findViewById(R.id.apkPermissionsList);
 
-        ApkPermissionAnalyzer.applyFilterChipStyle(chipHigh, ApkPermissionAnalyzer.Risk.HIGH);
-        ApkPermissionAnalyzer.applyFilterChipStyle(chipMedium, ApkPermissionAnalyzer.Risk.MEDIUM);
-        ApkPermissionAnalyzer.applyFilterChipStyle(chipNormal, ApkPermissionAnalyzer.Risk.NORMAL);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipHigh, ApkPermissionAnalysis.Risk.HIGH);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipMedium, ApkPermissionAnalysis.Risk.MEDIUM);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipNormal, ApkPermissionAnalysis.Risk.NORMAL);
 
         int onSurface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorOnSurface, 0xFFE6E1E5);
         int surface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorSurface, 0xFF121212);
@@ -2001,7 +2023,7 @@ public class ApkInfoDialogs {
         searchBg.setStroke(Math.max(1, dp(1)), (onSurface & 0x00FFFFFF) | (0x33 << 24));
         searchEdit.setBackground(searchBg);
 
-        final ApkPermissionQuery permissionQuery = ServiceLocator.get().apkToolsPermissions();
+        final ApkPermissionQuery permissionQuery = UiPortsApkTools.apkToolsPermissions();
         final List<ApkPermissionItem> allEntries = new ArrayList<>();
         final boolean[] loaded = {false};
         final boolean[] loading = {false};
@@ -2017,7 +2039,7 @@ public class ApkInfoDialogs {
                 if (activeRisk[0] != null && entry.risk() != activeRisk[0]) continue;
                 if (!entry.matchesQuery(q)) continue;
                 View card = inflater.inflate(R.layout.item_apk_permission, listContainer, false);
-                ApkPermissionAnalyzer.Risk uiRisk = toUiRisk(entry.risk());
+                ApkPermissionAnalysis.Risk uiRisk = toUiRisk(entry.risk());
                 ApkPermissionAnalyzer.applyCardBackground(card, uiRisk);
                 TextView titleView = card.findViewById(R.id.permTitle);
                 TextView badgeView = card.findViewById(R.id.permRiskBadge);
@@ -2153,9 +2175,9 @@ public class ApkInfoDialogs {
         });
     }
 
-    private static ApkPermissionAnalyzer.Risk toUiRisk(ApkPermissionRisk risk) {
-        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalyzer.Risk.HIGH;
-        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalyzer.Risk.MEDIUM;
-        return ApkPermissionAnalyzer.Risk.NORMAL;
+    private static ApkPermissionAnalysis.Risk toUiRisk(ApkPermissionRisk risk) {
+        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalysis.Risk.HIGH;
+        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalysis.Risk.MEDIUM;
+        return ApkPermissionAnalysis.Risk.NORMAL;
     }
 }

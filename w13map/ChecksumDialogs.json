@@ -1,0 +1,239 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/ChecksumDialogs.java",
+ "lines": 711,
+ "members": [
+  {
+   "name": "MAIN",
+   "mods": "private",
+   "type": "static final android.os.Handler",
+   "start": 60,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Activity",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "dialogUtil",
+   "mods": "private",
+   "type": "final DialogUtil",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "ChecksumDialogs",
+   "mods": "",
+   "type": "public",
+   "start": 66,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 71,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 76,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "addChecksumRow",
+   "mods": "public",
+   "type": "TextView",
+   "start": 80,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "addChecksumFileHeader",
+   "mods": "public",
+   "type": "void",
+   "start": 121,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "getHashes",
+   "mods": "",
+   "type": "Map<String, String>",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "addVerifySection",
+   "mods": "public",
+   "type": "void",
+   "start": 135,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "addVerifySection",
+   "mods": "private",
+   "type": "void",
+   "start": 139,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "startChecksumComputation",
+   "mods": "public",
+   "type": "void",
+   "start": 223,
+   "end": 225,
+   "doc": ""
+  },
+  {
+   "name": "startChecksumComputation",
+   "mods": "public",
+   "type": "void",
+   "start": 227,
+   "end": 258,
+   "doc": ""
+  },
+  {
+   "name": "addCrc32Row",
+   "mods": "public",
+   "type": "void",
+   "start": 260,
+   "end": 264,
+   "doc": ""
+  },
+  {
+   "name": "startZipEntryChecksumComputation",
+   "mods": "public",
+   "type": "void",
+   "start": 266,
+   "end": 268,
+   "doc": ""
+  },
+  {
+   "name": "startZipEntryChecksumComputation",
+   "mods": "public",
+   "type": "void",
+   "start": 270,
+   "end": 300,
+   "doc": ""
+  },
+  {
+   "name": "showChecksumsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 302,
+   "end": 367,
+   "doc": ""
+  },
+  {
+   "name": "showZipEntryChecksumsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 369,
+   "end": 391,
+   "doc": ""
+  },
+  {
+   "name": "addGenerateSection",
+   "mods": "private",
+   "type": "void",
+   "start": 393,
+   "end": 395,
+   "doc": ""
+  },
+  {
+   "name": "addVerifyRow",
+   "mods": "private",
+   "type": "void",
+   "start": 397,
+   "end": 450,
+   "doc": ""
+  },
+  {
+   "name": "showHashVerifyDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 453,
+   "end": 455,
+   "doc": ""
+  },
+  {
+   "name": "showHashVerifyDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 463,
+   "end": 465,
+   "doc": "Verifies manifest entries against {@code baseDir}. Entry reads go through"
+  },
+  {
+   "name": "showHashVerifyDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 467,
+   "end": 495,
+   "doc": ""
+  },
+  {
+   "name": "entryOpener",
+   "mods": "public",
+   "type": "static HashUtil.EntryOpener",
+   "start": 504,
+   "end": 512,
+   "doc": "Entry opener for manifest targets that sit in {@code baseDir}: plain"
+  },
+  {
+   "name": "showZipChecksumVerifyDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 520,
+   "end": 582,
+   "doc": "Verifies a .sfv/.md5 manifest stored inside an archive against its"
+  },
+  {
+   "name": "deletingStream",
+   "mods": "private",
+   "type": "InputStream",
+   "start": 585,
+   "end": 593,
+   "doc": ""
+  },
+  {
+   "name": "showVerifyResults",
+   "mods": "private",
+   "type": "void",
+   "start": 595,
+   "end": 622,
+   "doc": ""
+  },
+  {
+   "name": "showCompareHashesDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 624,
+   "end": 706,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "private",
+   "type": "int",
+   "start": 708,
+   "end": 710,
+   "doc": ""
+  }
+ ],
+ "sha": "9d0364b066b1"
+}

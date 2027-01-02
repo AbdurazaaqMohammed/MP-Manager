@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogPort;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
 import io.github.abdurazaaqmohammed.re.apk.SignatureStripUtil;
 
 import android.graphics.Typeface;

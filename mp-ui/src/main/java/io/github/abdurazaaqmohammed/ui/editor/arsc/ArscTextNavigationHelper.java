@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.editor.arsc;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 
 import com.reandroid.arsc.chunk.TypeBlock;
 import com.reandroid.arsc.model.ResourceEntry;
@@ -6,7 +7,6 @@ import com.reandroid.arsc.model.ResourceEntry;
 import java.util.Iterator;
 import java.util.function.BiConsumer;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.rosemoe.sora.widget.CodeEditor;
@@ -92,7 +92,7 @@ final class ArscTextNavigationHelper {
         if (a == b) return true;
         if (a == null || b == null) return false;
         try {
-            if (!ServiceLocator.get().arscDataLoader().configLabel(a).equals(ServiceLocator.get().arscDataLoader().configLabel(b))) return false;
+            if (!UiPortsEditor.arscDataLoader().configLabel(a).equals(UiPortsEditor.arscDataLoader().configLabel(b))) return false;
             String pa = "";
             String pb = "";
             try {

@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexTabLifecycleController.java",
+ "lines": 359,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 171,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "closeCurrentTab",
+   "mods": "public",
+   "type": "void",
+   "start": 174,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "reloadCurrentTab",
+   "mods": "public",
+   "type": "void",
+   "start": 179,
+   "end": 245,
+   "doc": ""
+  },
+  {
+   "name": "closeTabWithPrompt",
+   "mods": "",
+   "type": "void",
+   "start": 247,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "clearPositionSaving",
+   "mods": "private",
+   "type": "void",
+   "start": 285,
+   "end": 287,
+   "doc": ""
+  },
+  {
+   "name": "smali2java",
+   "mods": "public",
+   "type": "void",
+   "start": 289,
+   "end": 327,
+   "doc": ""
+  },
+  {
+   "name": "toggleComment",
+   "mods": "",
+   "type": "void",
+   "start": 329,
+   "end": 335,
+   "doc": ""
+  },
+  {
+   "name": "showJumpToLineDialog",
+   "mods": "",
+   "type": "void",
+   "start": 337,
+   "end": 358,
+   "doc": ""
+  }
+ ],
+ "sha": "d0c9cd36afc2"
+}

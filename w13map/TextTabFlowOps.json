@@ -1,0 +1,327 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextTabFlowOps.java",
+ "lines": 575,
+ "members": [
+  {
+   "name": "TextTabFlowOps",
+   "mods": "",
+   "type": "private",
+   "start": 34,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "isCurrentTabTailPending",
+   "mods": "static",
+   "type": "boolean",
+   "start": 37,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "isCurrentTabTailIncomplete",
+   "mods": "static",
+   "type": "boolean",
+   "start": 42,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "syncCurrentBinaryFlags",
+   "mods": "static",
+   "type": "void",
+   "start": 47,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "annotateManifestXml",
+   "mods": "static",
+   "type": "String",
+   "start": 54,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "getCurrentTabFile",
+   "mods": "static",
+   "type": "File",
+   "start": 59,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "getCurrentTabRootOriginalPath",
+   "mods": "static",
+   "type": "String",
+   "start": 67,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "selectTab",
+   "mods": "static",
+   "type": "void",
+   "start": 74,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "addTabAndOpen",
+   "mods": "static",
+   "type": "void",
+   "start": 127,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "closeTab",
+   "mods": "static",
+   "type": "void",
+   "start": 134,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "removeTabRef",
+   "mods": "static",
+   "type": "void",
+   "start": 165,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "discardTabChanges",
+   "mods": "static",
+   "type": "void",
+   "start": 175,
+   "end": 187,
+   "doc": "The user chose \"don't save\": drop the unsaved snapshot, otherwise"
+  },
+  {
+   "name": "removeTab",
+   "mods": "static",
+   "type": "void",
+   "start": 189,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "updateUndoRedo",
+   "mods": "static",
+   "type": "void",
+   "start": 221,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "onContentModified",
+   "mods": "static",
+   "type": "void",
+   "start": 226,
+   "end": 240,
+   "doc": ""
+  },
+  {
+   "name": "onUndoRedoChanged",
+   "mods": "static",
+   "type": "void",
+   "start": 242,
+   "end": 254,
+   "doc": ""
+  },
+  {
+   "name": "isAxmlMode",
+   "mods": "static",
+   "type": "boolean",
+   "start": 256,
+   "end": 259,
+   "doc": ""
+  },
+  {
+   "name": "onToggleAxmlMode",
+   "mods": "static",
+   "type": "void",
+   "start": 261,
+   "end": 276,
+   "doc": ""
+  },
+  {
+   "name": "isXmlFile",
+   "mods": "static",
+   "type": "boolean",
+   "start": 278,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "supportsCharset",
+   "mods": "static",
+   "type": "boolean",
+   "start": 290,
+   "end": 293,
+   "doc": ""
+  },
+  {
+   "name": "onCharsetChanged",
+   "mods": "static",
+   "type": "void",
+   "start": 295,
+   "end": 298,
+   "doc": ""
+  },
+  {
+   "name": "supportsReload",
+   "mods": "static",
+   "type": "boolean",
+   "start": 300,
+   "end": 303,
+   "doc": ""
+  },
+  {
+   "name": "supportsAxmlMode",
+   "mods": "static",
+   "type": "boolean",
+   "start": 305,
+   "end": 308,
+   "doc": ""
+  },
+  {
+   "name": "findEncoding",
+   "mods": "private",
+   "type": "static TextFileEncoding",
+   "start": 311,
+   "end": 317,
+   "doc": ""
+  },
+  {
+   "name": "onReloadWithCharset",
+   "mods": "static",
+   "type": "void",
+   "start": 319,
+   "end": 323,
+   "doc": ""
+  },
+  {
+   "name": "onReloadRequested",
+   "mods": "static",
+   "type": "void",
+   "start": 325,
+   "end": 327,
+   "doc": ""
+  },
+  {
+   "name": "reloadCurrentTab",
+   "mods": "static",
+   "type": "void",
+   "start": 329,
+   "end": 353,
+   "doc": ""
+  },
+  {
+   "name": "completeSaveAndExitResult",
+   "mods": "static",
+   "type": "void",
+   "start": 355,
+   "end": 370,
+   "doc": ""
+  },
+  {
+   "name": "getTextFileEncoding",
+   "mods": "static",
+   "type": "TextFileEncoding",
+   "start": 373,
+   "end": 376,
+   "doc": ""
+  },
+  {
+   "name": "changeTextFileEncoding",
+   "mods": "static",
+   "type": "void",
+   "start": 378,
+   "end": 405,
+   "doc": ""
+  },
+  {
+   "name": "reloadWithEncoding",
+   "mods": "static",
+   "type": "void",
+   "start": 407,
+   "end": 451,
+   "doc": ""
+  },
+  {
+   "name": "onCloseRequested",
+   "mods": "static",
+   "type": "void",
+   "start": 453,
+   "end": 487,
+   "doc": ""
+  },
+  {
+   "name": "consumePendingArchiveUpdate",
+   "mods": "static",
+   "type": "boolean",
+   "start": 489,
+   "end": 505,
+   "doc": ""
+  },
+  {
+   "name": "interceptBackPress",
+   "mods": "static",
+   "type": "boolean",
+   "start": 507,
+   "end": 515,
+   "doc": ""
+  },
+  {
+   "name": "createParkedStateForMinimize",
+   "mods": "static",
+   "type": "MinimizedEditors.ParkedState",
+   "start": 517,
+   "end": 554,
+   "doc": ""
+  },
+  {
+   "name": "tabs",
+   "mods": "",
+   "type": "final List<TextEditorActivity.EditorTab>",
+   "start": 556,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "currentIndex",
+   "mods": "",
+   "type": "final int",
+   "start": 557,
+   "end": 557,
+   "doc": ""
+  },
+  {
+   "name": "sessionFile",
+   "mods": "",
+   "type": "final File",
+   "start": 558,
+   "end": 558,
+   "doc": ""
+  },
+  {
+   "name": "ParkedTextState",
+   "mods": "",
+   "type": "",
+   "start": 560,
+   "end": 564,
+   "doc": ""
+  },
+  {
+   "name": "discard",
+   "mods": "",
+   "type": "public void",
+   "start": 567,
+   "end": 573,
+   "doc": ""
+  }
+ ],
+ "sha": "ea89d4eec552"
+}

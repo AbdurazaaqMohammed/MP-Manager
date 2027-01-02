@@ -16,7 +16,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
 
 /**
  * Device proof that the Capstone JNI bridge loads and decodes on the shipped

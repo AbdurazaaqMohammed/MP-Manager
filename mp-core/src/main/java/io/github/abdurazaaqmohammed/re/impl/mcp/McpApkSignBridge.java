@@ -9,7 +9,7 @@ import java.io.File;
 
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignPort;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpToolOperationResult;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 

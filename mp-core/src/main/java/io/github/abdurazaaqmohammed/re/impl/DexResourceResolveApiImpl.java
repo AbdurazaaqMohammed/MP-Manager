@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.re.impl;
 
 import io.github.abdurazaaqmohammed.re.api.DexResourceResolveApi;
-import io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver;
+import io.github.abdurazaaqmohammed.re.api.DexResourceIdResolver;
 
 import java.io.File;
 import java.io.IOException;

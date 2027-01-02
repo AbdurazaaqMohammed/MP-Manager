@@ -1,0 +1,175 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/DialogAdapter.java",
+ "lines": 152,
+ "members": [
+  {
+   "name": "onItemClick",
+   "mods": "",
+   "type": "void",
+   "start": 35,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "onItemLongClick",
+   "mods": "",
+   "type": "void",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 43,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "items",
+   "mods": "private",
+   "type": "final List<FileMenuOrder.MenuItem>",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "isInZip",
+   "mods": "private",
+   "type": "final boolean",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "grid",
+   "mods": "private",
+   "type": "final boolean",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "disabledIds",
+   "mods": "private",
+   "type": "final Set<String>",
+   "start": 47,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "listener",
+   "mods": "private",
+   "type": "final OnItemClickListener",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "longPressIds",
+   "mods": "private",
+   "type": "final Set<String>",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "longClickListener",
+   "mods": "private",
+   "type": "OnItemLongClickListener",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "DialogAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 52,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "DialogAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 56,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "DialogAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 60,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "DialogAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 64,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "ViewHolder",
+   "start": 77,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 82,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "setOnItemLongClickListener",
+   "mods": "public",
+   "type": "void",
+   "start": 133,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 138,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "label",
+   "mods": "",
+   "type": "final TextView",
+   "start": 143,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "baseTextSizePx",
+   "mods": "",
+   "type": "final float",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "ViewHolder",
+   "mods": "",
+   "type": "",
+   "start": 146,
+   "end": 150,
+   "doc": ""
+  }
+ ],
+ "sha": "a7845b52d2e9"
+}

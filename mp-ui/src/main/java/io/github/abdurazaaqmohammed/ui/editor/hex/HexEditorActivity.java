@@ -1172,8 +1172,8 @@ public class HexEditorActivity extends BaseActivity {
         cbHex.setText(R.string.hex_hexadecimal);
         cbHex.setChecked(true);
 
-        container.addView(UiFields.wrap(dc, etStart, null, 0));
-        container.addView(UiFields.wrap(dc, etLength, null, 0));
+        container.addView(UiFields.wrap(etStart, 0));
+        container.addView(UiFields.wrap(etLength, 0));
         container.addView(cbStartLen);
         container.addView(cbHex);
 

@@ -191,7 +191,7 @@ public class FileSearchResultsDialogs {
                     }
                     if (f.isDirectory()) {
                         ctrl.activity.clearGreen(isPane1);
-                        ctrl.activity.paneStateOps.setSelectedPane(isPane1 ? 1 : 2);
+                        ctrl.activity.setSelectedPane(isPane1 ? 1 : 2);
                         ctrl.activity.loadFolderInPaneAsync(f, isPane1);
                     } else {
                         MainFilesArrayAdapter a = ctrl.activity.getCurrentFilesAdapter();
@@ -242,10 +242,10 @@ public class FileSearchResultsDialogs {
                 () -> {
                     ctrl.shouldRestoreSearchDialogOnResume = false;
                     resultsDialog.dismiss();
-                    ctrl.activity.locateDiffOps.locateFileInPane(f, isPane1, true);
+                    ctrl.activity.locateFileInPane(f, isPane1, true);
                 },
                 () -> {
-                    if (ctrl.activity.locateDiffOps.locateFileInPane(f, !isPane1, false)) {
+                    if (ctrl.activity.locateFileInPane(f, !isPane1, false)) {
                         String direction = isPane1 ? "->" : "<-";
                         MpFeedback.show(ctrl.activity,
                                 ctrl.activity.getString(R.string.locate) + ' ' + direction + ": " + f.getName(),
@@ -304,7 +304,7 @@ public class FileSearchResultsDialogs {
         ctrl.lastSearchStartDir = startDir;
         ctrl.lastSearchIsPane1 = isPane1;
         File[] resArray = results.toArray(new File[0]);
-        ctrl.activity.paneStateOps.setCurrentFolder(startDir.getPath() + " - Search results", Arrays.asList(resArray));
+        ctrl.activity.setCurrentFolder(startDir.getPath() + " - Search results", Arrays.asList(resArray));
         RecyclerView pane = ctrl.activity.findViewById(isPane1 ? R.id.listViewPane1 : R.id.listViewPane2);
         MainFilesArrayAdapter adapter = new MainFilesArrayAdapter(ctrl.activity, resArray, startDir, isPane1, false, null);
         adapter.setSearchResultsMode(true);

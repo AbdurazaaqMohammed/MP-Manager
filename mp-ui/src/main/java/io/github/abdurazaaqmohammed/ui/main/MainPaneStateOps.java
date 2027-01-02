@@ -13,7 +13,6 @@ import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.app.UiPortsEditor;
-import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
@@ -26,7 +25,6 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import java.util.HashMap;
 import java.util.Map;
@@ -315,15 +313,6 @@ public final class MainPaneStateOps {
             }
         }
         return false;
-    }
-
-    void setLogEnabled(boolean logEnabled) {
-        main.logEnabled = logEnabled;
-        try {
-            UiPortsPrefs.appSettingsPrefs()
-                    .putBoolean("logEnabled", logEnabled);
-        } catch (Exception ignored) {
-        }
     }
 
     void refreshVisibleFileLists() {

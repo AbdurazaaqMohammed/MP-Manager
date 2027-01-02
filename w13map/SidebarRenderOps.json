@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SidebarRenderOps.java",
+ "lines": 180,
+ "members": [
+  {
+   "name": "SidebarRenderOps",
+   "mods": "",
+   "type": "private",
+   "start": 32,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "static",
+   "type": "void",
+   "start": 35,
+   "end": 179,
+   "doc": ""
+  }
+ ],
+ "sha": "6803cec3f34a"
+}

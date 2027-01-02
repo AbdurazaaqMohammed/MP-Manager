@@ -8,7 +8,7 @@ import androidx.preference.PreferenceManager;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSignOptions;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSigningTools;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.SignWrapper;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import java.io.File;

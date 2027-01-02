@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/ChecksumSaveController.java",
+ "lines": 188,
+ "members": [
+  {
+   "name": "EXTENSIONS",
+   "mods": "private",
+   "type": "static final String[]",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "LABELS",
+   "mods": "private",
+   "type": "static final int[]",
+   "start": 41,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final Activity",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "addGenerateSection",
+   "mods": "",
+   "type": "void",
+   "start": 56,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "generateChecksumFile",
+   "mods": "private",
+   "type": "void",
+   "start": 72,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "startManifestGeneration",
+   "mods": "private",
+   "type": "void",
+   "start": 118,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "writeManifestFile",
+   "mods": "private",
+   "type": "void",
+   "start": 157,
+   "end": 174,
+   "doc": "Writes directly first. When the folder needs elevated access, uploads a"
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 176,
+   "end": 178,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 180,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "private",
+   "type": "int",
+   "start": 185,
+   "end": 187,
+   "doc": ""
+  }
+ ],
+ "sha": "b703dd1e6d7a"
+}

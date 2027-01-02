@@ -83,7 +83,7 @@ import io.github.abdurazaaqmohammed.re.api.ElfStructureService;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.ElfPatchQueue;
 import io.github.abdurazaaqmohammed.re.api.ElfStructureReader;
-import io.github.abdurazaaqmohammed.re.elf.ElfDynamicEditor;
+import io.github.abdurazaaqmohammed.re.api.ElfDynamicEditor;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;

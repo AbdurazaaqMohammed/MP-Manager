@@ -30,7 +30,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkBundle;
 import com.reandroid.apk.ApkModule;
-import io.github.abdurazaaqmohammed.data.apk.optimize.MergeCompressionSupport;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.MergeCompressionRules;
 import com.reandroid.apkeditor.Util;
 import com.reandroid.archive.ArchiveFile;
 
@@ -104,7 +104,9 @@ public class MergeUtil {
     }
 
     public static void applyUltraMergeCompression(ApkModule module, Context context, APKLogger logger) {
-        MergeCompressionSupport.applyUltraMergeCompression(module, context, logger);
+        String saved = UiPortsPrefs.appSettingsPrefs().getString("apk_compress_level", "NORMAL");
+        boolean ultra = "ULTRA".equals(io.github.abdurazaaqmohammed.ui.common.util.CompressionLevelLabels.normalizeApkLevel(saved));
+        MergeCompressionRules.defaultInstance.applyUltraMergeCompression(module, ultra, logger);
     }
 
     public static TextInputLayout createCompressionDropdown(Context context) {
@@ -445,7 +447,7 @@ public class MergeUtil {
                         } catch (Exception e) {
                             logger.logMessage(context.hostContext().getString(R.string.logger_extract_native_libs, String.valueOf(e.getMessage())));
                         }
-                        applyUltraMergeCompression(mergedModule, context, logger);
+                        applyUltraMergeCompression(mergedModule, context.hostContext(), logger);
                         mergedModule.refreshTable();
                         mergedModule.refreshManifest();
                         pm.control().checkpoint();

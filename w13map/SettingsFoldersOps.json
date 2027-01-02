@@ -1,0 +1,111 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsFoldersOps.java",
+ "lines": 528,
+ "members": [
+  {
+   "name": "SettingsFoldersOps",
+   "mods": "",
+   "type": "private",
+   "start": 134,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "saveDateFormat",
+   "mods": "static",
+   "type": "void",
+   "start": 137,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "saveSearchHistoryLimit",
+   "mods": "static",
+   "type": "void",
+   "start": 148,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "FILES_FOLD_KEY",
+   "mods": "private",
+   "type": "static final String",
+   "start": 163,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "attachFilesSection",
+   "mods": "static",
+   "type": "MpFields.SettingsSection",
+   "start": 170,
+   "end": 188,
+   "doc": "Attaches one files-page section include, restores the stable section"
+  },
+  {
+   "name": "ROOT_FOLD_KEY",
+   "mods": "private",
+   "type": "static final String",
+   "start": 191,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "attachRootSection",
+   "mods": "static",
+   "type": "MpFields.SettingsSection",
+   "start": 198,
+   "end": 215,
+   "doc": "Attaches one root-page section include, restores the stable section"
+  },
+  {
+   "name": "setupFolderSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 217,
+   "end": 307,
+   "doc": ""
+  },
+  {
+   "name": "alignStartupDropdownPopup",
+   "mods": "static",
+   "type": "void",
+   "start": 315,
+   "end": 340,
+   "doc": "Aligns the startup-folder dropdown popup with the field text and the"
+  },
+  {
+   "name": "refreshStartupOptions",
+   "mods": "static",
+   "type": "void",
+   "start": 348,
+   "end": 360,
+   "doc": "Rebuilds the startup-folder dropdown of one pane. Option 0 shows the"
+  },
+  {
+   "name": "onPicked",
+   "mods": "",
+   "type": "void",
+   "start": 363,
+   "end": 363,
+   "doc": ""
+  },
+  {
+   "name": "pickDirInto",
+   "mods": "static",
+   "type": "void",
+   "start": 366,
+   "end": 381,
+   "doc": ""
+  },
+  {
+   "name": "setupFileOpsSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 383,
+   "end": 526,
+   "doc": ""
+  }
+ ],
+ "sha": "04376fc65857"
+}

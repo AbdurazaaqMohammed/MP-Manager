@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayMediaOps.java",
+ "lines": 227,
+ "members": [
+  {
+   "name": "shell",
+   "mods": "private",
+   "type": "final ApkOverlayTools",
+   "start": 16,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final ApkOverlayTools.Host",
+   "start": 17,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "audioPreviewPlayer",
+   "mods": "",
+   "type": "android.media.MediaPlayer",
+   "start": 19,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 26,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 30,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "formatVideoSummary",
+   "mods": "private",
+   "type": "String",
+   "start": 33,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "syncMediaUi",
+   "mods": "",
+   "type": "void",
+   "start": 40,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "formatAudioSummary",
+   "mods": "private",
+   "type": "String",
+   "start": 67,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "stopAudioPreview",
+   "mods": "",
+   "type": "void",
+   "start": 74,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "toggleAudioPreview",
+   "mods": "",
+   "type": "void",
+   "start": 95,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "syncAudioUi",
+   "mods": "",
+   "type": "void",
+   "start": 150,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "updatePreviewImage",
+   "mods": "",
+   "type": "void",
+   "start": 196,
+   "end": 226,
+   "doc": ""
+  }
+ ],
+ "sha": "a929492054a5"
+}

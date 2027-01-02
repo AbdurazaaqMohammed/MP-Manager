@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/BookmarksLazyInitOps.java",
+ "lines": 104,
+ "members": [
+  {
+   "name": "BookmarksLazyInitOps",
+   "mods": "",
+   "type": "private",
+   "start": 16,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "openBookmarksDrawer",
+   "mods": "public",
+   "type": "static void",
+   "start": 19,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "ensureSidebarReady",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "ensureBookmarksReady",
+   "mods": "static",
+   "type": "void",
+   "start": 53,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "closeBookmarksDrawer",
+   "mods": "static",
+   "type": "void",
+   "start": 89,
+   "end": 97,
+   "doc": ""
+  },
+  {
+   "name": "setBookmarksDrawerDraggable",
+   "mods": "static",
+   "type": "void",
+   "start": 99,
+   "end": 103,
+   "doc": ""
+  }
+ ],
+ "sha": "2700ced40f9d"
+}

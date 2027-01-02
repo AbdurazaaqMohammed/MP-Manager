@@ -69,6 +69,11 @@ public final class FeaturePortsBindings implements FeaturePorts {
     }
 
     @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools apkToolsEndpoints() {
+        return ServiceLocator.get().apkToolsEndpoints();
+    }
+
+    @Override
     public io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort appSettingsPrefs() {
         return ServiceLocator.get().appSettingsPrefs();
     }

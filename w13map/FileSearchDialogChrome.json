@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchDialogChrome.java",
+ "lines": 185,
+ "members": [
+  {
+   "name": "ctrl",
+   "mods": "private",
+   "type": "final FileSearchController",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "formatAdvancedToggleLabel",
+   "mods": "static",
+   "type": "String",
+   "start": 129,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "bindCompactInputRow",
+   "mods": "static",
+   "type": "void",
+   "start": 134,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "trimSearchDialogVerticalInsets",
+   "mods": "",
+   "type": "void",
+   "start": 162,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "applySearchDialogWidth",
+   "mods": "",
+   "type": "void",
+   "start": 179,
+   "end": 184,
+   "doc": ""
+  }
+ ],
+ "sha": "f4e382633893"
+}

@@ -27,7 +27,7 @@ public class McpToolRegistry {
         this.fileTools = new McpFileTools(ctx);
         this.zipTools = new McpZipTools(ctx, fileTools);
         this.apkTools = new McpApkTools(ctx);
-        this.endpointTools = new McpEndpointTools(apkTools);
+        this.endpointTools = new McpEndpointTools(apkTools, io.github.abdurazaaqmohammed.feature.api.FeaturePortsHolder.get().apkToolsEndpoints());
         this.nativeTools = new McpNativeTools(ctx);
     }
 

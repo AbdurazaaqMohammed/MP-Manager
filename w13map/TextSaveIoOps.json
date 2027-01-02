@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextSaveIoOps.java",
+ "lines": 256,
+ "members": [
+  {
+   "name": "TextSaveIoOps",
+   "mods": "",
+   "type": "private",
+   "start": 31,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "writeTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 34,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "requiresBackgroundWrite",
+   "mods": "static",
+   "type": "boolean",
+   "start": 45,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "BACKGROUND_WRITE_CHARS",
+   "mods": "static",
+   "type": "final int",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "runWriteAsync",
+   "mods": "static",
+   "type": "void",
+   "start": 52,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "doWriteTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 71,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "doWriteTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 75,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "runPlainRepoSave",
+   "mods": "static",
+   "type": "void",
+   "start": 155,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "applyPlainRepoSaveResultUi",
+   "mods": "static",
+   "type": "void",
+   "start": 200,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "markSessionSavedForText",
+   "mods": "static",
+   "type": "void",
+   "start": 212,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "handleSaveFailureElevated",
+   "mods": "static",
+   "type": "boolean",
+   "start": 225,
+   "end": 255,
+   "doc": ""
+  }
+ ],
+ "sha": "1bb03f019865"
+}

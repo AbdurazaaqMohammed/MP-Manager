@@ -60,11 +60,11 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -151,6 +151,7 @@ import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexVersionOption;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.HeaderAdapter;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.StringAdapter;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.TreeAdapter;
@@ -162,7 +163,7 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.CompilationOptions;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.domain.editor.dex.RemovalSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
+import io.github.abdurazaaqmohammed.domain.dex.Smali2Java;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliInstructionHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliMethodBody;
@@ -174,7 +175,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.RegexGuard;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
 import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
@@ -205,6 +206,9 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliImportRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.OptionsMenuStateRules;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 /**
  * DexEditorActivity: The main entry point for the DEX editor.
  * Re-sequenced and refactored for better clarity and utility.
@@ -213,13 +217,13 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.OptionsMenuStateRules;
 public class DexEditorActivity extends BaseActivity {
 
     // --- Constants and Static State ---
-    private static final long DOUBLE_PRESS_INTERVAL = 2000;
-    private DexEditorSession session;
+    static final long DOUBLE_PRESS_INTERVAL = 2000;
+    DexEditorSession session;
 
     public EditorSession obtainEditorSession(String documentKey, String initialText) {
         return session.obtainEditorSession(documentKey, initialText);
     }
-    private EditorViewState retainedView;
+    EditorViewState retainedView;
     public volatile DexTreePort classTree;
     public boolean isChanged;
     public boolean isSaved;
@@ -231,44 +235,44 @@ public class DexEditorActivity extends BaseActivity {
     public boolean wasStringsVisible = false;
     public String lastSmaliFilePath = "";
     int currentTabIndex = -1;
-    private final List<TreeNode> historyNodes = new ArrayList<>();
-    private final List<String> stringList = new ArrayList<>();
-    private int stringsVersion = 0;
+    final List<TreeNode> historyNodes = new ArrayList<>();
+    final List<String> stringList = new ArrayList<>();
+    int stringsVersion = 0;
     /** True while the toolbar subtitle shows the translation "x/y" counter. */
     public boolean translationCounterShown;
     /** Explicit tab requested via the "openTab" extra (-1 when none). The
      *  async class-tree load must not override it with the Explorer tab. */
-    private int openTabRequested = -1;
+    int openTabRequested = -1;
     /** True while the Strings tab data is being parsed, so a repeated
      *  tab entry does not spawn a second loader / loading dialog. */
-    private volatile boolean stringsLoading;
+    volatile boolean stringsLoading;
     /** Token of the in-flight Strings load.
      *  A cancelled worker clears the loading state only for its own token. */
-    private volatile Object stringsLoadToken;
+    volatile Object stringsLoadToken;
     /** The project path subtitle shown on non-translation tabs. */
     public String projectSubtitle;
-    private final Stack<Integer> tabNavigationHistory = new Stack<>();
-    private final List<SearchOrigin> searchOrigins = new ArrayList<>();
-    private boolean preserveSearchOrigins;
-    private boolean suppressTabHistoryPush;
+    final Stack<Integer> tabNavigationHistory = new Stack<>();
+    final List<DexTabNavigationController.SearchOrigin> searchOrigins = new ArrayList<>();
+    boolean preserveSearchOrigins;
+    boolean suppressTabHistoryPush;
     final CompilationOptions sessionOptions = new CompilationOptions();
-    private final List<TreeNode> treeRoots = new ArrayList<>();
-    private final List<TreeNode> modifiedNodes = new ArrayList<>();
+    final List<TreeNode> treeRoots = new ArrayList<>();
+    final List<TreeNode> modifiedNodes = new ArrayList<>();
     // --- Member Fields ---
     public int dexVersion;
     public final List<TreeNode> searchNodes = new ArrayList<>();
     public String pendingSearchPath = null;
     public String pendingStringSearchQuery = null;
     public Runnable pendingUsageSearch = null;
-    public TabsAdapter tabsAdapter;
-    private boolean needsModifiedTreeRebuild = true;
-    private boolean needsExplorerRefresh = false;
-    private long lastBackPressTime = 0;
+    public DexTabsAdapter tabsAdapter;
+    boolean needsModifiedTreeRebuild = true;
+    boolean needsExplorerRefresh = false;
+    long lastBackPressTime = 0;
     UiStorePort.Store dexPref;
-    private Menu optionsMenu;
-    private boolean isJavaMode = false;
+    Menu optionsMenu;
+    boolean isJavaMode = false;
     // --- UI Components ---
-    private DrawerLayout drawerLayout;
+    DrawerLayout drawerLayout;
     Toolbar toolbar;
     Toolbar drawerToolbar;
     View drawerDexHome;
@@ -277,20 +281,20 @@ public class DexEditorActivity extends BaseActivity {
     ImageView drawerArscSwitchIcon;
     TextView drawerDexHomeTitle;
     TextView drawerArscSwitchTitle;
-    private ApkEditorSwitcher.Target arscSwitchTarget;
+    ApkEditorSwitchTargets.Target arscSwitchTarget;
     ActionBarDrawerToggle drawerToggle;
     ToolbarTitlePopup titlePopup;
     ViewPager2 viewPager;
-    private TabAdapter tabAdapter;
-    private FastScrollerRecyclerView tabsRecyclerView;
-    private View classListContainer;
+    TabAdapter tabAdapter;
+    FastScrollerRecyclerView tabsRecyclerView;
+    View classListContainer;
     ViewPager2 explorerViewPager;
-    private FloatingActionButton fabDelete;
-    private LinearLayout fabBackground;
-    private volatile ProgressManager coreProgressDialog;
-    private volatile Future<?> coreTaskFuture;
-    private volatile boolean coreLoadCancelled;
-    private volatile ProgressManager progressDialog;
+    FloatingActionButton fabDelete;
+    LinearLayout fabBackground;
+    volatile ProgressManager coreProgressDialog;
+    volatile Future<?> coreTaskFuture;
+    volatile boolean coreLoadCancelled;
+    volatile ProgressManager progressDialog;
 
     // ==========================================
     // Lifecycle Methods
@@ -418,6 +422,10 @@ public class DexEditorActivity extends BaseActivity {
         UnifiedEditorFragment.clearCache();
     }
 
+    void superOnDestroy() { super.onDestroy(); }
+
+    boolean discardStateOnDestroy() { return shouldDiscardStateOnDestroy(); }
+
     @Override
     public MinimizedEditors.ParkedState createParkedStateForMinimize() {
         if (session == null) return null;
@@ -473,7 +481,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void retainViewState() {
+    void retainViewState() {
         if (retainedView == null || tabsAdapter == null) return;
         retainedView.tabs.clear();
         retainedView.tabs.addAll(tabs);
@@ -492,7 +500,7 @@ public class DexEditorActivity extends BaseActivity {
     public static class EditorViewState extends ViewModel {
         final List<EditorTab> tabs = new ArrayList<>();
         final List<TreeNode> history = new ArrayList<>();
-        final List<SearchOrigin> searchOrigins = new ArrayList<>();
+        final List<DexTabNavigationController.SearchOrigin> searchOrigins = new ArrayList<>();
         int selectedTab = -1;
         int explorerTab;
         boolean editorVisible;
@@ -550,7 +558,7 @@ public class DexEditorActivity extends BaseActivity {
         promptDoublePressExit();
     }
 
-    private void promptDoublePressExit() {
+    void promptDoublePressExit() {
         long currentTime = System.currentTimeMillis();
         if (currentTime - lastBackPressTime < DOUBLE_PRESS_INTERVAL) {
             exitActivity();
@@ -561,8 +569,8 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     /** Cache of the last no-op scan: key serializes the options the verdict belongs to. */
-    private String optionsEffectCacheKey;
-    private boolean optionsEffectCacheValue;
+    String optionsEffectCacheKey;
+    boolean optionsEffectCacheValue;
 
     private String optionsEffectKey() {
         CompilationOptions options = classTree != null
@@ -578,7 +586,7 @@ public class DexEditorActivity extends BaseActivity {
      * dex that has nothing to remove exits without the "Unsaved changes" dialog. The scan
      * runs off the UI thread (large dexes) and its verdict is cached per options state.
      */
-    private void confirmExitIfOptionsEffective() {
+    void confirmExitIfOptionsEffective() {
         String key = optionsEffectKey();
         if (key.equals(optionsEffectCacheKey)) {
             if (optionsEffectCacheValue) showExitConfirmation();
@@ -634,7 +642,7 @@ public class DexEditorActivity extends BaseActivity {
     // Initialization & UI Setup
     // ==========================================
 
-    private void initialize(Bundle ignoredSavedInstanceState) {
+    void initialize(Bundle ignoredSavedInstanceState) {
         drawerLayout = findViewById(R.id.drawer_layout);
         classListContainer = findViewById(R.id.class_list_container);
         viewPager = findViewById(R.id.view_pager);
@@ -697,7 +705,7 @@ public class DexEditorActivity extends BaseActivity {
         updateDrawerHomeState();
         final Intent launchIntentForSwitch = getIntent();
         AppExecutors.io().execute(() -> {
-            ApkEditorSwitcher.Target resolvedArsc = ApkEditorSwitcher.resolveArscFromDex(launchIntentForSwitch);
+            ApkEditorSwitchTargets.Target resolvedArsc = ApkEditorSwitcher.resolveArscFromDex(launchIntentForSwitch);
             if (resolvedArsc != null) {
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     arscSwitchTarget = resolvedArsc;
@@ -755,7 +763,7 @@ public class DexEditorActivity extends BaseActivity {
 
         tabsRecyclerView.setTrackVisible(false);
         tabsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-        tabsAdapter = new TabsAdapter();
+        tabsAdapter = new DexTabsAdapter(this);
         tabsRecyclerView.setAdapter(tabsAdapter);
         setupTabsTouchHelper();
 
@@ -764,10 +772,10 @@ public class DexEditorActivity extends BaseActivity {
 
         initializeExplorerTabs();
         initializeFab();
-        dexPref = ServiceLocator.get().uiStore().open("dexPref");
+        dexPref = UiPortsPrefs.uiStore().open("dexPref");
     }
 
-    private void initializeExplorerTabs() {
+    void initializeExplorerTabs() {
         TabLayout explorerTabLayout = findViewById(R.id.explorer_tab_layout);
         explorerViewPager = findViewById(R.id.explorer_view_pager);
 
@@ -829,7 +837,7 @@ public class DexEditorActivity extends BaseActivity {
         if (openTab >= 0 && openTab < 4 && explorerViewPager != null) explorerViewPager.setCurrentItem(openTab, false);
     }
 
-    private void initializeLogic() {
+    void initializeLogic() {
         // Pre-initialize Smali instructions in background; built-in syntax uses fast specs.
         AppExecutors.io().execute(() -> SmaliInstructionHelper.init(getApplicationContext()));
 
@@ -921,7 +929,7 @@ public class DexEditorActivity extends BaseActivity {
 
     /** Clears the loading state after an early Strings worker exit.
      *  The token check prevents hiding a newer load dialog. */
-    private void finishCancelledStringsLoad(Object token) {
+    void finishCancelledStringsLoad(Object token) {
         // Clear the pooled thread's interrupt flag so the next task on it
         // does not see a stale interrupt.
         Thread.interrupted();
@@ -934,7 +942,7 @@ public class DexEditorActivity extends BaseActivity {
         });
     }
 
-    private void setupTabsTouchHelper() {
+    void setupTabsTouchHelper() {
         ItemTouchHelper.Callback callback = new ItemTouchHelper.SimpleCallback(
                 ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
             @Override
@@ -979,7 +987,7 @@ public class DexEditorActivity extends BaseActivity {
     // Toolbar & Menu Management
     // ==========================================
 
-    private void updateToolbar() {
+    void updateToolbar() {
         DexToolbarHelper.updateToolbar(this);
     }
 
@@ -1118,7 +1126,7 @@ public class DexEditorActivity extends BaseActivity {
             MenuItem wrapItem = menu.findItem(R.id.wrap_text);
             if (wrapItem != null) {
                 wrapItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
-                UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
+                UiStorePort.Store ep = UiPortsPrefs.uiStore().open("editor_prefs");
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
             MenuItem exportItem = menu.findItem(R.id.export_class);
@@ -1134,6 +1142,10 @@ public class DexEditorActivity extends BaseActivity {
         return super.onPrepareOptionsMenu(menu);
     }
 
+
+    public boolean superOnOptionsItemSelected(MenuItem item) { return super.onOptionsItemSelected(item); }
+    public boolean superOnPrepareOptionsMenu(Menu menu) { return super.onPrepareOptionsMenu(menu); }
+    void saveAndExitClicked() { new DexAggregateSaveController(this).saveAndExitClicked(); }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
@@ -1274,7 +1286,7 @@ public class DexEditorActivity extends BaseActivity {
                 return true;
             } else if (id == R.id.wrap_text) {
                 item.setChecked(DexMenuActionRules.defaultInstance.nextToggleState(item.isChecked()));
-                UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
+                UiStorePort.Store ep = UiPortsPrefs.uiStore().open("editor_prefs");
                 boolean antiWordBreak = ep.getBoolean("pref_wrap_without_splitting_words", true);
                 editor.setWordwrap(item.isChecked(), antiWordBreak, true);
                 ep.edit().putBoolean("wrap_text", item.isChecked()).putBoolean("pref_word_wrap", item.isChecked()).apply();
@@ -1413,7 +1425,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private String readClassSmaliFromTree(String className) throws Exception {
+    String readClassSmaliFromTree(String className) throws Exception {
         if (classTree == null || className == null) return null;
         ClassDef def = classTree.getClassMap() != null ? classTree.getClassMap().get(className) : null;
         if (def != null) {
@@ -1423,7 +1435,7 @@ public class DexEditorActivity extends BaseActivity {
                 ? classTree.getPendingSmaliMap().get(className) : null;
     }
 
-    private String decompileClassToJava(String className) throws Exception {
+    String decompileClassToJava(String className) throws Exception {
         int ver = dexVersion;
         try {
             if (classTree != null) ver = classTree.getOpenedDexVersion();
@@ -1437,7 +1449,7 @@ public class DexEditorActivity extends BaseActivity {
         return Smali2Java.translate(smali != null ? smali : "", ver);
     }
 
-    private String decompileTabToJava(EditorTab tab) throws Exception {
+    String decompileTabToJava(EditorTab tab) throws Exception {
         if (!TextUtils.isEmpty(tab.javaMethodName)) {
             int ver = dexVersion;
             try {
@@ -1453,7 +1465,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     // when closing the editor fragment tab if the class is edited then there will be a prompt for
-    private void closeTabWithPrompt(int index) {
+    void closeTabWithPrompt(int index) {
         if (index < 0 || index >= tabs.size()) return;
         final EditorTab tab = tabs.get(index);
         final String className = tab.className;
@@ -1553,7 +1565,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     // smali toggle comment
-    private void toggleComment(UnifiedEditorFragment fragment) {
+    void toggleComment(UnifiedEditorFragment fragment) {
         try {
             TextActionWindow window = (TextActionWindow) fragment.getEditor().getComponent(EditorTextActionWindow.class);
             window.toggleComment();
@@ -1562,7 +1574,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     // jump to line
-    private void showJumpToLineDialog(UnifiedEditorFragment fragment) {
+    void showJumpToLineDialog(UnifiedEditorFragment fragment) {
         CodeEditor smaliEditor = fragment.getEditor();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
@@ -1659,7 +1671,7 @@ public class DexEditorActivity extends BaseActivity {
         return null;
     }
 
-    private void showTreeView() {
+    void showTreeView() {
         if (explorerViewPager != null) {
             explorerViewPager.setCurrentItem(0);
         }
@@ -1886,7 +1898,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     /** Saves the current class and cursor line before a search starts. */
-    private void captureSearchOrigin() {
+    void captureSearchOrigin() {
         if (viewPager == null || viewPager.getVisibility() != View.VISIBLE) return;
         if (viewPager.getTranslationX() != 0) return;
         if (currentTabIndex < 0 || currentTabIndex >= tabs.size()) return;
@@ -1910,13 +1922,13 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
         if (line < 0) return;
-        searchOrigins.add(new SearchOrigin(tab.className, tab.type, line, column));
+        searchOrigins.add(new DexTabNavigationController.SearchOrigin(tab.className, tab.type, line, column));
     }
 
     /** Returns to the class and line from before the last search. */
-    private boolean restoreSearchOrigin() {
+    boolean restoreSearchOrigin() {
         if (searchOrigins.isEmpty()) return false;
-        SearchOrigin origin = searchOrigins.remove(searchOrigins.size() - 1);
+        DexTabNavigationController.SearchOrigin origin = searchOrigins.remove(searchOrigins.size() - 1);
         if (origin == null) return true;
         int index = findTabIndex(origin.className, origin.type);
         if (index < 0) {
@@ -1950,7 +1962,7 @@ public class DexEditorActivity extends BaseActivity {
         return true;
     }
 
-    private int findTabIndex(String className, int type) {
+    int findTabIndex(String className, int type) {
         if (className == null) return -1;
         for (int i = 0; i < tabs.size(); i++) {
             EditorTab tab = tabs.get(i);
@@ -2062,7 +2074,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    private void hideEditor() {
+    void hideEditor() {
         if (viewPager.getVisibility() != View.VISIBLE || viewPager.getTranslationX() != 0) return;
 
         int oldIndex = currentTabIndex;
@@ -2135,7 +2147,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void saveCurrentTab() {
+    void saveCurrentTab() {
         final int index = viewPager.getCurrentItem();
         if (index < 0 || index >= tabs.size()) return;
         final EditorTab tab = tabs.get(index);
@@ -2145,7 +2157,7 @@ public class DexEditorActivity extends BaseActivity {
     // Compilation options when pressed the dex preference
     // I know the smali libry support version 40 and 41 api
     // but this smali library was newly lauched when I used never knew that there is  bugs releted to api
-    private void showCompilationOptionsDialog() {
+    void showCompilationOptionsDialog() {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
         View dialogView = BaseDialog.inflate(dialogContext, R.layout.dialog_compilation_options);
@@ -2169,7 +2181,7 @@ public class DexEditorActivity extends BaseActivity {
 
         // Load session values
         for (int i = 0; i < versions.length; i++) {
-            if (versions[i].equals(sessionOptions.dexVersion)) {
+            if (versions[i].equals(sessionOptions.dexVersion.prefValue())) {
                 spinnerDexVersion.setSelection(i);
                 break;
             }
@@ -2208,7 +2220,7 @@ public class DexEditorActivity extends BaseActivity {
         }
 
         AlertDialog compilationDialog = DialogUtil.showHorizontal(builder.setView(dialogView).setPositiveButton(android.R.string.ok, (dialog, which) -> {
-            sessionOptions.dexVersion = spinnerDexVersion.getSelectedItem().toString();
+            sessionOptions.dexVersion = DexVersionOption.fromPrefValue(spinnerDexVersion.getSelectedItem().toString());
             sessionOptions.removeAllDebug = swRemoveAllDebug.isChecked();
             sessionOptions.removeDebugSource = swRemoveDebugSource.isChecked();
             sessionOptions.removeDebugLine = swRemoveDebugLine.isChecked();
@@ -2221,7 +2233,7 @@ public class DexEditorActivity extends BaseActivity {
             dexPref.edit()
                     .putBoolean("compile_remember_options", remember)
                     .putBoolean("compile_autosave_background", autoSave)
-                    .putString("compile_dex_version", remember ? sessionOptions.dexVersion : "Keep the same")
+                    .putString("compile_dex_version", remember ? sessionOptions.dexVersion.prefValue() : "Keep the same")
                     .putBoolean("compile_remove_all_debug", remember && sessionOptions.removeAllDebug)
                     .putBoolean("compile_remove_debug_source", remember && sessionOptions.removeDebugSource)
                     .putBoolean("compile_remove_debug_line", remember && sessionOptions.removeDebugLine)
@@ -2270,10 +2282,10 @@ public class DexEditorActivity extends BaseActivity {
      * user left it on). Called once the dex tree exists; applying the options marks every dex
      * dirty only when the persisted options actually differ from the defaults.
      */
-    private void applyPersistedCompilationOptions() {
+    void applyPersistedCompilationOptions() {
         if (classTree == null) return;
         if (dexPref.getBoolean("compile_remember_options", true)) {
-            sessionOptions.dexVersion = dexPref.getString("compile_dex_version", sessionOptions.dexVersion);
+            sessionOptions.dexVersion = DexVersionOption.fromPrefValue(dexPref.getString("compile_dex_version", sessionOptions.dexVersion.prefValue()));
             sessionOptions.removeAllDebug = dexPref.getBoolean("compile_remove_all_debug", sessionOptions.removeAllDebug);
             sessionOptions.removeDebugSource = dexPref.getBoolean("compile_remove_debug_source", sessionOptions.removeDebugSource);
             sessionOptions.removeDebugLine = dexPref.getBoolean("compile_remove_debug_line", sessionOptions.removeDebugLine);
@@ -2287,7 +2299,7 @@ public class DexEditorActivity extends BaseActivity {
 
     /** Restores the out-of-the-box compilation options. */
     void resetSessionCompilationOptions() {
-        sessionOptions.dexVersion = "Keep the same";
+        sessionOptions.dexVersion = DexVersionOption.KEEP;
         sessionOptions.removeAllDebug = true;
         sessionOptions.removeDebugSource = false;
         sessionOptions.removeDebugLine = false;
@@ -2384,7 +2396,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private boolean isCompilationOptionsActive() {
+    boolean isCompilationOptionsActive() {
         // Read what a save will actually use - the classTree's options - not the
         // session holder, which resets when "Remember" is off.
         CompilationOptions options = classTree != null
@@ -2395,7 +2407,7 @@ public class DexEditorActivity extends BaseActivity {
                 !options.dexVersion.equals("Keep the same");
     }
 
-    private void showExitConfirmation() {
+    void showExitConfirmation() {
         List<EditorTab> modifiedTabs = businessDirtyTabs();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
@@ -2471,7 +2483,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     /** Business dirty reader: type-0 reads EditorDocument, other tab types keep the legacy mirror. */
-    private boolean isBusinessDirtyTab(EditorTab tab) {
+    boolean isBusinessDirtyTab(EditorTab tab) {
         if (tab == null) return false;
         if (tab.type != 0) return tab.isModified;
         EditorSession editorSession = session.existingEditorSession(tab.className);
@@ -2487,7 +2499,7 @@ public class DexEditorActivity extends BaseActivity {
         return dirty;
     }
 
-    private void saveMultipleTabsInternal(final List<EditorTab> modifiedTabs, final boolean[] checked,
+    void saveMultipleTabsInternal(final List<EditorTab> modifiedTabs, final boolean[] checked,
                                           final Runnable onProceed, final Runnable onAbort) {
         final List<EditorTab> type0 = new ArrayList<>();
         final List<TabSaveEntry> legacy = new ArrayList<>();
@@ -2637,7 +2649,7 @@ public class DexEditorActivity extends BaseActivity {
 
     // main method for saving a single tab
     // @tab the tab to be saved, @onSaved runs only when the save succeeded
-    private void saveTab(final EditorTab tab, final Runnable onSaved) {
+    void saveTab(final EditorTab tab, final Runnable onSaved) {
         if (tab == null || tab.type != 0) {
             return;
         }
@@ -2773,7 +2785,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void exitActivity() {
+    void exitActivity() {
         tabs.clear();
         tabNavigationHistory.clear();
         searchOrigins.clear();
@@ -2802,7 +2814,7 @@ public class DexEditorActivity extends BaseActivity {
         finish();
     }
 
-    private boolean isSelectionModeActive() {
+    boolean isSelectionModeActive() {
         Fragment currentFragment = getSupportFragmentManager().findFragmentByTag("f" + (2000 + explorerViewPager.getCurrentItem()));
         if (currentFragment instanceof ExplorerPageFragment) {
             RecyclerView rv = ((ExplorerPageFragment) currentFragment).rv;
@@ -2814,7 +2826,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     // cancel the batch selection
-    private void cancelSelectionMode() {
+    void cancelSelectionMode() {
         Fragment currentFragment = getSupportFragmentManager().findFragmentByTag("f" + (2000 + explorerViewPager.getCurrentItem()));
         if (currentFragment instanceof ExplorerPageFragment) {
             RecyclerView rv = ((ExplorerPageFragment) currentFragment).rv;
@@ -2839,7 +2851,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     // show the progress dialog
-    private void showProcessingProgress(boolean show) {
+    void showProcessingProgress(boolean show) {
         if (show) {
             coreLoadCancelled = false;
             if (coreProgressDialog != null) {
@@ -2869,7 +2881,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void showMultipleFabs(boolean show) {
+    void showMultipleFabs(boolean show) {
         if (show) {
             fabBackground.setVisibility(View.VISIBLE);
             fabBackground.setTranslationY(getDip(50));
@@ -2881,7 +2893,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     // multiple fabs for slection of tree nodes
-    private void initializeFab() {
+    void initializeFab() {
         @SuppressLint("InflateParams") View root = getLayoutInflater().inflate(R.layout.multiple_fabs, null);
         LinearLayout fabLayout = root.findViewById(R.id.linear_bg);
         fabBackground = fabLayout;
@@ -2939,16 +2951,16 @@ public class DexEditorActivity extends BaseActivity {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dip, getResources().getDisplayMetrics());
     }
 
-    private void showErrorDialog(String errorMessage) {
+    void showErrorDialog(String errorMessage) {
         Notify_MT.Notify(this, getResources().getString(R.string.error), errorMessage, getResources().getString(R.string.close));
     }
 
-    private void closeTab(int index) {
+    void closeTab(int index) {
         closeTabWithPrompt(index);
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    private void removeTab(int index) {
+    void removeTab(int index) {
         EditorTab removedTab = tabs.get(index);
         if (removedTab.type == 0) {
             session.closeEditorSession(removedTab.className);
@@ -2964,7 +2976,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void removeTab(EditorTab tab) {
+    void removeTab(EditorTab tab) {
         int index = tabs.indexOf(tab);
         if (index != -1) {
             removeTab(index);
@@ -3015,23 +3027,8 @@ public class DexEditorActivity extends BaseActivity {
         });
     }
 
-    private void updateDrawerMenuState() {
+    void updateDrawerMenuState() {
         new DexDrawerStateController(this).updateDrawerMenuState();
-    }
-
-    /** One class and cursor position to restore after a search. */
-    private static final class SearchOrigin {
-        final String className;
-        final int type;
-        final int line;
-        final int column;
-
-        SearchOrigin(String className, int type, int line, int column) {
-            this.className = className;
-            this.type = type;
-            this.line = line;
-            this.column = column;
-        }
     }
 
     public static class EditorTab {
@@ -3447,7 +3444,7 @@ public class DexEditorActivity extends BaseActivity {
         final TextInputEditText etReplace = (TextInputEditText) replaceBox.getEditText();
         final com.google.android.material.materialswitch.MaterialSwitch swMatchCase =
                 MpFields.switchControl(dialogContext, getString(R.string.match_case),
-                        ServiceLocator.get().uiStore().open("search_prefs")
+                        UiPortsPrefs.uiStore().open("search_prefs")
                                 .getBoolean("strings_replace_all_match_case", true), null);
 
         container.addView(findBox);
@@ -3470,11 +3467,11 @@ public class DexEditorActivity extends BaseActivity {
                 MpFields.setError(findBox, getString(R.string.invalid_values));
                 return;
             }
-            ServiceLocator.get().uiStore().open("search_prefs").edit()
+            UiPortsPrefs.uiStore().open("search_prefs").edit()
                     .putBoolean("strings_replace_all_match_case", swMatchCase.isChecked())
                     .apply();
             if (!find.trim().isEmpty()) {
-                ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX_STRINGS_FILTER, find);
+                UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX_STRINGS_FILTER, find);
             }
             new StringBatchTask(this, null, find, replace, swMatchCase.isChecked(), null).start();
             replaceAllDialog.dismiss();
@@ -4008,7 +4005,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private static final String AGGREGATE_SAVE_KEY = "__aggregate_dex_image__";
+    static final String AGGREGATE_SAVE_KEY = "__aggregate_dex_image__";
 
     @Override
     protected void onResume() {
@@ -4042,7 +4039,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private volatile ProgressManager imageProgressDialog;
+    volatile ProgressManager imageProgressDialog;
 
     private void commitImages(final CompletableFuture<SaveResult> aggregate,
                               final List<String> inputPaths) {
@@ -4084,7 +4081,7 @@ public class DexEditorActivity extends BaseActivity {
                         @Override public long baseRevision() { return baseRevision; }
                     };
                     DexImageRepository repository =
-                            ServiceLocator.get().dexImageRepository(classTree, outputRoot);
+                            UiPortsEditor.dexImageRepository(classTree, outputRoot);
                     DexSaveResult result = repository.commitImage(snapshot).get();
                     if (result == null || result.status() != SaveResult.Status.SAVED) {
                         aggregate.complete(result != null ? result : new DexSaveResult(
@@ -4119,7 +4116,7 @@ public class DexEditorActivity extends BaseActivity {
         });
     }
 
-    private volatile CompletableFuture<SaveResult> observingAggregate;
+    volatile CompletableFuture<SaveResult> observingAggregate;
 
     private void observeAggregate(final CompletableFuture<SaveResult> aggregate) {
         if (observingAggregate == aggregate) return;
@@ -4211,7 +4208,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private TreeAdapter currentTreeAdapter() {
+    TreeAdapter currentTreeAdapter() {
         try {
             Fragment currentFragment = getSupportFragmentManager().findFragmentByTag("f" + (2000 + explorerViewPager.getCurrentItem()));
             if (currentFragment instanceof ExplorerPageFragment) {
@@ -4222,7 +4219,7 @@ public class DexEditorActivity extends BaseActivity {
         return null;
     }
 
-    private void showBatchExportDialog() {
+    void showBatchExportDialog() {
         TreeAdapter adapter = currentTreeAdapter();
         List<TreeNode> selected = adapter == null ? null : adapter.getSelectedNodes();
         if (selected == null || selected.isEmpty() || classTree == null) {
@@ -4341,7 +4338,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void deleteTreeTargetsWithUndo(List<TreeNode> targets, boolean batch, Runnable uiCleanup) {
+    void deleteTreeTargetsWithUndo(List<TreeNode> targets, boolean batch, Runnable uiCleanup) {
         if (classTree == null || targets == null || targets.isEmpty()) return;
         final List<String> namesToDelete = new ArrayList<>();
         final List<String> rawNames = new ArrayList<>();
@@ -4924,7 +4921,7 @@ public class DexEditorActivity extends BaseActivity {
         pd.bindFuture(future);
     }
 
-    private void processRenameCandidate(String cls,
+    void processRenameCandidate(String cls,
                                         ClassDef def,
                                         Map<String, String> renameMap,
                                         DexClassRenamer.RenameContext ctx,
@@ -5000,7 +4997,7 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void importSmaliFiles(String[] filePaths, String targetPkg) {
+    void importSmaliFiles(String[] filePaths, String targetPkg) {
         final ProgressManager pm = new ProgressManager(this, false)
                 .setOperation(R.string.importing)
                 .setText(getString(R.string.importing))
@@ -5104,241 +5101,17 @@ public class DexEditorActivity extends BaseActivity {
         pm.bindFuture(future);
     }
 
-    private class TabAdapter extends FragmentStateAdapter {
-        public TabAdapter(@NonNull BaseActivity activity) {
-            super(activity);
-        }
-
-        @NonNull
-        @Override
-        public Fragment createFragment(int position) {
-            EditorTab tab = tabs.get(position);
-            if (tab.type == 2) {
-                return GraphFragment.newInstance(tab.className, tab.title, tab.subtitle, tab.content);
-            }
-            return UnifiedEditorFragment.newInstance(tab.className, tab.title, tab.content, tab.type);
-        }
-
-        @Override
-        public int getItemCount() {
-            return tabs.size();
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return tabs.get(position).id;
-        }
-
-        @Override
-        public boolean containsItem(long itemId) {
-            for (EditorTab tab : tabs) {
-                if (tab.id == itemId) return true;
-            }
-            return false;
-        }
-    }
-
-    private void updateDrawerHomeState() {
+    void updateDrawerHomeState() {
         new DexDrawerStateController(this).updateDrawerHomeState();
     }
 
-    public class TabsAdapter extends RecyclerView.Adapter<TabsAdapter.ViewHolder> {
-        private int swipedPosition = -1;
-
-        @NonNull
-        @Override
-        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.tab_item, parent, false);
-            return new ViewHolder(view);
-        }
-
-        @SuppressLint("SetTextI18n")
-        @Override
-        public void onBindViewHolder(@NonNull ViewHolder holder, @SuppressLint("RecyclerView") int position) {
-            int selectedColor = themeColor(com.google.android.material.R.attr.colorPrimary, onSurfaceColor());
-            float swipeWidth = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 120, getResources().getDisplayMetrics());
-
-            // Reset sticky state
-            holder.mainView.animate().cancel();
-            holder.mainView.setTranslationX(position == swipedPosition ? swipeWidth : 0);
-
-            EditorTab tab = tabs.get(position);
-            boolean isSelected = (viewPager.getVisibility() == View.VISIBLE && position == currentTabIndex);
-            holder.title.setText((tab.isModified ? "*" : "") + tab.title);
-            int onSurface = onSurfaceColor();
-            holder.title.setTextColor(isSelected ? selectedColor : onSurface);
-
-            holder.path.setVisibility(View.VISIBLE);
-            holder.path.setText(tab.className);
-            if (tab.type == 1) {
-                holder.icon.setImageResource(R.drawable.ic_java_mt);
-            } else if (tab.type == 2) {
-                holder.icon.setImageResource(R.drawable.ic_flow_diagram);
-            } else {
-                holder.icon.setImageResource(R.drawable.ic_edit_mt);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                holder.icon.setImageTintList(ColorStateList.valueOf(isSelected ? selectedColor : onSurface));
-            } else {
-                holder.icon.setColorFilter(new LightingColorFilter(onSurface, isSelected ? selectedColor : onSurface));
-            }
-
-            holder.mainView.setOnClickListener(v -> {
-                int currentPos = holder.getBindingAdapterPosition();
-                if (currentPos == RecyclerView.NO_POSITION) return;
-
-                if (v.getTranslationX() != 0) {
-                    v.animate().translationX(0).setDuration(150).start();
-                    swipedPosition = -1;
-                    return;
-                }
-
-                searchOrigins.clear();
-                showEditor(currentPos);
-                drawerLayout.closeDrawer(GravityCompat.START);
-            });
-
-            holder.mainView.setOnTouchListener(new View.OnTouchListener() {
-                private final int touchSlop = ViewConfiguration.get(getApplicationContext()).getScaledTouchSlop();
-                private float startX;
-                private float initialX;
-                private boolean isDragging = false;
-
-                @SuppressLint("ClickableViewAccessibility")
-                @Override
-                public boolean onTouch(View v, MotionEvent event) {
-                    switch (event.getAction()) {
-                        case MotionEvent.ACTION_DOWN:
-                            initialX = event.getRawX();
-                            startX = v.getTranslationX();
-                            isDragging = false;
-                            break;
-                        case MotionEvent.ACTION_MOVE:
-                            float diff = event.getRawX() - initialX;
-                            if (Math.abs(diff) > touchSlop || isDragging) {
-                                isDragging = true;
-                                v.setTranslationX(Math.max(0, Math.min(startX + diff, swipeWidth)));
-                                v.getParent().requestDisallowInterceptTouchEvent(true);
-                                return true;
-                            }
-                            break;
-                        case MotionEvent.ACTION_UP:
-                        case MotionEvent.ACTION_CANCEL:
-                            if (isDragging) {
-                                float target = v.getTranslationX() > swipeWidth / 3 ? swipeWidth : 0;
-                                v.animate().translationX(target).setDuration(150).start();
-                                int oldSwiped = swipedPosition;
-                                swipedPosition = target > 0 ? holder.getBindingAdapterPosition() : -1;
-                                if (oldSwiped != -1 && oldSwiped != swipedPosition) {
-                                    notifyItemChanged(oldSwiped);
-                                }
-                                return true;
-                            }
-                            break;
-                    }
-                    return false;
-                }
-            });
-
-            holder.menuView.setVisibility(View.VISIBLE);
-            holder.menuClose.setOnClickListener(v -> {
-                int currentPos = holder.getBindingAdapterPosition();
-                if (currentPos != RecyclerView.NO_POSITION) {
-                    swipedPosition = -1;
-                    holder.mainView.setTranslationX(0);
-                    closeTab(currentPos);
-                }
-            });
-            holder.menuLocate.setOnClickListener(v -> {
-                int currentPos = holder.getBindingAdapterPosition();
-                if (currentPos != RecyclerView.NO_POSITION) {
-                    swipedPosition = -1;
-                    holder.mainView.animate().translationX(0).setDuration(200).start();
-                    locateClass(tabs.get(currentPos).className);
-                    drawerLayout.closeDrawers();
-                }
-            });
-
-            // A soft material container tone instead of a hard-coded light blue, which
-            // vanished against a light surface and glared against a dark one.
-            holder.mainView.setBackgroundColor(isSelected
-                    ? themeColor(com.google.android.material.R.attr.colorSecondaryContainer, 0xFFD6E3F0)
-                    : surfaceColor());
-        }
-
-        public void closeOtherTabs(int index) {
-            for (int i = tabs.size() - 1; i >= 0; i--) {
-                if (i != index) {
-                    closeTab(i);
-                }
-            }
-            updateDrawerMenuState();
-        }
-
-        public void closeAllTabs() {
-            for (int i = tabs.size() - 1; i >= 0; i--) {
-                closeTab(i);
-            }
-            updateDrawerMenuState();
-        }
-
-        public void closeUnmodifiedTabs() {
-            for (int i = tabs.size() - 1; i >= 0; i--) {
-                if (!tabs.get(i).isModified) {
-                    closeTab(i);
-                }
-            }
-            updateDrawerMenuState();
-        }
-
-        public void closeTabsAbove(int index) {
-            for (int i = index - 1; i >= 0; i--) {
-                closeTab(i);
-            }
-            updateDrawerMenuState();
-        }
-
-        public void closeTabsBelow(int index) {
-            for (int i = tabs.size() - 1; i > index; i--) {
-                closeTab(i);
-            }
-            updateDrawerMenuState();
-        }
-
-        @Override
-        public int getItemCount() {
-            return tabs.size();
-        }
-
-        public static class ViewHolder extends RecyclerView.ViewHolder {
-            final TextView title;
-            final TextView path;
-            final ImageView icon;
-            final View mainView;
-            final View menuView;
-            final ImageView menuClose;
-            final ImageView menuLocate;
-
-            public ViewHolder(View itemView) {
-                super(itemView);
-                title = itemView.findViewById(R.id.tab_title);
-                path = itemView.findViewById(R.id.tab_path);
-                icon = itemView.findViewById(R.id.tab_icon);
-                mainView = itemView.findViewById(R.id.main_view);
-                menuView = itemView.findViewById(R.id.menu_view);
-                menuClose = itemView.findViewById(R.id.menu_close);
-                menuLocate = itemView.findViewById(R.id.menu_locate);
-            }
-        }
-    }
-
-    private void resolveResourceIdsInCurrentSmali() {
+    void resolveResourceIdsInCurrentSmali() {
         UnifiedEditorFragment frag = getCurrentFragment();
         if (frag == null || frag.getEditor() == null) return;
         String currentText = frag.getEditor().getText().toString();
         java.util.List<String> dexPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
         String explicitApk = getIntent().getStringExtra("apkPath");
-        java.io.File candidate = io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
+        java.io.File candidate = io.github.abdurazaaqmohammed.re.api.DexResourceIdResolver
                 .findCandidateArscOrApk(dexPaths, explicitApk);
         if (candidate != null) {
             applyResourceResolutionFromFile(frag, candidate, currentText);
@@ -5366,17 +5139,17 @@ public class DexEditorActivity extends BaseActivity {
         io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
             try {
                 // Extraction scans the whole snapshot; keep it off the UI thread.
-                if (io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
+                if (io.github.abdurazaaqmohammed.re.api.DexResourceIdResolver
                         .extractUniqueResourceIds(originalSmali).isEmpty()) {
                     io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this,
                             () -> MpFeedback.show(this, this.getString(R.string.dex_resolve_res_none_found), null));
                     return;
                 }
                 java.util.Map<Integer, String> resMap =
-                        io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
+                        io.github.abdurazaaqmohammed.re.api.DexResourceIdResolver
                                 .loadResourceMapFromFile(apkOrArsc);
-                io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver.AnnotationResult result =
-                        io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver
+                io.github.abdurazaaqmohammed.re.api.DexResourceIdResolver.AnnotationResult result =
+                        io.github.abdurazaaqmohammed.re.api.DexResourceIdResolver
                                 .annotateSmaliResourceIdsWithReport(originalSmali, resMap);
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(this, () -> {
                     // The editor is editable while the table loads; never replace

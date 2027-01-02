@@ -1,0 +1,263 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsSearchController.java",
+ "lines": 432,
+ "members": [
+  {
+   "name": "onFilterApplied",
+   "mods": "",
+   "type": "void",
+   "start": 57,
+   "end": 57,
+   "doc": "/"
+  },
+  {
+   "name": "index",
+   "mods": "",
+   "type": "public final int",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "title",
+   "mods": "",
+   "type": "public final String",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "contentRoot",
+   "mods": "",
+   "type": "public final ViewGroup",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "Section",
+   "mods": "",
+   "type": "public",
+   "start": 67,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "sections",
+   "mods": "private",
+   "type": "final List<Section>",
+   "start": 76,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "hiddenBySearch",
+   "mods": "private",
+   "type": "final Map<View, Integer>",
+   "start": 77,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "expandedBySearch",
+   "mods": "private",
+   "type": "final List<MpFields.SettingsSection>",
+   "start": 78,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "hierarchyListener",
+   "mods": "private",
+   "type": "final ViewGroup.OnHierarchyChangeListener",
+   "start": 79,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "lastQuery",
+   "mods": "private",
+   "type": "String",
+   "start": 93,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "applying",
+   "mods": "private",
+   "type": "boolean",
+   "start": 94,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "setListener",
+   "mods": "public",
+   "type": "void",
+   "start": 96,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "addSection",
+   "mods": "public",
+   "type": "void",
+   "start": 101,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "isActive",
+   "mods": "public",
+   "type": "boolean",
+   "start": 106,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "getQuery",
+   "mods": "public",
+   "type": "String",
+   "start": 111,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "watchHierarchy",
+   "mods": "public",
+   "type": "void",
+   "start": 120,
+   "end": 127,
+   "doc": "Watches a page tree for hierarchy changes (dynamically rendered rows,"
+  },
+  {
+   "name": "filter",
+   "mods": "public",
+   "type": "void",
+   "start": 129,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "reapply",
+   "mods": "public",
+   "type": "void",
+   "start": 157,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "restoreAll",
+   "mods": "public",
+   "type": "void",
+   "start": 162,
+   "end": 165,
+   "doc": ""
+  },
+  {
+   "name": "countsArray",
+   "mods": "private",
+   "type": "int[]",
+   "start": 167,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "filterSection",
+   "mods": "private",
+   "type": "int",
+   "start": 173,
+   "end": 195,
+   "doc": ""
+  },
+  {
+   "name": "filterCard",
+   "mods": "private",
+   "type": "int",
+   "start": 197,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "processContainer",
+   "mods": "private",
+   "type": "int",
+   "start": 230,
+   "end": 318,
+   "doc": "Filters one container's direct rows. A row is an interactive control"
+  },
+  {
+   "name": "isPlainTextChild",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 320,
+   "end": 324,
+   "doc": ""
+  },
+  {
+   "name": "isSummaryLine",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 326,
+   "end": 329,
+   "doc": ""
+  },
+  {
+   "name": "isItemPrimary",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 332,
+   "end": 336,
+   "doc": ""
+  },
+  {
+   "name": "isInteractiveUnit",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 338,
+   "end": 346,
+   "doc": ""
+  },
+  {
+   "name": "countInteractives",
+   "mods": "private",
+   "type": "static int",
+   "start": 349,
+   "end": 360,
+   "doc": ""
+  },
+  {
+   "name": "hideView",
+   "mods": "private",
+   "type": "void",
+   "start": 362,
+   "end": 367,
+   "doc": ""
+  },
+  {
+   "name": "restoreHidden",
+   "mods": "private",
+   "type": "void",
+   "start": 369,
+   "end": 378,
+   "doc": ""
+  },
+  {
+   "name": "firstVisibleText",
+   "mods": "private",
+   "type": "static String",
+   "start": 380,
+   "end": 393,
+   "doc": ""
+  },
+  {
+   "name": "collectVisibleText",
+   "mods": "private",
+   "type": "static void",
+   "start": 395,
+   "end": 431,
+   "doc": ""
+  }
+ ],
+ "sha": "12d0bf3a8cf3"
+}

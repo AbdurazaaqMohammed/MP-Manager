@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/SafTransferHelper.java",
+ "lines": 210,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "transferIntoSafPane",
+   "mods": "",
+   "type": "boolean",
+   "start": 49,
+   "end": 98,
+   "doc": "Copies (or moves) the selection into a provider-backed pane."
+  },
+  {
+   "name": "transferFromSafPane",
+   "mods": "",
+   "type": "boolean",
+   "start": 109,
+   "end": 209,
+   "doc": "Copies (or moves) provider documents out to the other pane. The plain"
+  }
+ ],
+ "sha": "083149eaf1f8"
+}

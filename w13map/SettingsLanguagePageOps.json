@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsLanguagePageOps.java",
+ "lines": 339,
+ "members": [
+  {
+   "name": "SettingsLanguagePageOps",
+   "mods": "",
+   "type": "private",
+   "start": 134,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "setupLanguageSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 137,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "handleLanguageTagChoice",
+   "mods": "static",
+   "type": "void",
+   "start": 174,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "updateImportedPackControls",
+   "mods": "static",
+   "type": "void",
+   "start": 193,
+   "end": 199,
+   "doc": ""
+  },
+  {
+   "name": "pickLanguagePack",
+   "mods": "static",
+   "type": "void",
+   "start": 201,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "importLanguagePack",
+   "mods": "static",
+   "type": "void",
+   "start": 217,
+   "end": 240,
+   "doc": ""
+  },
+  {
+   "name": "confirmRemoveImportedPack",
+   "mods": "static",
+   "type": "void",
+   "start": 242,
+   "end": 265,
+   "doc": ""
+  },
+  {
+   "name": "downloadLanguagePackAndApply",
+   "mods": "static",
+   "type": "void",
+   "start": 267,
+   "end": 286,
+   "doc": ""
+  },
+  {
+   "name": "applyLanguageChoice",
+   "mods": "static",
+   "type": "void",
+   "start": 288,
+   "end": 316,
+   "doc": ""
+  },
+  {
+   "name": "resolveSystemLocale",
+   "mods": "private",
+   "type": "static Locale",
+   "start": 318,
+   "end": 326,
+   "doc": ""
+  },
+  {
+   "name": "matchLocaleTagIndex",
+   "mods": "private",
+   "type": "static int",
+   "start": 328,
+   "end": 330,
+   "doc": ""
+  }
+ ],
+ "sha": "52d0628a1cc7"
+}

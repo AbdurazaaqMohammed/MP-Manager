@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexTreeExpansionSupport.java",
+ "lines": 65,
+ "members": [
+  {
+   "name": "DexTreeExpansionSupport",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 10,
+   "doc": ""
+  },
+  {
+   "name": "collectExpandedPaths",
+   "mods": "public",
+   "type": "static void",
+   "start": 12,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "remapExpandedPaths",
+   "mods": "public",
+   "type": "static Set<String>",
+   "start": 24,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "addAncestorPaths",
+   "mods": "public",
+   "type": "static void",
+   "start": 46,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "restoreExpandedPaths",
+   "mods": "public",
+   "type": "static void",
+   "start": 54,
+   "end": 64,
+   "doc": ""
+  }
+ ],
+ "sha": "d8834a1539ed"
+}

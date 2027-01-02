@@ -14,13 +14,13 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity.EditorTab;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
+import io.github.abdurazaaqmohammed.domain.dex.Smali2Java;
 import io.github.abdurazaaqmohammed.domain.editor.dex.ClassExportRules;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.Notify_MT;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 
 /** Displays the class export flow. */
 public final class DexClassExportController {
@@ -119,7 +119,7 @@ public final class DexClassExportController {
     private static void writeExportedClassFile(DexEditorActivity activity, File target, String content) {
         AppExecutors.io().execute(() -> {
             try {
-                ServiceLocator.get().classExport().write(target, content);
+                UiPortsEditor.classExport().write(target, content);
                 AppExecutors.runOnUiIfAlive(activity, () ->
                         MpFeedback.show(activity,
                                 activity.getString(R.string.exported_to_X, target.getAbsolutePath()), null));

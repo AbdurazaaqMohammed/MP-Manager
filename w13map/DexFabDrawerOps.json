@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexFabDrawerOps.java",
+ "lines": 209,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "isSelectionModeActive",
+   "mods": "",
+   "type": "boolean",
+   "start": 27,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "cancelSelectionMode",
+   "mods": "",
+   "type": "void",
+   "start": 37,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "showProcessingProgress",
+   "mods": "",
+   "type": "void",
+   "start": 48,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "showMultipleFabs",
+   "mods": "",
+   "type": "void",
+   "start": 77,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "initializeFab",
+   "mods": "",
+   "type": "void",
+   "start": 87,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "getDip",
+   "mods": "public",
+   "type": "float",
+   "start": 140,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "removeTab",
+   "mods": "",
+   "type": "void",
+   "start": 143,
+   "end": 157,
+   "doc": ""
+  },
+  {
+   "name": "removeTab",
+   "mods": "",
+   "type": "void",
+   "start": 158,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "reduceDragSensitivity",
+   "mods": "",
+   "type": "void",
+   "start": 164,
+   "end": 176,
+   "doc": ""
+  },
+  {
+   "name": "setupDrawerToolbar",
+   "mods": "",
+   "type": "void",
+   "start": 177,
+   "end": 205,
+   "doc": ""
+  },
+  {
+   "name": "updateDrawerMenuState",
+   "mods": "",
+   "type": "void",
+   "start": 206,
+   "end": 208,
+   "doc": ""
+  }
+ ],
+ "sha": "900210b62e7b"
+}

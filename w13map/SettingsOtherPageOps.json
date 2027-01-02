@@ -1,0 +1,151 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsOtherPageOps.java",
+ "lines": 569,
+ "members": [
+  {
+   "name": "SettingsOtherPageOps",
+   "mods": "",
+   "type": "private",
+   "start": 134,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "PREF_FOLD_OTHER",
+   "mods": "private",
+   "type": "static final String",
+   "start": 137,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "OTHER_SECTION_IDS",
+   "mods": "private",
+   "type": "static final int[]",
+   "start": 138,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "OTHER_SECTION_TITLES",
+   "mods": "private",
+   "type": "static final int[]",
+   "start": 142,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "attachOtherSections",
+   "mods": "static",
+   "type": "void",
+   "start": 153,
+   "end": 183,
+   "doc": "Attaches the seven collapsible Other page sections and moves each"
+  },
+  {
+   "name": "bindOtherPage",
+   "mods": "static",
+   "type": "void",
+   "start": 185,
+   "end": 261,
+   "doc": ""
+  },
+  {
+   "name": "setupBottomAndSelectionBarSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 263,
+   "end": 306,
+   "doc": ""
+  },
+  {
+   "name": "bindConfigurableBarCard",
+   "mods": "static",
+   "type": "Runnable",
+   "start": 308,
+   "end": 426,
+   "doc": ""
+  },
+  {
+   "name": "setupOverflowModeSettings",
+   "mods": "static",
+   "type": "Runnable",
+   "start": 428,
+   "end": 457,
+   "doc": ""
+  },
+  {
+   "name": "moveBarButton",
+   "mods": "static",
+   "type": "void",
+   "start": 460,
+   "end": 470,
+   "doc": ""
+  },
+  {
+   "name": "setRowControlActive",
+   "mods": "static",
+   "type": "void",
+   "start": 472,
+   "end": 477,
+   "doc": ""
+  },
+  {
+   "name": "persist",
+   "mods": "static",
+   "type": "void",
+   "start": 479,
+   "end": 484,
+   "doc": ""
+  },
+  {
+   "name": "isLogEnabled",
+   "mods": "static",
+   "type": "boolean",
+   "start": 486,
+   "end": 489,
+   "doc": ""
+  },
+  {
+   "name": "setLogEnabled",
+   "mods": "static",
+   "type": "void",
+   "start": 491,
+   "end": 497,
+   "doc": ""
+  },
+  {
+   "name": "isCheckForUpdates",
+   "mods": "static",
+   "type": "boolean",
+   "start": 499,
+   "end": 502,
+   "doc": ""
+  },
+  {
+   "name": "setCheckForUpdates",
+   "mods": "static",
+   "type": "void",
+   "start": 504,
+   "end": 510,
+   "doc": ""
+  },
+  {
+   "name": "homeDirPath",
+   "mods": "static",
+   "type": "String",
+   "start": 512,
+   "end": 520,
+   "doc": ""
+  },
+  {
+   "name": "showRebootDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 522,
+   "end": 567,
+   "doc": ""
+  }
+ ],
+ "sha": "65f1ca161f5f"
+}

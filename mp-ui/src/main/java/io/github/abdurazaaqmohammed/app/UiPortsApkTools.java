@@ -21,4 +21,5 @@ public final class UiPortsApkTools {
     public static io.github.abdurazaaqmohammed.domain.apk.tools.ApkDexPatchTools apkToolsDexPatch() { return ServiceBridge.services().apkToolsDexPatch(); }
     public static io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery apkToolsPermissions() { return ServiceBridge.services().apkToolsPermissions(); }
     public static io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTools apkToolsEditorSwitch() { return ServiceBridge.services().apkToolsEditorSwitch(); }
+    public static io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools apkToolsEndpoints() { return ServiceBridge.services().apkToolsEndpoints(); }
 }

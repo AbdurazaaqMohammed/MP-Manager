@@ -1,0 +1,327 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailSearchOps.java",
+ "lines": 402,
+ "members": [
+  {
+   "name": "addr",
+   "mods": "",
+   "type": "final TextView",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "asm",
+   "mods": "",
+   "type": "final TextView",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "addrText",
+   "mods": "",
+   "type": "final String",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "displayText",
+   "mods": "",
+   "type": "final String",
+   "start": 39,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "InsnRowRefs",
+   "mods": "",
+   "type": "",
+   "start": 41,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "searchBar",
+   "mods": "",
+   "type": "FunctionSearchBar",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "pendingSearch",
+   "mods": "private",
+   "type": "Runnable",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "hexGridView",
+   "mods": "private",
+   "type": "MtHexGridView",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "hexWindowBase",
+   "mods": "private",
+   "type": "long",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "hexWindowData",
+   "mods": "private",
+   "type": "byte[]",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "hexWindowLength",
+   "mods": "private",
+   "type": "int",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "hexMatchStarts",
+   "mods": "private",
+   "type": "long[]",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "hexMatchLength",
+   "mods": "private",
+   "type": "int",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "disasmMatches",
+   "mods": "private",
+   "type": "int[]",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "disasmMatchVas",
+   "mods": "private",
+   "type": "final Set<Long>",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "searchCurrent",
+   "mods": "private",
+   "type": "int",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "hexCurrentStart",
+   "mods": "private",
+   "type": "long",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "disasmCurrentVa",
+   "mods": "private",
+   "type": "long",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "createBar",
+   "mods": "",
+   "type": "FunctionSearchBar",
+   "start": 64,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "noteHexWindow",
+   "mods": "",
+   "type": "void",
+   "start": 86,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "onRenderStart",
+   "mods": "",
+   "type": "void",
+   "start": 94,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "destroy",
+   "mods": "",
+   "type": "void",
+   "start": 102,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "scheduleSearch",
+   "mods": "",
+   "type": "void",
+   "start": 109,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "resetSearchNavigation",
+   "mods": "",
+   "type": "void",
+   "start": 119,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "updateSearchBarVisibility",
+   "mods": "",
+   "type": "void",
+   "start": 125,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "clearSearchResults",
+   "mods": "private",
+   "type": "void",
+   "start": 138,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "updateSearchStatus",
+   "mods": "private",
+   "type": "void",
+   "start": 154,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "performSearch",
+   "mods": "",
+   "type": "void",
+   "start": 174,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "performHexSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 191,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "performDisasmSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 230,
+   "end": 261,
+   "doc": ""
+  },
+  {
+   "name": "navigateSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 263,
+   "end": 305,
+   "doc": ""
+  },
+  {
+   "name": "buildInsnDisplay",
+   "mods": "",
+   "type": "FunctionInsnDisplay.Result",
+   "start": 307,
+   "end": 311,
+   "doc": ""
+  },
+  {
+   "name": "port",
+   "mods": "private",
+   "type": "static io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort",
+   "start": 313,
+   "end": 315,
+   "doc": ""
+  },
+  {
+   "name": "styleInsnText",
+   "mods": "",
+   "type": "SpannableStringBuilder",
+   "start": 317,
+   "end": 330,
+   "doc": ""
+  },
+  {
+   "name": "styleAddrText",
+   "mods": "",
+   "type": "CharSequence",
+   "start": 332,
+   "end": 343,
+   "doc": ""
+  },
+  {
+   "name": "refreshDisasmSearchVisuals",
+   "mods": "private",
+   "type": "void",
+   "start": 345,
+   "end": 355,
+   "doc": ""
+  },
+  {
+   "name": "applyInsnRowBackground",
+   "mods": "",
+   "type": "void",
+   "start": 357,
+   "end": 370,
+   "doc": ""
+  },
+  {
+   "name": "resolveColor",
+   "mods": "private",
+   "type": "static int",
+   "start": 372,
+   "end": 374,
+   "doc": ""
+  },
+  {
+   "name": "smoothScrollToView",
+   "mods": "",
+   "type": "void",
+   "start": 376,
+   "end": 387,
+   "doc": ""
+  },
+  {
+   "name": "smoothScrollToHexOffset",
+   "mods": "private",
+   "type": "void",
+   "start": 389,
+   "end": 400,
+   "doc": ""
+  }
+ ],
+ "sha": "a65cf30e047f"
+}

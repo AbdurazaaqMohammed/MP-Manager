@@ -490,6 +490,13 @@ public class ElfParser implements AutoCloseable {
     }
 
 
+    public synchronized Section sectionByIndex(int index) throws IOException {
+        for (Section s : sections()) {
+            if (s.index == index) return s;
+        }
+        return null;
+    }
+
     public synchronized Map<String, String> dynamicInfo() throws IOException {
         Section dynamic = section(".dynamic");
         Section dynstr = section(".dynstr");
