@@ -226,9 +226,9 @@ def open_adb_settings():
     need(wait_tap("Preferences", 5, scroll=True), "menu: Preferences")
     time.sleep(4)
     show("settings screen")
-    if not wait_tap("Built-in ADB.*", 8, scroll=True):
+    if not wait_tap(r"Built-in ADB \(.*", 8, scroll=True):
         wait_tap("Root", 3)
-        need(wait_tap("Built-in ADB.*", 8, scroll=True), "settings: built-in ADB entry")
+        need(wait_tap(r"Built-in ADB \(.*", 8, scroll=True), "settings: built-in ADB entry")
     time.sleep(4)
 
 
