@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.editor.diff;
-
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -14,12 +13,9 @@ import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.widget.OverScroller;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
 import com.github.difflib.text.DiffRow;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -141,6 +137,7 @@ public class DualDiffCanvasView extends View {
     private final GestureDetector gestureDetector;
     final ScaleGestureDetector scaleDetector;
     private float zoomScale = 1f;
+    private DiffSyntaxPainter leftSyntax, rightSyntax;
     boolean pinchInProgress;
     boolean waitForFreshDown;
     int currentPointerCount;
@@ -178,6 +175,7 @@ public class DualDiffCanvasView extends View {
                 activeTouchLeftPane = e.getX() <= centerX;
                 return true;
             }
+            @Override public boolean onSingleTapUp(@NonNull MotionEvent e) { DualDiffCanvasSelectionOverlay.onCanvasSingleTap(DualDiffCanvasView.this, e); return false; }
 
             @Override
             public boolean onScroll(@Nullable MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
@@ -335,7 +333,7 @@ public class DualDiffCanvasView extends View {
         updateFontMetrics();
         rebuildLayoutTables();
         scrollY = Math.max(0f, Math.min(maxScrollY, anchorRow * rowHeight));
-        invalidate();
+        invalidate(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
     private void updateFontMetrics() {
@@ -408,6 +406,8 @@ public class DualDiffCanvasView extends View {
         this.maxLeftLineChars = maxLineLength(this.leftLines);
         this.maxRightLineChars = maxLineLength(this.rightLines);
         inlineDiffCache.evictAll();
+        leftSyntax = DiffSyntaxPainter.create(getContext(), this.leftLines);
+        rightSyntax = DiffSyntaxPainter.create(getContext(), this.rightLines);
         scroller.forceFinished(true);
         rebuildLayoutTables();
         invalidate();
@@ -466,20 +466,19 @@ public class DualDiffCanvasView extends View {
     private void setScrollYClamped(float y) {
         scroller.forceFinished(true);
         scrollY = Math.max(0f, Math.min(maxScrollY, y));
-        invalidate();
+        invalidate(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
     void scrollByY(float dy) {
         scrollY = Math.max(0f, Math.min(maxScrollY, scrollY + dy));
-        postInvalidateOnAnimation();
+        postInvalidateOnAnimation(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
-    private void scrollPaneX(boolean isLeft, float dx) {
+    void scrollPaneX(boolean isLeft, float dx) {
         leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, leftScrollX + dx));
         rightScrollX = Math.max(0f, Math.min(maxRightScrollX, rightScrollX + dx));
-        postInvalidateOnAnimation();
+        postInvalidateOnAnimation(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
-
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
@@ -622,7 +621,7 @@ public class DualDiffCanvasView extends View {
                 leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, scroller.getCurrX()));
                 rightScrollX = Math.max(0f, Math.min(maxRightScrollX, scroller.getCurrX()));
             }
-            postInvalidateOnAnimation();
+            postInvalidateOnAnimation(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
         }
     }
 
@@ -679,7 +678,7 @@ public class DualDiffCanvasView extends View {
         int h = Math.max(1, getHeight());
         float frac = Math.max(0f, Math.min(1f, touchY / h));
         scrollY = frac * maxScrollY;
-        invalidate();
+        invalidate(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
     @Override
@@ -721,7 +720,7 @@ public class DualDiffCanvasView extends View {
                 leftScrollY, leftScrollX, panePaddingH, paneWidth, h, true, rowHeight,
                 textBaselineOffset, charsPerLine, wordWrap, panePaddingH,
                 MAX_RENDERED_CHARS_PER_LINE, searchQuery, searchMatchCase, textPaint,
-                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
+                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider, leftSyntax);
         canvas.restore();
         drawPaneNumbers(canvas, leftLines, leftLineStartRow,
                 leftScrollY, leftPaneEnd + numColWidth - panePaddingH * 0.5f, h, true,
@@ -734,7 +733,7 @@ public class DualDiffCanvasView extends View {
                 rightScrollY, rightScrollX, rightPaneStart + panePaddingH, paneWidth, h, false,
                 rowHeight, textBaselineOffset, charsPerLine, wordWrap, panePaddingH,
                 MAX_RENDERED_CHARS_PER_LINE, searchQuery, searchMatchCase, textPaint,
-                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
+                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider, rightSyntax);
         canvas.restore();
         drawPaneNumbers(canvas, rightLines, rightLineStartRow,
                 rightScrollY, rightPaneStart - numColWidth + panePaddingH * 0.5f, h, false,
@@ -1004,7 +1003,8 @@ public class DualDiffCanvasView extends View {
                                      String searchQuery, boolean searchMatchCase,
                                      Paint textPaint, Paint inlineDiffPaint,
                                      Paint searchHighlightPaint,
-                                     InlineRangesProvider inlineRangesProvider) {
+                                     InlineRangesProvider inlineRangesProvider,
+                                     DiffSyntaxPainter syntaxPainter) {
         if (lines.isEmpty()) return;
         int totalRows = startRows[lines.size()];
         int firstRow = Math.max(0, (int) Math.floor(paneScrollY / rowHeight));
@@ -1076,7 +1076,7 @@ public class DualDiffCanvasView extends View {
                     idx = hay.indexOf(queryLower, idx + queryLower.length());
                 }
             }
-            canvas.drawText(line.text, sliceStart, sliceEnd, drawX, y + textBaselineOffset, textPaint);
+            if (syntaxPainter != null) syntaxPainter.drawText(canvas, line.text, sliceStart, sliceEnd, drawX, y + textBaselineOffset, textPaint, charW, lineIdx); else canvas.drawText(line.text, sliceStart, sliceEnd, drawX, y + textBaselineOffset, textPaint);
         }
     }
 

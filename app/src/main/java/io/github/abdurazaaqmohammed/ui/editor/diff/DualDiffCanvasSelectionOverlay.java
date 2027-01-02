@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.editor.diff;
-
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -16,15 +15,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import java.util.List;
-
-import io.github.abdurazaaqmohammed.domain.compare.DiffCanvasMath;
 import io.github.abdurazaaqmohammed.MPManager.R;
-
 /**
  * Character-level drag selection overlay for {@link DualDiffCanvasView}.
  * Long-press on a line number keeps the original line-actions dialog; long-press
@@ -32,13 +25,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
  * Copy / Select all / Share bar.
  */
 public final class DualDiffCanvasSelectionOverlay extends View {
-
-    static final int SIDE_NONE = 0;
+    static final int SIDE_NONE = 0, HIT_NONE = DualDiffCanvasSelectionHitTest.HIT_NONE, HIT_START = DualDiffCanvasSelectionHitTest.HIT_START;
     static final int SIDE_LEFT = DiffColumnSelection.SIDE_LEFT;
     static final int SIDE_RIGHT = DiffColumnSelection.SIDE_RIGHT;
-
     private static final int MENU_SHARE_ID = 0x5A110002;
-
     private static final float DROPLET_OFFSET_RATIO = 1.4142135f;
     private final Paint selectionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint handlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -48,10 +38,16 @@ public final class DualDiffCanvasSelectionOverlay extends View {
     private DualDiffCanvasView canvas;
     private ViewGroup wrapper;
     private int side = SIDE_NONE;
-    private Pos anchor;
-    private Pos focus;
+    private DualDiffCanvasSelectionPos anchor;
+    private DualDiffCanvasSelectionPos focus;
     private boolean draggingStart;
     private boolean initialDrag;
+    private boolean draggingHandle;
+    private boolean pendingHandle;
+    private boolean barFollowsHandle;
+    private float downX;
+    private float downY;
+    private float dragOffsetY;
     private float handleRadius;
     private float touchRadiusSq;
     private float edgeZone;
@@ -60,29 +56,28 @@ public final class DualDiffCanvasSelectionOverlay extends View {
     private float lastY;
     private boolean autoScrollScheduled;
     private ActionMode actionMode;
-
+    private DiffSelectionColumn cachedColumn;
     private final Runnable autoScrollRunnable = new Runnable() {
         @Override
         public void run() {
             autoScrollScheduled = false;
-            if (side == SIDE_NONE || canvas == null) return;
+            if (side == SIDE_NONE || canvas == null || (!initialDrag && !draggingHandle)) return;
             int dy = edgeDelta(lastY);
-            if (dy != 0) {
-                canvas.scrollByY(dy);
+            int dx = edgeDeltaX(lastX);
+            if (dy != 0 || dx != 0) {
+                if (dy != 0) canvas.scrollByY(dy);
+                if (dx != 0) canvas.scrollPaneX(side == SIDE_LEFT, dx);
                 updateFromTouch(lastX, lastY);
             }
-            if (side != SIDE_NONE) {
-                autoScrollScheduled = true;
-                postOnAnimation(this);
-            }
+            autoScrollScheduled = true;
+            postOnAnimation(this);
         }
     };
-
     public DualDiffCanvasSelectionOverlay(Context context) {
         super(context);
         float d = context.getResources().getDisplayMetrics().density;
         handleRadius = 10f * d;
-        touchRadiusSq = (32f * d) * (32f * d);
+        touchRadiusSq = (40f * d) * (40f * d);
         edgeZone = 48f * d;
         edgeStep = 14f * d;
         int accent = com.google.android.material.color.MaterialColors.getColor(context,
@@ -97,7 +92,6 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         setWillNotDraw(false);
         setClickable(false);
     }
-
     /** Wraps the canvas in a FrameLayout and attaches this overlay above it. */
     public static DualDiffCanvasSelectionOverlay attach(@NonNull DualDiffCanvasView canvas) {
         DualDiffCanvasSelectionOverlay existing = (DualDiffCanvasSelectionOverlay) canvas.getTag();
@@ -121,22 +115,29 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         canvas.setTag(overlay);
         return overlay;
     }
-
+    /** Redraws selection highlights and repositions the floating bar while the canvas scrolls. */
+    static void invalidateFor(@NonNull DualDiffCanvasView canvas) {
+        DualDiffCanvasSelectionOverlay o = (DualDiffCanvasSelectionOverlay) canvas.getTag();
+        if (o != null) o.cachedColumn = null;
+        if (o != null && o.side != SIDE_NONE) {
+            o.invalidate();
+            if (o.actionMode != null) o.actionMode.invalidateContentRect();
+        }
+    }
     /** Sets canvas visibility and keeps the wrapping container in sync. */
     public static void setCanvasVisible(@NonNull DualDiffCanvasView canvas, boolean visible) {
         DualDiffCanvasSelectionOverlay overlay = (DualDiffCanvasSelectionOverlay) canvas.getTag();
+        if (overlay != null) overlay.cachedColumn = null;
         if (overlay != null && overlay.wrapper != null)
             overlay.wrapper.setVisibility(visible ? View.VISIBLE : View.GONE);
         canvas.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (!visible) clearSelectionFor(canvas);
     }
-
     /** Clears an active selection when the canvas data or layout changes. */
     public static void clearSelectionFor(@NonNull DualDiffCanvasView canvas) {
         DualDiffCanvasSelectionOverlay overlay = (DualDiffCanvasSelectionOverlay) canvas.getTag();
         if (overlay != null) overlay.clearSelection();
     }
-
     /** Called by DualDiffCanvasView.handleLongPress. Returns true when handled. */
     static boolean onCanvasLongPress(@NonNull DualDiffCanvasView c, @NonNull MotionEvent e) {
         DualDiffCanvasSelectionOverlay overlay = (DualDiffCanvasSelectionOverlay) c.getTag();
@@ -145,58 +146,48 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         float contentRight = c.getWidth() - c.minimapWidth;
         float x = e.getX();
         if (x >= contentRight) return false;
-        float paneWidth = (contentRight - c.gutterWidth) * 0.5f;
-        float leftPaneEnd = paneWidth;
-        float rightPaneStart = paneWidth + c.gutterWidth;
+        float leftPaneEnd = DiffSelectionColumn.of(c, true).right;
+        float rightPaneStart = DiffSelectionColumn.of(c, false).left;
         boolean leftPane = x <= (leftPaneEnd + rightPaneStart) * 0.5f;
         if (x >= leftPaneEnd && x <= rightPaneStart) {
-            if (c.longPressListener == null) return false;
-            return overlay.handleLineNumberLongPress(c, e, leftPane);
+            boolean onLeftNumber = x <= leftPaneEnd + c.numColWidth;
+            boolean onRightNumber = x >= rightPaneStart - c.numColWidth;
+            if ((!onLeftNumber && !onRightNumber) || c.longPressListener == null) return false;
+            return overlay.handleLineNumberLongPress(c, e, onLeftNumber);
         }
         boolean inText = leftPane ? x < leftPaneEnd : x > rightPaneStart;
         if (!inText) return false;
         overlay.startSelection(leftPane, x, e.getY());
         return true;
     }
-
     /** Forwards the rest of the long-press touch stream so selection extends without lifting. */
     static boolean forwardTouch(@NonNull DualDiffCanvasView c, @NonNull MotionEvent e) {
         DualDiffCanvasSelectionOverlay o = (DualDiffCanvasSelectionOverlay) c.getTag();
         if (o == null || !o.initialDrag) return false;
-        int action = e.getActionMasked();
-        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) o.initialDrag = false;
         return o.onTouchEvent(e);
     }
-
+    /** Tap outside the selection cancels it; tap inside keeps it. */
+    static void onCanvasSingleTap(@NonNull DualDiffCanvasView c, @NonNull MotionEvent e) {
+        DualDiffCanvasSelectionOverlay o = (DualDiffCanvasSelectionOverlay) c.getTag();
+        if (o == null || o.side == SIDE_NONE) return;
+        if (!o.isInsideSelection(e.getX(), e.getY())) o.clearSelection();
+    }
     private boolean handleLineNumberLongPress(@NonNull DualDiffCanvasView c, @NonNull MotionEvent e,
                                               boolean leftPane) {
-        List<DualDiffCanvasView.PaneLine> lines = leftPane ? c.leftLines : c.rightLines;
-        int[] startRows = leftPane ? c.leftLineStartRow : c.rightLineStartRow;
-        if (lines.isEmpty() || startRows.length < 2 || c.rowHeight <= 0f) return false;
-        float trackRow = c.scrollY / c.rowHeight;
-        int anchorHunk = DiffCanvasMath.findHunkForTrackRow(
-                c.hunkScrollStartRow, c.hunks.size(), trackRow);
-        float paneScrollY = DiffCanvasMath.mapPaneScrollY(anchorHunk, trackRow, c.hunks.size(),
-                c.hunkScrollStartRow, c.hunkLeftStartRow, c.hunkLeftEndRow, c.rowHeight);
-        if (!leftPane) {
-            paneScrollY = DiffCanvasMath.mapPaneScrollY(anchorHunk, trackRow, c.hunks.size(),
-                    c.hunkScrollStartRow, c.hunkRightStartRow, c.hunkRightEndRow, c.rowHeight);
-        }
-        int visualRow = (int) Math.floor((paneScrollY + e.getY()) / c.rowHeight);
-        if (visualRow < 0 || visualRow >= startRows[lines.size()]) return false;
-        int lineIndex = DiffCanvasMath.findLineForVisualRow(startRows, visualRow);
-        if (lineIndex < 0 || lineIndex >= lines.size()) return false;
-        DualDiffCanvasView.PaneLine line = lines.get(lineIndex);
-        int hunkIndex = c.findHunkForLineIndex(leftPane, lineIndex);
+        DiffSelectionColumn col = DiffSelectionColumn.of(c, leftPane);
+        if (col.isEmpty()) return false;
+        DualDiffCanvasSelectionPos pos = col.offsetAt(e.getX(), e.getY());
+        if (pos == null) return false;
+        DualDiffCanvasView.PaneLine line = col.lines.get(pos.lineIndex);
+        int hunkIndex = c.findHunkForLineIndex(leftPane, pos.lineIndex);
         c.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-        c.longPressListener.onLineLongPress(leftPane, lineIndex, line.lineNumber, line.text, hunkIndex);
+        c.longPressListener.onLineLongPress(leftPane, pos.lineIndex, line.lineNumber, line.text, hunkIndex);
         return true;
     }
-
     private void startSelection(boolean leftPane, float x, float y) {
         clearSelection();
         side = leftPane ? SIDE_LEFT : SIDE_RIGHT;
-        Pos pos = posAt(leftPane, x, y);
+        DualDiffCanvasSelectionPos pos = column().offsetAt(x, y);
         if (pos == null) {
             side = SIDE_NONE;
             return;
@@ -205,224 +196,148 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         focus = pos;
         draggingStart = false;
         initialDrag = true;
-        if (actionMode != null) actionMode.invalidateContentRect();
         performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
         ensureActionMode();
+        if (actionMode != null) actionMode.invalidateContentRect();
         invalidate();
     }
-
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (side == SIDE_NONE || canvas == null) return false;
+        int action = event.getActionMasked();
         float x = event.getX();
         float y = event.getY();
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            Pos start = startPos();
-            Pos end = endPos();
-            float[] startHandle = handlePoint(start, true);
-            float[] endHandle = handlePoint(end, false);
-            if (startHandle != null && near(x, y, bulbCenter(startHandle, true))) {
-                draggingStart = true;
-            } else if (endHandle != null && near(x, y, bulbCenter(endHandle, false))) {
-                draggingStart = false;
-            } else {
-                clearSelection();
+        if (initialDrag) {
+            if (action == MotionEvent.ACTION_MOVE) {
+                if (event.getPointerCount() > 1) { initialDrag = false; stopEdgeScroll(); return true; }
+                lastX = x;
+                lastY = y;
+                updateFromTouch(x, y);
+                scheduleEdgeScroll();
                 return true;
             }
-            lastX = x;
-            lastY = y;
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                initialDrag = false;
+                stopEdgeScroll();
+                return true;
+            }
+            return false;
+        }
+        if (action == MotionEvent.ACTION_DOWN) {
+            downX = x;
+            downY = y;
+            int hit = hitTestHandles(x, y);
+            if (hit == HIT_NONE) {
+                pendingHandle = nearHandles(x, y);
+                return false;
+            }
+            beginHandleDrag(hit, x, y);
             return true;
         }
-        if (event.getAction() == MotionEvent.ACTION_MOVE) {
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (!draggingHandle && pendingHandle) {
+                boolean inWindow = Math.hypot(x - downX, y - downY) <= 24f
+                        * getResources().getDisplayMetrics().density;
+                if (!inWindow) pendingHandle = false;
+                else { int hit = hitTestHandles(x, y); if (hit != HIT_NONE) beginHandleDrag(hit, downX, downY); }
+            }
+            if (!draggingHandle) return false;
+            pendingHandle = false;
             lastX = x;
             lastY = y;
-            updateFromTouch(x, y);
+            updateFromTouch(x, y - dragOffsetY);
             scheduleEdgeScroll();
             return true;
         }
-        if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (!draggingHandle) return false;
             stopEdgeScroll();
+            draggingHandle = false;
+            pendingHandle = false;
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+            revealActionMode();
+            invalidate();
             return true;
         }
         return false;
     }
-
-    private float[] bulbCenter(float[] handle, boolean isStart) {
-        double angleRad = Math.toRadians(isStart ? 30.0 : -30.0);
-        double dist = handleRadius * DROPLET_OFFSET_RATIO;
-        return new float[]{(float) (handle[0] - dist * Math.sin(angleRad)),
-                (float) (handle[2] + dist * Math.cos(angleRad))};
-    }
-
-    private boolean near(float x, float y, float[] handle) {
-        float dx = x - handle[0];
-        float dy = y - handle[1];
-        return dx * dx + dy * dy <= touchRadiusSq;
-    }
-
-    private void updateFromTouch(float x, float y) {
-        Pos pos = posAt(side == SIDE_LEFT, x, y);
-        if (pos == null) return;
-        if (draggingStart) {
-            anchor = pos;
-        } else {
-            focus = pos;
-        }
+    /** Nearest bulb or caret within 40dp wins, matching the original overlay. */
+    private int hitTestHandles(float x, float y) { return nearest(x, y, (float) Math.sqrt(touchRadiusSq)); }
+    private DiffSelectionColumn column() { if (cachedColumn == null) cachedColumn = DiffSelectionColumn.of(canvas, side == SIDE_LEFT); return cachedColumn; }
+    private boolean nearHandles(float x, float y) { return nearest(x, y, (float) Math.sqrt(touchRadiusSq) * 2f) != HIT_NONE; }
+    private int nearest(float x, float y, float radius) { DiffSelectionColumn col = column(); if (!col.containsX(x, handleRadius * 2f)) return HIT_NONE; return DualDiffCanvasSelectionHitTest.nearest(x, y, handlePoint(startPos()), handlePoint(endPos()), handleRadius, radius, getHeight()); }
+    private void beginHandleDrag(int hit, float x, float y) {
+        draggingHandle = true;
+        pendingHandle = false;
+        draggingStart = hit == HIT_START;
+        lastX = x;
+        lastY = y;
+        float[] hp = draggingStart ? handlePoint(startPos()) : handlePoint(endPos());
+        float lineMid = hp == null ? y : 0.5f * (hp[1] + hp[2]);
+        dragOffsetY = y - lineMid;
+        stopEdgeScroll();
+        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+        barFollowsHandle = true;
         if (actionMode != null) actionMode.invalidateContentRect();
-        invalidate();
     }
-
-    private void scheduleEdgeScroll() {
-        if (edgeDelta(lastY) != 0 && !autoScrollScheduled) {
-            autoScrollScheduled = true;
-            postOnAnimation(autoScrollRunnable);
-        }
+    private void revealActionMode() { if (actionMode != null) actionMode.invalidateContentRect(); }
+    private void updateFromTouch(float x, float y) { DualDiffCanvasSelectionPos pos = column().offsetAt(x, y); if (pos == null) return; moveBoundary(pos); if (actionMode != null) actionMode.invalidateContentRect(); invalidate(); }
+    /** Equivalent of Selection.moveBoundary: swap the active handle when it crosses the other one. */
+    private void moveBoundary(DualDiffCanvasSelectionPos pos) { if (draggingStart) { if (focus != null && pos.compareTo(focus) > 0) { anchor = focus; focus = pos; draggingStart = false; } else anchor = pos; } else { if (anchor != null && pos.compareTo(anchor) < 0) { focus = anchor; anchor = pos; draggingStart = true; } else focus = pos; } }
+    private void scheduleEdgeScroll() { if ((edgeDelta(lastY) != 0 || edgeDeltaX(lastX) != 0) && !autoScrollScheduled) { autoScrollScheduled = true; postOnAnimation(autoScrollRunnable); } }
+    private void stopEdgeScroll() { autoScrollScheduled = false; removeCallbacks(autoScrollRunnable); }
+    /** Horizontal edge scroll relative to the active column, like a Layout's horizontal bounds. */
+    private int edgeDeltaX(float x) { return column().edgeScrollDeltaX(x, edgeZone, edgeStep); }
+    private int edgeDelta(float y) { if (y < edgeZone) return -Math.round(edgeStep * (1f - y / edgeZone)); int h = getHeight(); if (y > h - edgeZone) return Math.round(edgeStep * (1f - (h - y) / edgeZone)); return 0; }
+    /** Android standard: a tap inside the current selection keeps the selection. */
+    private boolean isInsideSelection(float x, float y) {
+        DualDiffCanvasSelectionPos start = startPos();
+        DualDiffCanvasSelectionPos end = endPos();
+        if (start == null || end == null) return false;
+        DiffSelectionColumn col = column();
+        if (!col.containsX(x, 0f)) return false;
+        DualDiffCanvasSelectionPos tap = col.offsetAt(x, y);
+        if (tap == null) return false;
+        return tap.compareTo(start) >= 0 && tap.compareTo(end) <= 0;
     }
-
-    private void stopEdgeScroll() {
-        autoScrollScheduled = false;
-        removeCallbacks(autoScrollRunnable);
-    }
-
-    private int edgeDelta(float y) {
-        if (y < edgeZone) return -Math.round(edgeStep * (1f - y / edgeZone));
-        int h = getHeight();
-        if (y > h - edgeZone) return Math.round(edgeStep * (1f - (h - y) / edgeZone));
-        return 0;
-    }
-
-    @Nullable
-    private Pos posAt(boolean leftPane, float x, float y) {
-        if (canvas == null || canvas.rowHeight <= 0f) return null;
-        List<DualDiffCanvasView.PaneLine> lines = leftPane ? canvas.leftLines : canvas.rightLines;
-        int[] startRows = leftPane ? canvas.leftLineStartRow : canvas.rightLineStartRow;
-        if (lines.isEmpty() || startRows.length < 2) return null;
-        float trackRow = canvas.scrollY / canvas.rowHeight;
-        int anchorHunk = DiffCanvasMath.findHunkForTrackRow(
-                canvas.hunkScrollStartRow, canvas.hunks.size(), trackRow);
-        float paneScrollY = DiffCanvasMath.mapPaneScrollY(anchorHunk, trackRow, canvas.hunks.size(),
-                canvas.hunkScrollStartRow,
-                leftPane ? canvas.hunkLeftStartRow : canvas.hunkRightStartRow,
-                leftPane ? canvas.hunkLeftEndRow : canvas.hunkRightEndRow,
-                canvas.rowHeight);
-        int visualRow = (int) Math.floor((paneScrollY + y) / canvas.rowHeight);
-        if (visualRow < 0 || visualRow >= startRows[lines.size()]) return null;
-        int lineIndex = DiffCanvasMath.findLineForVisualRow(startRows, visualRow);
-        if (lineIndex < 0 || lineIndex >= lines.size()) return null;
-        DualDiffCanvasView.PaneLine line = lines.get(lineIndex);
-        int maxLen = Math.min(line.text.length(), DualDiffCanvasView.MAX_RENDERED_CHARS_PER_LINE);
-        float charW = Math.max(1f, canvas.textPaint.measureText("M"));
-        float paneScrollX = leftPane ? canvas.leftScrollX : canvas.rightScrollX;
-        float contentRight = canvas.getWidth() - canvas.minimapWidth;
-        float rightPaneStart = (contentRight + canvas.gutterWidth) * 0.5f;
-        float textX = (leftPane ? canvas.panePaddingH : rightPaneStart + canvas.panePaddingH);
-        int sliceStart;
-        int sliceEnd;
-        float drawX;
-        if (canvas.wordWrap) {
-            int rowInLine = visualRow - startRows[lineIndex];
-            sliceStart = rowInLine * canvas.charsPerLine;
-            if (sliceStart >= maxLen) return null;
-            sliceEnd = Math.min(maxLen, sliceStart + canvas.charsPerLine);
-            drawX = textX;
-        } else {
-            int visColStart = Math.max(0, (int) Math.floor((paneScrollX - canvas.panePaddingH) / charW) - 2);
-            sliceStart = Math.min(maxLen, visColStart);
-            if (sliceStart >= maxLen) return null;
-            sliceEnd = Math.min(maxLen, Math.max(sliceStart + 1,
-                    (int) Math.ceil((paneScrollX + (contentRight - canvas.gutterWidth) * 0.5f) / charW) + 2));
-            drawX = textX - paneScrollX + sliceStart * charW;
-        }
-        int col = sliceStart + (int) Math.round((x - drawX) / charW);
-        col = Math.max(sliceStart, Math.min(sliceEnd, col));
-        return new Pos(lineIndex, visualRow, col);
-    }
-
-    private Pos startPos() {
+    private DualDiffCanvasSelectionPos startPos() {
         return anchor != null && focus != null && anchor.compareTo(focus) <= 0 ? anchor : focus;
     }
-
-    private Pos endPos() {
+    private DualDiffCanvasSelectionPos endPos() {
         return anchor != null && focus != null && anchor.compareTo(focus) <= 0 ? focus : anchor;
     }
-
     @Override
     protected void onDraw(@NonNull Canvas c) {
         super.onDraw(c);
         if (side == SIDE_NONE || canvas == null || anchor == null || focus == null) return;
-        Pos start = startPos();
-        Pos end = endPos();
-        float[] startHandle = null;
-        float[] endHandle = null;
-        float charW = Math.max(1f, canvas.textPaint.measureText("M"));
-        float contentRight = canvas.getWidth() - canvas.minimapWidth;
-        float rightPaneStart = (contentRight + canvas.gutterWidth) * 0.5f;
-        boolean leftPane = side == SIDE_LEFT;
-        List<DualDiffCanvasView.PaneLine> lines = leftPane ? canvas.leftLines : canvas.rightLines;
-        int[] startRows = leftPane ? canvas.leftLineStartRow : canvas.rightLineStartRow;
-        if (lines.isEmpty() || startRows.length < 2) return;
-        float paneScrollX = leftPane ? canvas.leftScrollX : canvas.rightScrollX;
-        float textX = leftPane ? canvas.panePaddingH : rightPaneStart + canvas.panePaddingH;
-        float trackRow = canvas.scrollY / canvas.rowHeight;
-        int anchorHunk = DiffCanvasMath.findHunkForTrackRow(
-                canvas.hunkScrollStartRow, canvas.hunks.size(), trackRow);
-        float paneScrollY = DiffCanvasMath.mapPaneScrollY(anchorHunk, trackRow, canvas.hunks.size(),
-                canvas.hunkScrollStartRow,
-                leftPane ? canvas.hunkLeftStartRow : canvas.hunkRightStartRow,
-                leftPane ? canvas.hunkLeftEndRow : canvas.hunkRightEndRow,
-                canvas.rowHeight);
-
-        for (int row = Math.max(start.visualRow, 0); row <= Math.min(end.visualRow,
-                startRows[lines.size()] - 1); row++) {
-            float yTop = row * canvas.rowHeight - paneScrollY;
-            if (yTop + canvas.rowHeight < 0 || yTop > getHeight()) continue;
-            int lineIndex = DiffCanvasMath.findLineForVisualRow(startRows, row);
-            DualDiffCanvasView.PaneLine line = lines.get(lineIndex);
-            int maxLen = Math.min(line.text.length(), DualDiffCanvasView.MAX_RENDERED_CHARS_PER_LINE);
-            int sliceStart = canvas.wordWrap ? (row - startRows[lineIndex]) * canvas.charsPerLine : 0;
-            int sliceEnd = Math.min(maxLen, canvas.wordWrap ? sliceStart + canvas.charsPerLine
-                    : (int) Math.ceil((textX + (contentRight - canvas.gutterWidth) * 0.5f) / charW));
+        DualDiffCanvasSelectionPos start = startPos();
+        DualDiffCanvasSelectionPos end = endPos();
+        DiffSelectionColumn col = column();
+        if (col.isEmpty()) return;
+        float[] startHandle = col.pointAt(start);
+        float[] endHandle = col.pointAt(end);
+        c.save();
+        c.clipRect(col.left, 0, col.right, getHeight());
+        for (int row = Math.max(start.visualRow, 0); row <= Math.min(end.visualRow, col.totalRows() - 1); row++) {
+            float[] g = col.lineGeometry(row);
+            if (g == null) continue;
+            int sliceStart = (int) g[0];
+            int sliceEnd = (int) g[1];
+            float yTop = g[3];
+            if (yTop + col.rowHeight < 0 || yTop > getHeight()) continue;
             int from = Math.max(sliceStart, row == start.visualRow ? start.offset : sliceStart);
             int to = Math.min(sliceEnd, row == end.visualRow ? end.offset : sliceEnd);
+            float x1 = g[2] + (from - sliceStart) * col.charW;
+            float x2 = g[2] + (to - sliceStart) * col.charW;
             if (to <= from) continue;
-            float drawX = canvas.wordWrap ? textX : textX - paneScrollX + sliceStart * charW;
-            float x1 = drawX + (from - sliceStart) * charW;
-            float x2 = drawX + (to - sliceStart) * charW;
-            c.drawRect(x1, yTop, x2, yTop + canvas.rowHeight, selectionPaint);
-            if (row == start.visualRow) startHandle = new float[]{x1, yTop, yTop + canvas.rowHeight};
-            if (row == end.visualRow) endHandle = new float[]{x2, yTop, yTop + canvas.rowHeight};
+            c.drawRect(x1, yTop, x2, yTop + col.rowHeight, selectionPaint);
         }
+        c.restore();
         if (startHandle != null) drawHandle(c, startHandle[0], startHandle[1], startHandle[2], true);
         if (endHandle != null) drawHandle(c, endHandle[0], endHandle[1], endHandle[2], false);
     }
-
     @Nullable
-    private float[] handlePoint(Pos pos, boolean isStart) {
-        if (pos == null || canvas == null) return null;
-        List<DualDiffCanvasView.PaneLine> lines = side == SIDE_LEFT ? canvas.leftLines : canvas.rightLines;
-        int[] startRows = side == SIDE_LEFT ? canvas.leftLineStartRow : canvas.rightLineStartRow;
-        if (lines.isEmpty() || startRows.length < 2) return null;
-        float charW = Math.max(1f, canvas.textPaint.measureText("M"));
-        float contentRight = canvas.getWidth() - canvas.minimapWidth;
-        float rightPaneStart = (contentRight + canvas.gutterWidth) * 0.5f;
-        float paneScrollX = side == SIDE_LEFT ? canvas.leftScrollX : canvas.rightScrollX;
-        float textX = side == SIDE_LEFT ? canvas.panePaddingH : rightPaneStart + canvas.panePaddingH;
-        float trackRow = canvas.scrollY / canvas.rowHeight;
-        int anchorHunk = DiffCanvasMath.findHunkForTrackRow(
-                canvas.hunkScrollStartRow, canvas.hunks.size(), trackRow);
-        float paneScrollY = DiffCanvasMath.mapPaneScrollY(anchorHunk, trackRow, canvas.hunks.size(),
-                canvas.hunkScrollStartRow,
-                side == SIDE_LEFT ? canvas.hunkLeftStartRow : canvas.hunkRightStartRow,
-                side == SIDE_LEFT ? canvas.hunkLeftEndRow : canvas.hunkRightEndRow,
-                canvas.rowHeight);
-        int lineIndex = DiffCanvasMath.findLineForVisualRow(startRows, pos.visualRow);
-        int sliceStart = canvas.wordWrap ? (pos.visualRow - startRows[lineIndex]) * canvas.charsPerLine : 0;
-        float drawX = canvas.wordWrap ? textX : textX - paneScrollX + sliceStart * charW;
-        float x = drawX + (pos.offset - sliceStart) * charW;
-        float yTop = pos.visualRow * canvas.rowHeight - paneScrollY;
-        return new float[]{x, yTop, yTop + canvas.rowHeight};
-    }
-
+    private float[] handlePoint(DualDiffCanvasSelectionPos pos) { return column().pointAt(pos); }
     private void drawHandle(Canvas c, float tipX, float lineTop, float lineBottom, boolean isStart) {
         c.drawLine(tipX, lineTop, tipX, lineBottom, caretPaint);
         dropletPath.reset();
@@ -440,22 +355,20 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         c.drawPath(dropletPath, handlePaint);
         c.restore();
     }
-
     private String selectedText() {
         if (side == SIDE_NONE || canvas == null || startPos() == null || endPos() == null) return "";
-        Pos start = startPos();
-        Pos end = endPos();
-        List<DualDiffCanvasView.PaneLine> lines = side == SIDE_LEFT ? canvas.leftLines : canvas.rightLines;
-        int[] startRows = side == SIDE_LEFT ? canvas.leftLineStartRow : canvas.rightLineStartRow;
-        if (lines.isEmpty() || startRows.length < 2) return "";
+        DualDiffCanvasSelectionPos start = startPos();
+        DualDiffCanvasSelectionPos end = endPos();
+        DiffSelectionColumn col = column();
+        if (col.isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
         for (int row = start.visualRow; row <= end.visualRow; row++) {
-            if (row < 0 || row >= startRows[lines.size()]) break;
-            int lineIndex = DiffCanvasMath.findLineForVisualRow(startRows, row);
-            String text = lines.get(lineIndex).text;
-            int sliceStart = canvas.wordWrap ? (row - startRows[lineIndex]) * canvas.charsPerLine : 0;
-            int sliceEnd = Math.min(text.length(), canvas.wordWrap
-                    ? sliceStart + canvas.charsPerLine : text.length());
+            if (row < 0 || row >= col.totalRows()) break;
+            float[] g = col.lineGeometry(row);
+            if (g == null) break;
+            String text = col.lines.get((int) g[4]).text;
+            int sliceStart = (int) g[0];
+            int sliceEnd = (int) g[1];
             int from = Math.max(sliceStart, row == start.visualRow ? start.offset : sliceStart);
             int to = Math.min(sliceEnd, row == end.visualRow ? end.offset : sliceEnd);
             if (to > from) sb.append(text, from, to);
@@ -463,7 +376,6 @@ public final class DualDiffCanvasSelectionOverlay extends View {
         }
         return sb.toString();
     }
-
     private void ensureActionMode() {
         if (actionMode != null) return;
         ActionMode.Callback2 callback = new ActionMode.Callback2() {
@@ -477,12 +389,10 @@ public final class DualDiffCanvasSelectionOverlay extends View {
                         .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
                 return true;
             }
-
             @Override
             public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
                 return true;
             }
-
             @Override
             public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
                 int id = item.getItemId();
@@ -497,20 +407,18 @@ public final class DualDiffCanvasSelectionOverlay extends View {
                 }
                 if (id == MENU_SHARE_ID) {
                     share(selectedText());
+                    clearSelection();
                     return true;
                 }
                 return false;
             }
-
             @Override
             public void onGetContentRect(ActionMode mode, View view, Rect outRect) {
                 computeFloatingBarRect(outRect);
             }
-
             @Override
             public void onDestroyActionMode(ActionMode mode) {
-                actionMode = null;
-                clearSelection();
+                if (actionMode == mode) { actionMode = null; clearSelection(); }
             }
         };
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -519,82 +427,63 @@ public final class DualDiffCanvasSelectionOverlay extends View {
             actionMode = startActionMode(callback);
         }
     }
-
     private void selectAll() {
         if (canvas == null || side == SIDE_NONE) return;
-        List<DualDiffCanvasView.PaneLine> lines = side == SIDE_LEFT ? canvas.leftLines : canvas.rightLines;
-        int[] startRows = side == SIDE_LEFT ? canvas.leftLineStartRow : canvas.rightLineStartRow;
-        if (lines.isEmpty() || startRows.length < 2) return;
-        int lastRow = startRows[lines.size()] - 1;
-        int lastOffset = lines.get(lines.size() - 1).text.length();
-        anchor = new Pos(0, 0, 0);
-        focus = new Pos(lines.size() - 1, lastRow, lastOffset);
+        DiffSelectionColumn col = column();
+        if (col.isEmpty()) return;
+        int lastRow = col.totalRows() - 1;
+        int lastOffset = col.lines.get(col.lines.size() - 1).text.length();
+        anchor = new DualDiffCanvasSelectionPos(0, 0, 0);
+        focus = new DualDiffCanvasSelectionPos(col.lines.size() - 1, lastRow, lastOffset);
+        barFollowsHandle = false;
+        if (actionMode != null) actionMode.invalidateContentRect();
         invalidate();
     }
-
     /** Matches DiffSelectionOverlayView: system places the floating bar above this selection rect. */
     private void computeFloatingBarRect(@NonNull Rect outRect) {
-        Pos start = startPos();
-        Pos end = endPos();
-        if (start == null || end == null || canvas == null) return;
-        float[] a = handlePoint(start, true);
-        float[] b = handlePoint(end, false);
-        float contentRight = canvas.getWidth() - canvas.minimapWidth;
-        float paneWidth = (contentRight - canvas.gutterWidth) * 0.5f;
-        int colLeft = Math.round(side == SIDE_LEFT ? 0f : paneWidth + canvas.gutterWidth);
-        int colRight = Math.round(side == SIDE_LEFT ? paneWidth : contentRight);
+        DualDiffCanvasSelectionPos start = startPos();
+        DualDiffCanvasSelectionPos end = endPos();
+        if (start == null || end == null || canvas == null) { outRect.setEmpty(); return; }
+        float[] a = handlePoint(start);
+        float[] b = handlePoint(end);
+        DiffSelectionColumn col = column();
+        int colLeft = Math.round(col.left);
+        int colRight = Math.round(col.right);
         int margin = Math.round(8f * getResources().getDisplayMetrics().density);
         int h = Math.max(1, getHeight());
-        if (a == null || b == null) {
+        float[] first = a != null ? a : b;
+        float[] last = b != null ? b : a;
+        if (first == null || last == null) {
             outRect.set(colLeft, margin, colRight, h - margin);
             return;
         }
-        int top = Math.max(margin, Math.min((int) a[1], (int) b[1]));
-        int bottom = Math.min(h - margin, Math.max((int) a[2], (int) b[2]));
+        // While a handle is dragged the system centres the floating bar on the
+        // content rect, so keep the rect narrow around the visible active handle.
+        if (barFollowsHandle) {
+            float[] hp = draggingStart ? a : b;
+            if (hp == null) hp = draggingStart ? b : a;
+            int hx = Math.round(hp[0]);
+            int hy = Math.max(margin, Math.round(hp[1]));
+            int left = Math.max(colLeft, hx - margin);
+            int right = Math.min(colRight, hx + margin);
+            outRect.set(left, hy, Math.max(left + 1, right), hy + 1);
+            return;
+        }
+        int top = Math.max(margin, Math.min((int) first[1], (int) last[1]));
+        int bottom = Math.min(h - margin, Math.max((int) first[2], (int) last[2]));
         outRect.set(colLeft, top, colRight, Math.max(top + 1, bottom));
     }
-
-    public void clearSelection() {
-        side = SIDE_NONE;
-        anchor = null;
-        focus = null;
-        initialDrag = false;
-        stopEdgeScroll();
-        if (actionMode != null) {
-            ActionMode mode = actionMode;
-            actionMode = null;
-            mode.finish();
-        }
-        invalidate();
+    @Override
+    protected void onDetachedFromWindow() {
+        clearSelection();
+        super.onDetachedFromWindow();
     }
-
-    private void copy(String text) {
-        ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null && !text.isEmpty()) cm.setPrimaryClip(ClipData.newPlainText("diff_selection", text));
-    }
-
+    public void clearSelection() { side = SIDE_NONE; cachedColumn = null; anchor = null; focus = null; initialDrag = false; draggingHandle = false; pendingHandle = false; barFollowsHandle = false; stopEdgeScroll(); if (actionMode != null) { ActionMode mode = actionMode; actionMode = null; mode.finish(); } invalidate(); }
+    private void copy(String text) { ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE); if (cm != null && !text.isEmpty()) cm.setPrimaryClip(ClipData.newPlainText("diff_selection", text)); }
     private void share(String text) {
         if (text.isEmpty()) return;
         Intent intent = new Intent(Intent.ACTION_SEND).setType("text/plain");
         intent.putExtra(Intent.EXTRA_TEXT, text);
         getContext().startActivity(Intent.createChooser(intent, getContext().getString(R.string.share)));
-    }
-
-    private static final class Pos implements Comparable<Pos> {
-        final int lineIndex;
-        final int visualRow;
-        final int offset;
-
-        Pos(int lineIndex, int visualRow, int offset) {
-            this.lineIndex = lineIndex;
-            this.visualRow = visualRow;
-            this.offset = Math.max(0, offset);
-        }
-
-        @Override
-        public int compareTo(Pos other) {
-            if (visualRow != other.visualRow) return Integer.compare(visualRow, other.visualRow);
-            return Integer.compare(offset, other.offset);
-        }
     }
 }

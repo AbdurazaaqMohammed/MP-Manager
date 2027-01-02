@@ -1548,7 +1548,7 @@ public class CompareTextActivity extends BaseActivity {
             selectionOverlay.clearSelection();
             return;
         }
-        super.onBackPressed();
+        io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay.clearSelectionFor(diffCanvasView); super.onBackPressed();
     }
 
     void persistZoomScale(float scale) {
