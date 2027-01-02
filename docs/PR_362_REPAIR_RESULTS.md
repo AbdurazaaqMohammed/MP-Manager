@@ -5,6 +5,57 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## Media controls tap timing repair
+
+The clean merged PR #429 media group completed seven methods with three failures.
+Two methods failed the settings-button visibility check, and PiP expansion failed in Black mode.
+Log: `build/pr362-media-clean429-api36.log`.
+The timing diagnostic reproduced a long press before the delayed tap release reached the player.
+The player received both events but did not confirm the second tap.
+The diagnostic method failed its unchanged settings-button assertion.
+
+Log: `build/pr362-media-tap-timing.log`.
+Timing record: `build/pr362-media-tap-timing-excerpt.txt`.
+The fixture now dispatches tap-down and tap-up through the video view in one main-thread callback.
+The fixture retains the real gesture listener and control visibility assertions.
+Direct view dispatch does not verify system input routing.
+The final source contains no temporary production logging or state probes.
+
+The repaired ordered media group passed all seven methods in 195.305 seconds.
+Log: `build/pr362-media-tap-final-ordered-api36.log`.
+The parser returned zero with complete records, no failures, and no skips.
+The group includes player dialogs, navigation, PiP, and the mini-player.
+The separate intermittent PiP expansion failure remains open.
+The active merged PR #427 full run predates this fixture repair.
+
+The build and host gates returned zero with forty-four passing tests, including cached results.
+Log: `build/pr362-media-tap-final-build.log`.
+The UI audit returned zero with no violations across one Java file.
+Design review: extend the existing test helper without changing production behavior, dependencies, or public APIs.
+The fixture preserves preferences, dialog assertions, playback restoration checks, and subtitle callbacks.
+
+The [media tap evidence archive](evidence/pr362-media-tap-evidence.zip) contains eighteen files and a hash manifest.
+Archive integrity and every manifest hash passed verification.
+The archive SHA-256 equals 75e4fe082aad770effa78fb030d2d96285aa18431059107300a4165791b262f6.
+
+PR #429 merged at `553faa3794b85c1f974bd8866e18403bcb011444` after CI run `53322954950` passed.
+Its post-merge compliance command returned zero with six passing tests.
+Log: `build/pr429-post-merge-compliance.log`.
+The settings class and its preceding classes passed eight methods in 187.01 seconds.
+Log: `build/pr362-settings-clear-ordered-api36.log`.
+The parser returned zero with complete records, no failures, and no skips.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 install -r app/build/outputs/apk/lite/debug/app-lite-debug.apk
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerNavigationInstrumentedTest,io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerPipInstrumentedTest,io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialogInstrumentedTest build/pr362-media-tap-final-ordered-api36
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
+python build/pr362-bundle-media-tap.py
+```
+
 ## Settings capture retained focus repair
 
 The API 36 controlled focus transition reproduced the exact Black surface failure at `#1F1F1F`.
