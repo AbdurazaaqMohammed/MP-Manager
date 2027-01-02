@@ -630,11 +630,11 @@ PR #419 merged the Back-event fixture repair at `7cd2a943b` after CI run `532816
 Its post-merge compliance command returned zero with six cached passing tests.
 The repaired API 36 Logcat group passed six methods.
 The Web Preview helper passed on API 36 in 186.291 seconds with an eight-minute test limit.
-The complete PR #413 run passed 133 of the 134 mapped original failures.
-The PR #416 run passed the remaining LAN case after its observer repair.
+The complete PR #416 run passed all 134 mapped original failures.
+Five mappings retain the documented changed-contract limits.
 
 The latest API 36 full run includes all merged fixture repairs and allows eight minutes per method.
-The earlier PR #416 run continues with its original APKs and four-minute limit.
+The complete PR #416 run used its original APKs and four-minute limit.
 The complete device matrix remains open.
 
 The PR #419 run failed the AAPT2 download callback assertion after 180 seconds.
@@ -647,6 +647,17 @@ The same full run later failed MuPDF text extraction because its PDF cache fixtu
 The fixture now uses private files and deletes its PDF after the test.
 The API 31 payload feedback and MuPDF group passed all three methods.
 The original full-run failure remains separate from that focused result.
+
+PR #421 merged the MuPDF fixture repair at `9d7bbd713` after CI run `53289845540` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The complete PR #416 run recorded 1,196 passes, one Logcat failure, and ten assumption skips.
+The latest full run includes all merged test repairs and preserves the eight-minute method limit.
+The PR #419 full run continues separately with its original APKs.
+The API 36 AAPT2 ordered replay passed eleven methods and skipped one.
+
+The API 36 payload feedback and MuPDF group passed all three methods.
+The earlier AAPT2 download failure remains unexplained.
+Complete application acceptance remains open.
 
 
 ## 3. Repair order
