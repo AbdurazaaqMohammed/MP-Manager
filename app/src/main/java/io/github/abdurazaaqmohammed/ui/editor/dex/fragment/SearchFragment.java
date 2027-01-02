@@ -785,11 +785,6 @@ public class SearchFragment extends Fragment {
             return;
         }
         searchResults = activity.searchNodes;
-        lastSearchQuery = query;
-        lastSearchType = "String";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = true;
         searchResults.clear();
         currentQuery = null;
         if (adapter != null) adapter.refreshVisibleNodes();
@@ -821,31 +816,18 @@ public class SearchFragment extends Fragment {
         List<String> needles = new ArrayList<>();
         for (String d : defining) needles.add(d + "->" + methodName + "(");
         String display = "usages of " + methodName + proto;
-        lastSearchQuery = "->" + methodName + "(";
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
-        } catch (Exception ignored) {
-        }
+        String highlight = "->" + methodName + "(";
         searchResults.clear();
         currentQuery = null;
         if (adapter != null) adapter.refreshVisibleNodes();
         updateUIState();
-        new UsageSearchTask(this, UsageSearchTask.KIND_METHOD, needles, -1, display, "->" + methodName + "(", slashClass, methodName, proto, defining).start();
+        new UsageSearchTask(this, UsageSearchTask.KIND_METHOD, needles, -1, display, highlight, slashClass, methodName, proto, defining).start();
     }
 
     public void runOverrideSearch(String slashClass, String methodName, String proto) {
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity == null || activity.classTree == null || methodName == null || proto == null) return;
         String display = "overrides of " + methodName + proto;
-        lastSearchQuery = display;
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
         searchResults.clear();
         currentQuery = null;
         if (adapter != null) adapter.refreshVisibleNodes();
@@ -860,55 +842,34 @@ public class SearchFragment extends Fragment {
         List<String> needles = new ArrayList<>();
         needles.add(declaring + "->" + fieldName + ":");
         String display = mode == 1 ? "get usages of " + fieldName : mode == 2 ? "put usages of " + fieldName : "usages of " + fieldName;
-        lastSearchQuery = "->" + fieldName + ":";
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
-        } catch (Exception ignored) {
-        }
+        String highlight = "->" + fieldName + ":";
         searchResults.clear();
         currentQuery = null;
         if (adapter != null) adapter.refreshVisibleNodes();
         updateUIState();
         Set<String> defining = new HashSet<>();
         defining.add(declaring);
-        new UsageSearchTask(this, UsageSearchTask.KIND_FIELD, needles, mode, display, "->" + fieldName + ":", slashClass, fieldName, fieldType, defining).start();
+        new UsageSearchTask(this, UsageSearchTask.KIND_FIELD, needles, mode, display, highlight, slashClass, fieldName, fieldType, defining).start();
     }
 
     public void runClassUsageSearch(String slashClass) {
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity == null || activity.classTree == null || slashClass == null) return;
+        String type = DexUsageHelper.toType(slashClass);
         List<String> needles = new ArrayList<>();
-        needles.add(DexUsageHelper.toType(slashClass));
+        needles.add(type);
         String display = "usages of " + slashClass.replace('/', '.');
-        lastSearchQuery = DexUsageHelper.toType(slashClass);
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
-        } catch (Exception ignored) {
-        }
         searchResults.clear();
         currentQuery = null;
         if (adapter != null) adapter.refreshVisibleNodes();
         updateUIState();
-        new UsageSearchTask(this, UsageSearchTask.KIND_CLASS, needles, -1, display, DexUsageHelper.toType(slashClass), slashClass, null, null, null).start();
+        new UsageSearchTask(this, UsageSearchTask.KIND_CLASS, needles, -1, display, type, slashClass, null, null, null).start();
     }
 
     public void runSubclassSearch(String slashClass) {
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity == null || activity.classTree == null || slashClass == null) return;
         String display = "subclasses of " + slashClass.replace('/', '.');
-        lastSearchQuery = display;
-        lastSearchType = "Class name";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
         searchResults.clear();
         currentQuery = null;
         if (adapter != null) adapter.refreshVisibleNodes();
