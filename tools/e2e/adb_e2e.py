@@ -190,9 +190,11 @@ def main():
     need(wait_tap("Android", 5), "tap Android")
     need(wait_tap("data", 5), "tap data")
     time.sleep(3)
+    shot("permission")
+    # The permission request covers the setup window, so answer it first.
+    need(wait_tap("Allow", 5), "notification permission is requested")
     shot("setup-window")
     need(find("Wireless debugging access") is not None, "setup window opens")
-    need(wait_tap("Allow", 5), "notification permission is requested")
 
     enter_code(pairing_code())
     launch()
