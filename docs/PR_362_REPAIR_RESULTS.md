@@ -913,3 +913,361 @@ adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class 
 The Linux command used a copied NDK JNI header under `build/`.
 The first Linux attempt failed because this WSL distribution has no JDK headers.
 Design review: repair the existing runner, retain interfaces, and add no dependencies.
+
+
+## Translation feedback fixture isolation
+
+PR #399 merged at `837d9ad24` after CI run `53186013649` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr399-post-merge-compliance.log`.
+The API 36 full run later repeated the translation invalid-path feedback failure.
+The fixture previously waited for its controller before the ARSC model finished loading.
+The activity can show its first-use hint after that asynchronous load.
+The fixture now suppresses and restores that hint preference.
+The fixture waits for the parsed model and owns a unique private ARSC file.
+Cleanup removes the fixture and its backup.
+The assertion now reports observed Toast text when feedback remains missing.
+The four-second feedback limit and behavioral assertions remain unchanged.
+This setup repair does not establish the cause of every ordered feedback failure.
+
+The unchanged API 31 class passed three tests in 21.441 seconds.
+The repaired signing and translation group passed nine tests in 82.126 seconds on API 31.
+Logs: `build/pr362-translation-api31-baseline.log` and `build/pr362-translation-isolated-group.log`.
+The test APK build returned zero.
+Log: `build/pr362-translation-isolation-build.log`.
+The architecture, design, and line-count command returned zero with forty-four cached passing tests.
+Log: `build/pr362-translation-isolation-host.log`.
+The UI audit and diff check returned zero.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-isolated-group.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/re/apk/TranslationExportFeedbackInstrumentedTest.java
+```
+
+The instrumentation shell command returned zero with complete passing protocol records.
+Design review: reuse existing preference isolation and model readiness checks without changing production behavior.
+Both full runs continue with their original APKs.
+Keep their failures separate from focused passes.
+
+## Broader feedback and plugin verification
+
+PR #400 merged at `7dba45b3c` after CI run `53189639707` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr400-post-merge-compliance.log`.
+The API 31 feedback replay passed all fifty-two tests in 464.247 seconds.
+The parser confirmed complete protocol records without failures or skips.
+The instrumentation shell and parser commands returned zero.
+Log: `build/pr362-translation-broad-api31.log`.
+The replay includes the Ukrainian fixture, MCP rules, ARSC dialogs, signing, translation feedback, and Frida dialogs.
+The test APK includes the PR #400 setup repair.
+The same API 36 group passed all fifty-two tests in 366.902 seconds.
+The parser confirmed complete protocol records without failures or skips.
+The instrumentation shell and parser commands returned zero.
+Log: `build/pr362-translation-broad-api36-latest.log`.
+This result does not replace either full-suite result.
+
+The API 31 plugin replay passed seven tests in 1.641 seconds after sample installation.
+The sample APK build returned zero.
+Logs: `build/pr362-samples-build.log` and `build/pr362-plugin-provisioned-api31.log`.
+The active API 36 full suite lacks those sample APKs.
+Its seven missing-plugin failures remain in that run's result.
+
+Executed commands:
+
+```powershell
+adb -s emulator-5556 install -r samples/plugin-sample/build/outputs/apk/debug/plugin-sample-debug.apk
+adb -s emulator-5556 install -r samples/theme-sample/build/outputs/apk/debug/theme-sample-debug.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-plugin-provisioned-api31.log 2>&1'
+$classes = (Get-Content -Raw build/pr362-locale-cascade-classes.txt).Trim()
+adb -s emulator-5556 shell "am instrument -w -r -e timeout_msec 240000 -e class $classes io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-broad-api31.log 2>&1"
+adb -s emulator-5556 pull /sdcard/pr362-translation-broad-api31.log build/pr362-translation-broad-api31.log
+python "$env:TEMP/opencode/pr362-review/parse-instrumentation.py" build/pr362-translation-broad-api31.log build/pr362-translation-broad-api31-result
+adb -s emulator-5556 shell "am instrument -w -r -e timeout_msec 240000 -e class $classes io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-broad-api36-latest.log 2>&1"
+adb -s emulator-5556 pull /sdcard/pr362-translation-broad-api36-latest.log build/pr362-translation-broad-api36-latest.log
+python "$env:TEMP/opencode/pr362-review/parse-instrumentation.py" build/pr362-translation-broad-api36-latest.log build/pr362-translation-broad-api36-latest-result
+```
+
+The selector file contains the eighteen classes named by the replay log.
+The spare emulator used API 31 first and API 36 later.
+Design review: retain behavioral assertions and provision the existing sample dependencies.
+
+## Playback controls and longer ordered replay
+
+The API 36 full suite failed while the media fixture waited for hidden playback controls.
+The player hides video controls after five seconds of inactivity.
+The fixture now taps the visible video area before waiting for those controls.
+The settings chain deliberately waits for inactivity to exercise this interaction.
+The repair retains font, theme, persistence, recreation, and actual Back assertions.
+The API 36 media class passed three tests in 43.626 seconds.
+The media and reader picker group then passed four tests in 85.281 seconds.
+The parser confirmed complete records without failures or skips for both runs.
+Both instrumentation shell commands and parser commands returned zero.
+Logs: `build/pr362-media-controls-api36.log` and `build/pr362-media-reader-api36.log`.
+
+The test APK build and host gates returned zero.
+All forty-four architecture, design, and line-count tests passed.
+Log: `build/pr362-media-controls-build.log`.
+The UI audit reported zero violations.
+The STE100 and diff checks returned zero.
+Design review: use the existing UI Automator dependency and preserve production behavior.
+
+The longer API 36 replay completed 211 methods in 1,773.803 seconds.
+It recorded 206 passes, one failure, and four assumption skips.
+The parser returned one and confirmed complete protocol records.
+The AAPT2 consent download did not invoke its callback within the existing limit.
+The later AAPT2 integration tests, settings tests, and Open With test passed.
+This result does not resolve the earlier full-run failures.
+Log: `build/pr362-first211-final.log`.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-controls-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-reader-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
+```
+
+## Completed API 36 run and merged replay
+
+PR #401 merged at `570c383a3` after CI run `53200654806` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr401-post-merge-compliance.log`.
+The API 36 full run completed 1,207 methods in 12,509.755 seconds.
+It recorded 1,184 passes, thirteen failures, and ten assumption skips.
+The parser confirmed complete records and returned one.
+The run used the PR #397 source before the native flush, translation setup, and media fixture repairs.
+Log: `build/pr362-api36-merged-full-final.log`.
+
+| Failed concern | Count | Later evidence |
+| --- | ---: | --- |
+| AAPT2 link | 1 | Later integration replays passed; the original exit-one cause remains unresolved |
+| Black settings body | 1 | Screenshot shows gray; the longer replay and latest selected replay passed |
+| Open With Back | 1 | The longer replay and latest selected replay passed |
+| Sample plugin absent | 7 | The provisioned latest selected replay passed |
+| Translation invalid-path feedback | 1 | The repaired fifty-two-test groups passed on API 31 and API 36 |
+| Hidden media controls | 1 | The repaired media class and grouped replays passed |
+| Reader picker roots | 1 | Later grouped replays passed; the original shared-process failure remains unresolved |
+
+The latest selected API 36 replay completed thirty-four methods in 241.141 seconds.
+It recorded thirty-three passes, one assumption skip, and zero failures.
+The parser confirmed complete records and returned zero.
+Log: `build/pr362-full-failures-latest-api36.log`.
+This replay covers all thirteen full-run failures through their owning classes.
+Do not replace the full-run result with this selected replay.
+
+The broader media and reader group completed seventeen methods.
+Sixteen passed; PiP expansion failed in the light theme.
+Log: `build/pr362-media-reader-ordered-api36.log`.
+The unchanged PiP class then passed alone in 27.92 seconds.
+The six-method media group later passed in 82.045 seconds.
+Logs: `build/pr362-pip-alone-api36.log` and `build/pr362-pip-ordered-retry-api36.log`.
+The intermittent PiP failure remains distinct from the media fixture repair.
+
+A new API 36 full run uses the merged repairs and both sample packages.
+It retains the OCR models, disposable public volume, notification permission, and Samba port reversal.
+The API 37 run retains its earlier source and known locale contamination.
+Neither active run establishes complete acceptance.
+
+The new API 36 APK hashes are:
+
+| APK | SHA-256 |
+| --- | --- |
+| App | `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4` |
+| Test | `b2d0b55f223d3697adc965483dca3840c5e1a7f30a5547e4306398308841fd80` |
+
+Executed full-run command:
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-api36-latest-full.log 2>&1'
+```
+
+## Boot fixture storage and original failure mapping
+
+The new API 36 full run lost the boot fixture's `seed` file during CPIO creation.
+The fixture used the application cache, which MainActivity destruction clears.
+The failure does not identify the deleting caller conclusively.
+The fixture now uses private file storage through the existing TemporaryFolder rule.
+The rule retains automatic fixture cleanup.
+The repair changes no production code or behavioral assertion.
+The ordered boot feedback and round-trip group passed six tests in 20.42 seconds on API 36.
+The parser confirmed complete records without failures or skips and returned zero.
+Log: `build/pr362-boot-private-fixture-api36.log`.
+The test APK build returned zero.
+Log: `build/pr362-boot-private-fixture-build.log`.
+The architecture, design, and line-count command returned zero with forty-four cached passing tests.
+Log: `build/pr362-boot-private-host.log`.
+The UI audit reported zero violations.
+Design review: reuse private storage and the existing fixture lifecycle without adding dependencies.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.boot.BootInspectFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.boot.MagiskBootRoundTripInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-boot-private-fixture-api36.log 2>&1'
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/boot/MagiskBootRoundTripInstrumentedTest.java
+```
+
+The original 134 failing methods map to current tests in the completed API 36 run.
+That run passed 127 mapped tests and failed seven missing-plugin tests.
+Five mappings use the updated test contracts from `ed37a6078`.
+Those contracts cover progress ownership, password validation, pane selection, and recording-panel theme roles.
+These mappings do not establish identical assertions or equivalent environments.
+The provisioned selected replay later passed all seven plugin tests.
+Keep those passes separate from the complete run's missing-plugin failures.
+Mapping: `build/pr362-original-failures-api36-mapping.json`.
+
+
+## Completed API 37 run and settings diagnostics
+
+PR #403 merged the private boot fixture repair at `1ddbe92da` after CI run `53204944648` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr403-post-merge-compliance.log`.
+The active API 36 full run predates this fixture repair.
+
+The earlier API 37 full run completed all 1,207 protocol records.
+It recorded 883 passes, 312 failures, and twelve assumption skips.
+The parser confirmed complete records and returned one.
+The run used source `9691280c8` before the locale repair and later grouped repairs.
+It retained Ukrainian application locales after the language-pack fixture.
+It also lacked staged OCR models and reliable DNS.
+These conditions prevent complete application acceptance.
+The terminal failure summary truncates, but every method has a complete protocol record.
+Log: `build/pr362-api37-updated-full-final.log`.
+Report: `build/pr362-api37-updated-full-final-result.json`.
+
+The repeated API 36 Black settings failure still requires a confirmed cause.
+The screenshot shows a gray body with black toolbar and navigation surfaces.
+The diagnostic selected replay completed 211 methods in 1,778.057 seconds.
+It recorded 207 passes, four assumption skips, and zero failures.
+The parser confirmed complete records and returned zero.
+Its method order matches the first 211 methods in the active full run exactly.
+Log: `build/pr362-settings-diag-first211-final.log`.
+
+The settings class passed four tests at 1080 by 2400 pixels in 68.4 seconds.
+It also passed four tests with system night mode disabled in 73.172 seconds.
+Eight separate rendered-chrome repetitions each passed their single method.
+The eighth repetition took 20.279 seconds.
+Logs: `build/pr362-settings-diag-tall.log`, `build/pr362-settings-diag-day.log`, and `build/pr362-settings-repeat-1.log` through `-8.log`.
+These selected passes do not resolve the repeated full-run failure.
+A separate full-discovery diagnostic run now records view contexts, surface colors, and backgrounds.
+No production theme change follows from the current evidence.
+
+
+The API 37 settings probe returned `Process crashed` before reporting any test start after a cold boot.
+The startup log records an application startup ANR and a System UI ANR.
+The emulator also repeatedly restarted NFC and UWB system services.
+No test result establishes a settings defect from this probe.
+Logs: `build/pr362-settings-api37-coldboot.log` and `build/pr362-api37-coldboot-logcat.txt`.
+The spare API 37 emulator is now closed.
+
+
+The full-discovery diagnostic run passed all four settings methods on the spare API 36 emulator.
+Its captured Black body pixel is `#000000`, matching the resolved surface and window background.
+Both API 36 devices use the same app APK hash recorded above.
+Logs: `build/pr362-settings-full-surfaces.log` and `build/pr362-settings-diag-full-live.log`.
+Image: `build/pr362-settings-full-images/myapp_black.png`.
+The same diagnostic run failed the stale-root-preference status assertion later.
+That failure remains separate from the settings rendering investigation.
+The main API 36 full run still retains its repeated gray-body failure.
+
+The diagnostic change preserves every assertion and adds view details to the Black pixel failure.
+The architecture, design, and line-count command returned zero with forty-four cached passing tests.
+Log: `build/pr362-settings-diagnostics-host.log`.
+The UI audit returned zero with zero violations across one Java file.
+The STE100 check and `git diff --check` returned zero.
+Design review: reuse the existing screenshot test and theme resolution without adding production behavior or dependencies.
+
+Executed checks:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/MainSettingsThemeInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_REPAIR_RESULTS.md docs/PR_362_FOLLOW_UP_FIXES.md
+git diff --check
+```
+
+
+## Runtime fixture independence
+
+PR #404 merged the settings diagnostics at `cc710697f` after CI run `53217611306` passed.
+The post-merge compliance command returned zero with six passing tests.
+Log: `build/pr404-post-merge-compliance.log`.
+The spare full-discovery run stopped deliberately after collecting settings diagnostics.
+Its preserved snapshot contains 345 complete methods: 339 passes, two failures, and four assumption skips.
+The parser returned one because the run lacks terminal completion.
+Log: `build/pr362-settings-diag-stopped.log`.
+Keep this partial run separate from complete suite evidence.
+
+The spare run exposed an obsolete MuPDF assertion about the independent DjVu pack.
+The MuPDF test now checks its own installation, PDF text extraction, and outline result.
+It no longer requires an unrelated DjVu installation.
+The repaired method passed on API 36 in 12.309 seconds.
+Log: `build/pr362-mupdf-fixture-api36.log`.
+
+The stale-root-preference fixture previously treated an unknown root probe as confirmed unavailability.
+A timeout or launch exception leaves the root cache unknown by design.
+The fixture now configures `/system/bin/false` and confirms a completed negative probe through PrivilegeManager.
+It restores the previous command preference and clears the root cache afterward.
+It waits for the unavailable status before checking that status.
+The existing preference, enabled-switch, expanded-group, and rollback assertions remain.
+All five privilege-channel methods passed in 27.767 seconds.
+Log: `build/pr362-privilege-fixture-api36.log`.
+
+The ordered settings, privilege-channel, and MuPDF group passed all ten methods in 108.085 seconds.
+The parser confirmed complete records without failures or skips and returned zero.
+Log: `build/pr362-runtime-fixtures-ordered-api36.log`.
+The test APK and host gate command returned zero with forty-four cached passing tests.
+Log: `build/pr362-runtime-fixtures-build.log`.
+The UI audit returned zero with zero violations across two Java files.
+Design review: use public privilege APIs and independent pack contracts without adding dependencies or production behavior.
+The main full run retains its original APK and failure evidence.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.reader.MupdfPackDeviceTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mupdf-fixture-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.PrivilegeChannelsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-privilege-fixture-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.MainSettingsThemeInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.PrivilegeChannelsInstrumentedTest,io.github.abdurazaaqmohammed.feature.reader.MupdfPackDeviceTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-runtime-fixtures-ordered-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/PrivilegeChannelsInstrumentedTest.java app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/reader/MupdfPackDeviceTest.java
+```
+
+
+## APK metadata fixture storage
+
+PR #405 merged at `b73b6b87b` after CI run `53219769461` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr405-post-merge-compliance.log`.
+
+The later API 36 full run lost the metadata fixture directory before writing `corrupt.apk`.
+The failure reports `ENOENT` beneath the application cache.
+The test now stores its fixture directory under private files and retains its existing cleanup.
+The change preserves callback, invalid-file, replacement, and cache-result assertions.
+All five metadata methods passed on API 24 in 8.258 seconds.
+The parser confirmed complete records without failures or skips and returned zero.
+Log: `build/pr362-metadata-private-api24.log`.
+The test APK and host gate command returned zero with forty-four cached passing tests.
+Log: `build/pr362-metadata-private-build.log`.
+The UI audit returned zero with zero violations across one Java file.
+Design review: reuse private storage and the existing fixture lifecycle without adding production behavior or dependencies.
+Both active full runs retain their original APKs and failure evidence.
+The metadata repair still needs ordered API 36 verification.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5554 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5554 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.ApkMetadataTimingTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-metadata-private-api24.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/apk/ApkMetadataTimingTest.java
+```
