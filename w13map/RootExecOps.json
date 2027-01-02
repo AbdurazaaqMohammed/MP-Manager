@@ -1,0 +1,175 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootExecOps.java",
+ "lines": 360,
+ "members": [
+  {
+   "name": "RootExecOps",
+   "mods": "",
+   "type": "private",
+   "start": 21,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "execute",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 24,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "execute",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 28,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "spawnSu",
+   "mods": "static",
+   "type": "ShellResult",
+   "start": 35,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "spawnSu",
+   "mods": "static",
+   "type": "ShellResult",
+   "start": 48,
+   "end": 50,
+   "doc": "Runs {@code command} as root, forwarding {@link ShellProgress} markers from"
+  },
+  {
+   "name": "spawnSu",
+   "mods": "static",
+   "type": "ShellResult",
+   "start": 61,
+   "end": 156,
+   "doc": "Runs a command, honouring a pause / cancel token while it runs."
+  },
+  {
+   "name": "runSignalCommand",
+   "mods": "static",
+   "type": "void",
+   "start": 164,
+   "end": 172,
+   "doc": "Runs a signal command with root rights."
+  },
+  {
+   "name": "suCommandForFs",
+   "mods": "public",
+   "type": "static String[]",
+   "start": 174,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "suCommandForNs",
+   "mods": "static",
+   "type": "String[]",
+   "start": 183,
+   "end": 190,
+   "doc": ""
+  },
+  {
+   "name": "suCommandForFs",
+   "mods": "static",
+   "type": "String[]",
+   "start": 192,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "executeGlobalNs",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 196,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "executeGlobalNs",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 200,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "executeGlobalNs",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 207,
+   "end": 217,
+   "doc": "Runs a command in the global mount namespace with a pause / cancel token."
+  },
+  {
+   "name": "kickNsProbe",
+   "mods": "public",
+   "type": "static void",
+   "start": 219,
+   "end": 239,
+   "doc": ""
+  },
+  {
+   "name": "prefersGlobalNs",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 241,
+   "end": 246,
+   "doc": ""
+  },
+  {
+   "name": "probeNamespaces",
+   "mods": "static",
+   "type": "boolean",
+   "start": 248,
+   "end": 258,
+   "doc": ""
+  },
+  {
+   "name": "parseCount",
+   "mods": "static",
+   "type": "int",
+   "start": 260,
+   "end": 266,
+   "doc": ""
+  },
+  {
+   "name": "executeFs",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 268,
+   "end": 270,
+   "doc": ""
+  },
+  {
+   "name": "executeFs",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 272,
+   "end": 274,
+   "doc": ""
+  },
+  {
+   "name": "executeFs",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 279,
+   "end": 294,
+   "doc": "Runs a command with a pause / cancel token attached."
+  },
+  {
+   "name": "executeWithInput",
+   "mods": "public",
+   "type": "static ShellResult",
+   "start": 296,
+   "end": 359,
+   "doc": ""
+  }
+ ],
+ "sha": "220ec859a94c"
+}

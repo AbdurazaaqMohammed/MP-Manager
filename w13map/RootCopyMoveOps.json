@@ -1,0 +1,103 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootCopyMoveOps.java",
+ "lines": 195,
+ "members": [
+  {
+   "name": "RootCopyMoveOps",
+   "mods": "",
+   "type": "private",
+   "start": 17,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "isGone",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 21,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "copyFile",
+   "mods": "public",
+   "type": "static void",
+   "start": 25,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "copyFilePreserving",
+   "mods": "public",
+   "type": "static void",
+   "start": 36,
+   "end": 40,
+   "doc": "Copies with mode, ownership and timestamps in one step. Copying and then"
+  },
+  {
+   "name": "copyDir",
+   "mods": "public",
+   "type": "static void",
+   "start": 42,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "copyDirPreserving",
+   "mods": "public",
+   "type": "static void",
+   "start": 48,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "static void",
+   "start": 63,
+   "end": 65,
+   "doc": "Runs every copy in one shell process. Copying item by item cost one"
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "static void",
+   "start": 67,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "copyAllPreserving",
+   "mods": "public",
+   "type": "static void",
+   "start": 74,
+   "end": 111,
+   "doc": "Copies a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "moveAll",
+   "mods": "public",
+   "type": "static void",
+   "start": 122,
+   "end": 124,
+   "doc": "Moves a whole selection in one {@code su} round trip."
+  },
+  {
+   "name": "moveAll",
+   "mods": "public",
+   "type": "static void",
+   "start": 129,
+   "end": 167,
+   "doc": "Moves a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "moveCompletedDespiteError",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 182,
+   "end": 194,
+   "doc": "True when a \"failed\" {@code mv} batch actually landed."
+  }
+ ],
+ "sha": "711bb4e04e71"
+}

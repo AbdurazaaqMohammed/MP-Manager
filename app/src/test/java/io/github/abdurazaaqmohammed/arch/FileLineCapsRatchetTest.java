@@ -186,7 +186,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/data/apk/extract/PackageInstallQueryImpl.java", 858);
         FROZEN_CAPS.put("io/github/abdu/data/settings/main/AppSettingsPrefsAdapter.java", 709);
         FROZEN_CAPS.put("io/github/abdu/domain/files/FileSearch.java", 1276);
-        FROZEN_CAPS.put("io/github/abdu/privilege/internal/RootManager.java", 2577);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ApkResultHandler.java", 820);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/core/UnifiedEditorFragment.java", 4023);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java", 5440);

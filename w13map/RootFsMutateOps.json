@@ -1,0 +1,111 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootFsMutateOps.java",
+ "lines": 205,
+ "members": [
+  {
+   "name": "RootFsMutateOps",
+   "mods": "",
+   "type": "private",
+   "start": 19,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "chmod",
+   "mods": "public",
+   "type": "static void",
+   "start": 22,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "chmodFs",
+   "mods": "public",
+   "type": "static void",
+   "start": 40,
+   "end": 55,
+   "doc": "chmod through the mount-namespace probe. Reading a file's mode uses"
+  },
+  {
+   "name": "chown",
+   "mods": "public",
+   "type": "static void",
+   "start": 57,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "mkdir",
+   "mods": "public",
+   "type": "static void",
+   "start": 78,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "delete",
+   "mods": "public",
+   "type": "static void",
+   "start": 88,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "deleteFile",
+   "mods": "public",
+   "type": "static void",
+   "start": 116,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "rmProbe",
+   "mods": "static",
+   "type": "String",
+   "start": 145,
+   "end": 165,
+   "doc": "Runs one {@code rm} followed by an existence probe of the same path."
+  },
+  {
+   "name": "rename",
+   "mods": "public",
+   "type": "static void",
+   "start": 167,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "rename",
+   "mods": "public",
+   "type": "static void",
+   "start": 180,
+   "end": 192,
+   "doc": "Moves one path with {@code mv}, with a pause / cancel token attached."
+  },
+  {
+   "name": "isChmodModeValid",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 194,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "isChownOwnerValid",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 198,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "isRebootModeValid",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 202,
+   "end": 204,
+   "doc": ""
+  }
+ ],
+ "sha": "9ba752e2b289"
+}

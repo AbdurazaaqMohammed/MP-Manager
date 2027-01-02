@@ -1,0 +1,95 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootListCacheOps.java",
+ "lines": 103,
+ "members": [
+  {
+   "name": "RootListCacheOps",
+   "mods": "",
+   "type": "private",
+   "start": 11,
+   "end": 12,
+   "doc": ""
+  },
+  {
+   "name": "isStaticSystemDir",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 14,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "isPackageRootDir",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 18,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "cachedList",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 22,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "putCachedList",
+   "mods": "public",
+   "type": "static void",
+   "start": 38,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "invalidatePath",
+   "mods": "public",
+   "type": "static void",
+   "start": 50,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "invalidateTree",
+   "mods": "public",
+   "type": "static void",
+   "start": 64,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "canonicalCacheKey",
+   "mods": "public",
+   "type": "static String",
+   "start": 81,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "trimTrailingSlash",
+   "mods": "public",
+   "type": "static String",
+   "start": 89,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "parentOfPath",
+   "mods": "public",
+   "type": "static String",
+   "start": 93,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "invalidateListCache",
+   "mods": "public",
+   "type": "static void",
+   "start": 97,
+   "end": 102,
+   "doc": ""
+  }
+ ],
+ "sha": "ae03c7f254ce"
+}

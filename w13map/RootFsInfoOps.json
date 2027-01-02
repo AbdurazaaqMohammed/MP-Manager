@@ -1,0 +1,95 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootFsInfoOps.java",
+ "lines": 113,
+ "members": [
+  {
+   "name": "RootFsInfoOps",
+   "mods": "",
+   "type": "private",
+   "start": 15,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "listFiles",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 18,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "listFilesDetailed",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 28,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "exists",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 38,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "isDirectory",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 45,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "isFile",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 58,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "getFileSize",
+   "mods": "public",
+   "type": "static long",
+   "start": 65,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "emulatedAlias",
+   "mods": "static",
+   "type": "String",
+   "start": 79,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "getPermissions",
+   "mods": "public",
+   "type": "static String",
+   "start": 81,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "getOwner",
+   "mods": "public",
+   "type": "static String",
+   "start": 91,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "listRootFiles",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 100,
+   "end": 112,
+   "doc": ""
+  }
+ ],
+ "sha": "70e10bbb2959"
+}

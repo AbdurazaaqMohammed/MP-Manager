@@ -1,0 +1,119 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootDirListingOps.java",
+ "lines": 340,
+ "members": [
+  {
+   "name": "RootDirListingOps",
+   "mods": "",
+   "type": "private",
+   "start": 21,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesWithStat",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 24,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesFresh",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 32,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "remapParent",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 63,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesLsLong",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 80,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "parseLsTime",
+   "mods": "public",
+   "type": "static long",
+   "start": 89,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "parseLsDateTime",
+   "mods": "public",
+   "type": "static long",
+   "start": 105,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "parseLsDateTimeFlexible",
+   "mods": "public",
+   "type": "static long",
+   "start": 120,
+   "end": 177,
+   "doc": "Parses the date field of an {@code ls -l} line. Toybox prints several"
+  },
+  {
+   "name": "isAppDataDir",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 179,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "unionRootFiles",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 183,
+   "end": 197,
+   "doc": ""
+  },
+  {
+   "name": "listAppDataDirsExplicit",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 199,
+   "end": 257,
+   "doc": ""
+  },
+  {
+   "name": "parseStatLines",
+   "mods": "public",
+   "type": "static void",
+   "start": 259,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesPortable",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 294,
+   "end": 318,
+   "doc": ""
+  },
+  {
+   "name": "listRootFilesDetailed",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 320,
+   "end": 339,
+   "doc": ""
+  }
+ ],
+ "sha": "8f69a8cf51e0"
+}
