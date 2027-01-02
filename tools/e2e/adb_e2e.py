@@ -217,6 +217,47 @@ def reconnect():
     need(find(re.escape(MARK)) is not None, "on again: data is listed")
 
 
+def open_adb_settings():
+    """App menu, Settings, then the built-in ADB entry."""
+    launch()
+    dismiss_startup()
+    if find("Settings") is None:
+        if not wait_tap("More options|More|Menu|Options", 3, scroll=False):
+            sh("input swipe 1079 1200 300 1200 200")
+        time.sleep(3)
+    show("menu")
+    need(wait_tap("Settings", 5), "menu: Settings")
+    time.sleep(4)
+    show("settings screen")
+    if not wait_tap("Built-in ADB.*", 8, scroll=True):
+        wait_tap("Root", 3)
+        need(wait_tap("Built-in ADB.*", 8, scroll=True), "settings: built-in ADB entry")
+    time.sleep(4)
+
+
+def keep_on():
+    """With the option on, the app turns Wireless debugging back on itself."""
+    sh(f"am force-stop {PKG}")
+    open_adb_settings()
+    need(wait_tap("Keep Wireless debugging on", 8, scroll=True), "keep: button")
+    time.sleep(8)
+    shot("keep-on")
+    need(find("Stop keeping Wireless debugging on") is not None, "keep: option is on")
+    sh(f"am force-stop {PKG}")
+    sh("settings put global adb_wifi_enabled 0")
+    time.sleep(5)
+    launch()
+    dismiss_startup()
+    time.sleep(20)
+    value = sh("settings get global adb_wifi_enabled").strip()
+    need(value == "1", f"keep: Wireless debugging is on again (value {value})")
+    need(wait_tap("Android", 5), "keep: tap Android")
+    need(wait_tap("data", 5), "keep: tap data")
+    time.sleep(6)
+    shot("keep-data")
+    need(find(re.escape(MARK)) is not None, "keep: data is listed")
+
+
 def main():
     adb("wait-for-device")
     print("API", sh("getprop ro.build.version.sdk"))
@@ -264,6 +305,7 @@ def main():
     open_folder("data")
     open_folder("obb")
     reconnect()
+    keep_on()
     print("PASS")
 
 
