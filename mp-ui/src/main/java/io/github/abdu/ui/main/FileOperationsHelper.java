@@ -807,7 +807,7 @@ public class FileOperationsHelper implements FileOpsPort {
         }
         // Highlight in the pane that actually holds the destination (the
         // same-pane paste mode targets the source pane itself).
-        boolean destPane1 = destinationFolder.equals(context.pane1Folder) || (!destinationFolder.equals(context.pane2Folder) && adapter.pane1);
+        boolean destPane1 = destinationFolder.equals(context.pane(true).folder) || (!destinationFolder.equals(context.pane(false).folder) && adapter.pane1);
         context.handler.post(() -> {
             adapter.clearSelection();
             clearDirListingCache();
@@ -1310,7 +1310,7 @@ public class FileOperationsHelper implements FileOpsPort {
             if (destFile != null) affectedNames.add(destFile.getName());
         }
         // Highlight in the pane that actually holds the destination.
-        boolean destPane1 = destinationFolder.equals(context.pane1Folder) || (!destinationFolder.equals(context.pane2Folder) && adapter.pane1);
+        boolean destPane1 = destinationFolder.equals(context.pane(true).folder) || (!destinationFolder.equals(context.pane(false).folder) && adapter.pane1);
         context.handler.post(() -> {
             clearDirListingCache();
             if (!affectedNames.isEmpty()) {

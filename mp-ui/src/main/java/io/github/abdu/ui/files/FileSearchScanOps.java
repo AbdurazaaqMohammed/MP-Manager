@@ -125,7 +125,7 @@ public final class FileSearchScanOps {
             FileSearchController.SearchScope scope, List<File> selected) {
         MainActivity activity = host.activity;
         boolean isPane1 = activity.lastPaneSelected == 1;
-        File startDir = isPane1 ? activity.pane1Folder : activity.pane2Folder;
+        File startDir = activity.pane(isPane1).folder;
 
         RecyclerView.Adapter<?> rawAdapter = activity.getCurrentPane().getAdapter();
         if (!(rawAdapter instanceof MainFilesArrayAdapter adapter)) {

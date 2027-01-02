@@ -268,7 +268,7 @@ public class PaneListingRegressionTest {
     }
 
     private void assertPane(boolean pane1, File folder, String expected) {
-        assertEquals(folder.getAbsolutePath(), (pane1 ? main.pane1Folder : main.pane2Folder).getAbsolutePath());
+        assertEquals(folder.getAbsolutePath(), main.pane(pane1).folder.getAbsolutePath());
         RecyclerView pane = main.findViewById(pane1 ? R.id.listViewPane1 : R.id.listViewPane2);
         MainFilesArrayAdapter adapter = (MainFilesArrayAdapter) pane.getAdapter();
         assertNotNull(adapter);

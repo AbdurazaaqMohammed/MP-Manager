@@ -1297,7 +1297,7 @@ public class FilePropertiesDialog {
             return null;
         }
         File parentDir = targetFolder.getParentFile();
-        File otherFolder = fromPane1 ? activity.pane2Folder : activity.pane1Folder;
+        File otherFolder = fromPane1 ? activity.pane(false).folder : activity.pane(true).folder;
         if (canCreateSymlinkInDir(activity, otherFolder) && !sameDirectory(otherFolder, parentDir)) {
             return otherFolder;
         }
@@ -1386,10 +1386,10 @@ public class FilePropertiesDialog {
                         if (created) {
                             dialog.dismiss();
                             File destParent = linkFile.getParentFile();
-                            if (sameDirectory(destParent, context.pane1Folder)) {
+                            if (sameDirectory(destParent, context.pane(true).folder)) {
                                 context.refreshPaneAfterChange(true, linkFile.getName());
                             }
-                            if (sameDirectory(destParent, context.pane2Folder)) {
+                            if (sameDirectory(destParent, context.pane(false).folder)) {
                                 context.refreshPaneAfterChange(false, linkFile.getName());
                             }
                             feedback(R.string.symlink_created);

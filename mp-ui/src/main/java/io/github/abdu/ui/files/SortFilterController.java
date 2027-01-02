@@ -156,7 +156,7 @@ public class SortFilterController {
             rows[0] = ftp.getItem(0);
             System.arraycopy(shown, 0, rows, 1, shown.length);
             pane.setAdapter(new FtpFilesArrayAdapter(activity, rows, isPane1, rows[0].client));
-            activity.paneStateOps.setCurrentFolder(isPane1 ? activity.pane1Folder : activity.pane2Folder, shown);
+            activity.paneStateOps.setCurrentFolder(activity.pane(isPane1).folder, shown);
             return;
         }
         if (!(a instanceof MainFilesArrayAdapter)) return;
@@ -180,7 +180,7 @@ public class SortFilterController {
             }
         } else {
             File[] files = activity.paneFiles(isPane1);
-            File folder = isPane1 ? activity.pane1Folder : activity.pane2Folder;
+            File folder = activity.pane(isPane1).folder;
             if (files == null || folder == null) return;
             List<File> filtered = new ArrayList<>();
             for (File f : files) {
@@ -242,11 +242,11 @@ public class SortFilterController {
         String currentPath;
         if (a instanceof RemoteFilesArrayAdapter remote) {
             currentPath = remote.folder.displayPath();
-        } else if (a instanceof FtpFilesArrayAdapter && (isPane1 ? activity.pane1Folder : activity.pane2Folder) instanceof FTPFileWrapper ftp) {
+        } else if (a instanceof FtpFilesArrayAdapter && activity.pane(isPane1).folder instanceof FTPFileWrapper ftp) {
             currentPath = ftp.displayPath();
         } else if (a instanceof MainFilesArrayAdapter adapter) {
             currentPath = adapter.isInZip ? adapter.currentZipPath
-                    : (isPane1 ? activity.pane1Folder.getPath() : activity.pane2Folder.getPath());
+                    : (isPane1 ? activity.pane(true).folder.getPath() : activity.pane(false).folder.getPath());
         } else return;
 
         int sortBy = prefs.sortBy(currentPath);

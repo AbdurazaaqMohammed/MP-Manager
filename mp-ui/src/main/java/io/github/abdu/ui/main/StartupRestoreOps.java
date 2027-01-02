@@ -57,16 +57,16 @@ final class StartupRestoreOps {
                     if (f1.isFile()) {
                         main.loadZipFolderInPane(f1, zp == null ? "" : zp, true, false);
                         ok = true;
-                    } else main.loadFolderInPane(resolveStartupFolder(main, true, main.homeDir1), true, false);
+                    } else main.loadFolderInPane(resolveStartupFolder(main, true, main.pane(true).homeDir), true, false);
                 } else if (f1.isDirectory() || f1.getAbsolutePath().equals("/") || PrivilegeManager.Files.exists(main, p1)) {
                     main.loadFolderInPane(f1, true, false);
                     ok = true;
-                } else main.loadFolderInPane(resolveStartupFolder(main, true, main.homeDir1), true, false);
+                } else main.loadFolderInPane(resolveStartupFolder(main, true, main.pane(true).homeDir), true, false);
             } else {
-                main.initialPane1Loaded = true;
+                main.pane(true).initialLoaded = true;
             }
         } catch (Exception ignored) {
-            main.initialPane1Loaded = true;
+            main.pane(true).initialLoaded = true;
         }
         try {
             String p2 = saved.getString("pane2_path", null);
@@ -77,24 +77,24 @@ final class StartupRestoreOps {
                     if (f2.isFile()) {
                         main.loadZipFolderInPane(f2, zp == null ? "" : zp, false, false);
                         ok = true;
-                    } else main.loadFolderInPane(resolveStartupFolder(main, false, main.homeDir2), false, false);
+                    } else main.loadFolderInPane(resolveStartupFolder(main, false, main.pane(false).homeDir), false, false);
                 } else if (f2.isDirectory() || f2.getAbsolutePath().equals("/") || PrivilegeManager.Files.exists(main, p2)) {
                     main.loadFolderInPane(f2, false, false);
                     ok = true;
-                } else main.loadFolderInPane(resolveStartupFolder(main, false, main.homeDir2), false, false);
+                } else main.loadFolderInPane(resolveStartupFolder(main, false, main.pane(false).homeDir), false, false);
             } else {
-                main.initialPane2Loaded = true;
+                main.pane(false).initialLoaded = true;
             }
         } catch (Exception ignored) {
-            main.initialPane2Loaded = true;
+            main.pane(false).initialLoaded = true;
         }
         try {
             main.paneStateOps.setCurrentPane(main.lastPaneSelected);
         } catch (Exception ignored) {
         }
         if (!ok) {
-            main.initialPane1Loaded = false;
-            main.initialPane2Loaded = false;
+            main.pane(true).initialLoaded = false;
+            main.pane(false).initialLoaded = false;
         }
         return ok;
     }

@@ -184,9 +184,9 @@ public final class MainSetupOps {
         main.logEnabled = settings.getBoolean("logEnabled", false);
         main.systemTheme = BuiltInThemes.SYSTEM_DEFAULT_ID.equals(ThemeRegistry.appliedBaseId(main));
         String homeDir1Path = settings.getString("home1", null);
-        main.homeDir1 = TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory() : new File(homeDir1Path);
+        main.pane(true).homeDir = TextUtils.isEmpty(homeDir1Path) ? Environment.getExternalStorageDirectory() : new File(homeDir1Path);
         String homeDir2Path = settings.getString("home2", null);
-        main.homeDir2 = TextUtils.isEmpty(homeDir2Path) ? Environment.getExternalStorageDirectory() : new File(homeDir2Path);
+        main.pane(false).homeDir = TextUtils.isEmpty(homeDir2Path) ? Environment.getExternalStorageDirectory() : new File(homeDir2Path);
         // signatureKeyPath intentionally NOT resolved here: getDebugKeystore()
         // does KeyStore I/O on the caller thread and nothing reads this field
         // (sign flows read the "keyPath" pref directly). Resolved lazily if ever needed.
@@ -236,8 +236,8 @@ public final class MainSetupOps {
 
         final String locate = main.getIntent() == null ? null : main.getIntent().getStringExtra("locatePath");
         final Bundle startupState = savedInstanceState;
-        final File startHome1 = main.homeDir1;
-        final File startHome2 = main.homeDir2;
+        final File startHome1 = main.pane(true).homeDir;
+        final File startHome2 = main.pane(false).homeDir;
         StartupLoadOps.runStartupLoads(main, locate, startupState, startHome1, startHome2, settings);
     }
 

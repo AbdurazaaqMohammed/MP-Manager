@@ -102,8 +102,8 @@ public class BatchTextReplaceFeedbackInstrumentedTest {
         // `show` targets the archive when browsing one, else the pane folder;
         // clearing both public pane folders makes the no-target guard fire.
         instrumentation.runOnMainSync(() -> {
-            host.pane1Folder = null;
-            host.pane2Folder = null;
+            host.pane(true).folder = null;
+            host.pane(false).folder = null;
             BatchTextReplaceDialog.show(host);
         });
         pollUntil(instrumentation, () -> findTextInHost(
