@@ -2,7 +2,7 @@
 
 Status: repairs merged; device acceptance continues.
 Date: 2026-12-30.
-Updated: 2027-01-01.
+Updated: 2027-01-02.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
 
 This document records work that remains after the PR review.
@@ -23,7 +23,7 @@ Use separate changes for production repairs and unrelated test maintenance.
 | Baseline replay | 134 selected methods across 77 classes |
 | Initial baseline outcomes | 116 failures, 14 passes, four comparisons inconclusive after a process crash |
 | Candidate focused replay | 19 methods: 16 passed, two failed, one crashed |
-| Latest code check | [CI run 52610485925](https://github.com/AbdurazaaqMohammed/MP-Manager/actions/runs/52610485925) passed at `e74abca6f` |
+| Original code check | [CI run 52610485925](https://github.com/AbdurazaaqMohammed/MP-Manager/actions/runs/52610485925) passed at `e74abca6f` |
 
 The baseline replay used separate instrumentation processes for each selected class.
 The full candidate run used one instrumentation invocation.
@@ -427,8 +427,60 @@ Its post-merge compliance command returned zero with six cached passing tests.
 A later 35-method replay passed 34 methods and skipped SMB because its fixture argument was absent.
 The ordered network and OCR replay then passed all twenty methods with the SMB fixture argument.
 The replay covers real SMB file operations and the classes immediately before the earlier OCR failure.
-The latest full API 36 run uses merged commit `95698b449` and the provisioned prerequisites.
+The earlier full API 36 run uses merged commit `95698b449` and the provisioned prerequisites.
 Its protocol and runner logs remain separate from the earlier full-run evidence.
+
+
+### Later complete run and Logcat fixture isolation
+
+The second API 36 full run completed 1,207 methods in 10,623.488 seconds.
+It recorded 1,190 passes, five failures, and twelve assumption skips.
+The parser returned one with complete protocol records and no process crash.
+The run predates the metadata and input fixture repairs from PRs #406 and #407.
+The latest merged full run passed metadata, Open With, all settings methods, OCR capture, and translation keyboard behavior.
+That run remains active and retains three Logcat dialog failures.
+Historical crash capture produced existing crash entries and notification overlays during dialog taps.
+The Logcat dialog fixture now disables automatic crash collection and clears its isolated crash list before launch.
+It restores the crash preferences and detector configuration after cleanup.
+The change retains real taps, seeded crash dialogs, clipboard checks, and preference assertions.
+The repaired class passed four methods on API 31.
+Ordered Logcat dialog and page replays passed six methods on API 31 and six methods on API 36.
+These selected passes do not replace the active full-run failures.
+
+
+### Keyboard prerequisite and OCR provisioning
+
+PR #409 merged the Logcat fixture isolation at `d3bd7bbcf` after CI run `53240778313` passed.
+Its post-merge compliance command returned zero with six passing tests.
+The later nine-method replay passed seven methods and reproduced OCR startup and keyboard prerequisite failures.
+The OCR screen reported a missing optional runtime pack despite staged model files.
+The provisioned runtime, capture, and keyboard group then passed all three methods.
+The keyboard fixture now enables the virtual keyboard and restores its previous setting after the test.
+The repaired keyboard method passed on API 31 and API 36.
+The API 31 setting remained one; the API 36 setting returned to zero.
+PR #410 merged the keyboard fixture repair at `e3aaf402a` after CI run `53241987866` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The latest full run uses the same tested source as PR #410 and includes both fixture repairs.
+Its first attempt stopped after Android system_server crashed during a heap suspension timeout.
+That attempt completed 260 methods: 256 passed and four skipped by assumption.
+It recorded no completed test failures and does not establish complete acceptance.
+The recovered emulator now runs a separate retry with the same APKs.
+The complete device matrix remains open.
+
+### DocumentsUI startup readiness
+
+The API 36 run at `95698b449` completed 1,207 methods with 1,192 passes, five failures, and ten assumption skips.
+Three Logcat failures predate PR #409.
+The reader picker failed before DocumentsUI finished starting.
+The system displayed DocumentsUI after 20.608 seconds while the test allowed fifteen seconds.
+The production provider timed out during publication; the test leaves that installed package unchanged.
+The reader fixture now allows forty-five seconds for the storage-roots control.
+It retains folder selection, library rescan, and persisted-tree assertions.
+The repaired picker passed on API 31 after System UI recovered.
+The ordered library and picker group passed both tests on API 36.
+The remaining full-run failure concerns text comparison fixture readiness.
+
+
 
 ## 3. Repair order
 
@@ -747,33 +799,3 @@ Complete each repair with these steps:
 10. Keep failed, skipped, unavailable, and crashed outcomes separate.
 
 Do not mark complete application acceptance until the intended device matrix passes with its prerequisites.
-
-
-### Later complete run and Logcat fixture isolation
-
-The second API 36 full run completed 1,207 methods in 10,623.488 seconds.
-It recorded 1,190 passes, five failures, and twelve assumption skips.
-The parser returned one with complete protocol records and no process crash.
-The run predates the metadata and input fixture repairs from PRs #406 and #407.
-The latest merged full run passed metadata, Open With, all settings methods, OCR capture, and translation keyboard behavior.
-That run remains active and retains three Logcat dialog failures.
-Historical crash capture produced existing crash entries and notification overlays during dialog taps.
-The Logcat dialog fixture now disables automatic crash collection and clears its isolated crash list before launch.
-It restores the crash preferences and detector configuration after cleanup.
-The change retains real taps, seeded crash dialogs, clipboard checks, and preference assertions.
-The repaired class passed four methods on API 31.
-Ordered Logcat dialog and page replays passed six methods on API 31 and six methods on API 36.
-These selected passes do not replace the active full-run failures.
-
-
-### Keyboard prerequisite and OCR provisioning
-
-PR #409 merged the Logcat fixture isolation at `d3bd7bbcf` after CI run `53240778313` passed.
-Its post-merge compliance command returned zero with six passing tests.
-The later nine-method replay passed seven methods and reproduced OCR startup and keyboard prerequisite failures.
-The OCR screen reported a missing optional runtime pack despite staged model files.
-The provisioned runtime, capture, and keyboard group then passed all three methods.
-The keyboard fixture now enables the virtual keyboard and restores its previous setting after the test.
-The repaired keyboard method passed on API 31 and API 36.
-The API 31 setting remained one; the API 36 setting returned to zero.
-The complete device matrix remains open.
