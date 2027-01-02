@@ -14,7 +14,7 @@ public final class AdbLink {
 
     public enum Failure { NONE, SERVICE_NOT_FOUND, PAIRING_FAILED, CONNECTION_FAILED }
 
-    /** The two flags that survive a restart. No address, port, or code is stored. */
+    /** The two flags that survive a restart. They hold no address and no code. */
     public interface Store {
         boolean paired();
 

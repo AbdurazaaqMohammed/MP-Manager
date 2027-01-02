@@ -47,6 +47,11 @@ If `ls` fails, the ADB window shows the error. Tap Retry to connect again.
 
 The ADB window can check folder access. It shows the connection state and the result of `ls`.
 
+## Reconnect
+
+The app stores the last port that worked and tries it first.
+Discovery finds a new port when that one fails. The app stores no code and no address.
+
 ## Writes
 
 The app writes to a temporary file beside the target first. It replaces the target only after the size matches.
