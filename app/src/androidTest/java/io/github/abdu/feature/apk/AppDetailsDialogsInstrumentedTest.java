@@ -1,6 +1,7 @@
 package io.github.abdu.feature.apk;
 
 import io.github.abdu.ui.apk.AppDetailsDialog;
+import io.github.abdu.ui.apk.AppDetailsDialogHelper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -189,7 +190,7 @@ public class AppDetailsDialogsInstrumentedTest {
     @Test public void rowDividerUsesOutlineVariantToken() throws Exception {
         configureAppearance(BuiltInThemes.LIGHT_ID, false);
         launch();
-        Method addDivider = AppDetailsDialog.class.getDeclaredMethod(
+        Method addDivider = AppDetailsDialogHelper.class.getDeclaredMethod(
                 "addDivider", Context.class, LinearLayout.class);
         addDivider.setAccessible(true);
         View[] dividerHolder = {null};

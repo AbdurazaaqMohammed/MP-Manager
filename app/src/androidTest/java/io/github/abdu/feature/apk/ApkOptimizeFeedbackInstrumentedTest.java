@@ -1,5 +1,5 @@
 package io.github.abdu.feature.apk;
-import io.github.abdu.ui.apk.ApkOptimizeDialog;
+import io.github.abdu.ui.files.CopyReceiver;
 
 import static org.junit.Assert.assertTrue;
 
@@ -89,7 +89,7 @@ public class ApkOptimizeFeedbackInstrumentedTest {
     }
 
     @Test public void feedbackTextHelperShowsAnchoredSnackbar() throws Exception {
-        Method feedback = ApkOptimizeDialog.class.getDeclaredMethod(
+        Method feedback = CopyReceiver.class.getDeclaredMethod(
                 "feedback", Activity.class, CharSequence.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
@@ -103,7 +103,7 @@ public class ApkOptimizeFeedbackInstrumentedTest {
     }
 
     @Test public void feedbackResHelperShowsAnchoredSnackbar() throws Exception {
-        Method feedback = ApkOptimizeDialog.class.getDeclaredMethod(
+        Method feedback = CopyReceiver.class.getDeclaredMethod(
                 "feedback", Activity.class, int.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {

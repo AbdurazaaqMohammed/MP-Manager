@@ -414,7 +414,7 @@
 | [TextEditorWriteOps](TextEditorWriteOps.md) | 469 | 22 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorWriteOps.java` |
 | [TextSaveController](TextSaveController.md) | 525 | 27 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSaveController.java` |
 | [TextSaveIoOps](TextSaveIoOps.md) | 256 | 11 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSaveIoOps.java` |
-| [TextSessionController](TextSessionController.md) | 358 | 20 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSessionController.java` |
+| [TextSessionController](TextSessionController.md) | 360 | 21 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSessionController.java` |
 | [TextTabAdapter](TextTabAdapter.md) | 70 | 8 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextTabAdapter.java` |
 | [TextTabFlowOps](TextTabFlowOps.md) | 575 | 40 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextTabFlowOps.java` |
 | [TextWebPreviewOps](TextWebPreviewOps.md) | 139 | 6 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextWebPreviewOps.java` |

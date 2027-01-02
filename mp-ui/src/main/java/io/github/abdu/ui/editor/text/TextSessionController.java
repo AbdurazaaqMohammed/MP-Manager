@@ -46,7 +46,9 @@ final class TextSessionController {
     private static final java.util.concurrent.ExecutorService SESSION_WRITER = AppExecutors.dedicatedWorker();
 
     /** Holds one business session per open tab across configuration recreation. */
-    static final class TextSessionsHolder extends ViewModel {
+    public static final class TextSessionsHolder extends ViewModel {
+        public TextSessionsHolder() {}
+
         final Map<Long, EditorSession> sessions = new HashMap<>();
 
         @Override

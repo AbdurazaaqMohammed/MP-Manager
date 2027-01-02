@@ -29,6 +29,7 @@ import java.util.Map;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.files.FileMenuCustomizer;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
@@ -90,7 +91,7 @@ public class ApkMoreMenuCustomizerFeedbackInstrumentedTest {
     }
 
     @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
-        Method feedback = ApkMoreMenuCustomizer.class.getDeclaredMethod(
+        Method feedback = FileMenuCustomizer.class.getDeclaredMethod(
                 "feedback", Activity.class, CharSequence.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {

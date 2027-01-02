@@ -4,7 +4,7 @@ import io.github.abdu.ui.apk.Aapt2OptimizeDialog;
 import io.github.abdu.ui.apk.Aapt2DecompileDialog;
 import io.github.abdu.feature.apk.Aapt2Profile;
 import io.github.abdu.feature.apk.Aapt2ApkSpecs;
-import io.github.abdu.feature.apk.Aapt2Optimizer;
+import io.github.abdu.domain.apk.optimize.ApkOptAapt2Filter;
 import io.github.abdu.feature.apk.Aapt2BinaryManager;
 import io.github.abdu.feature.apk.Aapt2ProfileManager;
 
@@ -205,12 +205,12 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
         Assume.assumeFalse("Binary already downloaded on this device",
                 Aapt2BinaryManager.isReady(host));
         Method ensure = Aapt2OptimizeDialog.class.getDeclaredMethod("ensureBinaryThenStart",
-                MainActivity.class, File.class, Aapt2Optimizer.Options.class, boolean.class);
+                MainActivity.class, File.class, ApkOptAapt2Filter.class, boolean.class);
         ensure.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
                 ensure.invoke(null, host, fixtureApk,
-                        new Aapt2Optimizer.Options("", "", "", "", ""), false);
+                        new ApkOptAapt2Filter("", "", "", "", ""), false);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
