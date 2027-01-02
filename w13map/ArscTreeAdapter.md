@@ -1,6 +1,6 @@
-# ArscTreeAdapter — 407L  (sha eb660b2e9d77)
+# ArscTreeAdapter — 395L  (sha 9ea1481dc233)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/apk/ArscTreeAdapter.java` · 成员 47 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/apk/ArscTreeAdapter.java` · 成员 45 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -27,27 +27,25 @@
 | 115-120 | private | `void clearChecks(...)` |  |
 | 122-126 | public | `void selectAll(...)` |  |
 | 128-133 | private | `void setAllChecked(...)` |  |
-| 136-141 | private | `void collectChecked(...)` |  |
-| 144-148 | public | `List<ArscDataPort.Node> getCheckedNodes(...)` |  |
-| 150-155 | private | `void collectCheckedNodes(...)` |  |
-| 157-162 | private | `void collectCheckedDirs(...)` |  |
-| 164-168 | public | `void refresh(...)` |  |
-| 170-175 | private | `void flatten(...)` |  |
-| 177-201 | public | `void toggle(...)` |  |
-| 207-224 | public | `boolean collapseDeepestExpanded(...)` | Collapses all expanded directories at the deepest level below the root packages. |
-| 226-233 | private | `static boolean isDescendant(...)` |  |
-| 235-240 | private | `static void collectVisibleChildren(...)` |  |
-| 242-247 | private | `void notifySelection(...)` |  |
-| 249-256 | private | `int countChecked(...)` |  |
-| 258-260 | public | `int getBatchSelected(...)` |  |
-| 262-267 | private | `void toggleChecked(...)` |  |
-| 271-312 | public | `Holder onCreateViewHolder(...)` |  |
-| 315-382 | public | `void onBindViewHolder(...)` |  |
-| 385-387 | public | `int getItemCount(...)` |  |
-| 390-390 | package | `final LinearLayout row(...)` |  |
-| 391-391 | package | `final ImageView arrow(...)` |  |
-| 392-392 | package | `final CheckBox check(...)` |  |
-| 393-393 | package | `final FrameLayout iconBg(...)` |  |
-| 394-394 | package | `final ImageView icon(...)` |  |
-| 395-395 | package | `final TextView name(...)` |  |
-| 397-405 | package | ` Holder(...)` |  |
+| 138-142 | public | `List<ArscDataPort.Node> getCheckedNodes(...)` |  |
+| 144-149 | private | `void collectCheckedNodes(...)` |  |
+| 152-156 | public | `void refresh(...)` |  |
+| 158-163 | private | `void flatten(...)` |  |
+| 165-189 | public | `void toggle(...)` |  |
+| 195-212 | public | `boolean collapseDeepestExpanded(...)` | Collapses all expanded directories at the deepest level below the root packages. |
+| 214-221 | private | `static boolean isDescendant(...)` |  |
+| 223-228 | private | `static void collectVisibleChildren(...)` |  |
+| 230-235 | private | `void notifySelection(...)` |  |
+| 237-244 | private | `int countChecked(...)` |  |
+| 246-248 | public | `int getBatchSelected(...)` |  |
+| 250-255 | private | `void toggleChecked(...)` |  |
+| 259-300 | public | `Holder onCreateViewHolder(...)` |  |
+| 303-370 | public | `void onBindViewHolder(...)` |  |
+| 373-375 | public | `int getItemCount(...)` |  |
+| 378-378 | package | `final LinearLayout row(...)` |  |
+| 379-379 | package | `final ImageView arrow(...)` |  |
+| 380-380 | package | `final CheckBox check(...)` |  |
+| 381-381 | package | `final FrameLayout iconBg(...)` |  |
+| 382-382 | package | `final ImageView icon(...)` |  |
+| 383-383 | package | `final TextView name(...)` |  |
+| 385-393 | package | ` Holder(...)` |  |

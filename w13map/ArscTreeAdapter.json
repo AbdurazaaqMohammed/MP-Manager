@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscTreeAdapter.java",
- "lines": 407,
+ "lines": 395,
  "members": [
   {
    "name": "onNodeClick",
@@ -187,197 +187,181 @@
    "doc": ""
   },
   {
-   "name": "collectChecked",
-   "mods": "private",
-   "type": "void",
-   "start": 136,
-   "end": 141,
-   "doc": ""
-  },
-  {
    "name": "getCheckedNodes",
    "mods": "public",
    "type": "List<ArscDataPort.Node>",
-   "start": 144,
-   "end": 148,
+   "start": 138,
+   "end": 142,
    "doc": ""
   },
   {
    "name": "collectCheckedNodes",
    "mods": "private",
    "type": "void",
-   "start": 150,
-   "end": 155,
-   "doc": ""
-  },
-  {
-   "name": "collectCheckedDirs",
-   "mods": "private",
-   "type": "void",
-   "start": 157,
-   "end": 162,
+   "start": 144,
+   "end": 149,
    "doc": ""
   },
   {
    "name": "refresh",
    "mods": "public",
    "type": "void",
-   "start": 164,
-   "end": 168,
+   "start": 152,
+   "end": 156,
    "doc": ""
   },
   {
    "name": "flatten",
    "mods": "private",
    "type": "void",
-   "start": 170,
-   "end": 175,
+   "start": 158,
+   "end": 163,
    "doc": ""
   },
   {
    "name": "toggle",
    "mods": "public",
    "type": "void",
-   "start": 177,
-   "end": 201,
+   "start": 165,
+   "end": 189,
    "doc": ""
   },
   {
    "name": "collapseDeepestExpanded",
    "mods": "public",
    "type": "boolean",
-   "start": 207,
-   "end": 224,
+   "start": 195,
+   "end": 212,
    "doc": "Collapses all expanded directories at the deepest level below the root packages."
   },
   {
    "name": "isDescendant",
    "mods": "private",
    "type": "static boolean",
-   "start": 226,
-   "end": 233,
+   "start": 214,
+   "end": 221,
    "doc": ""
   },
   {
    "name": "collectVisibleChildren",
    "mods": "private",
    "type": "static void",
-   "start": 235,
-   "end": 240,
+   "start": 223,
+   "end": 228,
    "doc": ""
   },
   {
    "name": "notifySelection",
    "mods": "private",
    "type": "void",
-   "start": 242,
-   "end": 247,
+   "start": 230,
+   "end": 235,
    "doc": ""
   },
   {
    "name": "countChecked",
    "mods": "private",
    "type": "int",
-   "start": 249,
-   "end": 256,
+   "start": 237,
+   "end": 244,
    "doc": ""
   },
   {
    "name": "getBatchSelected",
    "mods": "public",
    "type": "int",
-   "start": 258,
-   "end": 260,
+   "start": 246,
+   "end": 248,
    "doc": ""
   },
   {
    "name": "toggleChecked",
    "mods": "private",
    "type": "void",
-   "start": 262,
-   "end": 267,
+   "start": 250,
+   "end": 255,
    "doc": ""
   },
   {
    "name": "onCreateViewHolder",
    "mods": "public",
    "type": "Holder",
-   "start": 271,
-   "end": 312,
+   "start": 259,
+   "end": 300,
    "doc": ""
   },
   {
    "name": "onBindViewHolder",
    "mods": "public",
    "type": "void",
-   "start": 315,
-   "end": 382,
+   "start": 303,
+   "end": 370,
    "doc": ""
   },
   {
    "name": "getItemCount",
    "mods": "public",
    "type": "int",
-   "start": 385,
-   "end": 387,
+   "start": 373,
+   "end": 375,
    "doc": ""
   },
   {
    "name": "row",
    "mods": "",
    "type": "final LinearLayout",
-   "start": 390,
-   "end": 390,
+   "start": 378,
+   "end": 378,
    "doc": ""
   },
   {
    "name": "arrow",
    "mods": "",
    "type": "final ImageView",
-   "start": 391,
-   "end": 391,
+   "start": 379,
+   "end": 379,
    "doc": ""
   },
   {
    "name": "check",
    "mods": "",
    "type": "final CheckBox",
-   "start": 392,
-   "end": 392,
+   "start": 380,
+   "end": 380,
    "doc": ""
   },
   {
    "name": "iconBg",
    "mods": "",
    "type": "final FrameLayout",
-   "start": 393,
-   "end": 393,
+   "start": 381,
+   "end": 381,
    "doc": ""
   },
   {
    "name": "icon",
    "mods": "",
    "type": "final ImageView",
-   "start": 394,
-   "end": 394,
+   "start": 382,
+   "end": 382,
    "doc": ""
   },
   {
    "name": "name",
    "mods": "",
    "type": "final TextView",
-   "start": 395,
-   "end": 395,
+   "start": 383,
+   "end": 383,
    "doc": ""
   },
   {
    "name": "Holder",
    "mods": "",
    "type": "",
-   "start": 397,
-   "end": 405,
+   "start": 385,
+   "end": 393,
    "doc": ""
   }
  ],
- "sha": "eb660b2e9d77"
+ "sha": "9ea1481dc233"
 }

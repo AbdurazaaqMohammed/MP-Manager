@@ -1,6 +1,6 @@
-# SqliteViewerActivity — 589L  (sha 745ee4ebdbe1)
+# SqliteViewerActivity — 587L  (sha aac8ce11fd7d)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java` · 成员 201 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java` · 成员 199 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -135,73 +135,71 @@
 | 320-320 | private | `void applyCell(...)` |  |
 | 325-325 | package | `final int MAX_BLOB_EDIT(...)` |  |
 | 326-326 | private | `static final int EXPORT_CSV(...)` |  |
-| 327-327 | private | `static final int EXPORT_JSON(...)` |  |
-| 328-328 | private | `static final int EXPORT_SQL(...)` |  |
-| 330-330 | private | `void openBlobEditor(...)` |  |
-| 332-335 | package | `void showBlobDialog(...)` |  |
-| 339-339 | private | `void showTools(...)` |  |
-| 341-341 | private | `void runIntegrityCheck(...)` |  |
-| 343-343 | private | `void startExport(...)` |  |
-| 346-348 | private | `void choosePageSize(...)` |  |
-| 350-350 | private | `void chooseDelimiter(...)` |  |
-| 352-352 | private | `void onExportUri(...)` |  |
-| 354-354 | package | `void startImport(...)` |  |
-| 356-356 | package | `void onImportUri(...)` |  |
-| 358-358 | package | `void showRestorePoints(...)` |  |
-| 360-360 | private | `void confirmRestore(...)` |  |
-| 369-369 | package | `private final TableInfo target(...)` |  |
-| 370-370 | package | `private final CsvCodec.CsvReader reader(...)` |  |
-| 371-371 | package | `private final List<SqliteEditor.Column> mapped(...)` |  |
-| 372-372 | package | `private final List<Integer> indices(...)` |  |
-| 373-373 | package | `private boolean headerRead(...)` |  |
-| 374-374 | package | `private int lineNumber(...)` |  |
-| 376-379 | package | ` CsvTableRows(...)` |  |
-| 382-400 | package | `public java.util.Iterator<Map<String, Object>> iterator(...)` |  |
-| 403-452 | package | `private Map<String, Object> readNext(...)` |  |
-| 455-455 | private | `Object convertImportValue(...)` |  |
-| 457-457 | package | `void showRowMenu(...)` |  |
-| 459-459 | private | `void duplicateRow(...)` |  |
-| 461-461 | private | `void confirmDeleteRow(...)` |  |
-| 463-463 | private | `void deleteRow(...)` |  |
-| 467-470 | package | `void showRowForm(...)` |  |
-| 472-472 | package | `void insertRow(...)` |  |
-| 474-474 | package | `void updateRow(...)` |  |
-| 478-478 | package | `void showSchema(...)` |  |
-| 480-480 | package | `void onSchemaResult(...)` |  |
-| 483-483 | private | `void openNamedTable(...)` |  |
-| 487-487 | package | `void openConsole(...)` |  |
-| 489-489 | package | `void onConsoleResult(...)` |  |
-| 492-492 | private | `void reloadTables(...)` |  |
-| 496-496 | package | `void saveDatabase(...)` |  |
-| 498-498 | package | `void attemptFinish(...)` |  |
-| 500-500 | package | `void updateSaveState(...)` |  |
-| 502-502 | package | `void setBusy(...)` |  |
-| 506-506 | package | `void scheduleSearch(...)` |  |
-| 508-508 | package | `Field field(...)` |  |
-| 510-510 | private | `String rowAsJson(...)` |  |
-| 512-512 | private | `String rowAsInsert(...)` |  |
-| 514-514 | package | `void copyToClipboard(...)` |  |
-| 516-516 | package | `String safeName(...)` |  |
-| 518-518 | package | `String parentPath(...)` |  |
-| 520-520 | package | `String safeFileName(...)` |  |
-| 522-522 | package | `int color(...)` |  |
-| 524-524 | package | `int dp(...)` |  |
+| 328-328 | private | `void openBlobEditor(...)` |  |
+| 330-333 | package | `void showBlobDialog(...)` |  |
+| 337-337 | private | `void showTools(...)` |  |
+| 339-339 | private | `void runIntegrityCheck(...)` |  |
+| 341-341 | private | `void startExport(...)` |  |
+| 344-346 | private | `void choosePageSize(...)` |  |
+| 348-348 | private | `void chooseDelimiter(...)` |  |
+| 350-350 | private | `void onExportUri(...)` |  |
+| 352-352 | package | `void startImport(...)` |  |
+| 354-354 | package | `void onImportUri(...)` |  |
+| 356-356 | package | `void showRestorePoints(...)` |  |
+| 358-358 | private | `void confirmRestore(...)` |  |
+| 367-367 | package | `private final TableInfo target(...)` |  |
+| 368-368 | package | `private final CsvCodec.CsvReader reader(...)` |  |
+| 369-369 | package | `private final List<SqliteEditor.Column> mapped(...)` |  |
+| 370-370 | package | `private final List<Integer> indices(...)` |  |
+| 371-371 | package | `private boolean headerRead(...)` |  |
+| 372-372 | package | `private int lineNumber(...)` |  |
+| 374-377 | package | ` CsvTableRows(...)` |  |
+| 380-398 | package | `public java.util.Iterator<Map<String, Object>> iterator(...)` |  |
+| 401-450 | package | `private Map<String, Object> readNext(...)` |  |
+| 453-453 | private | `Object convertImportValue(...)` |  |
+| 455-455 | package | `void showRowMenu(...)` |  |
+| 457-457 | private | `void duplicateRow(...)` |  |
+| 459-459 | private | `void confirmDeleteRow(...)` |  |
+| 461-461 | private | `void deleteRow(...)` |  |
+| 465-468 | package | `void showRowForm(...)` |  |
+| 470-470 | package | `void insertRow(...)` |  |
+| 472-472 | package | `void updateRow(...)` |  |
+| 476-476 | package | `void showSchema(...)` |  |
+| 478-478 | package | `void onSchemaResult(...)` |  |
+| 481-481 | private | `void openNamedTable(...)` |  |
+| 485-485 | package | `void openConsole(...)` |  |
+| 487-487 | package | `void onConsoleResult(...)` |  |
+| 490-490 | private | `void reloadTables(...)` |  |
+| 494-494 | package | `void saveDatabase(...)` |  |
+| 496-496 | package | `void attemptFinish(...)` |  |
+| 498-498 | package | `void updateSaveState(...)` |  |
+| 500-500 | package | `void setBusy(...)` |  |
+| 504-504 | package | `void scheduleSearch(...)` |  |
+| 506-506 | package | `Field field(...)` |  |
+| 508-508 | private | `String rowAsJson(...)` |  |
+| 510-510 | private | `String rowAsInsert(...)` |  |
+| 512-512 | package | `void copyToClipboard(...)` |  |
+| 514-514 | package | `String safeName(...)` |  |
+| 516-516 | package | `String parentPath(...)` |  |
+| 518-518 | package | `String safeFileName(...)` |  |
+| 520-520 | package | `int color(...)` |  |
+| 522-522 | package | `int dp(...)` |  |
+| 524-524 | package | `void feedback(...)` |  |
 | 526-526 | package | `void feedback(...)` |  |
-| 528-528 | package | `void feedback(...)` |  |
-| 530-530 | package | `int match(...)` |  |
-| 532-532 | package | `int wrap(...)` |  |
-| 534-534 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
-| 536-536 | package | `LinearLayout.LayoutParams wrapWrap(...)` |  |
-| 538-538 | package | `FrameLayout.LayoutParams matchMatch(...)` |  |
-| 541-541 | package | `TextInputLayout layout(...)` |  |
-| 542-542 | package | `TextInputEditText input(...)` |  |
-| 546-546 | package | `final SqliteEditor.Column column(...)` |  |
-| 547-547 | package | `final Field field(...)` |  |
-| 548-548 | package | `final MaterialCheckBox nullBox(...)` |  |
-| 549-549 | package | `final boolean blob(...)` |  |
-| 551-556 | package | ` FormField(...)` |  |
-| 560-560 | package | `final SqliteEditor.RowKey key(...)` |  |
-| 561-561 | package | `final Cell[] cells(...)` |  |
-| 562-562 | package | `final List<String> names(...)` |  |
-| 564-568 | package | ` RowKeyRef(...)` |  |
-| 571-588 | protected | `void onDestroy(...)` |  |
+| 528-528 | package | `int match(...)` |  |
+| 530-530 | package | `int wrap(...)` |  |
+| 532-532 | package | `LinearLayout.LayoutParams matchWrap(...)` |  |
+| 534-534 | package | `LinearLayout.LayoutParams wrapWrap(...)` |  |
+| 536-536 | package | `FrameLayout.LayoutParams matchMatch(...)` |  |
+| 539-539 | package | `TextInputLayout layout(...)` |  |
+| 540-540 | package | `TextInputEditText input(...)` |  |
+| 544-544 | package | `final SqliteEditor.Column column(...)` |  |
+| 545-545 | package | `final Field field(...)` |  |
+| 546-546 | package | `final MaterialCheckBox nullBox(...)` |  |
+| 547-547 | package | `final boolean blob(...)` |  |
+| 549-554 | package | ` FormField(...)` |  |
+| 558-558 | package | `final SqliteEditor.RowKey key(...)` |  |
+| 559-559 | package | `final Cell[] cells(...)` |  |
+| 560-560 | package | `final List<String> names(...)` |  |
+| 562-566 | package | ` RowKeyRef(...)` |  |
+| 569-586 | protected | `void onDestroy(...)` |  |

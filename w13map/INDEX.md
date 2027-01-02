@@ -58,7 +58,7 @@
 | [ArscPlusStringsStageOps](ArscPlusStringsStageOps.md) | 152 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusStringsStageOps.java` |
 | [ArscPlusTextOpenOps](ArscPlusTextOpenOps.md) | 60 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusTextOpenOps.java` |
 | [ArscPlusTypeOps](ArscPlusTypeOps.md) | 32 | 2 | `mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusTypeOps.java` |
-| [ArscTreeAdapter](ArscTreeAdapter.md) | 407 | 47 | `mp-ui/src/main/java/io/github/abdu/ui/apk/ArscTreeAdapter.java` |
+| [ArscTreeAdapter](ArscTreeAdapter.md) | 395 | 45 | `mp-ui/src/main/java/io/github/abdu/ui/apk/ArscTreeAdapter.java` |
 | [BookmarksAdapter](BookmarksAdapter.md) | 244 | 31 | `mp-ui/src/main/java/io/github/abdu/ui/files/BookmarksAdapter.java` |
 | [BookmarksAdapter](BookmarksAdapter.md) | 244 | 31 | `mp-ui/src/main/java/io/github/abdu/ui/files/BookmarksAdapter.java` |
 | [BookmarksController](BookmarksController.md) | 1380 | 131 | `mp-ui/src/main/java/io/github/abdu/ui/files/BookmarksController.java` |
@@ -85,7 +85,7 @@
 | [DexAggregateSaveController](DexAggregateSaveController.md) | 370 | 7 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexAggregateSaveController.java` |
 | [DexClassExportController](DexClassExportController.md) | 135 | 5 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexClassExportController.java` |
 | [DexDrawerStateController](DexDrawerStateController.md) | 69 | 4 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexDrawerStateController.java` |
-| [DexEditorActivity](DexEditorActivity.md) | 4907 | 289 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java` |
+| [DexEditorActivity](DexEditorActivity.md) | 4877 | 288 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java` |
 | [DexPoolPrefilter](DexPoolPrefilter.md) | 189 | 16 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/DexPoolPrefilter.java` |
 | [DexReferenceScan](DexReferenceScan.md) | 180 | 5 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/DexReferenceScan.java` |
 | [DexRenameDialogController](DexRenameDialogController.md) | 223 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexRenameDialogController.java` |
@@ -130,8 +130,8 @@
 | [FileOpenerToolDialogs](FileOpenerToolDialogs.md) | 544 | 10 | `mp-ui/src/main/java/io/github/abdu/ui/files/FileOpenerToolDialogs.java` |
 | [FileOperationProgressHelper](FileOperationProgressHelper.md) | 263 | 19 | `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationProgressHelper.java` |
 | [FileOperationProgressHelper](FileOperationProgressHelper.md) | 263 | 19 | `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationProgressHelper.java` |
-| [FileOperationsHelper](FileOperationsHelper.md) | 2692 | 101 | `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java` |
-| [FileOperationsHelper](FileOperationsHelper.md) | 2692 | 101 | `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java` |
+| [FileOperationsHelper](FileOperationsHelper.md) | 2667 | 98 | `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java` |
+| [FileOperationsHelper](FileOperationsHelper.md) | 2667 | 98 | `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java` |
 | [FilePickerDialogHelper](FilePickerDialogHelper.md) | 96 | 8 | `mp-ui/src/main/java/io/github/abdu/ui/editor/core/FilePickerDialogHelper.java` |
 | [FilePickerSupport](FilePickerSupport.md) | 35 | 4 | `mp-ui/src/main/java/io/github/abdu/ui/editor/core/FilePickerSupport.java` |
 | [FileSearchContentHitsOps](FileSearchContentHitsOps.md) | 380 | 8 | `mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchContentHitsOps.java` |
@@ -364,7 +364,7 @@
 | [SortFilterController](SortFilterController.md) | 399 | 23 | `mp-ui/src/main/java/io/github/abdu/ui/files/SortFilterController.java` |
 | [SortFilterController](SortFilterController.md) | 399 | 23 | `mp-ui/src/main/java/io/github/abdu/ui/files/SortFilterController.java` |
 | [SqliteCsvRows](SqliteCsvRows.md) | 126 | 10 | `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteCsvRows.java` |
-| [SqliteViewerActivity](SqliteViewerActivity.md) | 589 | 201 | `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java` |
+| [SqliteViewerActivity](SqliteViewerActivity.md) | 587 | 199 | `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java` |
 | [SqliteViewerBlobOps](SqliteViewerBlobOps.md) | 83 | 2 | `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerBlobOps.java` |
 | [SqliteViewerBusyOps](SqliteViewerBusyOps.md) | 38 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerBusyOps.java` |
 | [SqliteViewerCellOps](SqliteViewerCellOps.md) | 193 | 10 | `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerCellOps.java` |
@@ -411,7 +411,7 @@
 | [TextEditorSaveOps](TextEditorSaveOps.md) | 389 | 14 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorSaveOps.java` |
 | [TextEditorSessionOps](TextEditorSessionOps.md) | 232 | 10 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorSessionOps.java` |
 | [TextEditorTabOps](TextEditorTabOps.md) | 505 | 11 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorTabOps.java` |
-| [TextEditorWriteOps](TextEditorWriteOps.md) | 479 | 25 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorWriteOps.java` |
+| [TextEditorWriteOps](TextEditorWriteOps.md) | 469 | 22 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorWriteOps.java` |
 | [TextSaveController](TextSaveController.md) | 525 | 27 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSaveController.java` |
 | [TextSaveIoOps](TextSaveIoOps.md) | 256 | 11 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSaveIoOps.java` |
 | [TextSessionController](TextSessionController.md) | 358 | 20 | `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSessionController.java` |
@@ -421,7 +421,7 @@
 | [TransferMeasureHelper](TransferMeasureHelper.md) | 124 | 11 | `mp-ui/src/main/java/io/github/abdu/ui/main/TransferMeasureHelper.java` |
 | [TransferMeasureHelper](TransferMeasureHelper.md) | 124 | 11 | `mp-ui/src/main/java/io/github/abdu/ui/main/TransferMeasureHelper.java` |
 | [TranslationEntriesUiHelper](TranslationEntriesUiHelper.md) | 790 | 61 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java` |
-| [UnifiedEditorFragment](UnifiedEditorFragment.md) | 3947 | 316 | `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java` |
+| [UnifiedEditorFragment](UnifiedEditorFragment.md) | 3928 | 314 | `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java` |
 | [UnifiedEditorLargeFileHelper](UnifiedEditorLargeFileHelper.md) | 120 | 11 | `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorLargeFileHelper.java` |
 | [UnifiedEditorSessionOps](UnifiedEditorSessionOps.md) | 211 | 15 | `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorSessionOps.java` |
 | [UnifiedEditorSyntaxApplyOps](UnifiedEditorSyntaxApplyOps.md) | 203 | 10 | `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorSyntaxApplyOps.java` |

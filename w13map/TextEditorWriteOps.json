@@ -1,207 +1,183 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorWriteOps.java",
- "lines": 479,
+ "lines": 469,
  "members": [
   {
    "name": "TextEditorWriteOps",
    "mods": "",
    "type": "private",
-   "start": 42,
-   "end": 42,
+   "start": 41,
+   "end": 41,
    "doc": ""
   },
   {
    "name": "writeTabText",
    "mods": "static",
    "type": "void",
-   "start": 44,
-   "end": 53,
+   "start": 43,
+   "end": 52,
    "doc": ""
   },
   {
    "name": "requiresBackgroundWrite",
    "mods": "static",
    "type": "boolean",
-   "start": 55,
-   "end": 58,
+   "start": 54,
+   "end": 57,
    "doc": ""
   },
   {
    "name": "BACKGROUND_WRITE_CHARS",
    "mods": "static",
    "type": "final int",
-   "start": 60,
-   "end": 60,
+   "start": 59,
+   "end": 59,
    "doc": ""
   },
   {
    "name": "runWriteAsync",
    "mods": "private",
    "type": "static void",
-   "start": 62,
-   "end": 79,
+   "start": 61,
+   "end": 78,
    "doc": ""
   },
   {
    "name": "doWriteTabText",
    "mods": "private",
    "type": "static void",
-   "start": 81,
-   "end": 83,
+   "start": 80,
+   "end": 82,
    "doc": ""
   },
   {
    "name": "doWriteTabText",
    "mods": "private",
    "type": "static void",
-   "start": 85,
-   "end": 163,
+   "start": 84,
+   "end": 162,
    "doc": ""
   },
   {
    "name": "runPlainRepoSave",
    "mods": "private",
    "type": "static void",
-   "start": 165,
-   "end": 208,
+   "start": 164,
+   "end": 207,
    "doc": ""
   },
   {
    "name": "applyPlainRepoSaveResultUi",
    "mods": "static",
    "type": "void",
-   "start": 210,
-   "end": 220,
+   "start": 209,
+   "end": 219,
    "doc": ""
   },
   {
    "name": "markSessionSavedForText",
    "mods": "static",
    "type": "void",
-   "start": 222,
-   "end": 232,
+   "start": 221,
+   "end": 231,
    "doc": ""
   },
   {
    "name": "handleSaveFailureElevated",
    "mods": "private",
    "type": "static boolean",
-   "start": 242,
-   "end": 271,
+   "start": 241,
+   "end": 270,
    "doc": "The direct write failed (read-only grant from a sharing app, or a"
   },
   {
    "name": "showSaveFallbackDialog",
    "mods": "static",
    "type": "void",
-   "start": 279,
-   "end": 311,
+   "start": 278,
+   "end": 310,
    "doc": "Explains why a direct save is impossible and offers ways out: save a"
   },
   {
    "name": "resolveTabCharset",
    "mods": "static",
    "type": "Charset",
-   "start": 313,
-   "end": 318,
+   "start": 312,
+   "end": 317,
    "doc": ""
   },
   {
    "name": "encodeTabPayload",
    "mods": "private",
    "type": "static byte[]",
-   "start": 320,
-   "end": 326,
+   "start": 319,
+   "end": 325,
    "doc": ""
   },
   {
    "name": "writeTabPayload",
    "mods": "static",
    "type": "void",
-   "start": 328,
-   "end": 330,
+   "start": 327,
+   "end": 329,
    "doc": ""
   },
   {
    "name": "writeTabPayload",
    "mods": "private",
    "type": "static void",
-   "start": 332,
-   "end": 335,
+   "start": 331,
+   "end": 334,
    "doc": ""
   },
   {
    "name": "canEncode",
    "mods": "static",
    "type": "boolean",
-   "start": 337,
-   "end": 340,
+   "start": 336,
+   "end": 339,
    "doc": ""
   },
   {
    "name": "canEncode",
    "mods": "static",
    "type": "boolean",
-   "start": 342,
-   "end": 351,
+   "start": 341,
+   "end": 350,
    "doc": ""
   },
   {
    "name": "saveTabTextRoot",
-   "mods": "private",
-   "type": "static void",
+   "mods": "static",
+   "type": "void",
    "start": 353,
-   "end": 355,
-   "doc": ""
-  },
-  {
-   "name": "saveTabTextRoot",
-   "mods": "static",
-   "type": "void",
-   "start": 357,
-   "end": 378,
+   "end": 374,
    "doc": ""
   },
   {
    "name": "saveTabTextRootInline",
    "mods": "private",
    "type": "static void",
-   "start": 380,
-   "end": 382,
-   "doc": ""
-  },
-  {
-   "name": "saveTabTextRootInline",
-   "mods": "private",
-   "type": "static void",
-   "start": 384,
-   "end": 443,
+   "start": 377,
+   "end": 436,
    "doc": ""
   },
   {
    "name": "originalKnownNonEmpty",
    "mods": "private",
    "type": "static boolean",
-   "start": 445,
-   "end": 455,
+   "start": 438,
+   "end": 448,
    "doc": ""
   },
   {
    "name": "doRootWriteBack",
    "mods": "private",
    "type": "static void",
-   "start": 457,
-   "end": 459,
-   "doc": ""
-  },
-  {
-   "name": "doRootWriteBack",
-   "mods": "private",
-   "type": "static void",
-   "start": 461,
-   "end": 478,
+   "start": 451,
+   "end": 468,
    "doc": ""
   }
  ],
- "sha": "f2a41cda7978"
+ "sha": "f8ba5560be6e"
 }
