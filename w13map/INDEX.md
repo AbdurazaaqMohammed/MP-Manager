@@ -74,10 +74,12 @@
 | [BottomBarShortcutCatalog](BottomBarShortcutCatalog.md) | 508 | 42 | `mp-ui/src/main/java/io/github/abdu/ui/files/BottomBarShortcutCatalog.java` |
 | [BottomBarShortcutCatalog](BottomBarShortcutCatalog.md) | 508 | 42 | `mp-ui/src/main/java/io/github/abdu/ui/files/BottomBarShortcutCatalog.java` |
 | [BuildApkDialogHelper](BuildApkDialogHelper.md) | 321 | 4 | `mp-ui/src/main/java/io/github/abdu/ui/apk/BuildApkDialogHelper.java` |
-| [ChecksumDialogs](ChecksumDialogs.md) | 711 | 29 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumDialogs.java` |
-| [ChecksumDialogs](ChecksumDialogs.md) | 711 | 29 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumDialogs.java` |
+| [ChecksumDialogs](ChecksumDialogs.md) | 540 | 28 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumDialogs.java` |
+| [ChecksumDialogs](ChecksumDialogs.md) | 540 | 28 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumDialogs.java` |
 | [ChecksumSaveController](ChecksumSaveController.md) | 188 | 10 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumSaveController.java` |
 | [ChecksumSaveController](ChecksumSaveController.md) | 188 | 10 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumSaveController.java` |
+| [ChecksumVerifyCompareOps](ChecksumVerifyCompareOps.md) | 207 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumVerifyCompareOps.java` |
+| [ChecksumVerifyCompareOps](ChecksumVerifyCompareOps.md) | 207 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumVerifyCompareOps.java` |
 | [CommandHelper](CommandHelper.md) | 349 | 22 | `mp-ui/src/main/java/io/github/abdu/ui/main/CommandHelper.java` |
 | [CommandHelper](CommandHelper.md) | 349 | 22 | `mp-ui/src/main/java/io/github/abdu/ui/main/CommandHelper.java` |
 | [DexAggregateSaveController](DexAggregateSaveController.md) | 370 | 7 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexAggregateSaveController.java` |
