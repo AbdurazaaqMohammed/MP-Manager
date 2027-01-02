@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/BookmarksAdapter.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/BookmarksAdapter.java",
  "lines": 244,
  "members": [
   {
@@ -251,5 +251,5 @@
    "doc": ""
   }
  ],
- "sha": "bb428f2d8fd6"
+ "sha": "0ff797f620c0"
 }

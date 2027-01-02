@@ -8,7 +8,8 @@ import java.util.Collections;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdu.util.archive.ArchiveBrowseUtil;
+import io.github.abdu.domain.apk.StagedEntryRules;
 
 public class StagedEntryRulesTest {
 

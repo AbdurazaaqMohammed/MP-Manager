@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.List;
+import io.github.abdu.domain.reader.epub.BookTextRules;
 
 /** Mirrors the BAKE-SA TextBookEngine test case 15 for BookTextRules (JVM-safe inputs). */
 public class BookTextRulesTest {

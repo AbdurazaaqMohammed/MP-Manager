@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.reader;
 
-import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
-import io.github.abdurazaaqmohammed.domain.reader.library.Quote;
+import io.github.abdu.domain.reader.library.Bookmark;
+import io.github.abdu.domain.reader.library.Quote;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -13,6 +13,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.feature.reader.ReaderStore;
 
 public class ReaderStoreTest {
 

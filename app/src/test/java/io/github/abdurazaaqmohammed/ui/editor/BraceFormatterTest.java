@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
-import io.github.abdurazaaqmohammed.ui.editor.core.BraceFormatter;
+import io.github.abdu.ui.editor.core.BraceFormatter;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;

@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootBatchOps.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootBatchOps.java",
  "lines": 422,
  "members": [
   {
@@ -139,5 +139,5 @@
    "doc": "Same as {@link #measure} but also returns one entry per input path, so a"
   }
  ],
- "sha": "9a91a1c17d29"
+ "sha": "6c3581f9e1dc"
 }

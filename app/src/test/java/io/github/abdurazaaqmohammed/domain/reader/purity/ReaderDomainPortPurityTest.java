@@ -33,45 +33,45 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import io.github.abdurazaaqmohammed.domain.reader.core.BookMetadataParseOps;
-import io.github.abdurazaaqmohammed.domain.reader.core.BookMetadataParser;
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
-import io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory;
-import io.github.abdurazaaqmohammed.domain.reader.epub.BookTextRules;
-import io.github.abdurazaaqmohammed.domain.reader.epub.BookZipXml;
-import io.github.abdurazaaqmohammed.domain.reader.epub.DocxDocument;
-import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort;
-import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPortFactory;
-import io.github.abdurazaaqmohammed.domain.reader.epub.Fb2Document;
-import io.github.abdurazaaqmohammed.domain.reader.epub.MobiDocument;
-import io.github.abdurazaaqmohammed.domain.reader.epub.OdtDocument;
-import io.github.abdurazaaqmohammed.domain.reader.epub.RtfDocument;
-import io.github.abdurazaaqmohammed.domain.reader.library.BookInfo;
-import io.github.abdurazaaqmohammed.domain.reader.library.BookState;
-import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryEntry;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryGroupBy;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryRow;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryScanResult;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryShelfFilter;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibrarySort;
-import io.github.abdurazaaqmohammed.domain.reader.library.Quote;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderLibraryRepository;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository;
-import io.github.abdurazaaqmohammed.domain.reader.pack.ProgressListener;
-import io.github.abdurazaaqmohammed.domain.reader.pack.ReaderPackPort;
-import io.github.abdurazaaqmohammed.domain.reader.pack.TextCacheRepository;
-import io.github.abdurazaaqmohammed.domain.reader.pack.WordHitInfo;
-import io.github.abdurazaaqmohammed.domain.reader.pdf.PdfRenderSession;
-import io.github.abdurazaaqmohammed.domain.reader.pdf.PdfRenderSessionFactory;
-import io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules;
-import io.github.abdurazaaqmohammed.domain.reader.settings.KeyValuePrefs;
-import io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository;
-import io.github.abdurazaaqmohammed.domain.reader.tts.ReadAloudPort;
+import io.github.abdu.domain.reader.core.BookMetadataParseOps;
+import io.github.abdu.domain.reader.core.BookMetadataParser;
+import io.github.abdu.domain.reader.core.ReaderEngine;
+import io.github.abdu.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.engine.ReaderEngineFactory;
+import io.github.abdu.domain.reader.epub.BookTextRules;
+import io.github.abdu.domain.reader.epub.BookZipXml;
+import io.github.abdu.domain.reader.epub.DocxDocument;
+import io.github.abdu.domain.reader.epub.EpubBookPort;
+import io.github.abdu.domain.reader.epub.EpubBookPortFactory;
+import io.github.abdu.domain.reader.epub.Fb2Document;
+import io.github.abdu.domain.reader.epub.MobiDocument;
+import io.github.abdu.domain.reader.epub.OdtDocument;
+import io.github.abdu.domain.reader.epub.RtfDocument;
+import io.github.abdu.domain.reader.library.BookInfo;
+import io.github.abdu.domain.reader.library.BookState;
+import io.github.abdu.domain.reader.library.Bookmark;
+import io.github.abdu.domain.reader.library.LibraryEntry;
+import io.github.abdu.domain.reader.library.LibraryGroupBy;
+import io.github.abdu.domain.reader.library.LibraryRow;
+import io.github.abdu.domain.reader.library.LibraryScanResult;
+import io.github.abdu.domain.reader.library.LibraryShelfFilter;
+import io.github.abdu.domain.reader.library.LibrarySort;
+import io.github.abdu.domain.reader.library.Quote;
+import io.github.abdu.domain.reader.library.ReaderLibraryRepository;
+import io.github.abdu.domain.reader.library.ReaderStoreRepository;
+import io.github.abdu.domain.reader.pack.ProgressListener;
+import io.github.abdu.domain.reader.pack.ReaderPackPort;
+import io.github.abdu.domain.reader.pack.TextCacheRepository;
+import io.github.abdu.domain.reader.pack.WordHitInfo;
+import io.github.abdu.domain.reader.pdf.PdfRenderSession;
+import io.github.abdu.domain.reader.pdf.PdfRenderSessionFactory;
+import io.github.abdu.domain.reader.rules.QuoteMarkupRules;
+import io.github.abdu.domain.reader.settings.KeyValuePrefs;
+import io.github.abdu.domain.reader.settings.PaletteColors;
+import io.github.abdu.domain.reader.settings.ReaderDisplayRules;
+import io.github.abdu.domain.reader.settings.ReaderPrefs;
+import io.github.abdu.domain.reader.settings.ReaderSettingsRepository;
+import io.github.abdu.domain.reader.tts.ReadAloudPort;
 
 /**
  * Pure-JVM reflection contract for reader domain ports and value types.
@@ -80,7 +80,7 @@ import io.github.abdurazaaqmohammed.domain.reader.tts.ReadAloudPort;
 public class ReaderDomainPortPurityTest {
 
     private static final String DOMAIN_PACKAGE =
-            "io.github.abdurazaaqmohammed.domain.reader";
+            "io.github.abdu.domain.reader";
 
     private static final List<String> FORBIDDEN_PROJECT_PACKAGE_PREFIXES = List.of(
             "io.github.abdurazaaqmohammed.ui.",

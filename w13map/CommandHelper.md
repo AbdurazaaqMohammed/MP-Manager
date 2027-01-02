@@ -1,6 +1,6 @@
-# CommandHelper — 349L  (sha c02900458e4f)
+# CommandHelper — 349L  (sha 500d14fe2ab4)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/CommandHelper.java` · 成员 22 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/CommandHelper.java` · 成员 22 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

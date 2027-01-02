@@ -1,6 +1,14 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
 import org.junit.Test;
+import io.github.abdu.domain.files.AxmlReplaceMode;
+import io.github.abdu.domain.files.AxmlReplaceOptionRules;
+import io.github.abdu.domain.files.AxmlReplaceOptions;
+import io.github.abdu.domain.files.AxmlReplaceOptions;
+import io.github.abdu.domain.files.AxmlReplaceOptions;
+import io.github.abdu.domain.files.AxmlReplaceOptions;
+import io.github.abdu.domain.files.AxmlReplaceOptions;
+import io.github.abdu.domain.files.AxmlReplaceOptions;
 
 /** SD.md cases 10-12 for AxmlReplaceOptionRules (card AXML-1b-2). */
 public class AxmlReplaceOptionRulesTest {

@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RecycleBinDialogHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/RecycleBinDialogHelper.java",
  "lines": 142,
  "members": [
   {
@@ -35,5 +35,5 @@
    "doc": "Dialog row labels: displayName, optional time line (omitted when"
   }
  ],
- "sha": "945e023056ed"
+ "sha": "24002bcd82ae"
 }

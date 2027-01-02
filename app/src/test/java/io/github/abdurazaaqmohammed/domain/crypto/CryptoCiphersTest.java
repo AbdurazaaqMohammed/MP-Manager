@@ -6,6 +6,7 @@ import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import io.github.abdu.domain.crypto.CryptoCiphers;
 
 public class CryptoCiphersTest {
 

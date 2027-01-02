@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ThemeUpgradeOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/ThemeUpgradeOps.java",
  "lines": 38,
  "members": [
   {
@@ -19,5 +19,5 @@
    "doc": "One-time upgrade from legacy theme storage (boolean \"systemTheme\" +"
   }
  ],
- "sha": "5f0e2761f01f"
+ "sha": "3e193feecbf3"
 }

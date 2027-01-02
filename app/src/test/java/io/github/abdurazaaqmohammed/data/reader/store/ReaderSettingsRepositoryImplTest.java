@@ -12,12 +12,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.feature.reader.settings.ReaderSettingsRepositoryImpl;
-import io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
+import io.github.abdu.feature.reader.settings.ReaderSettingsRepositoryImpl;
+import io.github.abdu.domain.reader.settings.PaletteColors;
+import io.github.abdu.domain.reader.settings.ReaderDisplayRules;
+import io.github.abdu.domain.reader.settings.ReaderPrefs;
+import io.github.abdu.domain.reader.settings.ReaderSettingsRepository;
+import io.github.abdu.feature.reader.ReaderSettings;
 
 public class ReaderSettingsRepositoryImplTest {
 

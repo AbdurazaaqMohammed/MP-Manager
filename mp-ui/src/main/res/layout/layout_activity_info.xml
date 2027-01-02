@@ -33,7 +33,7 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
+        <io.github.abdu.ui.common.views.ResponsiveButtonBar
             android:id="@+id/recordingActions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

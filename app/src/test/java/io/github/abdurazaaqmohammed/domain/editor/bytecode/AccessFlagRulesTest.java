@@ -10,10 +10,12 @@ import org.junit.Test;
 import org.objectweb.asm.Opcodes;
 
 import java.io.IOException;
+import io.github.abdu.domain.editor.bytecode.AccessFlagRules;
+import io.github.abdu.domain.editor.bytecode.AccessFlagRulesImpl;
 
 /** Pure JVM tests for {@link AccessFlagRules}. */
 public class AccessFlagRulesTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules svc_accessFlagRules = new io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRulesImpl();
+    private static final io.github.abdu.domain.editor.bytecode.AccessFlagRules svc_accessFlagRules = new io.github.abdu.domain.editor.bytecode.AccessFlagRulesImpl();
 
 
     @Test

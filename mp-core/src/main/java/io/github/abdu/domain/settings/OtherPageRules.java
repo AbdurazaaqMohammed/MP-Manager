@@ -1,0 +1,31 @@
+package io.github.abdu.domain.settings;
+
+/**
+ * Pure rules extracted from SettingsController. Each method maps a UI decision
+ * to a simple condition. No imports. No Android types.
+ */
+public final class OtherPageRules {
+
+    public static final OtherPageRules defaultInstance = new OtherPageRules();
+
+    private OtherPageRules() {
+    }
+
+
+    /**
+     * SettingsController.setupFontSettings, lines 2511-2514. Fall back to the
+     * first font when the current font value is not in the list.
+     */
+    public int fontIndexOrFirst(int index) {
+        return index >= 0 ? index : 0;
+    }
+
+
+    /**
+     * SettingsController.bindGeneralPage, lines 418-420. Selection becomes
+     * mandatory when no pack is active.
+     */
+    public boolean isSelectionRequired(boolean hasActivePack) {
+        return !hasActivePack;
+    }
+}

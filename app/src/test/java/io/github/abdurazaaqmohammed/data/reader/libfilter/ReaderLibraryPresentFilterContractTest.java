@@ -15,14 +15,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.feature.reader.store.ReaderLibraryRepositoryImpl;
-import io.github.abdurazaaqmohammed.domain.reader.library.BookInfo;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryEntry;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryGroupBy;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryRow;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryShelfFilter;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibrarySort;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderLibraryRepository;
+import io.github.abdu.feature.reader.store.ReaderLibraryRepositoryImpl;
+import io.github.abdu.domain.reader.library.BookInfo;
+import io.github.abdu.domain.reader.library.LibraryEntry;
+import io.github.abdu.domain.reader.library.LibraryGroupBy;
+import io.github.abdu.domain.reader.library.LibraryRow;
+import io.github.abdu.domain.reader.library.LibraryShelfFilter;
+import io.github.abdu.domain.reader.library.LibrarySort;
+import io.github.abdu.domain.reader.library.ReaderLibraryRepository;
 
 /**
  * Pure-JVM contract tests for {@link ReaderLibraryRepository#present}.

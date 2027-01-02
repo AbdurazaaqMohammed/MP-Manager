@@ -14,6 +14,8 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import io.github.abdu.i18n.LanguagePack;
+import io.github.abdu.i18n.LanguagePacks;
 
 /** Checks that the committed language pack files parse and stay complete. */
 public class LanguagePackFilesTest {

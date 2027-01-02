@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.domain.crypto.CryptoDetectors;
 
 public class CryptoDetectorsTest {
 

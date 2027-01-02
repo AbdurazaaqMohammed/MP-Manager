@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 import java.util.List;
+import io.github.abdu.domain.apk.OverlayOptions;
 
 /** Bake test SE.md card 1 test case 1. Mirrors OverlaySmaliAuditTest.java:318,340. */
 public class OverlayOptionsTest {

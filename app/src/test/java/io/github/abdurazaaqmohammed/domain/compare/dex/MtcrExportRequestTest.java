@@ -5,13 +5,21 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import io.github.abdurazaaqmohammed.domain.compare.arsc.ArscCompareOptions;
+import io.github.abdu.domain.compare.arsc.ArscCompareOptions;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
+import io.github.abdu.domain.compare.dex.DexCompareOptions;
+import io.github.abdu.domain.compare.dex.MtcrExportRequest;
+import io.github.abdu.domain.compare.dex.ComparedClass;
+import io.github.abdu.domain.compare.dex.ComparedClass;
+import io.github.abdu.domain.compare.dex.ComparedClass;
+import io.github.abdu.domain.compare.dex.ComparedClass;
+import io.github.abdu.domain.compare.dex.ComparedClass;
+import io.github.abdu.domain.compare.dex.ComparedClass;
 
 public class MtcrExportRequestTest {
 

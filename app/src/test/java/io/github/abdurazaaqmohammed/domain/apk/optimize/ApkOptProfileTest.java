@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.apk.optimize;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.optimize.ApkOptProfile;
 
 public class ApkOptProfileTest {
 

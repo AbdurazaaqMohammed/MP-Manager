@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationEntriesUiHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java",
  "lines": 791,
  "members": [
   {
@@ -491,5 +491,5 @@
    "doc": ""
   }
  ],
- "sha": "6c3106d33be2"
+ "sha": "35bb21d07d09"
 }

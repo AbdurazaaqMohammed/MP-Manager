@@ -256,9 +256,9 @@ Run commands:
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.domain.system.linux.TerminalRulesTest' --tests 'io.github.abdurazaaqmohammed.feature.system.linux.AnsiStripperTest' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
 .\gradlew.bat :app:testFullDebugUnitTest :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 $env:ANDROID_SERIAL = 'emulator-5556'
-.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.system.linux.CortexShellUiInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.TerminalSessionServiceInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.CortexPtyInstrumentedTest' --console=plain
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.ui.system.linux.CortexShellUiInstrumentedTest,io.github.abdu.ui.system.linux.TerminalSessionServiceInstrumentedTest,io.github.abdu.ui.system.linux.CortexPtyInstrumentedTest' --console=plain
 .\gradlew.bat :app:assembleLiteRelease --console=plain
-python tools/check-ui-system.py --files app/src/main/AndroidManifest.xml app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/AnsiStripper.java app/src/main/java/io/github/abdurazaaqmohammed/feature/system/linux/CortexPtySession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexShellActivity.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalSession.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/CortexTerminalStore.java app/src/main/java/io/github/abdurazaaqmohammed/ui/system/linux/TerminalSessionService.java app/src/main/res/layout/activity_cortex_shell.xml app/src/main/res/layout/dialog_cortex_font_size.xml app/src/main/res/values/strings_cortex_terminal.xml
+python tools/check-ui-system.py --files app/src/main/AndroidManifest.xml app/src/main/java/io/github/abdu/domain/system/linux/TerminalTranscript.java app/src/main/java/io/github/abdu/feature/system/linux/AnsiStripper.java app/src/main/java/io/github/abdu/feature/system/linux/CortexPtySession.java app/src/main/java/io/github/abdu/ui/system/linux/CortexShellActivity.java app/src/main/java/io/github/abdu/ui/system/linux/CortexTerminalSession.java app/src/main/java/io/github/abdu/ui/system/linux/CortexTerminalStore.java app/src/main/java/io/github/abdu/ui/system/linux/TerminalSessionService.java app/src/main/res/layout/activity_cortex_shell.xml app/src/main/res/layout/dialog_cortex_font_size.xml app/src/main/res/values/strings_cortex_terminal.xml
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md
 git diff --check
 ```
@@ -393,8 +393,8 @@ Use the inventory in section 4 to retain coverage of every original failing clas
 Priority: first.
 Classification: repaired lifecycle race; all four focused writeback cases now reach their save assertions.
 
-Read `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java`.
-Read `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java`.
+Read `app/src/main/java/io/github/abdu/util/misc/BackgroundOperationService.java`.
+Read `app/src/main/java/io/github/abdu/util/io/ProgressManager.java`.
 The service crash reports `ForegroundServiceDidNotStartInTimeException`.
 The service starts and stops through independent progress paths.
 The merged repair promotes the service during creation before idle shutdown can run.

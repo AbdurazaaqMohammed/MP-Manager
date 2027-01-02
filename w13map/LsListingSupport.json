@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/LsListingSupport.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/LsListingSupport.java",
  "lines": 231,
  "members": [
   {
@@ -187,5 +187,5 @@
    "doc": ""
   }
  ],
- "sha": "431f3e6a7393"
+ "sha": "221be4660686"
 }

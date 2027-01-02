@@ -8,7 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.feature.database.kv.KeyValueEditor;
+import io.github.abdu.feature.database.kv.KeyValueEditor;
+import io.github.abdu.domain.database.kv.KvByteRules;
 
 /** Bake cases 26, 27, 28 from A2.md test case list. */
 public class KvByteRulesTest {

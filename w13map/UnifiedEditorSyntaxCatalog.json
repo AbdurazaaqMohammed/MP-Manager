@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorSyntaxCatalog.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorSyntaxCatalog.java",
  "lines": 95,
  "members": [
   {
@@ -83,5 +83,5 @@
    "doc": ""
   }
  ],
- "sha": "983b0f4b12ad"
+ "sha": "137300a12c44"
 }

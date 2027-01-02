@@ -17,8 +17,10 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTextPort;
-import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTexts;
+import io.github.abdu.domain.apk.tools.ToastToolTextPort;
+import io.github.abdu.domain.apk.tools.ToastToolTexts;
+import io.github.abdu.data.apk.tools.ToastToolTextPortImpl;
+import io.github.abdu.ui.main.MainActivity;
 
 /** Guards the toast tool text port contract.
  *  The data impl consumes the ToastToolTexts record and never reads resources.

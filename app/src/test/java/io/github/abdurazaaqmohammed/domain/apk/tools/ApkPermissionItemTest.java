@@ -5,6 +5,19 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.tools.ApkPermissionRisk;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
+import io.github.abdu.domain.apk.tools.ApkPermissionItem;
 
 public class ApkPermissionItemTest {
 

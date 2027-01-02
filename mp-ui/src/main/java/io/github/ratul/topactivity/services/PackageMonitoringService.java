@@ -28,10 +28,10 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.util.Pair;
 
-import io.github.abdurazaaqmohammed.feature.system.DumpsysActivityParser;
-import io.github.abdurazaaqmohammed.feature.system.ForegroundStateTracker;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdu.feature.system.DumpsysActivityParser;
+import io.github.abdu.feature.system.ForegroundStateTracker;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.privilege.api.ShellSession;
 import io.github.ratul.topactivity.repository.DataRepository;
 import io.github.ratul.topactivity.repository.ServiceState;
 import io.github.ratul.topactivity.utils.DatabaseUtil;

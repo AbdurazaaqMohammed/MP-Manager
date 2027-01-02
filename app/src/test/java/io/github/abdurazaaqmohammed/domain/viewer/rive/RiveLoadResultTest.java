@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
+import io.github.abdu.domain.viewer.rive.RiveArtboardInfo;
+import io.github.abdu.domain.viewer.rive.RiveLoadResult;
 
 public class RiveLoadResultTest {
 

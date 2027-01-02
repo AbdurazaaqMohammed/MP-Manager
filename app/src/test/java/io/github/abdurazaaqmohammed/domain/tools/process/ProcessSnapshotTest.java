@@ -8,6 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
+import io.github.abdu.domain.tools.process.MemSummary;
+import io.github.abdu.domain.tools.process.PrivilegeMode;
+import io.github.abdu.domain.tools.process.ProcessEntry;
+import io.github.abdu.domain.tools.process.ProcessSnapshot;
 
 public class ProcessSnapshotTest {
 

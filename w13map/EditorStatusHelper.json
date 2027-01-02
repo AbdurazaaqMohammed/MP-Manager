@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/EditorStatusHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/EditorStatusHelper.java",
  "lines": 54,
  "members": [
   {
@@ -27,5 +27,5 @@
    "doc": "Parses {@code \"line\"} or {@code \"line:col\"} (1-based) into zero-based {@code {line, col}}"
   }
  ],
- "sha": "55668088676d"
+ "sha": "05c5b265d914"
 }

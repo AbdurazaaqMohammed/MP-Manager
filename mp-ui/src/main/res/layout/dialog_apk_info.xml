@@ -4,21 +4,21 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView
+    <io.github.abdu.ui.common.views.DialogScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false">
 
         <include layout="@layout/apk_display" />
-    </io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView>
+    </io.github.abdu.ui.common.views.DialogScrollView>
 
     <com.google.android.material.divider.MaterialDivider
         style="@style/Widget.MPManager.Divider"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
+    <io.github.abdu.ui.common.views.ResponsiveButtonBar
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="@dimen/mp_space_md_sm"
@@ -55,5 +55,5 @@
             android:paddingStart="@dimen/mp_space_md_sm"
             android:paddingEnd="@dimen/mp_space_md_sm"
             android:text="@string/install" />
-    </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
+    </io.github.abdu.ui.common.views.ResponsiveButtonBar>
 </LinearLayout>

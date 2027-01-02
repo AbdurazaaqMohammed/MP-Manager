@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.main;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import io.github.abdu.domain.main.StartupFolderRules;
 
 /**
  * Edge-case tests for StartupFolderRules.defaultInstance.*/

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.junit.Test;
+import io.github.abdu.domain.viewer.image.ImageSourceInfo;
 
 public class ImageSourceInfoTest {
 

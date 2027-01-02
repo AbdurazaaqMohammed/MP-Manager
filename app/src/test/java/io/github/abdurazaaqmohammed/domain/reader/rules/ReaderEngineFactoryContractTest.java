@@ -13,9 +13,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
-import io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory;
+import io.github.abdu.domain.reader.core.ReaderEngine;
+import io.github.abdu.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.engine.ReaderEngineFactory;
+import io.github.abdu.feature.reader.engine.ReaderEngineFactoryImpl;
 
 /**
  * Pure-JVM contract checks for {@link ReaderEngineFactory} and its data-layer
@@ -25,7 +26,7 @@ import io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory;
 public class ReaderEngineFactoryContractTest {
 
     private static final String IMPL_CLASS_NAME =
-            "io.github.abdurazaaqmohammed.feature.reader.engine.ReaderEngineFactoryImpl";
+            "io.github.abdu.feature.reader.engine.ReaderEngineFactoryImpl";
 
     @Test
     public void factoryInterfaceHasExactExpectedSignatures() throws Exception {
@@ -104,7 +105,7 @@ public class ReaderEngineFactoryContractTest {
         Package pkg = type.getPackage();
         String pkgName = pkg == null ? "" : pkg.getName();
         assertTrue("Type must come from java.* or domain.* in " + where + ": " + type.getName(),
-                pkgName.startsWith("java.") || pkgName.startsWith("io.github.abdurazaaqmohammed.domain."));
+                pkgName.startsWith("java.") || pkgName.startsWith("io.github.abdu.domain."));
         assertFalse(type.getName().contains("Context"));
         assertFalse(type.getName().contains("Activity"));
         assertFalse(type.getName().contains("View"));

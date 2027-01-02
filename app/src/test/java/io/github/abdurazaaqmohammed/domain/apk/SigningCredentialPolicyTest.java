@@ -9,8 +9,9 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.domain.apk.SigningCredentialPolicy.Decision;
-import io.github.abdurazaaqmohammed.domain.apk.SigningCredentialPolicy.Error;
+import io.github.abdu.domain.apk.SigningCredentialPolicy.Decision;
+import io.github.abdu.domain.apk.SigningCredentialPolicy.Error;
+import io.github.abdu.domain.apk.SigningCredentialPolicy;
 
 /**
  * Unit tests for the signing credential decision policy.

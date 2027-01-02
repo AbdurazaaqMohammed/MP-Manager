@@ -23,6 +23,7 @@ import org.junit.Test;
 import java.io.StringWriter;
 import java.util.HashSet;
 import java.util.Set;
+import io.github.abdu.re.apk.DexDebugStripper;
 
 /**
  * Reproduction for the reported bug: stripping .param debug info must not drop the

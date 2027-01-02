@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootManager.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootManager.java",
  "lines": 2577,
  "members": [
   {
@@ -1315,5 +1315,5 @@
    "doc": ""
   }
  ],
- "sha": "0dbfb1da4af4"
+ "sha": "67b47a500c57"
 }

@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.apk;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.OverlayProtect;
 
 /** Bake test SE.md card 1 test case 8. Mirrors OverlaySmaliAuditTest.java:477. */
 public class OverlayProtectTest {

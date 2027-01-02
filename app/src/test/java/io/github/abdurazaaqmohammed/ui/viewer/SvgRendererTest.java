@@ -6,7 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdu.util.io.FileUtils;
+import io.github.abdu.ui.viewer.SvgRenderer;
 
 /** Verifies SVG/SVGZ detection, extension registration, and bounded target dimension scaling. */
 public class SvgRendererTest {

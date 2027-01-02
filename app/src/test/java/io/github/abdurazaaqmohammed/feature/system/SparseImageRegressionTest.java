@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
-import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
+import io.github.abdu.feature.system.SystemImageEngine;
 import org.junit.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.File;

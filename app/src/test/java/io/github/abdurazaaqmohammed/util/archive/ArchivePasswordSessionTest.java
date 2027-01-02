@@ -12,6 +12,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.file.Files;
+import io.github.abdu.util.archive.ArchivePasswordSession;
 
 public class ArchivePasswordSessionTest {
 

@@ -9,6 +9,14 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdu.domain.apk.tools.OverlayWidgetSpec;
 
 public class OverlayWidgetSpecTest {
 

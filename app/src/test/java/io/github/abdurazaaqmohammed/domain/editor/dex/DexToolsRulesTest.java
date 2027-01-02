@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.dex;
 import static org.junit.Assert.assertFalse;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.dex.DexToolsRules;
 
 public class DexToolsRulesTest {
     private final DexToolsRules r = DexToolsRules.defaultInstance;

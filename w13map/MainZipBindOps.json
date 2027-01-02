@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainZipBindOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/MainZipBindOps.java",
  "lines": 82,
  "members": [
   {
@@ -27,5 +27,5 @@
    "doc": ""
   }
  ],
- "sha": "4df410ce2f60"
+ "sha": "78e525a3766c"
 }

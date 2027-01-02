@@ -1,6 +1,6 @@
-# SidebarAdapter — 497L  (sha a906f136388b)
+# SidebarAdapter — 497L  (sha 5869443d92cc)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SidebarAdapter.java` · 成员 90 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/SidebarAdapter.java` · 成员 90 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

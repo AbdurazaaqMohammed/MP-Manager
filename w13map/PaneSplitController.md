@@ -1,6 +1,6 @@
-# PaneSplitController — 239L  (sha 3832c754fb22)
+# PaneSplitController — 239L  (sha be6d3f1d6565)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/PaneSplitController.java` · 成员 22 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/PaneSplitController.java` · 成员 22 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

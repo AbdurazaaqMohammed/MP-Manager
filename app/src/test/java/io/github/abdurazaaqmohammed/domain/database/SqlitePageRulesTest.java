@@ -11,6 +11,7 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import io.github.abdu.domain.database.SqlitePageRules;
 
 /**
  * Bake cases 1-4 and 7 for the SQLite page rules.

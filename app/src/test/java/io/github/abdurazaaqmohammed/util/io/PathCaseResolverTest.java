@@ -9,6 +9,7 @@ import org.junit.Test;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.testkit.TestWorkspace;
+import io.github.abdu.util.io.PathCaseResolver;
 
 public class PathCaseResolverTest {
 

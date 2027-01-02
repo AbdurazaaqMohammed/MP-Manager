@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import io.github.abdu.domain.tools.ToolCatalog;
 
 /**
  * Unit checks for the pure tools hub catalog rules: the search filter

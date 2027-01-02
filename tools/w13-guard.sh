@@ -3,19 +3,19 @@
 cd /app/MP-Manager
 rc=0
 declare -A F=(
- [RootManager]=mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootManager.java
- [SearchFragment]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchFragment.java
- [MainActivity]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainActivity.java
- [DexEditorActivity]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java
- [TextEditorActivity]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java
- [SettingsController]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsController.java
- [SqliteViewerActivity]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java
- [SOEditorActivity]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorActivity.java
- [FunctionDetailActivity]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java
- [UnifiedEditorFragment]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java
- [ApkOverlayTools]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java
- [FileSearchController]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java
- [FileOperationsHelper]=mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java
+ [RootManager]=mp-core/src/main/java/io/github/abdu/privilege/internal/RootManager.java
+ [SearchFragment]=mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/SearchFragment.java
+ [MainActivity]=mp-ui/src/main/java/io/github/abdu/ui/main/MainActivity.java
+ [DexEditorActivity]=mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java
+ [TextEditorActivity]=mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java
+ [SettingsController]=mp-ui/src/main/java/io/github/abdu/ui/files/SettingsController.java
+ [SqliteViewerActivity]=mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java
+ [SOEditorActivity]=mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorActivity.java
+ [FunctionDetailActivity]=mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/FunctionDetailActivity.java
+ [UnifiedEditorFragment]=mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java
+ [ApkOverlayTools]=mp-ui/src/main/java/io/github/abdu/ui/apk/ApkOverlayTools.java
+ [FileSearchController]=mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchController.java
+ [FileOperationsHelper]=mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java
 )
 while IFS='|' read -r name p0 brace note; do
   [[ $name == \#* || -z $name ]] && continue
@@ -23,16 +23,16 @@ while IFS='|' read -r name p0 brace note; do
   d=$(python3 -c "s=open('$f').read(); print(s.count('{')-s.count('}'))")
   if [ "$d" != "$brace" ]; then echo "FAIL brace $name: got $d want $brace"; rc=1; fi
 done < /app/MP-Manager/tools/w13-baselines.txt
-grep -q 'record ZipRead\|class ZipRead' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipListingOps.java || { echo "FAIL pin ZipRead"; rc=1; }
-grep -q 'class EditorTab' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java || { echo "FAIL pin DexEd EditorTab nested"; rc=1; }
-grep -q 'class EditorTab' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin TextEd EditorTab nested"; rc=1; }
-grep -q 'MAX_TEXT_OPEN_BYTES' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin MAX_TEXT_OPEN_BYTES"; rc=1; }
-grep -q 'showBlobDialog' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java || { echo "FAIL pin showBlobDialog"; rc=1; }
-grep -q 'RowKeyRef' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java || { echo "FAIL pin RowKeyRef"; rc=1; }
-grep -q 'StringEntry' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorActivity.java || { echo "FAIL pin StringEntry"; rc=1; }
-grep -q 'MAX_AUTO_SIBLINGS' mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin MAX_AUTO_SIBLINGS"; rc=1; }
+grep -q 'record ZipRead\|class ZipRead' mp-ui/src/main/java/io/github/abdu/ui/main/ZipListingOps.java || { echo "FAIL pin ZipRead"; rc=1; }
+grep -q 'class EditorTab' mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java || { echo "FAIL pin DexEd EditorTab nested"; rc=1; }
+grep -q 'class EditorTab' mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin TextEd EditorTab nested"; rc=1; }
+grep -q 'MAX_TEXT_OPEN_BYTES' mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin MAX_TEXT_OPEN_BYTES"; rc=1; }
+grep -q 'showBlobDialog' mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java || { echo "FAIL pin showBlobDialog"; rc=1; }
+grep -q 'RowKeyRef' mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java || { echo "FAIL pin RowKeyRef"; rc=1; }
+grep -q 'StringEntry' mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorActivity.java || { echo "FAIL pin StringEntry"; rc=1; }
+grep -q 'MAX_AUTO_SIBLINGS' mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin MAX_AUTO_SIBLINGS"; rc=1; }
 # satellite brace conservation: every satellite must be brace 0
-for d in mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal; do
+for d in mp-ui/src/main/java/io/github/abdu/ui/main mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity mp-ui/src/main/java/io/github/abdu/ui/editor/text mp-ui/src/main/java/io/github/abdu/ui/files mp-ui/src/main/java/io/github/abdu/ui/database mp-ui/src/main/java/io/github/abdu/ui/viewer/elf mp-ui/src/main/java/io/github/abdu/ui/editor/core mp-ui/src/main/java/io/github/abdu/ui/apk mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment mp-core/src/main/java/io/github/abdu/privilege/internal; do
   for s in "$d"/*[A-Z]*.java; do
     b=$(basename "$s" .java)
     case $b in MainActivity|DexEditorActivity|TextEditorActivity|SettingsController|SqliteViewerActivity|SOEditorActivity|FunctionDetailActivity|UnifiedEditorFragment|ApkOverlayTools|FileSearchController|FileOperationsHelper|SearchFragment|RootManager) continue;; esac

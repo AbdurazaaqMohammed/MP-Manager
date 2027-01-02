@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Map;
 import java.util.TreeMap;
+import io.github.abdu.domain.database.DatabaseTree;
 
 /**
  * copyTree, deleteTree and sizeOf regressions for the transactional

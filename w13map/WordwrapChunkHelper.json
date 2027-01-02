@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/WordwrapChunkHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/WordwrapChunkHelper.java",
  "lines": 187,
  "members": [
   {
@@ -83,5 +83,5 @@
    "doc": ""
   }
  ],
- "sha": "4c2a2c102999"
+ "sha": "e5768a3847de"
 }

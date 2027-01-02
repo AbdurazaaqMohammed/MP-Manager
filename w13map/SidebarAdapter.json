@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SidebarAdapter.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SidebarAdapter.java",
  "lines": 497,
  "members": [
   {
@@ -723,5 +723,5 @@
    "doc": ""
   }
  ],
- "sha": "a906f136388b"
+ "sha": "5869443d92cc"
 }

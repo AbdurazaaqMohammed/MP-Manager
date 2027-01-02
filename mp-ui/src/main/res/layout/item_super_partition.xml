@@ -28,7 +28,7 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView
+        <io.github.abdu.ui.common.views.FileNameTextView
             android:id="@+id/superPartName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

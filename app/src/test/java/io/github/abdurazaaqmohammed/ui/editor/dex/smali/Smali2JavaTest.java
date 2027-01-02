@@ -4,7 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdu.domain.editor.dex.SharedSmaliUtils;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.writer.io.FileDataStore;
@@ -18,9 +18,9 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 
-import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
-import io.github.abdurazaaqmohammed.domain.dex.Smali2Java;
-import io.github.abdurazaaqmohammed.re.impl.ReBinder;
+import io.github.abdu.re.api.ReGatewayHolder;
+import io.github.abdu.domain.dex.Smali2Java;
+import io.github.abdu.re.impl.ReBinder;
 
 public class Smali2JavaTest {
 

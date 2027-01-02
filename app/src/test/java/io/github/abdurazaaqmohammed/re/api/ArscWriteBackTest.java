@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import io.github.abdu.re.api.ArscWriteBack;
 
 public class ArscWriteBackTest {
 

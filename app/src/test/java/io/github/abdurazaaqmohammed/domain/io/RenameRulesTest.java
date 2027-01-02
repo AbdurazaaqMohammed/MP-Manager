@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.domain.io;
 
 import static org.junit.Assert.assertEquals;
 
-import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdu.domain.files.ZipEntryInfo;
 
 import org.junit.Test;
 
@@ -10,6 +10,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import io.github.abdu.domain.io.RenamePlan;
+import io.github.abdu.domain.io.RenameRules;
 
 public class RenameRulesTest {
 

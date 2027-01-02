@@ -7,13 +7,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemRules;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarOverflowMode;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutRules;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.SelectionBarItems;
+import io.github.abdu.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdu.domain.settings.navigation.BottomBarItem;
+import io.github.abdu.domain.settings.navigation.BottomBarItemRules;
+import io.github.abdu.domain.settings.navigation.BottomBarKind;
+import io.github.abdu.domain.settings.navigation.BottomBarOverflowMode;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutRules;
+import io.github.abdu.domain.settings.navigation.SelectionBarItems;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

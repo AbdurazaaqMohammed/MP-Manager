@@ -7,6 +7,28 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.Collections;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.EditBatch;
+import io.github.abdu.domain.editor.EditorDocument;
+import io.github.abdu.domain.editor.EditorDocumentImpl;
+import io.github.abdu.domain.editor.EditorSessionImpl;
+import io.github.abdu.domain.editor.TextEdit;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.ApplyResult;
 
 /**
  * Apply-path checks for the editor kernel: empty batch, success with derived

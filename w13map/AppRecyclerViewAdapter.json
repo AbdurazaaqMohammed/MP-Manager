@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/AppRecyclerViewAdapter.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/AppRecyclerViewAdapter.java",
  "lines": 451,
  "members": [
   {
@@ -251,5 +251,5 @@
    "doc": ""
   }
  ],
- "sha": "f70db11b6435"
+ "sha": "ab491c71e2e6"
 }

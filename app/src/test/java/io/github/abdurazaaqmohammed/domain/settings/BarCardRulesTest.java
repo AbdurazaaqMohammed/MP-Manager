@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.settings;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.settings.BarCardRules;
 
 /**
  * Tests for BarCardRules. Each rule covers its boundaries: -1, 0, 1,

@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.abdurazaaqmohammed.util.io.TransferControl;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.util.io.TransferControl;
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
@@ -24,6 +24,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.util.archive.ArchiveEntryCreation;
 
 public class ArchiveEntryCreationTest {
     @Rule public TemporaryFolder temp = new TemporaryFolder();

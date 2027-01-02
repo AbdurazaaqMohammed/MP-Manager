@@ -1,0 +1,86 @@
+package io.github.abdu.ui.system;
+
+import android.annotation.SuppressLint;
+import android.content.ComponentName;
+import android.content.Context;
+import android.os.Build;
+import android.service.quicksettings.Tile;
+import android.service.quicksettings.TileService;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.ui.common.components.MpFeedback;
+import io.github.abdu.util.net.DnsManager;
+import io.github.abdu.util.misc.AppExecutors;
+
+public class PrivateDnsTileService extends TileService {
+    public void onStartListening() {
+        super.onStartListening();
+        refresh();
+    }
+
+    public void onTileAdded() {
+        super.onTileAdded();
+        refresh();
+    }
+
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    public void onClick() {
+        super.onClick();
+        try {
+            if (isLocked()) {
+                unlockAndRun(this::cycle);
+            } else {
+                cycle();
+            }
+        } catch (Exception e) {
+            cycle();
+        }
+    }
+
+    private void cycle() {
+        AppExecutors.io().execute(() -> {
+            DnsManager.DnsProfile applied;
+            try {
+                applied = DnsManager.applyNextProfile(this);
+            } catch (Exception e) {
+                applied = null;
+            }
+            final DnsManager.DnsProfile result = applied;
+            AppExecutors.mainHandler().post(() -> {
+                if (result != null) {
+                    MpFeedback.show(this, getString(R.string.dns_applied, result.name), null);
+                } else {
+                    MpFeedback.show(this, getString(R.string.dns_switch_failed), null);
+                }
+                refresh();
+            });
+        });
+    }
+
+    private void refresh() {
+        try {
+            Tile tile = getQsTile();
+            if (tile == null) return;
+            DnsManager.DnsProfile match = null;
+            try {
+                match = DnsManager.matchingProfile(this);
+            } catch (Exception ignored) {
+            }
+            if (match == null && Build.VERSION.SDK_INT >= 24) {
+                String active = DnsManager.activeId(this);
+                match = DnsManager.findProfile(this, active);
+            }
+            if (match != null) {
+                tile.setLabel(getString(R.string.dns_applied, match.name));
+                tile.setContentDescription(getString(R.string.qs_private_dns_x, match.name));
+                tile.setState("off".equals(match.mode) ? Tile.STATE_INACTIVE : Tile.STATE_ACTIVE);
+            } else {
+                tile.setLabel(getString(R.string.qs_private_dns));
+                tile.setState(Tile.STATE_INACTIVE);
+            }
+            tile.updateTile();
+        } catch (Exception ignored) {
+        }
+    }
+
+}

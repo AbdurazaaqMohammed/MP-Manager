@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootInstallOps.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootInstallOps.java",
  "lines": 159,
  "members": [
   {
@@ -67,5 +67,5 @@
    "doc": ""
   }
  ],
- "sha": "7d6799022d68"
+ "sha": "a84f3c543689"
 }

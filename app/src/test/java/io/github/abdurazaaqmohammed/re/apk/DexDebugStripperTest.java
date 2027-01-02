@@ -25,6 +25,7 @@ import org.junit.Test;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.Set;
+import io.github.abdu.re.apk.DexDebugStripper;
 
 /**
  * Unit test verifying that DexDebugStripper removes debug symbols (.param names, source file, line numbers)

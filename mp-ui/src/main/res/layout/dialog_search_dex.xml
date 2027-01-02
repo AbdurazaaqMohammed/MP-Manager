@@ -2,7 +2,7 @@
 <!-- Compact on purpose: this dialog opens with the keyboard up (both the dex
      and the arsc editors use it), so every row it saves is a row that stays
      visible above the IME instead of hiding behind it. -->
-<io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.abdu.ui.common.views.DialogScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -176,4 +176,4 @@
         </LinearLayout>
 
     </LinearLayout>
-</io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView>
+</io.github.abdu.ui.common.views.DialogScrollView>

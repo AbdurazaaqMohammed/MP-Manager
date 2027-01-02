@@ -29,7 +29,7 @@
             android:contentDescription="@string/option_icon_cd"
             app:tint="?attr/colorPrimary" />
 
-        <io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView
+        <io.github.abdu.ui.common.views.MarqueeTextView
             android:id="@+id/optionText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

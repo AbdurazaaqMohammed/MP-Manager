@@ -1,6 +1,6 @@
-# AppDetailsDialogHelper — 78L  (sha fbf15aefc6cb)
+# AppDetailsDialogHelper — 78L  (sha 3d0fd43de551)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/AppDetailsDialogHelper.java` · 成员 4 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/apk/AppDetailsDialogHelper.java` · 成员 4 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

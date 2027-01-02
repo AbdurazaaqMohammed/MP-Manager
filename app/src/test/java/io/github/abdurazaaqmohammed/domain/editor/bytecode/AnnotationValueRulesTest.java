@@ -9,10 +9,12 @@ import org.junit.Test;
 import org.objectweb.asm.Type;
 
 import java.io.IOException;
+import io.github.abdu.domain.editor.bytecode.AnnotationValueRules;
+import io.github.abdu.domain.editor.bytecode.AnnotationValueRulesImpl;
 
 /** Pure JVM tests for {@link AnnotationValueRules}. */
 public class AnnotationValueRulesTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules svc_annotationValueRules = new io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRulesImpl();
+    private static final io.github.abdu.domain.editor.bytecode.AnnotationValueRules svc_annotationValueRules = new io.github.abdu.domain.editor.bytecode.AnnotationValueRulesImpl();
 
 
     @Test

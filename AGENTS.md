@@ -57,6 +57,8 @@ Keep these unenforced rules:
 7. Record only executed checks. Do not claim coverage you did not execute.
 8. Keep vendored trees unchanged unless `docs/UI_STANDARD.md` names the tree.
 9. During a domain move, move screens verbatim. Do not restyle.
+10. Use an IDE rename refactoring or OpenRewrite for package renames. Do not use regex scripts for package renames.
+11. Land a package rename as its own commit. Do this after the feature merge.
 
 ## 5. Design Rules
 
@@ -93,6 +95,7 @@ If a real need breaks a rule, add a `// shortcut:` comment. State the limit and 
 2. The integrating agent runs the final build and checks. Treat a delegated result as unverified until confirmed.
 3. Carry each user request verbatim. Do not paraphrase scope.
 4. Cite paths and line numbers in reports, not file contents. Land refactors as their own commits.
+5. Use a semantic tool for mass renames. Verify string references in manifests, XML, native code, and Kotlin files by hand.
 
 ## 9. Three-Layer Architecture
 

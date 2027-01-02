@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.tools.appops;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.tools.appops.AppOpsOpNames;
 
 /**
  * JVM coverage of the op-name helpers moved from

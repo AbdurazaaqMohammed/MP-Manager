@@ -4,6 +4,8 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
+import io.github.abdu.util.diff.DiffDelta;
+import io.github.abdu.util.diff.DiffKind;
 
 public class DiffDeltaTest {
 

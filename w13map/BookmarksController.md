@@ -1,6 +1,6 @@
-# BookmarksController — 1380L  (sha 28f6da3392a9)
+# BookmarksController — 1380L  (sha 4fb55334f131)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/BookmarksController.java` · 成员 131 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/BookmarksController.java` · 成员 131 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

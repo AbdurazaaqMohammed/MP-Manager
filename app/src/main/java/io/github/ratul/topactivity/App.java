@@ -30,28 +30,48 @@ import android.os.Build;
 import android.view.LayoutInflater;
 import android.widget.Toast;
 
-import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.backend.DhizukuBackend;
-import io.github.abdurazaaqmohammed.privilege.backend.RootBackend;
-import io.github.abdurazaaqmohammed.privilege.backend.ShizukuBackend;
-import io.github.abdurazaaqmohammed.privilege.internal.Registry;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdu.plugins.packs.PackManager;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.privilege.backend.DhizukuBackend;
+import io.github.abdu.privilege.backend.RootBackend;
+import io.github.abdu.privilege.backend.ShizukuBackend;
+import io.github.abdu.privilege.internal.Registry;
+import io.github.abdu.ui.common.components.MpFeedback;
 
 import androidx.core.app.NotificationManagerCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
-import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
-import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DefaultEditorNavigation;
-import io.github.abdurazaaqmohammed.util.misc.AppLogs;
+import io.github.abdu.i18n.LanguagePacks;
+import io.github.abdu.i18n.LocalizedResources;
+import io.github.abdu.i18n.LocalizingLayoutInflater;
+import io.github.abdu.data.DexWorkspaceStore;
+import io.github.abdu.re.api.EditorNavigationHolder;
+import io.github.abdu.ui.editor.dex.activity.DefaultEditorNavigation;
+import io.github.abdu.util.misc.AppLogs;
 import io.github.ratul.topactivity.manager.NotificationUiManager;
 import io.github.ratul.topactivity.ui.ClipboardActivity;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.util.misc.AppExecutors;
+import io.github.abdu.app.ServiceBridge;
+import io.github.abdu.data.prefs.UiPrefs;
+import io.github.abdu.feature.system.ToolIconPorts;
+import io.github.abdu.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdu.plugins.ipc.ExternalActionsEntriesAdapter;
+import io.github.abdu.privilege.internal.PrivilegedInstaller;
+import io.github.abdu.re.api.ReGatewayHolder;
+import io.github.abdu.re.impl.ReBinder;
+import io.github.abdu.ui.apk.ApkInstallAnalysis;
+import io.github.abdu.ui.common.util.MinimizedEditors;
+import io.github.abdu.ui.common.util.UtilPortBindings;
+import io.github.abdu.ui.main.MainActivity;
+import io.github.abdu.ui.system.ToolIcons;
+import io.github.abdu.util.io.InstallStagingCleanup;
+import io.github.abdu.util.io.ProgressManager;
+import io.github.abdu.util.io.ProgressPorts;
+import io.github.abdu.util.misc.AddonsDir;
+import io.github.abdu.util.misc.AppContextHolder;
+import io.github.abdu.util.misc.CorePortsHolder;
+import io.github.abdu.util.misc.SettingsAutoBackupManager;
 
 public class App extends Application {
 
@@ -110,50 +130,50 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        io.github.abdurazaaqmohammed.util.misc.AppContextHolder.bind(this);
+        io.github.abdu.util.misc.AppContextHolder.bind(this);
         instance = this;
         AppExecutors.io().execute(() ->
-                io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateAllLegacy(this));
+                io.github.abdu.util.misc.AddonsDir.migrateAllLegacy(this));
         LanguagePacks.sync(this);
-        io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager.init(this);
+        io.github.abdu.util.misc.SettingsAutoBackupManager.init(this);
         ServiceLocator.init(this);
-        io.github.abdurazaaqmohammed.app.ServiceBridge.bind(ServiceLocator.get());
+        io.github.abdu.app.ServiceBridge.bind(ServiceLocator.get());
         // Reverse-engineering domain: bind the in-module gateway before any
         // activity can route a file open into the domain.
-        io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(
-                io.github.abdurazaaqmohammed.re.impl.ReBinder.newGateway());
-        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bind(ServiceLocator.get().appSettingsPrefs(), ServiceLocator.get().privilegeChannelPrefs());
-        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindWorkingMode(ServiceLocator.get().workingModePrefs());
-        io.github.abdurazaaqmohammed.feature.system.ToolIconPorts.bind(
-                io.github.abdurazaaqmohammed.ui.system.ToolIcons.ICON_RES,
-                io.github.abdurazaaqmohammed.ui.system.ToolIcons.CATEGORY_RES,
-                io.github.abdurazaaqmohammed.ui.system.ToolIcons.TITLE_RES,
-                io.github.abdurazaaqmohammed.ui.system.ToolIcons.SUBTITLE_RES);
-        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindApkExternalActions(
-                new io.github.abdurazaaqmohammed.plugins.ipc.ExternalActionsEntriesAdapter());
-        io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.bindConfig(io.github.abdurazaaqmohammed.MPManager.BuildConfig.VERSION_CODE, io.github.abdurazaaqmohammed.MPManager.BuildConfig.APPLICATION_ID, io.github.abdurazaaqmohammed.MPManager.BuildConfig.DEBUG);
-        io.github.abdurazaaqmohammed.util.io.ProgressPorts.bind(
-                (activity, indeterminate) -> new io.github.abdurazaaqmohammed.util.io.ProgressManager(activity, indeterminate),
-                new io.github.abdurazaaqmohammed.util.io.ProgressPorts.Controls() {
-                    @Override public void togglePauseActive() { io.github.abdurazaaqmohammed.util.io.ProgressManager.togglePauseActive(); }
-                    @Override public void togglePause(int notificationId) { io.github.abdurazaaqmohammed.util.io.ProgressManager.togglePause(notificationId); }
-                    @Override public void cancel(int notificationId) { io.github.abdurazaaqmohammed.util.io.ProgressManager.cancel(notificationId); }
-                    @Override public void cancelActive() { io.github.abdurazaaqmohammed.util.io.ProgressManager.cancelActive(); }
+        io.github.abdu.re.api.ReGatewayHolder.bind(
+                io.github.abdu.re.impl.ReBinder.newGateway());
+        io.github.abdu.util.misc.CorePortsHolder.bind(ServiceLocator.get().appSettingsPrefs(), ServiceLocator.get().privilegeChannelPrefs());
+        io.github.abdu.util.misc.CorePortsHolder.bindWorkingMode(ServiceLocator.get().workingModePrefs());
+        io.github.abdu.feature.system.ToolIconPorts.bind(
+                io.github.abdu.ui.system.ToolIcons.ICON_RES,
+                io.github.abdu.ui.system.ToolIcons.CATEGORY_RES,
+                io.github.abdu.ui.system.ToolIcons.TITLE_RES,
+                io.github.abdu.ui.system.ToolIcons.SUBTITLE_RES);
+        io.github.abdu.util.misc.CorePortsHolder.bindApkExternalActions(
+                new io.github.abdu.plugins.ipc.ExternalActionsEntriesAdapter());
+        io.github.abdu.util.misc.CorePortsHolder.bindConfig(io.github.abdurazaaqmohammed.MPManager.BuildConfig.VERSION_CODE, io.github.abdurazaaqmohammed.MPManager.BuildConfig.APPLICATION_ID, io.github.abdurazaaqmohammed.MPManager.BuildConfig.DEBUG);
+        io.github.abdu.util.io.ProgressPorts.bind(
+                (activity, indeterminate) -> new io.github.abdu.util.io.ProgressManager(activity, indeterminate),
+                new io.github.abdu.util.io.ProgressPorts.Controls() {
+                    @Override public void togglePauseActive() { io.github.abdu.util.io.ProgressManager.togglePauseActive(); }
+                    @Override public void togglePause(int notificationId) { io.github.abdu.util.io.ProgressManager.togglePause(notificationId); }
+                    @Override public void cancel(int notificationId) { io.github.abdu.util.io.ProgressManager.cancel(notificationId); }
+                    @Override public void cancelActive() { io.github.abdu.util.io.ProgressManager.cancelActive(); }
                 });
-        io.github.abdurazaaqmohammed.plugins.packs.PackManager.bindSidebar(() -> {
-            io.github.abdurazaaqmohammed.ui.main.MainActivity activity =
-                    io.github.abdurazaaqmohammed.ui.main.MainActivity.current();
+        io.github.abdu.plugins.packs.PackManager.bindSidebar(() -> {
+            io.github.abdu.ui.main.MainActivity activity =
+                    io.github.abdu.ui.main.MainActivity.current();
             if (activity != null) {
                 activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
             }
         });
 
-        io.github.abdurazaaqmohammed.ui.common.util.UtilPortBindings.bind();
+        io.github.abdu.ui.common.util.UtilPortBindings.bind();
         EditorNavigationHolder.bind(new DefaultEditorNavigation());
         bindMinimizedEditorsHost();
         // APK tools can be opened directly without starting MainActivity first.
-        io.github.abdurazaaqmohammed.data.prefs.UiPrefs.frameworkDir(this);
-        io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector.initAsync(this);
+        io.github.abdu.data.prefs.UiPrefs.frameworkDir(this);
+        io.github.abdu.feature.webpreview.detector.WebProjectDetector.initAsync(this);
         try {
             DexWorkspaceStore.initialize(getFilesDir());
         } catch (java.io.IOException ignored) {
@@ -165,8 +185,8 @@ public class App extends Application {
         Registry.register(RootBackend.get());
         // Signature probe lives above the privilege layer (feature.apk);
         // inject it so privilege/ stays free of upward imports.
-        io.github.abdurazaaqmohammed.privilege.internal.PrivilegedInstaller.setSignatureMismatchProbe(
-                (context, apkFile) -> io.github.abdurazaaqmohammed.ui.apk.ApkInstallAnalysis
+        io.github.abdu.privilege.internal.PrivilegedInstaller.setSignatureMismatchProbe(
+                (context, apkFile) -> io.github.abdu.ui.apk.ApkInstallAnalysis
                         .analyze(context, apkFile).isDifferentSigner());
         // Cold-start optimization: each pack costs an asset read, a signature
         // check (PackageManager IPC), a resources.arsc parse and a
@@ -188,8 +208,8 @@ public class App extends Application {
                 Thread.sleep(60_000);
                 DexWorkspaceStore.cleanup(getFilesDir(), getCacheDir());
                 PrivilegeManager.Staging.cleanup(this, 60L * 60L * 1000L);
-                io.github.abdurazaaqmohammed.util.io.InstallStagingCleanup.sweepAppStaging(this);
-                io.github.abdurazaaqmohammed.util.io.InstallStagingCleanup.sweepShellTmp(this);
+                io.github.abdu.util.io.InstallStagingCleanup.sweepAppStaging(this);
+                io.github.abdu.util.io.InstallStagingCleanup.sweepShellTmp(this);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -214,22 +234,22 @@ public class App extends Application {
     }
 
     private void bindMinimizedEditorsHost() {
-        io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors.bindHost(
-                new io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors.Host() {
+        io.github.abdu.ui.common.util.MinimizedEditors.bindHost(
+                new io.github.abdu.ui.common.util.MinimizedEditors.Host() {
             @Override
             public Class<? extends Activity> mainActivityClass() {
-                return io.github.abdurazaaqmohammed.ui.main.MainActivity.class;
+                return io.github.abdu.ui.main.MainActivity.class;
             }
 
             @Override
             public java.io.File archiveForStagedFile(String stagedPath) {
-                return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                return io.github.abdu.re.api.ReGatewayHolder.gateway()
                         .archiveForStagedFile(stagedPath);
             }
 
             @Override
             public void discardDetachedSession(Intent intent, java.io.File dexWorkspace) {
-                io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                io.github.abdu.re.api.ReGatewayHolder.gateway()
                         .discardMinimizedSession(intent);
                 if (dexWorkspace != null) {
                     ServiceLocator.get().dexWorkspaceRepository()
@@ -240,7 +260,7 @@ public class App extends Application {
             @Override
             public void refreshMinimizedProcessesUi(Activity activity) {
                 try {
-                    if (activity instanceof io.github.abdurazaaqmohammed.ui.main.MainActivity main) {
+                    if (activity instanceof io.github.abdu.ui.main.MainActivity main) {
                         main.refreshMinimizedProcessesUi();
                     }
                 } catch (Exception ignored) {

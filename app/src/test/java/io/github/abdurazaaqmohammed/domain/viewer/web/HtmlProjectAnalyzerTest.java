@@ -10,6 +10,9 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.domain.viewer.web.DetectionStatus;
+import io.github.abdu.domain.viewer.web.HtmlProjectAnalyzer;
+import io.github.abdu.domain.viewer.web.ProjectStructureReport;
 
 public class HtmlProjectAnalyzerTest {
 

@@ -1,6 +1,6 @@
-# DexTabNavigationController — 534L  (sha 9f4b9730d8df)
+# DexTabNavigationController — 534L  (sha e60404890b85)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexTabNavigationController.java` · 成员 33 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexTabNavigationController.java` · 成员 33 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

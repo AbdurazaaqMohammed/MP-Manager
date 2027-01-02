@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.List;
+import io.github.abdu.re.diff.AxmlDiffEngine;
+import io.github.abdu.ui.main.MainActivity;
 
 public class AxmlDiffEngineTest {
 

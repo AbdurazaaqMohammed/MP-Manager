@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsChannelRules;
+import io.github.abdu.domain.tools.appops.AppOpsChannelRules;
 
 /**
  * JVM coverage of AppOps elevated routing: routing matches the privilege

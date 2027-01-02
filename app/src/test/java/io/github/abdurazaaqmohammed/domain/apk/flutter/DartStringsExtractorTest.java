@@ -11,7 +11,8 @@ import java.util.List;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.apk.flutter.DartStringsExtractor.Category;
+import io.github.abdu.domain.apk.flutter.DartStringsExtractor.Category;
+import io.github.abdu.domain.apk.flutter.DartStringsExtractor;
 
 public class DartStringsExtractorTest {
 

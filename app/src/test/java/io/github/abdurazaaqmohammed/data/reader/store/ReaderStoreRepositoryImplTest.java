@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.data.reader.store;
-import io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl;
+import io.github.abdu.feature.reader.store.ReaderStoreRepositoryImpl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -17,11 +17,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
-import io.github.abdurazaaqmohammed.domain.reader.library.BookState;
-import io.github.abdurazaaqmohammed.domain.reader.library.Quote;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
+import io.github.abdu.domain.reader.library.Bookmark;
+import io.github.abdu.domain.reader.library.BookState;
+import io.github.abdu.domain.reader.library.Quote;
+import io.github.abdu.domain.reader.library.ReaderStoreRepository;
+import io.github.abdu.feature.reader.ReaderStore;
 
 public class ReaderStoreRepositoryImplTest {
 

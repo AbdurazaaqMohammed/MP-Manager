@@ -12,10 +12,10 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.re.api.CfgGraph;
-import io.github.abdurazaaqmohammed.re.api.CfgLegacyAdapter;
-import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.api.NativeAnalyzer;
+import io.github.abdu.re.api.CfgGraph;
+import io.github.abdu.re.api.CfgLegacyAdapter;
+import io.github.abdu.re.api.DisasmInsn;
+import io.github.abdu.re.api.NativeAnalyzer;
 
 public class CfgGraphTest {
 

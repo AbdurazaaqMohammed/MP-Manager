@@ -1,6 +1,6 @@
-# FunctionDetailSearchOps — 402L  (sha a65cf30e047f)
+# FunctionDetailSearchOps — 402L  (sha d9dc0989e8e5)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailSearchOps.java` · 成员 40 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/FunctionDetailSearchOps.java` · 成员 40 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -36,7 +36,7 @@
 | 230-261 | private | `void performDisasmSearch(...)` |  |
 | 263-305 | private | `void navigateSearch(...)` |  |
 | 307-311 | package | `FunctionInsnDisplay.Result buildInsnDisplay(...)` |  |
-| 313-315 | private | `static io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort port(...)` |  |
+| 313-315 | private | `static io.github.abdu.domain.viewer.nativecode.NativeInspectPort port(...)` |  |
 | 317-330 | package | `SpannableStringBuilder styleInsnText(...)` |  |
 | 332-343 | package | `CharSequence styleAddrText(...)` |  |
 | 345-355 | private | `void refreshDisasmSearchVisuals(...)` |  |

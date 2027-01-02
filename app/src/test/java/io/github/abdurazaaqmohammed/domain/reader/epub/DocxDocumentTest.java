@@ -7,6 +7,7 @@ import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import io.github.abdu.domain.reader.epub.DocxDocument;
 
 /** Mirrors the BAKE-SA TextBookEngine test case 7 for DocxDocument (JVM-safe inputs). */
 public class DocxDocumentTest {

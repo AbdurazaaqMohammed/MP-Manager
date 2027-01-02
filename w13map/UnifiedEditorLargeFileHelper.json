@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorLargeFileHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorLargeFileHelper.java",
  "lines": 120,
  "members": [
   {
@@ -91,5 +91,5 @@
    "doc": ""
   }
  ],
- "sha": "eee9f3973dcb"
+ "sha": "2a1df3ecb919"
 }

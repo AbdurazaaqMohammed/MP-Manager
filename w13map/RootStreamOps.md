@@ -1,6 +1,6 @@
-# RootStreamOps — 228L  (sha 5576247717a8)
+# RootStreamOps — 228L  (sha 367d3185c974)
 
-来源: `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootStreamOps.java` · 成员 5 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-core/src/main/java/io/github/abdu/privilege/internal/RootStreamOps.java` · 成员 5 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

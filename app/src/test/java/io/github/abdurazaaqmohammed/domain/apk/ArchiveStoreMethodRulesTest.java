@@ -7,6 +7,7 @@ import org.junit.Test;
 
 import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.enums.CompressionMethod;
+import io.github.abdu.domain.apk.ArchiveStoreMethodRules;
 
 public class ArchiveStoreMethodRulesTest {
 

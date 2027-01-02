@@ -1,6 +1,6 @@
-# SOEditorChrome — 570L  (sha ebae9aa27efa)
+# SOEditorChrome — 570L  (sha 3f5751c4facf)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorChrome.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorChrome.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

@@ -1,6 +1,6 @@
-# WordwrapChunkHelper — 187L  (sha 4c2a2c102999)
+# WordwrapChunkHelper — 187L  (sha e5768a3847de)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/WordwrapChunkHelper.java` · 成员 10 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/core/WordwrapChunkHelper.java` · 成员 10 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

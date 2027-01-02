@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 
 import org.junit.Test;
+import io.github.abdu.domain.compare.DiffCanvasMath;
 
 public class DiffCanvasMathTest {
 

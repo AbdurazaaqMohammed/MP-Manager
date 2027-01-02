@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 import java.util.Locale;
 
 import org.junit.Test;
+import io.github.abdu.domain.privacy.DetectedThreat;
+import io.github.abdu.domain.privacy.PrivacyFindingText;
 
 /**
  * Pins every DetectedThreat.Finding title and rendered description (card N13).

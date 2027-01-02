@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import java.util.HashSet;
 import java.util.Set;
+import io.github.abdu.ui.common.util.CompressionLevelLabels;
 
 /**
  * Guards the compression-level label mapping used by the zip dropdowns.

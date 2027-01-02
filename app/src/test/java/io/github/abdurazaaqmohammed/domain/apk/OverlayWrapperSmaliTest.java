@@ -4,7 +4,11 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.apk.OverlayProtect.ProtectSpec;
+import io.github.abdu.domain.apk.OverlayProtect.ProtectSpec;
+import io.github.abdu.domain.apk.OverlayOptions;
+import io.github.abdu.domain.apk.OverlayProtect;
+import io.github.abdu.domain.apk.OverlayWrapperSmali;
+import io.github.abdu.ui.main.MainActivity;
 
 /** Bake tests SE.md card 2 test cases 12-13. */
 public class OverlayWrapperSmaliTest {

@@ -10,6 +10,16 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdu.domain.apk.tools.OverlayDialogSpec;
 
 public class OverlayDialogSpecTest {
 

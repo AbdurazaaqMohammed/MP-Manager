@@ -5,6 +5,8 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import io.github.abdu.feature.system.DumpsysActivityParser;
+import io.github.abdu.ui.main.MainActivity;
 
 public class DumpsysActivityParserTest {
 

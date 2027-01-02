@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorPatchDialogs.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorPatchDialogs.java",
  "lines": 514,
  "members": [
   {
@@ -115,5 +115,5 @@
    "doc": ""
   }
  ],
- "sha": "4b33610b370d"
+ "sha": "af98c62121f4"
 }

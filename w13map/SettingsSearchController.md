@@ -1,6 +1,6 @@
-# SettingsSearchController — 432L  (sha 12d0bf3a8cf3)
+# SettingsSearchController — 432L  (sha 83a3a5c91acf)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsSearchController.java` · 成员 32 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/SettingsSearchController.java` · 成员 32 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

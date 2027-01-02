@@ -1,6 +1,6 @@
-# BookmarksLazyInitOps — 104L  (sha 2700ced40f9d)
+# BookmarksLazyInitOps — 104L  (sha 59a18de1425e)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/BookmarksLazyInitOps.java` · 成员 6 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/BookmarksLazyInitOps.java` · 成员 6 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

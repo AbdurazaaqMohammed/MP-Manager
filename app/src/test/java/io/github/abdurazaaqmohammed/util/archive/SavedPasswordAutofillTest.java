@@ -10,6 +10,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
+import io.github.abdu.util.archive.ArchiveUtil;
+import io.github.abdu.util.archive.SavedPasswordAutofill;
 
 public class SavedPasswordAutofillTest {
 

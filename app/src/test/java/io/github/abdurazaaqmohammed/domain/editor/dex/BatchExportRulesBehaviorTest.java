@@ -1,11 +1,12 @@
 package io.github.abdurazaaqmohammed.domain.editor.dex;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules.ExportKind;
+import io.github.abdu.domain.editor.dex.BatchExportRules.ExportKind;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.dex.BatchExportRules;
 
 
 /**

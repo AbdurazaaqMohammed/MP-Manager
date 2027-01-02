@@ -2,7 +2,7 @@
 
 **Date**: November 19, 2026  
 **Status**: DRAFT - PENDING APPROVAL  
-**Target Component**: MP-Manager Security & Privacy Antivirus Suite (`io.github.abdurazaaqmohammed.feature.apk.privacy`)
+**Target Component**: MP-Manager Security & Privacy Antivirus Suite (`io.github.abdu.feature.apk.privacy`)
 
 ---
 

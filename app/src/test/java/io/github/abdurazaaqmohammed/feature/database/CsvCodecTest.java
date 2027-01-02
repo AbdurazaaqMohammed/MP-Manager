@@ -9,7 +9,8 @@ import org.junit.Test;
 
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
+import io.github.abdu.feature.sqlite.SqliteSqlUtils;
+import io.github.abdu.feature.database.CsvCodec;
 
 /** CSV parsing and BLOB hex helpers used by the SQLite table tools. */
 public class CsvCodecTest {

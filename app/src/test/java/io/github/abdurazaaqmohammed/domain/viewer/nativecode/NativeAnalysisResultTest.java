@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.Test;
+import io.github.abdu.domain.viewer.nativecode.NativeAnalysisResult;
+import io.github.abdu.domain.viewer.nativecode.NativeFunctionInfo;
 
 public class NativeAnalysisResultTest {
 

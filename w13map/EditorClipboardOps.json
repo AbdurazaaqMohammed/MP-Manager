@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/EditorClipboardOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/EditorClipboardOps.java",
  "lines": 31,
  "members": [
   {
@@ -27,5 +27,5 @@
    "doc": ""
   }
  ],
- "sha": "cd8a9007b383"
+ "sha": "9fe666d8f7ad"
 }

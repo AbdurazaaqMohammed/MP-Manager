@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.data.tools.shell;
-import io.github.abdurazaaqmohammed.feature.tools.shell.ShellCommandPortImpl;
+import io.github.abdu.feature.tools.shell.ShellCommandPortImpl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

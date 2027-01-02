@@ -13,6 +13,7 @@ import org.junit.Assume;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import io.github.abdu.domain.apk.ApkBuildTypeDetector;
 
 /**
  * Bake cases for ApkBuildTypeDetector (W3-1c, W3a.md test table).

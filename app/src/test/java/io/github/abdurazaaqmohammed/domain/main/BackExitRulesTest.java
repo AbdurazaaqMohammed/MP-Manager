@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.main;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.main.BackExitRules;
 
 public class BackExitRulesTest {
     private final BackExitRules rules = BackExitRules.defaultInstance;

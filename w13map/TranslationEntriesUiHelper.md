@@ -1,6 +1,6 @@
-# TranslationEntriesUiHelper — 791L  (sha 6c3106d33be2)
+# TranslationEntriesUiHelper — 791L  (sha 35bb21d07d09)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationEntriesUiHelper.java` · 成员 61 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java` · 成员 61 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

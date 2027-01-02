@@ -21,12 +21,12 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.DetectionCacheStore;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
-import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectFileFacts;
+import io.github.abdu.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdu.feature.webpreview.detector.DetectionCacheStore;
+import io.github.abdu.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdu.domain.viewer.web.DetectionStatus;
+import io.github.abdu.domain.viewer.web.ProjectStructureReport;
+import io.github.abdu.domain.viewer.web.WebProjectFileFacts;
 
 public class WebProjectDetectorTest {
 

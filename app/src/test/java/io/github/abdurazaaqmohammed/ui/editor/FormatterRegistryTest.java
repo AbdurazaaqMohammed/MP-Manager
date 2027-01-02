@@ -4,14 +4,15 @@ import org.junit.Test;
 
 import java.util.function.UnaryOperator;
 
-import io.github.abdurazaaqmohammed.ui.editor.core.BraceFormatter;
-import io.github.abdurazaaqmohammed.ui.editor.core.CodeFormatter;
+import io.github.abdu.ui.editor.core.BraceFormatter;
+import io.github.abdu.ui.editor.core.CodeFormatter;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.ui.editor.FormatterRegistry;
 
 public class FormatterRegistryTest {
 

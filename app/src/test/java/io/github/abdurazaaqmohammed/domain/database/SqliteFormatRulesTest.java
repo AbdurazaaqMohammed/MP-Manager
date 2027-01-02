@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
+import io.github.abdu.domain.database.SqliteFormatRules;
 
 /**
  * Bake cases 8-11 for the SQLite format rules.

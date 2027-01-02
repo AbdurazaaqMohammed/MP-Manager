@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/EntryCreateOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/EntryCreateOps.java",
  "lines": 73,
  "members": [
   {
@@ -43,5 +43,5 @@
    "doc": "True when the app uid itself can write to this directory. Read-only corners such as"
   }
  ],
- "sha": "1a28caeb5e73"
+ "sha": "7263a35b1d94"
 }

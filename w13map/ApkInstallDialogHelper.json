@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkInstallDialogHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInstallDialogHelper.java",
  "lines": 896,
  "members": [
   {
@@ -443,5 +443,5 @@
    "doc": ""
   }
  ],
- "sha": "c79ab48fd00e"
+ "sha": "60de53a31222"
 }

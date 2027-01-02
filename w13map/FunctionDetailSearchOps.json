@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailSearchOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/FunctionDetailSearchOps.java",
  "lines": 402,
  "members": [
   {
@@ -261,7 +261,7 @@
   {
    "name": "port",
    "mods": "private",
-   "type": "static io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort",
+   "type": "static io.github.abdu.domain.viewer.nativecode.NativeInspectPort",
    "start": 313,
    "end": 315,
    "doc": ""
@@ -323,5 +323,5 @@
    "doc": ""
   }
  ],
- "sha": "a65cf30e047f"
+ "sha": "d9dc0989e8e5"
 }

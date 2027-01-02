@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/EntryDialogs.java",
  "lines": 1661,
  "members": [
   {
@@ -315,5 +315,5 @@
    "doc": ""
   }
  ],
- "sha": "55e74d48a874"
+ "sha": "69fb9624b6d1"
 }

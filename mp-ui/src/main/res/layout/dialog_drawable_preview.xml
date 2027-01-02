@@ -27,7 +27,7 @@
         android:layout_marginEnd="16dp"
         android:layout_marginTop="8dp">
 
-        <io.github.abdurazaaqmohammed.ui.viewer.ZoomableImageView
+        <io.github.abdu.ui.viewer.ZoomableImageView
             android:id="@+id/drawablePreviewImage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -61,7 +61,7 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 
-    <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
+    <io.github.abdu.ui.common.views.ResponsiveButtonBar
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="12dp"
@@ -101,7 +101,7 @@
             android:paddingStart="@dimen/mp_space_md_sm"
             android:paddingEnd="@dimen/mp_space_md_sm"
             android:text="@string/drawable_preview_share_png" />
-    </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
+    </io.github.abdu.ui.common.views.ResponsiveButtonBar>
 
     <LinearLayout
         android:id="@+id/drawableLevelRow"

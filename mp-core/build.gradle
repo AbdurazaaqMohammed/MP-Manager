@@ -1,6 +1,6 @@
 plugins { id 'mp.android.library' }   // convention exists (build-logic AndroidLibraryPlugin: compileSdk 37, Java 17)
 android {
-    namespace 'io.github.abdu.mpcore'   // DECISION #3 (the ONE package-frozen deviation): namespace affects generated R/BuildConfig only; Java source packages stay io.github.abdurazaaqmohammed.* (UNTOUCHABLE)
+    namespace 'io.github.abdu.mpcore'   // DECISION #3 (the ONE package-frozen deviation): namespace affects generated R/BuildConfig only; Java source packages use io.github.abdu.*. The MPManager.R namespace stays io.github.abdurazaaqmohammed.MPManager.
     defaultConfig { minSdk 23 }
     buildFeatures { aidl true }   // IFileService.aidl moved here with its only consumer (ShizukuFileService)
     testOptions { unitTests.returnDefaultValues = true }   // com.reandroid XMLPath calls TextUtils.isEmpty on class init; vendored in :apkkit, precedent apkkit/build.gradle:19

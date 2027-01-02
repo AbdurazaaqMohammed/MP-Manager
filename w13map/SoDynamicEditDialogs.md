@@ -1,6 +1,6 @@
-# SoDynamicEditDialogs — 173L  (sha 609c3d7f3c14)
+# SoDynamicEditDialogs — 173L  (sha 1e615b662a83)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SoDynamicEditDialogs.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SoDynamicEditDialogs.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

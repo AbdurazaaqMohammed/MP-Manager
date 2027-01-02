@@ -5,7 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.core.ReaderFormat;
 
 import org.junit.Test;
 

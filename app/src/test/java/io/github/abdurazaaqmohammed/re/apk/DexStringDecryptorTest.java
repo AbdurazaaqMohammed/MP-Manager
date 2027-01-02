@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.re.apk;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.re.apk.DexStringDecryptor;
 
 /**
  * Unit tests for enhanced DexStringDecryptor heuristics:

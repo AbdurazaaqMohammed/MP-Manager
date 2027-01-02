@@ -19,8 +19,10 @@ import java.nio.file.Files;
 import java.util.Map;
 import java.util.TreeMap;
 
-import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
-import io.github.abdurazaaqmohammed.util.hash.Sha256;
+import io.github.abdu.feature.database.DatabaseFiles;
+import io.github.abdu.util.hash.Sha256;
+import io.github.abdu.domain.database.DatabaseTree;
+import io.github.abdu.domain.database.DatabaseTreeHash;
 
 /**
  * Hash regressions for the transactional database folder save. Cases 7-9 of

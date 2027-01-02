@@ -3,6 +3,8 @@ package io.github.abdurazaaqmohammed.domain.apk;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.OverlayListenerSmali;
+import io.github.abdu.domain.apk.OverlayOptions;
 
 /** Bake test SE.md card 2 test case 6. Mirrors OverlaySmaliAuditTest.java:361. */
 public class OverlayListenerSmaliTest {

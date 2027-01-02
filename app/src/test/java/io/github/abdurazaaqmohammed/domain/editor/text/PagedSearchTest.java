@@ -14,6 +14,8 @@ import java.util.List;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.domain.editor.text.PagedSearch;
+import io.github.abdu.domain.editor.text.PagedTextFile;
 
 /** File-wide literal search over {@link PagedTextFile} pages. */
 public class PagedSearchTest {

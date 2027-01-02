@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FirstRunSetupHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FirstRunSetupHelper.java",
  "lines": 159,
  "members": [
   {
@@ -115,5 +115,5 @@
    "doc": ""
   }
  ],
- "sha": "1e126fe34d80"
+ "sha": "8daf68e26f7b"
 }

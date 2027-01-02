@@ -12,6 +12,9 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.zip.GZIPOutputStream;
+import io.github.abdu.domain.crypto.CryptoAnalysis;
+import io.github.abdu.domain.crypto.CryptoCiphers;
+import io.github.abdu.domain.crypto.CryptoPipeline;
 
 public class CryptoPipelineTest {
 

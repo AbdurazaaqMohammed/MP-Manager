@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorFormatHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorFormatHelper.java",
  "lines": 109,
  "members": [
   {
@@ -91,5 +91,5 @@
    "doc": "Check if an ELF structure entry matches a lowercase search query."
   }
  ],
- "sha": "e690d5159112"
+ "sha": "905924ee6fad"
 }

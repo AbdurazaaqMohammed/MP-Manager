@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import io.github.abdu.feature.system.SidebarToolSelection;
 
 /** Explicit added-set, ordering, hide-key and render-state rules behind the sidebar's hub tools. */
 public class SidebarToolSelectionTest {

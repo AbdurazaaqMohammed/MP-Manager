@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.io.File;
+import io.github.abdu.domain.apk.extract.InstallPackageInfo;
 
 public class InstallPackageInfoTest {
 

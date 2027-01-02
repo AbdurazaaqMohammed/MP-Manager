@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/BookmarksLazyInitOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/BookmarksLazyInitOps.java",
  "lines": 104,
  "members": [
   {
@@ -51,5 +51,5 @@
    "doc": ""
   }
  ],
- "sha": "2700ced40f9d"
+ "sha": "59a18de1425e"
 }

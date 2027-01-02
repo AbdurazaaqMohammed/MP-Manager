@@ -74,7 +74,7 @@ Do not add these counts together as one suite.
 | `pr362-prerequisite-replay` | `emulator-5556` | `BookmarksDrawerGestureInstrumentedTest,ActivityInfoLayoutInstrumentedTest,PluginEventsInstrumentedTest,PluginHooksInstrumentedTest,PluginThemeEditorInstrumentedTest` | 300 | 1 | Overlay, plugin event, and six plugin hook methods passed |
 | `pr362-progress-final` | `emulator-5556` | `TranslationAutoTranslateDialogInstrumentedTest,DexBrowserDialogsInstrumentedTest,ProgressManagerDialogInstrumentedTest` | 300 | 1 | Two translation and three shared progress methods passed |
 | `pr362-retention-final` | `emulator-5556` | `DexBrowserDialogsInstrumentedTest,EditorRegressionTest` | 300 | 1 | Four decompile methods and 11 editor methods passed; the export fixture needed another repair |
-| `pr362-final-editor-signing` | `emulator-5556` | `EditorRegressionTest,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected` | 300 | 1 | Signing validation passed; export reached an unsupported Java stream call |
+| `pr362-final-editor-signing` | `emulator-5556` | `EditorRegressionTest,io.github.abdu.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected` | 300 | 1 | Signing validation passed; export reached an unsupported Java stream call |
 | `pr362-api24-checkpoint` | `emulator-5554` | `EditorRegressionTest,SymbolDrawerIntegrationTest` | 300 | 1 | Nine editor methods and ten symbol methods passed; one clipboard method failed |
 
 The four native writeback methods passed in `pr362-editor-replay` on API 31.
@@ -207,9 +207,9 @@ The device commands used the standard isolated runner:
 
 ```powershell
 $runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
-$classes = 'io.github.abdurazaaqmohammed.ui.reader.book.UnifiedDjvuInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.DjvuDocumentProbeTest'
+$classes = 'io.github.abdu.ui.reader.book.UnifiedDjvuInstrumentedTest,io.github.abdu.ui.viewer.DjvuDocumentProbeTest'
 adb -s emulator-5560 shell am instrument -w -r -e class $classes $runner
-$classes += ',io.github.abdurazaaqmohammed.util.io.MultiRenameDialogThemeInstrumentedTest'
+$classes += ',io.github.abdu.util.io.MultiRenameDialogThemeInstrumentedTest'
 adb -s emulator-5558 shell am instrument -w -r -e class $classes $runner
 ```
 
@@ -263,9 +263,9 @@ Executed device command forms:
 
 ```powershell
 $runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
-adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.main.BottomBarSelectionStabilityTest $runner
-adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.main.BottomBarSelectionStabilityTest,io.github.abdurazaaqmohammed.util.io.MultiRenameDialogThemeInstrumentedTest $runner
-adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.utils.NetworkRegressionTest#ftpWebdavAndSmbRowsShareLocalMetricsAndIcons,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest $runner
+adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdu.ui.main.BottomBarSelectionStabilityTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdu.ui.main.BottomBarSelectionStabilityTest,io.github.abdu.util.io.MultiRenameDialogThemeInstrumentedTest $runner
+adb -s emulator-5558 shell am instrument -w -r -e class io.github.abdu.utils.NetworkRegressionTest#ftpWebdavAndSmbRowsShareLocalMetricsAndIcons,io.github.abdu.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest $runner
 ```
 
 These three adb commands returned zero with complete passing instrumentation results.
@@ -293,7 +293,7 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.feature.apk.ApkInfoDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdu.feature.apk.ApkInfoDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 All commands returned zero.
@@ -314,7 +314,7 @@ Executed build and host commands:
 ```powershell
 wsl -d Ubuntu -u root -- python3 '/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager/tools/build-aapt2-pack.py' --source /opt/pr362/sdk-tools --ndk /opt/pr362/android-ndk-r29 --protoc /opt/pr362/protoc-official/bin/protoc --prepared --out '/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager/build/pr362-aapt2-dist'
 .\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
-.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.feature.apk.Aapt2*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' :app:assembleLiteRelease --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdu.feature.apk.Aapt2*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' :app:assembleLiteRelease --console=plain
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 ```
 
@@ -326,10 +326,10 @@ Executed device command forms:
 
 ```powershell
 $runner = 'io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner'
-adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
-adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest,io.github.abdurazaaqmohammed.feature.files.FontPreviewDialogInstrumentedTest $runner
-adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
-adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest $runner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdu.feature.apk.Aapt2OptimizerIntegrationTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback,io.github.abdu.feature.apk.Aapt2OptimizerIntegrationTest,io.github.abdu.feature.files.FontPreviewDialogInstrumentedTest $runner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdu.feature.apk.Aapt2OptimizerIntegrationTest $runner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdu.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies,io.github.abdu.feature.apk.Aapt2OptimizerIntegrationTest $runner
 ```
 
 All adb commands returned zero.
@@ -366,7 +366,7 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.FontPreviewDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.re.apk.ArscEditorPlusFeedbackInstrumentedTest,io.github.abdu.feature.files.FontPreviewDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 All commands returned zero.
@@ -382,9 +382,9 @@ Additional unchanged checks:
 .\gradlew.bat :samples:plugin-sample:assembleDebug :samples:theme-sample:assembleDebug --console=plain
 adb -s emulator-5560 install -r samples/plugin-sample/build/outputs/apk/debug/plugin-sample-debug.apk
 adb -s emulator-5560 install -r samples/theme-sample/build/outputs/apk/debug/theme-sample-debug.apk
-adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeEditorInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
-adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.hardening.HardeningDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
-adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdu.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdu.plugins.ipc.PluginHooksInstrumentedTest,io.github.abdu.plugins.ipc.PluginThemeEditorInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.feature.hardening.HardeningDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdu.feature.sqlite.SqlitePickersInstrumentedTest#pageSizePickerRepaginatesAndDelimiterSelectionApplies io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 All commands returned zero.
@@ -415,7 +415,7 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdurazaaqmohammed.feature.sqlite.SqlitePickersInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 180000 -e class io.github.abdu.feature.sqlite.SqlitePickersInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 All commands returned zero.
@@ -429,7 +429,7 @@ Executed commands:
 
 ```powershell
 adb -s emulator-5560 shell pm grant io.github.abdurazaaqmohammed.MPManager.editorregression android.permission.POST_NOTIFICATIONS
-adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.feature.system.LogcatDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Both commands returned zero.
@@ -454,7 +454,7 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 600000 -e class io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryMatrixInstrumentedTest#systemAndBuiltInThemesAtLargeFontAndRtl io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-gallery-stable.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 600000 -e class io.github.abdu.ui.common.components.ComponentGalleryMatrixInstrumentedTest#systemAndBuiltInThemesAtLargeFontAndRtl io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-gallery-stable.log 2>&1'
 adb -s emulator-5560 pull /sdcard/pr362-gallery-stable.log build/pr362-gallery-stable.log
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
 ```
@@ -483,7 +483,7 @@ Executed commands:
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
 $methods = 'savedProfileAppliesToMultiAliasKeystore','debugProfileWithEmptyPassphraseProbesSoleAlias','pkcs12ProfileAppliesToMultiAliasKeystore','bksProfileAppliesToMultiAliasKeystore','extensionlessProfileAppliesThroughCandidateProbe','extensionlessPkcs12ProfileAppliesThroughCandidateProbe','keystoreSuffixProfileAppliesThroughCandidateProbe'
-$selectors = ($methods | ForEach-Object { 'io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#' + $_ }) -join ','
+$selectors = ($methods | ForEach-Object { 'io.github.abdu.ui.main.SigningMultiAliasInstrumentedTest#' + $_ }) -join ','
 adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class $selectors io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
@@ -511,7 +511,7 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.ViewerFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected,io.github.abdurazaaqmohammed.ui.main.SigningMultiAliasInstrumentedTest#signingDialogUnderPackDynamicRtlAndLargeFont io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-tutorial-final.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdu.ui.reader.ViewerFeedbackInstrumentedTest,io.github.abdu.ui.main.SigningMultiAliasInstrumentedTest#wrongPasswordOkGateBlocksSigningUntilCorrected,io.github.abdu.ui.main.SigningMultiAliasInstrumentedTest#signingDialogUnderPackDynamicRtlAndLargeFont io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-tutorial-final.log 2>&1'
 adb -s emulator-5560 pull /sdcard/pr362-media-tutorial-final.log build/pr362-media-tutorial-final.log
 ```
 
@@ -542,10 +542,10 @@ Executed commands:
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
 adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-$readers = 'io.github.abdurazaaqmohammed.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest'
+$readers = 'io.github.abdu.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdu.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest'
 adb -s emulator-5558 shell am instrument -w -r -e timeout_msec 240000 -e class $readers io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 adb -s emulator-5560 shell am instrument -w -r -e timeout_msec 240000 -e class $readers io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest,io.github.abdurazaaqmohammed.utils.TextComparisonRegressionTest,io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-readers-group-final.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.ui.reader.book.UnifiedSelectionQuoteInstrumentedTest,io.github.abdu.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest,io.github.abdu.utils.TextComparisonRegressionTest,io.github.abdu.ui.viewer.web.WebPreviewStudioFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-readers-group-final.log 2>&1'
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.*' --console=plain
 ```
 
@@ -595,10 +595,10 @@ Executed prerequisite commands:
 
 ```powershell
 adb -s emulator-5560 shell pm grant io.github.abdurazaaqmohammed.MPManager.editorregression android.permission.ACCESS_LOCAL_NETWORK
-adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-granted.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-granted.log 2>&1'
 adb -s emulator-5560 shell sm set-virtual-disk true
 adb -s emulator-5560 shell sm partition disk:7,424 public
-adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.util.io.StorageDiscoveryInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-storage-provisioned.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.util.io.StorageDiscoveryInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-storage-provisioned.log 2>&1'
 ```
 
 All adb commands returned zero.
@@ -654,7 +654,7 @@ Executed commands:
 
 ```powershell
 adb -s emulator-5558 reverse tcp:1446 tcp:1446
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 -e class io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractorDeviceTest,io.github.abdurazaaqmohammed.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-coldboot-final.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 -e class io.github.abdu.feature.apk.FrameworkExtractorDeviceTest,io.github.abdu.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-network-coldboot-final.log 2>&1'
 adb -s emulator-5558 pull /sdcard/pr362-network-coldboot-final.log build/pr362-network-coldboot-final.log
 ```
 
@@ -680,9 +680,9 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.OpenWithDrawerGestureInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.BookmarksDrawerGestureInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-openwith-focus-group.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.feature.files.OpenWithDrawerGestureInstrumentedTest,io.github.abdu.feature.files.BookmarksDrawerGestureInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-openwith-focus-group.log 2>&1'
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
-python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/OpenWithDrawerGestureInstrumentedTest.java
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdu/feature/files/OpenWithDrawerGestureInstrumentedTest.java
 ```
 
 The build, device commands, and UI audit returned zero.
@@ -710,7 +710,7 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.FridaConsoleDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-frida-picker-final.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.feature.system.FridaConsoleDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-frida-picker-final.log 2>&1'
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
 ```
 
@@ -760,12 +760,12 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
 adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.JiaguDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-cleanup-group.log 2>&1'
-$classArg = 'io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.mcp.McpServerDialogInstrumentedTest,io.github.abdurazaaqmohammed.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscConfigUiFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.ArscQuerierDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.JiaguDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialogsInstrumentedTest'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.i18n.UkrainianPackInstrumentedTest,io.github.abdu.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdu.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdu.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdu.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdu.re.apk.JiaguDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-cleanup-group.log 2>&1'
+$classArg = 'io.github.abdu.i18n.UkrainianPackInstrumentedTest,io.github.abdu.mcp.McpServerDialogInstrumentedTest,io.github.abdu.privilege.internal.StartupPrivilegesFeedbackInstrumentedTest,io.github.abdu.re.apk.ApkSignatureToolsFeedbackInstrumentedTest,io.github.abdu.re.apk.ArscConfigUiDialogsInstrumentedTest,io.github.abdu.re.apk.ArscConfigUiFeedbackInstrumentedTest,io.github.abdu.re.apk.ArscEditorDialogsInstrumentedTest,io.github.abdu.re.apk.ArscEditorFeedbackInstrumentedTest,io.github.abdu.re.apk.ArscEditorPlusDialogsInstrumentedTest,io.github.abdu.re.apk.ArscQuerierDialogsInstrumentedTest,io.github.abdu.re.apk.JiaguDialogsInstrumentedTest,io.github.abdu.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdu.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdu.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdu.re.apk.TranslationExportFeedbackInstrumentedTest,io.github.abdu.re.apk.frida.FridaGadgetDialogsInstrumentedTest,io.github.abdu.re.apk.frida.FridaGadgetFeedbackInstrumentedTest,io.github.abdu.re.apk.frida.FridaModuleDialogsInstrumentedTest'
 adb -s emulator-5558 shell "am instrument -w -r -e timeout_msec 240000 -e class $classArg io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-cascade-group.log 2>&1"
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.mcp.McpServerDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mcp-translation-replay.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.mcp.McpServerDialogInstrumentedTest,io.github.abdu.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mcp-translation-replay.log 2>&1'
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain
-python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/i18n/UkrainianPackInstrumentedTest.java app/src/androidTest/java/io/github/abdurazaaqmohammed/mcp/McpServerDialogInstrumentedTest.java
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdu/i18n/UkrainianPackInstrumentedTest.java app/src/androidTest/java/io/github/abdu/mcp/McpServerDialogInstrumentedTest.java
 ```
 
 All shell commands returned zero, including the instrumentation command with one test failure.
@@ -794,8 +794,8 @@ Logs: `build/pr362-locale-tools-group.log` and `build/pr362-locale-gallery-group
 Executed commands:
 
 ```powershell
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-tools-group.log 2>&1'
-adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.i18n.UkrainianPackInstrumentedTest,io.github.abdurazaaqmohammed.ui.apk.MultiDexPickerInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ArchivePasswordsManagerInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryAccessibilityInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.components.ComponentGalleryLegacyInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-gallery-group.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.i18n.UkrainianPackInstrumentedTest,io.github.abdu.re.apk.frida.FridaModuleFeedbackInstrumentedTest,io.github.abdu.re.apk.loginjection.LogInjectionDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialogInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-tools-group.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.i18n.UkrainianPackInstrumentedTest,io.github.abdu.ui.apk.MultiDexPickerInstrumentedTest,io.github.abdu.ui.common.components.ArchivePasswordsManagerInstrumentedTest,io.github.abdu.ui.common.components.ComponentGalleryAccessibilityInstrumentedTest,io.github.abdu.ui.common.components.ComponentGalleryLegacyInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-locale-gallery-group.log 2>&1'
 adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-api36-merged-full.log 2>&1'
 ```
 
@@ -828,7 +828,7 @@ Executed diagnostic commands:
 
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
-adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-staged-api31.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-staged-api31.log 2>&1'
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain
 ```
 
@@ -905,7 +905,7 @@ adb -s emulator-5556 push build/pr362-aapt2-flush-test /data/local/tmp/pr362-aap
 adb -s emulator-5556 shell chmod 755 /data/local/tmp/pr362-aapt2-flush-test
 adb -s emulator-5556 shell /data/local/tmp/pr362-aapt2-flush-test
 wsl -d Ubuntu -- bash -lc 'cd "/mnt/c/Users/zaqas/OneDrive - wanin/Desktop/MP-Manager" && gcc -pthread -Ibuild app/src/test/c-aapt2/flush_output_test.c -ldl -o /tmp/pr362-aapt2-flush-test && /tmp/pr362-aapt2-flush-test'
-adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.app.UpdateControllerFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-flush-ordered.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.app.UpdateControllerFeedbackInstrumentedTest,io.github.abdu.feature.apk.APKExtractorDialogsInstrumentedTest,io.github.abdu.feature.apk.APKExtractorFeedbackInstrumentedTest,io.github.abdu.feature.apk.Aapt2OptimizeDialogsInstrumentedTest,io.github.abdu.feature.apk.Aapt2OptimizerIntegrationTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt2-flush-ordered.log 2>&1'
 .\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:assembleLiteRelease :app:testFullDebugUnitTest -PeditorRegressionBuild --console=plain --no-problems-report
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
 ```
@@ -944,9 +944,9 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain --no-problems-report
 adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-isolated-group.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdu.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdu.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdu.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-isolated-group.log 2>&1'
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --console=plain --no-problems-report
-python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/re/apk/TranslationExportFeedbackInstrumentedTest.java
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdu/re/apk/TranslationExportFeedbackInstrumentedTest.java
 ```
 
 The instrumentation shell command returned zero with complete passing protocol records.
@@ -982,7 +982,7 @@ Executed commands:
 ```powershell
 adb -s emulator-5556 install -r samples/plugin-sample/build/outputs/apk/debug/plugin-sample-debug.apk
 adb -s emulator-5556 install -r samples/theme-sample/build/outputs/apk/debug/theme-sample-debug.apk
-adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-plugin-provisioned-api31.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.plugins.ipc.PluginEventsInstrumentedTest,io.github.abdu.plugins.ipc.PluginHooksInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-plugin-provisioned-api31.log 2>&1'
 $classes = (Get-Content -Raw build/pr362-locale-cascade-classes.txt).Trim()
 adb -s emulator-5556 shell "am instrument -w -r -e timeout_msec 240000 -e class $classes io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-broad-api31.log 2>&1"
 adb -s emulator-5556 pull /sdcard/pr362-translation-broad-api31.log build/pr362-translation-broad-api31.log
@@ -1029,7 +1029,7 @@ Executed commands:
 ```powershell
 .\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
 adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-controls-api36.log 2>&1'
-adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-reader-api36.log 2>&1'
-python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.ui.player.media.MediaPlayerDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-controls-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdu.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdu.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-media-reader-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdu/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
 ```

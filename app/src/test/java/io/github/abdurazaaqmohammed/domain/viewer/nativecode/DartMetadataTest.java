@@ -9,6 +9,7 @@ import org.junit.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import io.github.abdu.domain.viewer.nativecode.DartMetadata;
 
 public class DartMetadataTest {
 

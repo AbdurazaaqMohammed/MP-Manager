@@ -7,10 +7,12 @@ import static org.junit.Assert.fail;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.domain.editor.so.SoHexCodec;
+import io.github.abdu.domain.editor.so.SoHexCodecImpl;
 
 /** Pure JVM tests for SoHexCodec. */
 public class SoHexCodecTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodec svc_soHexCodec = new io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodecImpl();
+    private static final io.github.abdu.domain.editor.so.SoHexCodec svc_soHexCodec = new io.github.abdu.domain.editor.so.SoHexCodecImpl();
 
 
     @Test

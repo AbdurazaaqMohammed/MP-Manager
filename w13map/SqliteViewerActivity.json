@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java",
  "lines": 2729,
  "members": [
   {
@@ -1659,5 +1659,5 @@
    "doc": ""
   }
  ],
- "sha": "32ce5e68b86a"
+ "sha": "53fea82edbc9"
 }

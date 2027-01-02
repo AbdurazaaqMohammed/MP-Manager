@@ -9,6 +9,7 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import io.github.abdu.re.elf.FileFacts;
 
 /** File hashes and entropy reported in the inspector overview. */
 public class FileFactsTest {

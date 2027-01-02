@@ -1,0 +1,451 @@
+package io.github.abdu.ui.apk;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.os.Build;
+import android.os.Handler;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.app.UiPortsApkTools;
+import io.github.abdu.app.UiPortsEditor;
+import io.github.abdu.feature.apk.ApkEditorSwitchTargets;
+import io.github.abdu.feature.apk.ApkEditorSwitchTargets.Target;
+import io.github.abdu.domain.apk.tools.ApkEditorSwitchTarget;
+import io.github.abdu.domain.editor.dex.DexWorkspaceRepository;
+import io.github.abdu.ui.common.util.MinimizedEditors;
+import io.github.abdu.ui.common.base.BaseActivity;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.components.MpFeedback;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.ui.common.util.UiButtons;
+import io.github.abdu.util.misc.AppExecutors;
+import io.github.abdu.util.misc.ErrorUtil;
+import io.github.abdu.re.api.EditorNavigationHolder;
+import io.github.abdu.re.api.ReContract;
+import io.github.abdu.re.api.ReGatewayHolder;
+
+/**
+ * Coordinates fast, state-preserving switching between {@code DexEditorActivity}
+ * and {@code ArscEditorPlusActivity} for the same APK or extracted directory.
+ */
+public final class ApkEditorSwitcher {
+
+    private static final String ARSC_SWITCH_CACHE_PREFIX = "arsc_switch_";
+    private static final long ARSC_CACHE_TTL_MS = TimeUnit.HOURS.toMillis(2);
+    private static final AtomicBoolean SWITCH_IN_FLIGHT = new AtomicBoolean(false);
+    private static final Handler MAIN_HANDLER = AppExecutors.mainHandler();
+
+    private ApkEditorSwitcher() {
+    }
+
+    public static final class DrawerSwitchRow {
+        public final LinearLayout root;
+        public final ImageView icon;
+        public final TextView title;
+
+        DrawerSwitchRow(LinearLayout root, ImageView icon, TextView title) {
+            this.root = root;
+            this.icon = icon;
+            this.title = title;
+        }
+    }
+
+    /** Builds a styled drawer navigation row matching MT Manager's companion switch items. */
+    public static DrawerSwitchRow buildDrawerSwitchRow(Context context, int titleRes, int tintColor, int bgColor) {
+        float density = context.getResources().getDisplayMetrics().density;
+        int pad = (int) (12 * density + 0.5f);
+        int iconSize = (int) (20 * density + 0.5f);
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(pad, pad, pad, pad);
+        row.setMinimumHeight((int) (48 * density + 0.5f));
+        row.setFocusable(true);
+        row.setContentDescription(context.getString(titleRes));
+        row.setBackgroundColor(bgColor);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            TypedValue out = new TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+                    && out.resourceId != 0) {
+                row.setForeground(ContextCompat.getDrawable(context, out.resourceId));
+            }
+        }
+
+        ImageView icon = new ImageView(context);
+        icon.setImageResource(R.drawable.baseline_home_24);
+        icon.setImageTintList(ColorStateList.valueOf(tintColor));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconLp.setMarginEnd(pad);
+        row.addView(icon, iconLp);
+
+        TextView title = new TextView(context);
+        title.setText(titleRes);
+        title.setTextColor(tintColor);
+        AppFont.applyTo(title);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return new DrawerSwitchRow(row, icon, title);
+    }
+
+    /** Resolves a companion {@code resources.arsc} target for a {@code DexEditorActivity} launch intent,
+     * or {@code null} when no companion resource table exists. Logic in ApkEditorSwitchTargets. */
+    public static Target resolveArscFromDex(Intent dexIntent) {
+        return ApkEditorSwitchTargets.resolveArscFromDex(dexIntent);
+    }
+
+    /** Resolves companion DEX entries/files for an {@code ArscEditorPlusActivity} session,
+     * or {@code null} when no companion DEX files exist. Logic in ApkEditorSwitchTargets. */
+    public static Target resolveDexFromArsc(Intent arscIntent, File arscFile, File apkFile) {
+        return ApkEditorSwitchTargets.resolveDexFromArsc(arscIntent, arscFile, apkFile);
+    }
+
+    /** Switches from Dex Editor Plus to ARSC Editor Plus for {@code target}, preserving state. */
+    public static void switchDexToArsc(BaseActivity dexActivity, Target target) {
+        if (dexActivity == null || target == null
+                || dexActivity.isFinishing() || dexActivity.isDestroyed()) {
+            return;
+        }
+        if (!SWITCH_IN_FLIGHT.compareAndSet(false, true)) return;
+
+        Class<?> arscEditorClass = arscEditorPlusActivityClass(dexActivity, target);
+        MinimizedEditors.CompanionRestore restore = arscEditorClass == null ? null
+                : MinimizedEditors.takeCompanionRestore(arscEditorClass, target.scopeKey);
+        if (restore == null) {
+            // Upstream (ARSC drawer switch): a parked companion may also be
+            // keyed under the ARSC text editor activity; try it as a fallback.
+            restore = MinimizedEditors.takeCompanionRestore(
+                    io.github.abdu.ui.editor.arsc.ArscTextActivity.class,
+                    target.scopeKey);
+        }
+        if (restore != null) {
+            try {
+                performCompanionLaunch(dexActivity, restore.intent, target.scopeKey, restore, null);
+            } finally {
+                SWITCH_IN_FLIGHT.set(false);
+            }
+            return;
+        }
+
+        if (target.directSiblingFile != null) {
+            try {
+                Intent arscIntent = ReGatewayHolder.gateway().arscEditorIntent(
+                        dexActivity, ReContract.ARSC_MODE_PLUS, target.directSiblingFile,
+                        null, null, null);
+                if (arscIntent == null) return; // finally resets the switch flag
+                arscIntent.putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
+                performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
+            } finally {
+                SWITCH_IN_FLIGHT.set(false);
+            }
+            return;
+        }
+
+        if (target.archiveFile == null) {
+            SWITCH_IN_FLIGHT.set(false);
+            return;
+        }
+
+        feedback(dexActivity, dexActivity.getString(R.string.loading));
+        AppExecutors.io().execute(() -> {
+            boolean posted = false;
+            try {
+                cleanOldArscCache(dexActivity.getCacheDir());
+                File outDir = new File(dexActivity.getCacheDir(),
+                        ARSC_SWITCH_CACHE_PREFIX + System.currentTimeMillis());
+                if (!outDir.exists() && !outDir.mkdirs()) {
+                    throw new IOException("Cannot create cache dir: " + outDir);
+                }
+                File outFile = new File(outDir, "resources.arsc");
+                extractEntry(target.archiveFile, "resources.arsc", outFile);
+
+                posted = MAIN_HANDLER.post(() -> {
+                    try {
+                        if (dexActivity.isFinishing() || dexActivity.isDestroyed()) {
+                            return;
+                        }
+                        Intent arscIntent = ReGatewayHolder.gateway().arscEditorIntent(
+                                dexActivity, ReContract.ARSC_MODE_PLUS, outFile,
+                                target.archiveFile, "resources.arsc", null);
+                        if (arscIntent == null) return; // finally resets the switch flag
+                        arscIntent.putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
+                        performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
+                    } finally {
+                        SWITCH_IN_FLIGHT.set(false);
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(dexActivity, () ->
+                        new ErrorUtil(dexActivity).showError(e));
+            } finally {
+                if (!posted) {
+                    SWITCH_IN_FLIGHT.set(false);
+                }
+            }
+        });
+    }
+
+    /** Switches from ARSC Editor Plus to Dex Editor Plus for {@code target}, preserving state. */
+    public static void switchArscToDex(BaseActivity arscActivity, Target target) {
+        if (arscActivity == null || target == null
+                || arscActivity.isFinishing() || arscActivity.isDestroyed()) {
+            return;
+        }
+        if (!SWITCH_IN_FLIGHT.compareAndSet(false, true)) return;
+
+        MinimizedEditors.CompanionRestore restore = MinimizedEditors.takeCompanionRestore(
+                EditorNavigationHolder.gateway().dexEditorActivityClass(), target.scopeKey);
+        if (restore != null) {
+            try {
+                performCompanionLaunch(arscActivity, restore.intent, target.scopeKey, restore, null);
+            } finally {
+                SWITCH_IN_FLIGHT.set(false);
+            }
+            return;
+        }
+
+        List<String> entries = target.dexEntryNames;
+        if (entries.isEmpty()) {
+            SWITCH_IN_FLIGHT.set(false);
+            return;
+        }
+        if (entries.size() == 1) {
+            launchFreshDex(arscActivity, target, entries);
+            return;
+        }
+
+        ApkEditorSwitchTarget switchTarget = new ApkEditorSwitchTarget(
+                target.archiveFile, target.directSiblingFile, target.dexEntryNames,
+                target.scopeKey, target.displayName);
+        List<String> labels = new ArrayList<>(UiPortsApkTools.apkToolsEditorSwitch()
+                .dexSelectionLabels(switchTarget));
+        boolean[] checked = new boolean[entries.size()];
+        Arrays.fill(checked, true);
+
+        final boolean[] launched = new boolean[1];
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(arscActivity);
+        LinearLayout panel = UiButtons.createMultiChoicePanel(builder.getContext(), labels,
+                checked,
+                arscActivity.getString(R.string.menu_select_all),
+                arscActivity.getString(R.string.invert_selection));
+        builder.setTitle(R.string.dex_editor_plus)
+                .setView(panel)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                    ArrayList<String> selected = new ArrayList<>();
+                    for (int i = 0; i < entries.size(); i++) {
+                        if (checked[i]) selected.add(entries.get(i));
+                    }
+                    if (selected.isEmpty()) {
+                        SWITCH_IN_FLIGHT.set(false);
+                        MpFeedback.show(arscActivity,
+                                arscActivity.getString(R.string.translation_select_at_least_one), null);
+                        return;
+                    }
+                    launched[0] = true;
+                    launchFreshDex(arscActivity, target, selected);
+                })
+                .setOnDismissListener(d -> {
+                    if (!launched[0]) {
+                        SWITCH_IN_FLIGHT.set(false);
+                    }
+                });
+        try {
+            DialogUtil.showStyled(builder);
+        } catch (Exception e) {
+            SWITCH_IN_FLIGHT.set(false);
+            new ErrorUtil(arscActivity).showError(e);
+        }
+    }
+
+    private static void launchFreshDex(BaseActivity arscActivity, Target target,
+                                       List<String> selectedEntries) {
+        if (target.archiveFile == null) {
+            try {
+                Intent dexIntent = EditorNavigationHolder.gateway().dexEditorSwitchIntent(
+                        arscActivity, new ArrayList<>(selectedEntries), target.scopeKey, null, null);
+                performCompanionLaunch(arscActivity, dexIntent, target.scopeKey, null, null);
+            } finally {
+                SWITCH_IN_FLIGHT.set(false);
+            }
+            return;
+        }
+
+        feedback(arscActivity, arscActivity.getString(R.string.loading));
+        AppExecutors.io().execute(() -> {
+            ArrayList<String> leasedPaths = new ArrayList<>();
+            boolean posted = false;
+            try {
+                io.github.abdu.re.api.ReGateway.DexPreExtractHandle pre = io.github.abdu.re.api.ReGatewayHolder.gateway()
+                        .preExtractAllDex(arscActivity, target.archiveFile, false);
+                pre.await();
+                if (pre.error() != null) {
+                    throw new IOException(pre.error());
+                }
+                for (String entryName : selectedEntries) {
+                    File f = new File(pre.outputDir(), entryName);
+                    if (!f.isFile()) {
+                        extractEntry(target.archiveFile, entryName, f);
+                    }
+                    if (!f.isFile()) {
+                        throw new IOException("Missing extracted DEX: " + entryName);
+                    }
+                    UiPortsEditor.dexWorkspaceRepository().keepForResult(f);
+                    leasedPaths.add(f.getAbsolutePath());
+                }
+
+                posted = MAIN_HANDLER.post(() -> {
+                    try {
+                        if (arscActivity.isFinishing() || arscActivity.isDestroyed()) {
+                            releaseDexLeases(leasedPaths);
+                            return;
+                        }
+                        Intent dexIntent = EditorNavigationHolder.gateway().dexEditorSwitchIntent(
+                                arscActivity, leasedPaths, target.scopeKey, target.archiveFile,
+                                selectedEntries.size() == 1 ? selectedEntries.get(0) : null);
+                        performCompanionLaunch(arscActivity, dexIntent, target.scopeKey, null,
+                                () -> releaseDexLeases(leasedPaths));
+                    } finally {
+                        SWITCH_IN_FLIGHT.set(false);
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(arscActivity, () ->
+                        new ErrorUtil(arscActivity).showError(e));
+            } finally {
+                if (!posted) {
+                    releaseDexLeases(leasedPaths);
+                    SWITCH_IN_FLIGHT.set(false);
+                }
+            }
+        });
+    }
+
+    /**
+     * Class token of the companion ARSC editor for restore lookups. The
+     * gateway builds a probe intent and this method loads the class of its
+     * component, because the screen type must stay inside the re domain.
+     * Returns {@code null} when the domain is unavailable.
+     */
+    private static Class<?> arscEditorPlusActivityClass(Context context, Target target) {
+        File file = target.directSiblingFile != null ? target.directSiblingFile : target.archiveFile;
+        Intent probe = file == null ? null : ReGatewayHolder.gateway().arscEditorIntent(
+                context, ReContract.ARSC_MODE_PLUS, file, null, null, null);
+        if (probe == null || probe.getComponent() == null) return null;
+        try {
+            return Class.forName(probe.getComponent().getClassName(), false,
+                    context.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
+    }
+
+    private static void feedback(Activity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void performCompanionLaunch(BaseActivity currentActivity, Intent targetIntent,
+                                               String scopeKey,
+                                               MinimizedEditors.CompanionRestore restoreTicket,
+                                               Runnable extraRollback) {
+        MinimizedEditors.Item parked = MinimizedEditors.parkForCompanionSwitch(
+                currentActivity, currentActivity.resolveMinimizeTitle(), scopeKey);
+        try {
+            currentActivity.launchCompanionEditor(targetIntent);
+        } catch (Exception e) {
+            MinimizedEditors.rollbackCompanionPark(parked);
+            currentActivity.onCompanionSwitchRollback();
+            MinimizedEditors.rollbackCompanionRestore(restoreTicket);
+            if (extraRollback != null) extraRollback.run();
+            feedback(currentActivity, String.valueOf(e.getMessage()));
+        }
+    }
+
+    private static void releaseDexLeases(List<String> paths) {
+        DexWorkspaceRepository workspaceRepository = UiPortsEditor.dexWorkspaceRepository();
+        for (String p : paths) {
+            workspaceRepository.finishResult(new File(p));
+        }
+    }
+
+    private static void extractEntry(File archive, String entryName, File outFile) throws IOException {
+        try (ZipFile zf = new ZipFile(archive)) {
+            ZipEntry entry = zf.getEntry(entryName);
+            if (entry == null) throw new IOException("Missing entry: " + entryName);
+            long expected = entry.getSize();
+            byte[] buf = new byte[65536];
+            try (InputStream is = zf.getInputStream(entry);
+                 FileOutputStream fos = new FileOutputStream(outFile)) {
+                int read;
+                while ((read = is.read(buf)) != -1) fos.write(buf, 0, read);
+            }
+            if (!outFile.isFile() || (expected > 0 && outFile.length() != expected)) {
+                throw new IOException("Extract failed: " + outFile.getAbsolutePath());
+            }
+        }
+    }
+
+    private static void cleanOldArscCache(File cacheDir) {
+        if (cacheDir == null || !cacheDir.isDirectory()) return;
+        File[] entries = cacheDir.listFiles();
+        if (entries == null) return;
+        long cutoff = System.currentTimeMillis() - ARSC_CACHE_TTL_MS;
+        for (File f : entries) {
+            if (f != null && f.isDirectory()
+                    && f.getName().startsWith(ARSC_SWITCH_CACHE_PREFIX)
+                    && f.lastModified() < cutoff) {
+                deleteRecursive(f);
+            }
+        }
+    }
+
+    private static void deleteRecursive(File file) {
+        if (file == null) return;
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File c : children) deleteRecursive(c);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+    }
+}

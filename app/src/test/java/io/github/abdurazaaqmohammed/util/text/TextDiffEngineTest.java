@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.github.difflib.text.DiffRow;
+import io.github.abdu.util.text.TextDiffEngine;
 
 /**
  * Pure coverage for the text-compare engine: row building (ignore modes,

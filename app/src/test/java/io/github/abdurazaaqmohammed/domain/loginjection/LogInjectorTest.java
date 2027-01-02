@@ -30,14 +30,15 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
-import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
-import io.github.abdurazaaqmohammed.re.impl.ReBinder;
+import io.github.abdu.re.api.ReGatewayHolder;
+import io.github.abdu.re.impl.ReBinder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.domain.loginjection.LogInjector;
 
 public class LogInjectorTest {
 

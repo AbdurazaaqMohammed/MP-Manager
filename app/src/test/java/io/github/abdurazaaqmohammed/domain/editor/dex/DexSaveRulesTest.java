@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.dex.DexSaveRules;
 
 public class DexSaveRulesTest {
 

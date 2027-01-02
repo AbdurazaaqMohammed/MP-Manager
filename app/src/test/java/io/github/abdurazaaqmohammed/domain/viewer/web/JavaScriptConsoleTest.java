@@ -6,6 +6,8 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import io.github.abdu.domain.viewer.web.ConsoleLogEntry;
+import io.github.abdu.domain.viewer.web.JavaScriptConsole;
 
 /** Unit tests for JavaScriptConsole filtering, eviction, and restore-id behavior. */
 public class JavaScriptConsoleTest {

@@ -1,6 +1,6 @@
-# RecycleBinEntryAdapter — 238L  (sha b1e6052db250)
+# RecycleBinEntryAdapter — 238L  (sha 164e08754532)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RecycleBinEntryAdapter.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/RecycleBinEntryAdapter.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

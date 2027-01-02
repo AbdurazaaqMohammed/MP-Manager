@@ -111,7 +111,7 @@ just to make a test pass.
 
 ```sh
 ./gradlew :app:connectedFullDebugAndroidTest -PeditorRegressionBuild \
-  -Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.plugins.ipc.PluginHooksInstrumentedTest
+  -Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.plugins.ipc.PluginHooksInstrumentedTest
 ```
 
 Theme parser/snapshot/update-selection tests run in `testFullDebugUnitTest`.

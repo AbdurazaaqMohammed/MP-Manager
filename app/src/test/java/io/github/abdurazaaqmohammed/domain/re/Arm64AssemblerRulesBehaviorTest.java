@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.re.Arm64AssemblerRules;
 
 public class Arm64AssemblerRulesBehaviorTest {
     private final Arm64AssemblerRules r = Arm64AssemblerRules.defaultInstance;

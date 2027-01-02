@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import io.github.abdu.re.jasm.BytecodeDisassembler;
 
 /**
  * Host-side tests for the ASM-backed disassembler. Fixtures are generated

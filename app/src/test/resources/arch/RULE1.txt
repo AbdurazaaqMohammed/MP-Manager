@@ -1,4 +1,4 @@
 # Exact-pair allow-list for RULE1.
 # The test prunes stale entries and fails once; commit the file and rerun.
 # Never grow. One entry per line: path -> fully.qualified.Target
-io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.ReBinder
+io/github/ratul/topactivity/App.java -> io.github.abdu.re.impl.ReBinder

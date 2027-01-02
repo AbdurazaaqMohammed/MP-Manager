@@ -17,6 +17,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.ui.main.MainActivity;
 
 /**
  * NPVM-protected manifests inflate the string pool's declared stringCount

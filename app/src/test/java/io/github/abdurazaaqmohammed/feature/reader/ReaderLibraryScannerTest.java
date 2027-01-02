@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import io.github.abdu.feature.reader.ReaderLibraryScanner;
+import io.github.abdu.feature.reader.ReaderLibraryStore;
+import io.github.abdu.feature.reader.ReaderStore;
 
 public class ReaderLibraryScannerTest {
 

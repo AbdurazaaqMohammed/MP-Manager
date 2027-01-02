@@ -8,7 +8,7 @@ import java.lang.reflect.Proxy;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdu.domain.settings.main.AppSettingsPrefsPort;
 
 /** The port default method maps each legacy mode key to the crash-log label. */
 public class AppSettingsPrefsPortLabelTest {

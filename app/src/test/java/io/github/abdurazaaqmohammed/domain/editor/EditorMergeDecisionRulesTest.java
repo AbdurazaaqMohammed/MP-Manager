@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.EditorMergeDecisionRules;
 
 public class EditorMergeDecisionRulesTest {
 

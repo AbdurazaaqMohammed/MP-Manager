@@ -1,6 +1,6 @@
-# DexAddClassController — 202L  (sha a30e72bc06dc)
+# DexAddClassController — 202L  (sha f30eee6a45cd)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexAddClassController.java` · 成员 4 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexAddClassController.java` · 成员 4 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

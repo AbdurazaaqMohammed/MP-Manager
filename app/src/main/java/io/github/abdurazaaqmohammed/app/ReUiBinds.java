@@ -12,35 +12,36 @@ import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
-import io.github.abdurazaaqmohammed.domain.re.ApkSignToolsTexts;
-import io.github.abdurazaaqmohammed.domain.re.DexDialogTexts;
-import io.github.abdurazaaqmohammed.domain.re.DexToolsTexts;
-import io.github.abdurazaaqmohammed.domain.re.FastDexPatchTexts;
-import io.github.abdurazaaqmohammed.domain.re.NativeReTexts;
-import io.github.abdurazaaqmohammed.domain.re.SignToolsTexts;
-import io.github.abdurazaaqmohammed.re.api.FridaConfig;
-import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
-import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetDialog;
-import io.github.abdurazaaqmohammed.ui.apk.frida.FridaModuleDialog;
-import io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialog;
-import io.github.abdurazaaqmohammed.ui.apk.privacy.PrivacyAuditDialog;
-import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguDumpDialog;
-import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguUnpackDialog;
-import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
-import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
-import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
-import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
+import io.github.abdu.domain.editor.dex.DexWorkspaceRepository;
+import io.github.abdu.domain.re.ApkSignToolsTexts;
+import io.github.abdu.domain.re.DexDialogTexts;
+import io.github.abdu.domain.re.DexToolsTexts;
+import io.github.abdu.domain.re.FastDexPatchTexts;
+import io.github.abdu.domain.re.NativeReTexts;
+import io.github.abdu.domain.re.SignToolsTexts;
+import io.github.abdu.re.api.FridaConfig;
+import io.github.abdu.re.api.ReHost;
+import io.github.abdu.ui.apk.SignatureInfoDialog;
+import io.github.abdu.ui.apk.frida.FridaGadgetDialog;
+import io.github.abdu.ui.apk.frida.FridaModuleDialog;
+import io.github.abdu.ui.apk.loginjection.LogInjectionDialog;
+import io.github.abdu.ui.apk.privacy.PrivacyAuditDialog;
+import io.github.abdu.ui.apk.signing.JiaguDumpDialog;
+import io.github.abdu.ui.apk.signing.JiaguUnpackDialog;
+import io.github.abdu.ui.common.ArchivePasswordPrompt;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.components.MpFeedback;
+import io.github.abdu.ui.common.components.MpFields;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.ui.common.util.UiButtons;
+import io.github.abdu.ui.dex.DexBrowserActivity;
+import io.github.abdu.ui.editor.arsc.ArscTextActivity;
+import io.github.abdu.ui.editor.arsc.ArscTranslationActivity;
+import io.github.abdu.ui.editor.text.TextEditorActivity;
+import io.github.abdu.ui.files.ChecksumDialogs;
+import io.github.abdu.ui.signing.SignatureKeyDialog;
+import io.github.abdu.domain.editor.arsc.ArscDataPort;
 
 /**
  * Composition-root bind target for the re files. Called only through
@@ -118,7 +119,7 @@ public final class ReUiBinds {
     }
 
     /** Returns the retained ARSC translation session data for one session. */
-    public static io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort arscSessionData(long sessionId) {
+    public static io.github.abdu.domain.editor.arsc.ArscDataPort arscSessionData(long sessionId) {
         return ArscTranslationActivity.getSessionData(sessionId);
     }
 

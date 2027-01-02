@@ -6,6 +6,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 import java.util.Map;
+import io.github.abdu.domain.editor.text.MtColorsParser;
 
 public class MtColorsParserTest {
 

@@ -1,6 +1,6 @@
-# PermissionsEditorHelper — 341L  (sha 607a1f15a4ea)
+# PermissionsEditorHelper — 341L  (sha 7522b8ad127d)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/PermissionsEditorHelper.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/apk/PermissionsEditorHelper.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

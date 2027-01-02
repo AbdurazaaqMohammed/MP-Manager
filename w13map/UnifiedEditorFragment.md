@@ -1,6 +1,6 @@
-# UnifiedEditorFragment — 3995L  (sha e032157ff1aa)
+# UnifiedEditorFragment — 3995L  (sha 4debc3627a11)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java` · 成员 319 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java` · 成员 319 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -287,7 +287,7 @@
 | 3483-3490 | public | `void showInstructionsQuery(...)` |  |
 | 3493-3493 | package | `private final String currentClassName(...)` |  |
 | 3494-3494 | package | ` TextActionCallback(...)` |  |
-| 3497-3505 | package | `public io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
+| 3497-3505 | package | `public io.github.abdu.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
 | 3508-3523 | package | `public void onClickGoTo(...)` |  |
 | 3526-3530 | package | `private void notifyGoToDexOnly(...)` |  |
 | 3532-3607 | package | `private void handleTraceStringClick(...)` |  |

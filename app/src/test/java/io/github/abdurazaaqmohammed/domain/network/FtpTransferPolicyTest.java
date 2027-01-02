@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.concurrent.TimeUnit;
+import io.github.abdu.domain.network.FtpTransferPolicy;
 
 public class FtpTransferPolicyTest {
 

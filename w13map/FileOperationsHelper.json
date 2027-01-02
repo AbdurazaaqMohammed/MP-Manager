@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java",
  "lines": 2696,
  "members": [
   {
@@ -69,7 +69,7 @@
   {
    "name": "dex",
    "mods": "private",
-   "type": "final io.github.abdurazaaqmohammed.re.api.DexToolsFacade",
+   "type": "final io.github.abdu.re.api.DexToolsFacade",
    "start": 102,
    "end": 102,
    "doc": ""
@@ -819,5 +819,5 @@
    "doc": "Total uncompressed size the extraction will write, so the dialog can show"
   }
  ],
- "sha": "039ee48bc2ee"
+ "sha": "1d8584a806da"
 }

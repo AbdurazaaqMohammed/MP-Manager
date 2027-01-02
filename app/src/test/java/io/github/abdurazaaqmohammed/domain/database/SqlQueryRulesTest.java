@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.database;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.database.SqlQueryRules;
 
 public class SqlQueryRulesTest {
     private static final SqlQueryRules R = SqlQueryRules.defaultInstance;

@@ -7,6 +7,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
 import org.junit.Test;
+import io.github.abdu.domain.network.http.HttpRequestParser;
 
 public class HttpRequestParserTest {
 

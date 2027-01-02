@@ -49,8 +49,8 @@ Use `BottomBarItemsPort` instead of raw preference strings for bottom-bar items.
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemsPort;
+import io.github.abdu.domain.settings.navigation.BottomBarItem;
+import io.github.abdu.domain.settings.navigation.BottomBarItemsPort;
 
 BottomBarItemsPort port = ServiceLocator.get().bottomBarItems();
 List<BottomBarItem> normalItems = port.load(false);
@@ -89,10 +89,10 @@ Never hide a domain reference inside split strings or reflection strings.
 The following examples exist in this branch and are production-wired:
 
 ```java
-import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureRules;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules.SortOrder;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
+import io.github.abdu.domain.apk.ApkSignatureRules;
+import io.github.abdu.domain.recyclebin.RecycleBinFilterRules;
+import io.github.abdu.domain.recyclebin.RecycleBinFilterRules.SortOrder;
+import io.github.abdu.domain.recyclebin.RecycleBinItem;
 
 import java.util.List;
 
@@ -133,8 +133,8 @@ Work with these domain types in UI and feature code.
 
 ```java
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
+import io.github.abdu.domain.viewer.web.WebProject;
+import io.github.abdu.domain.viewer.web.WebPreviewPort;
 
 WebPreviewPort port = ServiceLocator.get().webPreviewPort();
 WebProject project = port.resolveInitialProject(requestedProjectId);
@@ -154,10 +154,10 @@ Pass `session.document().revision()` as the base revision when starting from cur
 ```java
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.editor.ApplyResult;
-import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.EditBatch;
+import io.github.abdu.domain.editor.EditorSession;
+import io.github.abdu.domain.editor.TextEdit;
 
 static ApplyResult replaceRange(EditorSession session, long start, long end, CharSequence text) {
     EditBatch batch = EditBatch.of(
@@ -194,10 +194,10 @@ Keep the `SaveDocument` instance scoped to that session.
 ```java
 import java.util.concurrent.CompletableFuture;
 
-import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.SaveDocument;
-import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.DocumentRepository;
+import io.github.abdu.domain.editor.EditorSession;
+import io.github.abdu.domain.editor.SaveDocument;
+import io.github.abdu.domain.editor.SaveResult;
 
 SaveDocument saveUseCase = new SaveDocument(session, repository);
 CompletableFuture<SaveResult> future = saveUseCase.save();
@@ -224,9 +224,9 @@ The host controls activity launch and result handling.
 import android.app.Activity;
 import android.content.Intent;
 
-import io.github.abdurazaaqmohammed.re.api.ReContract;
-import io.github.abdurazaaqmohammed.re.api.ReGateway;
-import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdu.re.api.ReContract;
+import io.github.abdu.re.api.ReGateway;
+import io.github.abdu.re.api.ReGatewayHolder;
 
 ReGateway gateway = ReGatewayHolder.gateway();
 Intent intent = gateway.nativeReIntent(context, file, originalFile, archive, entry);
@@ -247,8 +247,8 @@ Use only public types from `privilege/api`.
 Check channel permission before relying on success, and always inspect command results.
 
 ```java
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.privilege.api.ShellSession;
 
 ShellSession shell = PrivilegeManager.shell();
 if (!shell.isGranted()) {
@@ -288,7 +288,7 @@ If the activity is finishing or destroyed when delivery runs, that callback is d
 import android.app.Activity;
 import android.widget.TextView;
 import java.util.function.Supplier;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.util.misc.AppExecutors;
 
 static void loadTextAsync(Activity activity, TextView target, Supplier<String> loader) {
     AppExecutors.io().execute(() -> {
@@ -318,9 +318,9 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.ui.common.util.KeyboardUtil;
 
 static AlertDialog showBoundedForm(Activity activity, @LayoutRes int layoutRes, @StringRes int titleRes) {
     MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
@@ -357,8 +357,8 @@ Do not copy SHA-256 factory or lowercase hex loops into feature classes.
 
 ```java
 import java.security.MessageDigest;
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdu.util.hash.HashUtil;
+import io.github.abdu.util.io.FileUtils;
 
 static String hashParts(byte[] first, byte[] second) {
     MessageDigest digest = HashUtil.newSha256();
@@ -413,7 +413,7 @@ Example command from the repository root:
 ```bash
 ./gradlew :app:connectedLiteDebugAndroidTest \
   -PeditorRegressionBuild \
-  "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.files.RecycleBinFilterBindingInstrumentedTest" \
+  "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.ui.files.RecycleBinFilterBindingInstrumentedTest" \
   --console=plain
 ```
 
@@ -563,7 +563,7 @@ Goal: export a sorted SHA-256 manifest to a user-selected SAF file.
 **Domain port** (`HashExportPort.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.domain.files.hash;
+package io.github.abdu.domain.files.hash;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -581,7 +581,7 @@ public interface HashExportPort {
 **Pure rule** (`HashManifestRules.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.domain.files.hash;
+package io.github.abdu.domain.files.hash;
 
 import java.util.Comparator;
 import java.util.List;
@@ -609,7 +609,7 @@ public final class HashManifestRules {
 **Use case** (`ExportHashManifest.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.domain.files.hash;
+package io.github.abdu.domain.files.hash;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -646,7 +646,7 @@ It never imports `Context`, `Uri`, `View`, or Android resources.
 **Data adapter** (`HashExportPortImpl.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.data.files.hash;
+package io.github.abdu.data.files.hash;
 
 import android.content.Context;
 import android.net.Uri;
@@ -654,9 +654,9 @@ import java.io.ByteArrayInputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
-import io.github.abdurazaaqmohammed.domain.files.hash.HashExportPort;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.domain.files.hash.HashExportPort;
+import io.github.abdu.util.io.FileUtils;
+import io.github.abdu.util.misc.AppExecutors;
 
 public final class HashExportPortImpl implements HashExportPort {
     private final Context appContext;

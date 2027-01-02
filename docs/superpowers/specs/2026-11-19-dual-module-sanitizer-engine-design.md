@@ -161,6 +161,6 @@ public class PrivacyStats {
 ---
 
 ## 7. Implementation & Verification Plan
-1. **Engine Implementation:** Update `PrivacyOptions.java`, `PrivacyStats.java`, and `PrivacyBytecodeEngine.java` in `/home/deck/MP-Manager/app/src/main/java/io/github/abdurazaaqmohammed/feature/apk/privacy/`.
+1. **Engine Implementation:** Update `PrivacyOptions.java`, `PrivacyStats.java`, and `PrivacyBytecodeEngine.java` in `/home/deck/MP-Manager/app/src/main/java/io/github/abdu/feature/apk/privacy/`.
 2. **Unit Tests:** Create `DualModuleSanitizerTest.java` verifying that both Telemetry and AI stubs mutate test DEX bytecode without corrupting class structures.
 3. **Verification on Real Apps:** Run the engine against both `com.xfinity.digitalhome` and `com.amazon.mShop.android.shopping` binaries and verify mutation counts.

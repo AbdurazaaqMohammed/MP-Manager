@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.domain.translation;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
-import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
+import io.github.abdu.domain.translation.SavedDictionaryHelper;
 import org.junit.Test;
 
 import java.io.File;
@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import io.github.abdu.domain.reader.library.Quote;
 
 public class SavedDictionaryHelperTest {
 

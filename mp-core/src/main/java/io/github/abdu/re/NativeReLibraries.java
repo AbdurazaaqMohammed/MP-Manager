@@ -1,0 +1,470 @@
+package io.github.abdu.re;
+
+import android.app.Activity;
+import android.content.Context;
+import android.os.Build;
+import android.util.Log;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.Future;
+
+import io.github.abdu.feature.rive.RiveRuntimeLibs;
+import io.github.abdu.re.api.ReNativeDetail;
+import io.github.abdu.re.decompile.GhidraDecompiler;
+import io.github.abdu.re.disasm.CapstoneBridge;
+import io.github.abdu.util.io.ProgressPort;
+import io.github.abdu.util.io.ProgressPorts;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.util.io.TransferControl;
+import io.github.abdu.util.misc.AppExecutors;
+import io.github.abdu.util.misc.FileNameMatcher;
+import static io.github.abdu.util.io.FileUtils.deleteQuietly;
+
+/**
+ * Runtime provisioning for the optional Capstone and Ghidra native libraries,
+ * modelled on {@code RiveRuntimeLibs}.
+ *
+ * <p>Only the Java facades stay in the APK ({@code libmp_capstone_jni.so} and
+ * {@code libmp_ghidra.so} are excluded in {@code app/build.gradle}, and the
+ * AArch64 SLEIGH specs are no longer bundled as assets). On first use in the
+ * native RE hub, after the user consents, the pinned per-ABI
+ * {@code native-re-<abi>.zip} is downloaded from the {@code native-tools-v1}
+ * GitHub release over HTTPS, verified against embedded SHA-256 digests (the
+ * zip and every extracted file), cached read-only under
+ * {@code noBackupFilesDir/native-re/<abi>/} and loaded from there.</p>
+ *
+ * <p>Dev builds that still bundle the libraries keep working: a
+ * {@code System.loadLibrary} fast path per library reports
+ * {@link LoadResult#LOADED_BUNDLED}. The Ghidra core exists only on the
+ * 64-bit ABIs; on 32-bit ABIs {@link #ensureLoaded} still succeeds for
+ * Capstone with {@link #isGhidraLoaded()} false, matching the previous
+ * packaged behaviour.</p>
+ *
+ * <p>All disk, download and native-load operations must run off the main
+ * thread. Callers that have no Android context (or simply check the loaded
+ * flags) never trigger a download: the pure-Java decoder and the structural
+ * pseudocode views remain the fallback, exactly as when the bundled libraries
+ * were absent.</p>
+ */
+public final class NativeReLibraries {
+
+    private static final String TAG = "NativeReLibraries";
+
+    /** How the native libraries became available in this process. */
+    public enum LoadResult {
+        /** Loaded by name from the APK (bundled dev builds). */
+        LOADED_BUNDLED,
+        /** Loaded from the verified per-ABI download. */
+        LOADED_DOWNLOADED
+    }
+
+    /** A runtime library could not be provisioned; carries a machine-readable reason. */
+    public static final class UnavailableException extends IOException {
+        public enum Reason {
+            NOT_DOWNLOADED, DOWNLOAD, INTEGRITY, UNSUPPORTED_ABI, STORAGE, LOAD
+        }
+
+        public final Reason reason;
+
+        public UnavailableException(Reason reason, String message) {
+            super(message); this.reason = reason;
+        }
+
+        public UnavailableException(Reason reason, String message, Throwable cause) {
+            super(message, cause);
+            this.reason = reason;
+        }
+    }
+
+    /** Download progress, always delivered on the calling (worker) thread. */
+    public interface Progress {
+        void update(long done, long total);
+    }
+
+    private static volatile boolean capstoneLoaded;
+    private static volatile boolean ghidraLoaded;
+    private static volatile LoadResult loadResult;
+    // A failed native load cannot safely be replaced in this process (RiveRuntimeLibs model).
+    private static Throwable capstoneLoadFailure;
+    private static Throwable ghidraLoadFailure;
+    public static volatile java.util.function.Supplier<io.github.abdu.domain.re.NativeReTexts> texts = () -> { throw new IllegalStateException("NativeReTexts not bound"); };
+
+    private NativeReLibraries() {
+    }
+
+    /** True once the Capstone bridge library is loaded in this process. */
+    public static boolean isLoaded() {
+        return capstoneLoaded;
+    }
+
+    public static boolean isCapstoneLoaded() {
+        return capstoneLoaded;
+    }
+
+    /** True once the Ghidra decompiler core is loaded (never on 32-bit ABIs). */
+    public static boolean isGhidraLoaded() {
+        return ghidraLoaded;
+    }
+
+    /** Alias of {@link #isGhidraLoaded()} for call-site readability. */
+    public static boolean ghidraAvailable() {
+        return ghidraLoaded;
+    }
+
+    private static String deviceAbi() {
+        return NativeReFiles.chooseAbi(Build.SUPPORTED_ABIS);
+    }
+
+    /**
+     * Cheap existence hint only (no hash re-verification, like
+     * {@code RiveRuntimeLibs.isInstalled}); {@link #ensureLoaded} always
+     * verifies the downloaded files before loading them.
+     */
+    public static boolean isInstalled(Context context) {
+        if (context == null) return false;
+        String abi = deviceAbi();
+        if (abi == null) return false;
+        if (!capstoneLibraryFile(context.getApplicationContext(), abi).isFile()) return false;
+        if (!NativeReFiles.supportsGhidra(abi)) return true;
+        if (!ghidraLibraryFile(context.getApplicationContext(), abi).isFile()) return false;
+        File specs = ghidraSpecsDirectory(context.getApplicationContext(), abi);
+        for (String name : NativeReFiles.SPEC_FILES) {
+            if (!new File(specs, name).isFile()) return false;
+        }
+        return true;
+    }
+
+    public static LoadResult ensureLoaded(Context context, boolean allowDownload)
+            throws IOException {
+        return ensureLoaded(context, allowDownload, null);
+    }
+
+    /**
+     * Ensures the Capstone library (and, on 64-bit ABIs, the Ghidra core) is
+     * loaded in this process. Success is defined by Capstone loading; a Ghidra
+     * load failure is recorded and leaves {@link #isGhidraLoaded()} false so
+     * callers keep using the structural pseudocode fallback.
+     *
+     * @return how the Capstone library became available in this process
+     * @throws UnavailableException with a user-readable message and a
+     *         {@link UnavailableException.Reason} when Capstone is unavailable
+     * @throws InterruptedIOException when the calling thread is interrupted
+     *         (download cancellation); the interrupt flag is preserved
+     */
+    public static synchronized LoadResult ensureLoaded(Context context, boolean allowDownload,
+                                                       Progress progress) throws IOException {
+        RiveRuntimeLibs.checkCancelled("Native RE");
+        if (capstoneLoaded) return currentResult();
+        if (capstoneLoadFailure != null) {
+            throw new UnavailableException(UnavailableException.Reason.LOAD,
+                    "Native RE libraries could not load. Restart the app before retrying.",
+                    capstoneLoadFailure);
+        }
+
+        // Bundled fast path (dev builds whose APK still carries the libraries).
+        try {
+            System.loadLibrary("mp_capstone_jni");
+            if (CapstoneBridge.initAfterLoad()) {
+                capstoneLoaded = true;
+                loadResult = LoadResult.LOADED_BUNDLED;
+            }
+        } catch (UnsatisfiedLinkError | SecurityException bundled) {
+            // Not packaged (the normal case) - provision below.
+        }
+        String abi = deviceAbi();
+        if (abi != null && NativeReFiles.supportsGhidra(abi) && !ghidraLoaded
+                && ghidraLoadFailure == null) {
+            try {
+                System.loadLibrary("mp_ghidra");
+                if (GhidraDecompiler.initAfterLoad()) ghidraLoaded = true;
+            } catch (UnsatisfiedLinkError | SecurityException bundled) {
+                // Not packaged - provision below.
+            }
+        }
+        if (capstoneLoaded) {
+            // Bundled Capstone is the success criterion. On a 64-bit dev build
+            // whose bundled Ghidra core is missing, a download is still worth
+            // doing when the caller allows it, so the decompiler comes along.
+            boolean ghidraMissing = abi != null && NativeReFiles.supportsGhidra(abi)
+                    && !ghidraLoaded && ghidraLoadFailure == null;
+            if (!ghidraMissing || !allowDownload || context == null) {
+                return currentResult();
+            }
+        }
+
+        if (context == null) {
+            throw new UnavailableException(UnavailableException.Reason.NOT_DOWNLOADED,
+                    "Native RE libraries are not downloaded yet and cannot be downloaded "
+                            + "without an application context.");
+        }
+        Context app = context.getApplicationContext();
+        Map<String, String> expected = abi == null ? null : NativeReFiles.expectedEntries(abi);
+        if (abi == null || expected == null) {
+            throw new UnavailableException(UnavailableException.Reason.UNSUPPORTED_ABI,
+                    "Native RE libraries are not available for this device's CPU architecture ("
+                            + (Build.SUPPORTED_ABIS == null ? "" : String.join(", ", Build.SUPPORTED_ABIS))
+                            + ").");
+        }
+        if (!verifiedInstalled(app, abi, expected)) {
+            if (!allowDownload) {
+                // Discard a corrupt/stale Capstone file so isInstalled() stops
+                // claiming success-by-existence and the next entry prompts again.
+                deleteQuietly(capstoneLibraryFile(app, abi));
+                throw new UnavailableException(UnavailableException.Reason.NOT_DOWNLOADED,
+                        "Native RE libraries are not downloaded yet.");
+            }
+            install(app, abi, expected, progress);
+        }
+        loadFromDisk(app, abi);
+        return currentResult();
+    }
+
+    private static LoadResult currentResult() {
+        LoadResult result = loadResult;
+        return result != null ? result : LoadResult.LOADED_BUNDLED;
+    }
+
+    private static void loadFromDisk(Context app, String abi) throws IOException {
+        if (!capstoneLoaded) {
+            File capstone = capstoneLibraryFile(app, abi);
+            makeReadOnly(capstone);
+            RiveRuntimeLibs.checkCancelled("Native RE");
+            try {
+                System.load(capstone.getAbsolutePath());
+                if (!CapstoneBridge.initAfterLoad()) {
+                    throw new UnsatisfiedLinkError(
+                            "libmp_capstone_jni.so does not export the expected JNI methods");
+                }
+            } catch (UnsatisfiedLinkError | SecurityException e) {
+                capstoneLoadFailure = e;
+                throw new UnavailableException(UnavailableException.Reason.LOAD,
+                        "Native RE libraries were downloaded and verified but Capstone "
+                                + "could not be loaded on this device. "
+                                + "Restart the app before retrying.", e);
+            }
+            capstoneLoaded = true;
+            loadResult = LoadResult.LOADED_DOWNLOADED;
+            Log.i(TAG, "Capstone loaded from " + capstone.getAbsolutePath());
+        }
+        if (NativeReFiles.supportsGhidra(abi) && !ghidraLoaded && ghidraLoadFailure == null) {
+            File ghidra = ghidraLibraryFile(app, abi);
+            try {
+                makeReadOnly(ghidra);
+                RiveRuntimeLibs.checkCancelled("Native RE");
+                System.load(ghidra.getAbsolutePath());
+                if (GhidraDecompiler.initAfterLoad()) {
+                    ghidraLoaded = true;
+                    Log.i(TAG, "Ghidra core loaded from " + ghidra.getAbsolutePath());
+                } else {
+                    ghidraLoadFailure = new UnsatisfiedLinkError(
+                            "libmp_ghidra.so reports an unsupported API version");
+                    Log.e(TAG, "Ghidra core loaded but reports an unsupported API version");
+                }
+            } catch (InterruptedIOException e) {
+                throw e;
+            } catch (Exception | LinkageError e) {
+                // Best effort: Capstone already loaded, so the entry flow still
+                // succeeds and decompilation keeps its pseudocode fallback.
+                ghidraLoadFailure = e;
+                Log.e(TAG, "Ghidra core could not be loaded; decompilation will fall back", e);
+            }
+        }
+        if (loadResult == null) loadResult = LoadResult.LOADED_DOWNLOADED;
+    }
+
+    // ------------------------------------------------------------ install
+
+    private static void install(Context app, String abi, Map<String, String> expected,
+                                Progress progress) throws IOException {
+        NativeReInstallOps.install(app, abi, expected, progress);
+    }
+
+    private static boolean verifiedInstalled(Context app, String abi,
+                                             Map<String, String> expected) {
+        File dir = installDirectory(app, abi);
+        for (Map.Entry<String, String> entry : expected.entrySet()) {
+            File file = new File(dir, entry.getKey());
+            if (!FileNameMatcher.matches(file, entry.getValue())) return false;
+            if (entry.getKey().endsWith(".so") && !NativeReFiles.looksLikeElf(file)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------ entry prompt
+
+    /**
+     * First-use gate for the native RE hub (the single prompt entry point):
+     * runs {@code proceed} immediately when Capstone is already loaded, loads
+     * an already-downloaded copy silently on IO when installed-but-not-loaded,
+     * otherwise asks for download consent first. Declining, cancelling or a
+     * failed download all run {@code proceed} so the caller continues with
+     * the pure-Java decoder / structural pseudocode fallback.
+     *
+     * <p>The caller is responsible for invoking this once per entry (the hub
+     * activity guards re-analysis etc. with its own once-per-instance flag),
+     * so a decline never re-prompts mid-session.</p>
+     */
+    public static void ensureAtEntry(Activity activity, Runnable proceed, ReNativeDetail.EntryUi ui) {
+        if (proceed == null) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || capstoneLoaded) {
+            proceed.run();
+            return;
+        }
+        String abi = deviceAbi();
+        if (abi == null) {
+            proceed.run();
+            return;
+        }
+        if (isInstalled(activity)) {
+            Context app = activity.getApplicationContext();
+            AppExecutors.io().execute(() -> {
+                try {
+                    ensureLoaded(app, false, null);
+                } catch (Exception | LinkageError ignored) {
+                    // Fallback path in the caller handles the missing library.
+                }
+                AppExecutors.runOnUiIfAlive(activity, proceed);
+            });
+            return;
+        }
+        long size = NativeReFiles.zipSizeForAbi(abi);
+        String sizeLabel = String.format(Locale.US, "%.1f", size / (1024.0 * 1024.0));
+        AtomicBoolean proceeded = new AtomicBoolean(false);
+        Runnable proceedOnce = () -> {
+            if (proceeded.compareAndSet(false, true)) proceed.run();
+        };
+        Runnable showConsent = () -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            ui.showConsent(sizeLabel,
+                    () -> downloadAtEntry(activity, proceedOnce, ui),
+                    proceedOnce);
+        };
+        // The hub calls this from onCreate (via openPath); post until the
+        // window is attached instead of showing the dialog during create
+        // (same pattern as RiveViewerActivity.load()).
+        if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
+            activity.getWindow().getDecorView().post(showConsent);
+        } else {
+            showConsent.run();
+        }
+    }
+
+    private static void downloadAtEntry(Activity activity, Runnable proceedOnce, ReNativeDetail.EntryUi ui) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            proceedOnce.run();
+            return;
+        }
+        Context app = activity.getApplicationContext();
+        String abi = deviceAbi();
+        long total = abi == null ? 0L : NativeReFiles.zipSizeForAbi(abi);
+        ProgressPort progress = ProgressPorts.create(activity, false);
+        progress.setControllable(true);
+        progress.setConfirmCancel(false);
+        progress.setText(texts.get().downloadTitle());
+        if (total > 0) progress.setBytes(0, total);
+        AtomicReference<Thread> worker = new AtomicReference<>();
+        // ProgressPort cancellation only flips its TransferControl flag; bridge
+        // it to a thread interrupt that ensureLoaded polls, pausing via checkpoint().
+        progress.control().addListener(new TransferControl.Listener() {
+            @Override
+            public void onCancel() {
+                Thread thread = worker.get();
+                if (thread != null) thread.interrupt();
+            }
+        });
+        progress.show();
+        Future<?> future = AppExecutors.io().submit(() -> {
+            worker.set(Thread.currentThread());
+            boolean cancelled = false;
+            boolean failed = false;
+            try {
+                ensureLoaded(app, true, (done, tot) -> {
+                    progress.setBytes(done, tot);
+                    try {
+                        progress.control().checkpoint();
+                    } catch (TransferCancelledException e) {
+                        Thread.currentThread().interrupt();
+                        throw e;
+                    }
+                });
+            } catch (InterruptedIOException e) {
+                cancelled = true;
+            } catch (Exception | LinkageError e) {
+                cancelled = Thread.currentThread().isInterrupted();
+                failed = !cancelled;
+            } finally {
+                progress.onFinished();
+                progress.dismiss();
+            }
+            final boolean wasCancelled = cancelled;
+            final boolean downloadFailed = failed;
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                if (downloadFailed && !wasCancelled) {
+                    ui.feedback(texts.get().downloadFailed());
+                }
+                proceedOnce.run();
+            });
+        });
+        progress.bindFuture(future);
+    }
+
+    /**
+     * Display callbacks supplied by the host screen. Keeps the entry gate
+     * decision logic in re/ while the consent prompt and feedback live on
+     * the UI side (re/ must not import ui.*).
+     */
+    // ------------------------------------------------------------ helpers
+
+    public static File installDirectory(Context context, String abi) {
+        return new File(io.github.abdu.util.misc.AddonsDir.migrateDir(context, "native-re", new File(context.getNoBackupFilesDir(), "native-re")), abi);
+    }
+
+    public static File capstoneLibraryFile(Context context, String abi) {
+        return new File(installDirectory(context, abi), NativeReFiles.CAPSTONE_LIB_NAME);
+    }
+
+    public static File ghidraLibraryFile(Context context, String abi) {
+        return new File(installDirectory(context, abi), NativeReFiles.GHIDRA_LIB_NAME);
+    }
+
+    /** Directory holding the four downloaded SLEIGH spec files for an ABI. */
+    public static File ghidraSpecsDirectory(Context context, String abi) {
+        return new File(installDirectory(context, abi), "ghidra");
+    }
+
+    /** Specs directory for this device's ABI, or null when the ABI is unsupported. */
+    public static File ghidraSpecsDirectory(Context context) {
+        if (context == null) return null;
+        String abi = deviceAbi();
+        return abi == null ? null
+                : ghidraSpecsDirectory(context.getApplicationContext(), abi);
+    }
+
+    /** Shared load tail of the facade ensureLoaded bridges; each facade keeps its own flag. */
+    public static void ensureLoadedFacade(Context context, boolean allowDownload) {
+        try {
+            ensureLoaded(context, allowDownload, null);
+        } catch (Exception | LinkageError ignored) {
+            // Facade-specific notes live in the bridges' javadocs.
+        }
+    }
+
+    private static File makeReadOnly(File file) throws IOException {
+        try {
+            return RiveRuntimeLibs.makeReadOnly(file, "native");
+        } catch (RiveRuntimeLibs.UnavailableException e) {
+            throw new UnavailableException(UnavailableException.Reason.valueOf(e.reason.name()),
+                    e.getMessage(), e.getCause());
+        }
+    }
+
+}

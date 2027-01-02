@@ -7,6 +7,7 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 import org.junit.Test;
 
 import java.util.zip.Deflater;
+import io.github.abdu.domain.apk.ApkOptCompressionRules;
 
 public class ApkOptCompressionRulesTest {
 

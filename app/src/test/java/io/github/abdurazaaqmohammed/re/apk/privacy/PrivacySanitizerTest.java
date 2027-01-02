@@ -39,13 +39,13 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import io.github.abdurazaaqmohammed.domain.privacy.AiBytecodeRules;
-import io.github.abdurazaaqmohammed.domain.privacy.DetectedThreat;
-import io.github.abdurazaaqmohammed.domain.privacy.PrivacyAuditReport;
-import io.github.abdurazaaqmohammed.domain.privacy.PrivacyBytecodeEngine;
-import io.github.abdurazaaqmohammed.domain.privacy.PrivacyOptions;
-import io.github.abdurazaaqmohammed.domain.privacy.PrivacyScannerEngine;
-import io.github.abdurazaaqmohammed.domain.privacy.PrivacyStats;
+import io.github.abdu.domain.privacy.AiBytecodeRules;
+import io.github.abdu.domain.privacy.DetectedThreat;
+import io.github.abdu.domain.privacy.PrivacyAuditReport;
+import io.github.abdu.domain.privacy.PrivacyBytecodeEngine;
+import io.github.abdu.domain.privacy.PrivacyOptions;
+import io.github.abdu.domain.privacy.PrivacyScannerEngine;
+import io.github.abdu.domain.privacy.PrivacyStats;
 
 /**
  * JVM tests for the privacy sanitizer engine/scanner using in-memory dexlib2 fixtures

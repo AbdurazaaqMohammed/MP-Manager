@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/BuildApkDialogHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/BuildApkDialogHelper.java",
  "lines": 321,
  "members": [
   {
@@ -35,5 +35,5 @@
    "doc": "Slots an MpFields dropdown into a build-dialog container (placeholder pattern)."
   }
  ],
- "sha": "f581c0ef8d2f"
+ "sha": "dd941d6197be"
 }

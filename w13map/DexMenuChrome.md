@@ -1,6 +1,6 @@
-# DexMenuChrome — 567L  (sha 314b32f031ee)
+# DexMenuChrome — 567L  (sha 604d471520d4)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexMenuChrome.java` · 成员 17 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexMenuChrome.java` · 成员 17 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

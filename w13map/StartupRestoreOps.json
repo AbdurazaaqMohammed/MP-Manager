@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/StartupRestoreOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/StartupRestoreOps.java",
  "lines": 101,
  "members": [
   {
@@ -27,5 +27,5 @@
    "doc": "Restores both panes after a configuration recreation (rotation, multi-window,"
   }
  ],
- "sha": "948bedf9c9ff"
+ "sha": "7124a8c23c69"
 }

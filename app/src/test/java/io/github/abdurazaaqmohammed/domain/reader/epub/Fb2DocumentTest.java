@@ -8,6 +8,7 @@ import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.domain.reader.epub.Fb2Document;
 
 /** Mirrors the BAKE-SA TextBookEngine test cases 1-5 for Fb2Document (JVM-safe inputs). */
 public class Fb2DocumentTest {

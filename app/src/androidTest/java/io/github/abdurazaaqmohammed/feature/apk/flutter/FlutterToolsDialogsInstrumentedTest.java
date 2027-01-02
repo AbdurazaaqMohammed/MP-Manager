@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk.flutter;
-import io.github.abdurazaaqmohammed.ui.apk.flutter.FlutterToolsDialog;
+import io.github.abdu.ui.apk.flutter.FlutterToolsDialog;
 
-import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterVersionInfo;
+import io.github.abdu.domain.apk.tools.FlutterVersionInfo;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -59,13 +59,13 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
+import io.github.abdu.plugins.themes.ThemePacks;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import io.github.abdu.util.misc.SettingsBackupHelper;
+import io.github.abdu.util.text.FileSize;
 
 /**
  * FlutterTools dialogs over a MainActivity host with synthetic FlutterVersionInfo and
@@ -403,10 +403,10 @@ public class FlutterToolsDialogsInstrumentedTest {
     }
 
     private void invokeStringsList() throws Exception {
-        List<io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry> items = List.of(
-                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("hello_dart_world", "text"),
-                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("another_string_here", "url"),
-                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("hello_second_match", "text"));
+        List<io.github.abdu.domain.apk.tools.DartStringEntry> items = List.of(
+                new io.github.abdu.domain.apk.tools.DartStringEntry("hello_dart_world", "text"),
+                new io.github.abdu.domain.apk.tools.DartStringEntry("another_string_here", "url"),
+                new io.github.abdu.domain.apk.tools.DartStringEntry("hello_second_match", "text"));
         invokeStatic("displayStringsList",
                 new Class<?>[]{android.app.Activity.class, File.class, List.class}, host, apkFile, items);
     }

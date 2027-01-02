@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.re.jasm.ClassArchiveEditSession;
 
 /** Verifies when a class edit turns into an archive write-back request. */
 public class ClassArchiveEditSessionTest {

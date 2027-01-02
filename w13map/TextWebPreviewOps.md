@@ -1,6 +1,6 @@
-# TextWebPreviewOps — 139L  (sha 8fdc946863cc)
+# TextWebPreviewOps — 139L  (sha 8dbbef71bf40)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextWebPreviewOps.java` · 成员 6 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextWebPreviewOps.java` · 成员 6 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

@@ -1,47 +1,47 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsDeadManOps.java",
- "lines": 313,
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsDeadManOps.java",
+ "lines": 310,
  "members": [
   {
    "name": "SettingsDeadManOps",
    "mods": "",
    "type": "private",
-   "start": 134,
-   "end": 135,
+   "start": 131,
+   "end": 132,
    "doc": ""
   },
   {
    "name": "setupDeadManProtectionCard",
    "mods": "static",
    "type": "void",
-   "start": 137,
-   "end": 244,
+   "start": 134,
+   "end": 241,
    "doc": ""
   },
   {
    "name": "requestShizukuPerm",
    "mods": "static",
    "type": "void",
-   "start": 246,
-   "end": 273,
+   "start": 243,
+   "end": 270,
    "doc": ""
   },
   {
    "name": "requestDhizukuPerm",
    "mods": "static",
    "type": "void",
-   "start": 275,
-   "end": 296,
+   "start": 272,
+   "end": 293,
    "doc": ""
   },
   {
    "name": "saveSuCommand",
    "mods": "static",
    "type": "void",
-   "start": 298,
-   "end": 311,
+   "start": 295,
+   "end": 308,
    "doc": ""
   }
  ],
- "sha": "95cd6d843dd8"
+ "sha": "9b8b86659a42"
 }

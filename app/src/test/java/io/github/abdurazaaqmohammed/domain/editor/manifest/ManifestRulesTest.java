@@ -6,9 +6,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.manifest.ManifestRules;
+import io.github.abdu.domain.editor.manifest.ManifestRulesImpl;
 
 public class ManifestRulesTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules svc_manifestRules = new io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRulesImpl();
+    private static final io.github.abdu.domain.editor.manifest.ManifestRules svc_manifestRules = new io.github.abdu.domain.editor.manifest.ManifestRulesImpl();
 
 
     @Test

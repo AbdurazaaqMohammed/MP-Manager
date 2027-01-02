@@ -11,6 +11,7 @@ import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.util.image.ImageContainerNormalizer;
 
 public class ImageContainerNormalizerTest {
 

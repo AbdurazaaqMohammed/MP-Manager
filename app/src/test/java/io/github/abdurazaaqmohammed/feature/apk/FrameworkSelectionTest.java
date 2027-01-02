@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.apk;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.feature.apk.FrameworkVersions;
 
 /**
  * Pure-Java unit tests for FrameworkVersions index resolution (#26).

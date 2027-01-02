@@ -4,7 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdu.util.io.TransferCancelledException;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
+import io.github.abdu.domain.files.AxmlArchiveRules;
+import io.github.abdu.domain.files.AxmlReplaceProgress;
 
 /** SD.md cases 13-14 and 19-22 for AxmlArchiveRules (card AXML-1b-2). */
 public class AxmlArchiveRulesTest {

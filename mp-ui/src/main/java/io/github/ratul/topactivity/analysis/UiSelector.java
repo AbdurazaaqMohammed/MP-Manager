@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
-import io.github.abdurazaaqmohammed.domain.main.UiSelectorRules;
+import io.github.abdu.domain.main.UiSelectorRules;
 
 /**
  * Pure Java node selector engine for CSS-like and XPath-like queries.

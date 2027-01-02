@@ -24,6 +24,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import io.github.abdu.util.archive.ArchiveBrowseUtil;
+import io.github.abdu.util.archive.ArchiveUtil;
 
 public class ArchivePasswordSupportTest {
 

@@ -1,369 +1,361 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/MainFilesArrayAdapter.java",
- "lines": 2759,
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesArrayAdapter.java",
+ "lines": 2763,
  "members": [
   {
    "name": "folderPins",
    "mods": "static",
    "type": "FolderPinsPort",
-   "start": 125,
-   "end": 127,
+   "start": 129,
+   "end": 131,
    "doc": ""
   },
   {
    "name": "context",
    "mods": "final",
    "type": "MainActivity",
-   "start": 131,
-   "end": 131,
+   "start": 135,
+   "end": 135,
    "doc": ""
   },
   {
    "name": "values",
    "mods": "public",
    "type": "final Object[]",
-   "start": 132,
-   "end": 132,
+   "start": 136,
+   "end": 136,
    "doc": ""
   },
   {
    "name": "isInZip",
    "mods": "public",
    "type": "final boolean",
-   "start": 133,
-   "end": 133,
+   "start": 137,
+   "end": 137,
    "doc": ""
   },
   {
    "name": "currentZipPath",
    "mods": "public",
    "type": "final String",
-   "start": 134,
-   "end": 134,
+   "start": 138,
+   "end": 138,
    "doc": ""
   },
   {
    "name": "archiveMutable",
    "mods": "public",
    "type": "final boolean",
-   "start": 140,
-   "end": 140,
+   "start": 144,
+   "end": 144,
    "doc": "True when the browsed archive is a zip-family container whose entries can"
   },
   {
    "name": "isSearchResultsMode",
    "mods": "",
    "type": "boolean",
-   "start": 141,
-   "end": 141,
+   "start": 145,
+   "end": 145,
    "doc": ""
   },
   {
    "name": "setSearchResultsMode",
    "mods": "public",
    "type": "void",
-   "start": 142,
-   "end": 144,
+   "start": 146,
+   "end": 148,
    "doc": ""
   },
   {
    "name": "isSearchResultsMode",
    "mods": "public",
    "type": "boolean",
-   "start": 145,
-   "end": 147,
+   "start": 149,
+   "end": 151,
    "doc": ""
   },
   {
    "name": "pane1",
    "mods": "public",
    "type": "final boolean",
-   "start": 148,
-   "end": 149,
+   "start": 152,
+   "end": 153,
    "doc": ""
   },
   {
    "name": "uiHelper",
    "mods": "private",
    "type": "final UIHelper",
-   "start": 150,
-   "end": 150,
+   "start": 154,
+   "end": 154,
    "doc": ""
   },
   {
    "name": "iconLoader",
    "mods": "private",
    "type": "final FileIconLoader",
-   "start": 151,
-   "end": 151,
+   "start": 155,
+   "end": 155,
    "doc": ""
   },
   {
    "name": "manifestEditor",
    "mods": "private",
    "type": "final ApkManifestEditor",
-   "start": 152,
-   "end": 152,
+   "start": 156,
+   "end": 156,
    "doc": ""
   },
   {
    "name": "checksumDialogs",
    "mods": "private",
    "type": "final ChecksumDialogs",
-   "start": 153,
-   "end": 153,
+   "start": 157,
+   "end": 157,
    "doc": ""
   },
   {
    "name": "archiveIntegrityDialog",
    "mods": "private",
    "type": "final ArchiveIntegrityDialog",
-   "start": 154,
-   "end": 154,
+   "start": 158,
+   "end": 158,
    "doc": ""
   },
   {
    "name": "propertiesDialog",
    "mods": "final",
    "type": "FilePropertiesDialog",
-   "start": 155,
-   "end": 155,
+   "start": 159,
+   "end": 159,
    "doc": ""
   },
   {
    "name": "fileOps",
    "mods": "final",
    "type": "FileOperationsHelper",
-   "start": 156,
-   "end": 156,
+   "start": 160,
+   "end": 160,
    "doc": ""
   },
   {
    "name": "getFileOperations",
    "mods": "public",
    "type": "FileOperationsHelper",
-   "start": 157,
-   "end": 159,
+   "start": 161,
+   "end": 163,
    "doc": ""
   },
   {
    "name": "apkTools",
    "mods": "private",
    "type": "final ApkToolsHandler",
-   "start": 160,
-   "end": 160,
+   "start": 164,
+   "end": 164,
    "doc": ""
   },
   {
    "name": "commandHelper",
    "mods": "private",
    "type": "final CommandHelper",
-   "start": 161,
-   "end": 161,
+   "start": 165,
+   "end": 165,
    "doc": ""
   },
   {
    "name": "batchImages",
    "mods": "private",
    "type": "final BatchImageTools",
-   "start": 162,
-   "end": 162,
+   "start": 166,
+   "end": 166,
    "doc": ""
   },
   {
    "name": "fileOpener",
    "mods": "private",
    "type": "final FileOpener",
-   "start": 163,
-   "end": 163,
+   "start": 167,
+   "end": 167,
    "doc": ""
   },
   {
    "name": "getFileOpener",
    "mods": "public",
    "type": "FileOpener",
-   "start": 164,
-   "end": 166,
+   "start": 168,
+   "end": 170,
    "doc": ""
   },
   {
    "name": "entryDialogs",
    "mods": "private",
    "type": "final EntryDialogs",
-   "start": 167,
-   "end": 167,
+   "start": 171,
+   "end": 171,
    "doc": ""
   },
   {
    "name": "listPrefs",
    "mods": "final",
    "type": "ListPrefsPort",
-   "start": 168,
-   "end": 168,
+   "start": 172,
+   "end": 172,
    "doc": ""
   },
   {
    "name": "rowStyle",
    "mods": "private",
    "type": "final FileRowStyle",
-   "start": 171,
-   "end": 171,
+   "start": 175,
+   "end": 175,
    "doc": ""
   },
   {
    "name": "dirMemo",
    "mods": "private",
    "type": "final Map<String, Boolean>",
-   "start": 173,
-   "end": 173,
+   "start": 177,
+   "end": 177,
    "doc": ""
   },
   {
    "name": "pinnedFolders",
    "mods": "final",
    "type": "Set<String>",
-   "start": 174,
-   "end": 174,
+   "start": 178,
+   "end": 178,
    "doc": ""
   },
   {
    "name": "setMultiSelectMode",
    "mods": "public",
    "type": "void",
-   "start": 175,
-   "end": 177,
+   "start": 179,
+   "end": 181,
    "doc": ""
   },
   {
    "name": "isMultiSelectMode",
    "mods": "private",
    "type": "boolean",
-   "start": 178,
-   "end": 178,
+   "start": 182,
+   "end": 182,
    "doc": ""
   },
   {
    "name": "isMultiSelectMode",
    "mods": "public",
    "type": "boolean",
-   "start": 179,
-   "end": 181,
+   "start": 183,
+   "end": 185,
    "doc": ""
   },
   {
    "name": "selectedPositions",
    "mods": "public",
    "type": "final Set<Integer>",
-   "start": 182,
-   "end": 182,
+   "start": 186,
+   "end": 186,
    "doc": ""
   },
   {
    "name": "rangeStartPosition",
    "mods": "private",
    "type": "Integer",
-   "start": 183,
-   "end": 183,
+   "start": 187,
+   "end": 187,
    "doc": ""
   },
   {
    "name": "restoreSelection",
    "mods": "public",
    "type": "void",
-   "start": 184,
-   "end": 192,
+   "start": 188,
+   "end": 196,
    "doc": ""
   },
   {
    "name": "sanitizeSelectionPositions",
    "mods": "static",
    "type": "Set<Integer>",
-   "start": 195,
-   "end": 204,
+   "start": 199,
+   "end": 208,
    "doc": ""
   },
   {
    "name": "positions",
    "mods": "",
    "type": "final Set<Integer>",
-   "start": 208,
-   "end": 208,
+   "start": 212,
+   "end": 212,
    "doc": ""
   },
   {
    "name": "otherPanePositions",
    "mods": "",
    "type": "final Set<Integer>",
-   "start": 209,
-   "end": 209,
+   "start": 213,
+   "end": 213,
    "doc": ""
   },
   {
    "name": "MenuSelectionSnapshot",
    "mods": "",
    "type": "",
-   "start": 211,
-   "end": 214,
+   "start": 215,
+   "end": 218,
    "doc": ""
   },
   {
    "name": "captureMenuSelection",
    "mods": "private",
    "type": "MenuSelectionSnapshot",
-   "start": 217,
-   "end": 227,
+   "start": 221,
+   "end": 231,
    "doc": ""
   },
   {
    "name": "upFile",
    "mods": "private",
    "type": "final File",
-   "start": 230,
-   "end": 230,
+   "start": 234,
+   "end": 234,
    "doc": ""
   },
   {
    "name": "upZipFile",
    "mods": "private",
    "type": "final File",
-   "start": 231,
-   "end": 231,
+   "start": 235,
+   "end": 235,
    "doc": ""
   },
   {
    "name": "upZipPath",
    "mods": "private",
    "type": "final String",
-   "start": 232,
-   "end": 232,
+   "start": 236,
+   "end": 236,
    "doc": ""
   },
   {
    "name": "getUpZipFile",
    "mods": "public",
    "type": "File",
-   "start": 234,
-   "end": 234,
+   "start": 238,
+   "end": 238,
    "doc": ""
   },
   {
    "name": "isParentDisplayedOnScreen",
    "mods": "public",
    "type": "boolean",
-   "start": 236,
-   "end": 272,
-   "doc": ""
-  },
-  {
-   "name": "goUp",
-   "mods": "public",
-   "type": "boolean",
-   "start": 274,
+   "start": 240,
    "end": 276,
    "doc": ""
   },
   {
-   "name": "goUpOnBack",
+   "name": "goUp",
    "mods": "public",
    "type": "boolean",
    "start": 278,
@@ -371,154 +363,154 @@
    "doc": ""
   },
   {
+   "name": "goUpOnBack",
+   "mods": "public",
+   "type": "boolean",
+   "start": 282,
+   "end": 284,
+   "doc": ""
+  },
+  {
    "name": "goUp",
    "mods": "public",
    "type": "boolean",
-   "start": 283,
-   "end": 369,
+   "start": 287,
+   "end": 373,
    "doc": ""
   },
   {
    "name": "isUpRow",
    "mods": "public",
    "type": "boolean",
-   "start": 372,
-   "end": 374,
+   "start": 376,
+   "end": 378,
    "doc": ""
   },
   {
    "name": "GREEN_NAME",
    "mods": "private",
    "type": "static final int",
-   "start": 376,
-   "end": 376,
+   "start": 380,
+   "end": 380,
    "doc": ""
   },
   {
    "name": "findPositionByName",
    "mods": "public",
    "type": "int",
-   "start": 378,
-   "end": 389,
+   "start": 382,
+   "end": 393,
    "doc": ""
   },
   {
    "name": "getNewValues",
    "mods": "private",
    "type": "static Object[]",
-   "start": 391,
-   "end": 396,
+   "start": 395,
+   "end": 400,
    "doc": ""
   },
   {
    "name": "getOldValues",
    "mods": "private",
    "type": "File[]",
-   "start": 398,
-   "end": 403,
+   "start": 402,
+   "end": 407,
    "doc": ""
   },
   {
    "name": "getShownFiles",
    "mods": "public",
    "type": "File[]",
-   "start": 406,
-   "end": 409,
+   "start": 410,
+   "end": 413,
    "doc": ""
   },
   {
    "name": "isDir",
    "mods": "private",
    "type": "boolean",
-   "start": 418,
-   "end": 425,
+   "start": 422,
+   "end": 429,
    "doc": "Directory test that also works for root-only paths. A plain"
   },
   {
    "name": "isSymlink",
    "mods": "static",
    "type": "boolean",
-   "start": 432,
-   "end": 447,
+   "start": 436,
+   "end": 451,
    "doc": "Symlink detection for the row badge. Shizuku listings carry the flag"
   },
   {
    "name": "resolveDirViaBackend",
    "mods": "private",
    "type": "boolean",
-   "start": 455,
-   "end": 472,
+   "start": 459,
+   "end": 476,
    "doc": "Last resort for a path the app cannot stat (RootFile/ShizukuFile carry the"
   },
   {
    "name": "handleRowClick",
    "mods": "private",
    "type": "void",
-   "start": 478,
-   "end": 532,
+   "start": 482,
+   "end": 536,
    "doc": "Opens a row: navigate when it is a folder, open it otherwise. Restricted"
   },
   {
    "name": "MainFilesArrayAdapter",
    "mods": "",
    "type": "public",
-   "start": 534,
-   "end": 537,
+   "start": 538,
+   "end": 541,
    "doc": ""
   },
   {
    "name": "MainFilesArrayAdapter",
    "mods": "",
    "type": "public",
-   "start": 539,
-   "end": 643,
+   "start": 543,
+   "end": 647,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 645,
-   "end": 648,
-   "doc": ""
-  },
-  {
-   "name": "feedback",
-   "mods": "",
-   "type": "void",
-   "start": 650,
+   "start": 649,
    "end": 652,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 654,
+   "end": 656,
    "doc": ""
   },
   {
    "name": "reloadDisplayPrefs",
    "mods": "public",
    "type": "void",
-   "start": 655,
-   "end": 659,
+   "start": 659,
+   "end": 663,
    "doc": ""
   },
   {
    "name": "cancelIconLoader",
    "mods": "public",
    "type": "void",
-   "start": 662,
-   "end": 666,
+   "start": 666,
+   "end": 670,
    "doc": ""
   },
   {
    "name": "isDirCached",
    "mods": "private",
    "type": "boolean",
-   "start": 669,
-   "end": 685,
-   "doc": ""
-  },
-  {
-   "name": "openWithForFile",
-   "mods": "public",
-   "type": "void",
-   "start": 687,
+   "start": 673,
    "end": 689,
    "doc": ""
   },
@@ -526,332 +518,308 @@
    "name": "openWithForFile",
    "mods": "public",
    "type": "void",
-   "start": 692,
-   "end": 694,
+   "start": 691,
+   "end": 693,
+   "doc": ""
+  },
+  {
+   "name": "openWithForFile",
+   "mods": "public",
+   "type": "void",
+   "start": 696,
+   "end": 698,
    "doc": ""
   },
   {
    "name": "getItemCount",
    "mods": "public",
    "type": "int",
-   "start": 697,
-   "end": 697,
+   "start": 701,
+   "end": 701,
    "doc": ""
   },
   {
    "name": "getItem",
    "mods": "public",
    "type": "Object",
-   "start": 699,
-   "end": 699,
+   "start": 703,
+   "end": 703,
    "doc": ""
   },
   {
    "name": "fileDateView",
    "mods": "",
    "type": "final TextView fileNameView,",
-   "start": 702,
-   "end": 702,
+   "start": 706,
+   "end": 706,
    "doc": ""
   },
   {
    "name": "pinView",
    "mods": "",
    "type": "final ImageView fileIconView, appBadgeView,",
-   "start": 703,
-   "end": 703,
+   "start": 707,
+   "end": 707,
    "doc": ""
   },
   {
    "name": "defaultNameColor",
    "mods": "",
    "type": "final int",
-   "start": 704,
-   "end": 704,
+   "start": 708,
+   "end": 708,
    "doc": ""
   },
   {
    "name": "appliedBackgroundColor",
    "mods": "",
    "type": "int",
-   "start": 706,
-   "end": 706,
+   "start": 710,
+   "end": 710,
    "doc": ""
   },
   {
    "name": "boundClickListener",
    "mods": "",
    "type": "View.OnClickListener",
-   "start": 707,
-   "end": 707,
+   "start": 711,
+   "end": 711,
    "doc": ""
   },
   {
    "name": "boundLongClickListener",
    "mods": "",
    "type": "View.OnLongClickListener",
-   "start": 708,
-   "end": 708,
+   "start": 712,
+   "end": 712,
    "doc": ""
   },
   {
    "name": "touchListener",
    "mods": "",
    "type": "SwipeTouchListener",
-   "start": 709,
-   "end": 709,
+   "start": 713,
+   "end": 713,
    "doc": ""
   },
   {
    "name": "lastBoundPosition",
    "mods": "",
    "type": "int",
-   "start": 715,
-   "end": 715,
+   "start": 719,
+   "end": 719,
    "doc": "Position of the last completed bind. {@link ViewHolder#getBindingAdapterPosition()}"
   },
   {
    "name": "ViewHolder",
    "mods": "",
    "type": "",
-   "start": 717,
-   "end": 731,
+   "start": 721,
+   "end": 735,
    "doc": ""
   },
   {
    "name": "onCreateViewHolder",
    "mods": "public",
    "type": "ViewHolder",
-   "start": 736,
-   "end": 759,
+   "start": 740,
+   "end": 763,
    "doc": ""
   },
   {
    "name": "runExternalFileAction",
    "mods": "public",
    "type": "static void",
-   "start": 772,
-   "end": 828,
+   "start": 776,
+   "end": 832,
    "doc": "Shared runner for external (out-of-process) file actions, used by the"
   },
   {
    "name": "runExternalFileAction",
    "mods": "public",
    "type": "static void",
-   "start": 831,
-   "end": 835,
+   "start": 835,
+   "end": 839,
    "doc": ""
   },
   {
    "name": "onBindViewHolder",
    "mods": "public",
    "type": "void",
-   "start": 838,
-   "end": 983,
+   "start": 842,
+   "end": 987,
    "doc": ""
   },
   {
    "name": "isSafTarget",
    "mods": "",
    "type": "boolean",
-   "start": 990,
-   "end": 997,
+   "start": 994,
+   "end": 1001,
    "doc": ""
   },
   {
    "name": "isTargetOnlyFolder",
    "mods": "",
    "type": "boolean",
-   "start": 999,
-   "end": 1028,
+   "start": 1003,
+   "end": 1032,
    "doc": ""
   },
   {
    "name": "finalPosition",
    "mods": "",
    "type": "final int",
-   "start": 1031,
-   "end": 1031,
+   "start": 1035,
+   "end": 1035,
    "doc": ""
   },
   {
    "name": "file",
    "mods": "",
    "type": "final File",
-   "start": 1032,
-   "end": 1032,
+   "start": 1036,
+   "end": 1036,
    "doc": ""
   },
   {
    "name": "entry",
    "mods": "",
    "type": "final ZipEntryInfo",
-   "start": 1033,
-   "end": 1033,
+   "start": 1037,
+   "end": 1037,
    "doc": ""
   },
   {
    "name": "fileName",
    "mods": "",
    "type": "final String",
-   "start": 1034,
-   "end": 1034,
+   "start": 1038,
+   "end": 1038,
    "doc": ""
   },
   {
    "name": "item",
    "mods": "",
    "type": "final Object",
-   "start": 1035,
-   "end": 1035,
+   "start": 1039,
+   "end": 1039,
    "doc": ""
   },
   {
    "name": "multi",
    "mods": "",
    "type": "final boolean",
-   "start": 1036,
-   "end": 1036,
+   "start": 1040,
+   "end": 1040,
    "doc": ""
   },
   {
    "name": "visibleMenu",
    "mods": "",
    "type": "final List<FileMenuOrder.MenuItem>",
-   "start": 1037,
-   "end": 1037,
+   "start": 1041,
+   "end": 1041,
    "doc": ""
   },
   {
    "name": "disabledIds",
    "mods": "",
    "type": "final Set<String>",
-   "start": 1038,
-   "end": 1038,
+   "start": 1042,
+   "end": 1042,
    "doc": ""
   },
   {
    "name": "longPressIds",
    "mods": "",
    "type": "final Set<String>",
-   "start": 1039,
-   "end": 1039,
+   "start": 1043,
+   "end": 1043,
    "doc": ""
   },
   {
    "name": "targetPaths",
    "mods": "",
    "type": "final List<String>",
-   "start": 1040,
-   "end": 1040,
+   "start": 1044,
+   "end": 1044,
    "doc": ""
   },
   {
    "name": "finalAllAlreadyHidden",
    "mods": "",
    "type": "final boolean",
-   "start": 1041,
-   "end": 1041,
+   "start": 1045,
+   "end": 1045,
    "doc": ""
   },
   {
    "name": "foldersToPin",
    "mods": "",
    "type": "final List<File>",
-   "start": 1042,
-   "end": 1042,
+   "start": 1046,
+   "end": 1046,
    "doc": ""
   },
   {
    "name": "removePin",
    "mods": "",
    "type": "final boolean",
-   "start": 1043,
-   "end": 1043,
+   "start": 1047,
+   "end": 1047,
    "doc": ""
   },
   {
    "name": "pluginFiles",
    "mods": "",
    "type": "final List<File>",
-   "start": 1044,
-   "end": 1044,
+   "start": 1048,
+   "end": 1048,
    "doc": ""
   },
   {
    "name": "externalFileEntries",
    "mods": "",
    "type": "final List<ExternalActions.Entry>",
-   "start": 1045,
-   "end": 1045,
+   "start": 1049,
+   "end": 1049,
    "doc": ""
   },
   {
    "name": "externalFileUris",
    "mods": "",
    "type": "final List<Uri>",
-   "start": 1046,
-   "end": 1046,
+   "start": 1050,
+   "end": 1050,
    "doc": ""
   },
   {
    "name": "finalCompareFile1",
    "mods": "",
    "type": "final Object",
-   "start": 1047,
-   "end": 1047,
+   "start": 1051,
+   "end": 1051,
    "doc": ""
   },
   {
    "name": "finalCompareFile2",
    "mods": "",
    "type": "final Object",
-   "start": 1048,
-   "end": 1048,
+   "start": 1052,
+   "end": 1052,
    "doc": ""
   },
   {
    "name": "finalDexCompare1",
    "mods": "",
    "type": "final List<Object>",
-   "start": 1049,
-   "end": 1049,
-   "doc": ""
-  },
-  {
-   "name": "finalDexCompare2",
-   "mods": "",
-   "type": "final List<Object>",
-   "start": 1050,
-   "end": 1050,
-   "doc": ""
-  },
-  {
-   "name": "finalWebPreviewReport",
-   "mods": "",
-   "type": "final ProjectStructureReport",
-   "start": 1051,
-   "end": 1051,
-   "doc": ""
-  },
-  {
-   "name": "decompiledApkBuildType",
-   "mods": "",
-   "type": "final String",
-   "start": 1052,
-   "end": 1052,
-   "doc": ""
-  },
-  {
-   "name": "selectionPositions",
-   "mods": "",
-   "type": "final Set<Integer>",
    "start": 1053,
    "end": 1053,
    "doc": ""
   },
   {
-   "name": "targetItems",
+   "name": "finalDexCompare2",
    "mods": "",
    "type": "final List<Object>",
    "start": 1054,
@@ -859,317 +827,349 @@
    "doc": ""
   },
   {
+   "name": "finalWebPreviewReport",
+   "mods": "",
+   "type": "final ProjectStructureReport",
+   "start": 1055,
+   "end": 1055,
+   "doc": ""
+  },
+  {
+   "name": "decompiledApkBuildType",
+   "mods": "",
+   "type": "final String",
+   "start": 1056,
+   "end": 1056,
+   "doc": ""
+  },
+  {
+   "name": "selectionPositions",
+   "mods": "",
+   "type": "final Set<Integer>",
+   "start": 1057,
+   "end": 1057,
+   "doc": ""
+  },
+  {
+   "name": "targetItems",
+   "mods": "",
+   "type": "final List<Object>",
+   "start": 1058,
+   "end": 1058,
+   "doc": ""
+  },
+  {
    "name": "RowMenuState",
    "mods": "",
    "type": "",
-   "start": 1056,
-   "end": 1091,
+   "start": 1060,
+   "end": 1095,
    "doc": ""
   },
   {
    "name": "buildRowMenuState",
    "mods": "private",
    "type": "RowMenuState",
-   "start": 1098,
-   "end": 1479,
+   "start": 1102,
+   "end": 1483,
    "doc": "Builds the long-press row menu model for the adapter."
   },
   {
    "name": "dispatchRowMenuAction",
    "mods": "",
    "type": "void",
-   "start": 1481,
-   "end": 2041,
+   "start": 1485,
+   "end": 2045,
    "doc": ""
   },
   {
    "name": "showFileTools",
    "mods": "private",
    "type": "void",
-   "start": 2044,
-   "end": 2114,
+   "start": 2048,
+   "end": 2118,
    "doc": ""
   },
   {
    "name": "dispatchToolAction",
    "mods": "",
    "type": "void",
-   "start": 2116,
-   "end": 2231,
+   "start": 2120,
+   "end": 2235,
    "doc": ""
   },
   {
    "name": "reloadAfterToolChange",
    "mods": "",
    "type": "void",
-   "start": 2233,
-   "end": 2235,
+   "start": 2237,
+   "end": 2239,
    "doc": ""
   },
   {
    "name": "sameParent",
    "mods": "static",
    "type": "boolean",
-   "start": 2237,
-   "end": 2245,
+   "start": 2241,
+   "end": 2249,
    "doc": ""
   },
   {
    "name": "executeFileMenuAction",
    "mods": "public",
    "type": "boolean",
-   "start": 2253,
-   "end": 2328,
+   "start": 2257,
+   "end": 2332,
    "doc": "Runs a file long-press menu action against the current selection. Used by"
   },
   {
    "name": "isCurrentPaneAdapter",
    "mods": "private",
    "type": "boolean",
-   "start": 2330,
-   "end": 2333,
+   "start": 2334,
+   "end": 2337,
    "doc": ""
   },
   {
    "name": "selectedTargetPaths",
    "mods": "private",
    "type": "Set<String>",
-   "start": 2336,
-   "end": 2346,
+   "start": 2340,
+   "end": 2350,
    "doc": ""
   },
   {
    "name": "isVisibleFileMenuAction",
    "mods": "private",
    "type": "static boolean",
-   "start": 2348,
-   "end": 2355,
+   "start": 2352,
+   "end": 2359,
    "doc": ""
   },
   {
    "name": "showRowMenu",
    "mods": "private",
    "type": "void",
-   "start": 2363,
-   "end": 2409,
+   "start": 2367,
+   "end": 2413,
    "doc": "Builds and shows a row's long-press menu on demand. Previously this ran"
   },
   {
    "name": "updateFolderCountOnMainScreen",
    "mods": "private",
    "type": "void",
-   "start": 2411,
-   "end": 2412,
+   "start": 2415,
+   "end": 2416,
    "doc": ""
   },
   {
    "name": "collectDexCompareItems",
    "mods": "",
    "type": "List<Object>",
-   "start": 2419,
-   "end": 2446,
+   "start": 2423,
+   "end": 2450,
    "doc": "Returns the selected files when the selection is exactly one APK or one or"
   },
   {
    "name": "isAxmlComparable",
    "mods": "static",
    "type": "boolean",
-   "start": 2449,
-   "end": 2454,
+   "start": 2453,
+   "end": 2458,
    "doc": ""
   },
   {
    "name": "isArchiveExtension",
    "mods": "private",
    "type": "static boolean",
-   "start": 2456,
-   "end": 2458,
+   "start": 2460,
+   "end": 2462,
    "doc": ""
   },
   {
    "name": "extensionOf",
    "mods": "private",
    "type": "static String",
-   "start": 2460,
-   "end": 2463,
+   "start": 2464,
+   "end": 2467,
    "doc": ""
   },
   {
    "name": "needsAxmlStaging",
    "mods": "private",
    "type": "static boolean",
-   "start": 2470,
-   "end": 2473,
+   "start": 2474,
+   "end": 2477,
    "doc": "True for a nested archive entry: it must be extracted to a file before"
   },
   {
    "name": "resolveAxmlCompareFile",
    "mods": "private",
    "type": "File",
-   "start": 2475,
-   "end": 2488,
+   "start": 2479,
+   "end": 2492,
    "doc": ""
   },
   {
    "name": "isComparableEntry",
    "mods": "",
    "type": "boolean",
-   "start": 2490,
-   "end": 2508,
+   "start": 2494,
+   "end": 2512,
    "doc": ""
   },
   {
    "name": "resolveCompareFile",
    "mods": "private",
    "type": "File",
-   "start": 2510,
-   "end": 2523,
+   "start": 2514,
+   "end": 2527,
    "doc": ""
   },
   {
    "name": "allRealFiles",
    "mods": "private",
    "type": "static boolean",
-   "start": 2525,
-   "end": 2530,
+   "start": 2529,
+   "end": 2534,
    "doc": ""
   },
   {
    "name": "toFileList",
    "mods": "private",
    "type": "static List<File>",
-   "start": 2532,
-   "end": 2536,
+   "start": 2536,
+   "end": 2540,
    "doc": ""
   },
   {
    "name": "resolveCompareFileList",
    "mods": "private",
    "type": "List<File>",
-   "start": 2538,
-   "end": 2545,
+   "start": 2542,
+   "end": 2549,
    "doc": ""
   },
   {
    "name": "singleDexItemList",
    "mods": "",
    "type": "List<Object>",
-   "start": 2547,
-   "end": 2568,
+   "start": 2551,
+   "end": 2572,
    "doc": ""
   },
   {
    "name": "isSignableFile",
    "mods": "static",
    "type": "boolean",
-   "start": 2573,
-   "end": 2581,
+   "start": 2577,
+   "end": 2585,
    "doc": ""
   },
   {
    "name": "handleSwipe",
    "mods": "public",
    "type": "void",
-   "start": 2583,
-   "end": 2609,
+   "start": 2587,
+   "end": 2613,
    "doc": ""
   },
   {
    "name": "handleMultiSelect",
    "mods": "public",
    "type": "void",
-   "start": 2611,
-   "end": 2638,
+   "start": 2615,
+   "end": 2642,
    "doc": ""
   },
   {
    "name": "openSelectedTextEditors",
    "mods": "private",
    "type": "boolean",
-   "start": 2646,
-   "end": 2651,
+   "start": 2650,
+   "end": 2655,
    "doc": "Opens every selected text file in the built-in text editor as its own"
   },
   {
    "name": "selectedTextFiles",
    "mods": "private",
    "type": "List<File>",
-   "start": 2653,
-   "end": 2655,
+   "start": 2657,
+   "end": 2659,
    "doc": ""
   },
   {
    "name": "selectedTextFiles",
    "mods": "",
    "type": "List<File>",
-   "start": 2656,
-   "end": 2667,
+   "start": 2660,
+   "end": 2671,
    "doc": ""
   },
   {
    "name": "isTextLikeName",
    "mods": "private",
    "type": "static boolean",
-   "start": 2669,
-   "end": 2674,
+   "start": 2673,
+   "end": 2678,
    "doc": ""
   },
   {
    "name": "getSelectedFiles",
    "mods": "public",
    "type": "List<Object>",
-   "start": 2676,
-   "end": 2685,
+   "start": 2680,
+   "end": 2689,
    "doc": ""
   },
   {
    "name": "clearSelection",
    "mods": "public",
    "type": "void",
-   "start": 2687,
-   "end": 2693,
+   "start": 2691,
+   "end": 2697,
    "doc": ""
   },
   {
    "name": "exitMultiSelectMode",
    "mods": "public",
    "type": "void",
-   "start": 2695,
-   "end": 2702,
+   "start": 2699,
+   "end": 2706,
    "doc": ""
   },
   {
    "name": "invertSelection",
    "mods": "public",
    "type": "void",
-   "start": 2704,
-   "end": 2712,
+   "start": 2708,
+   "end": 2716,
    "doc": ""
   },
   {
    "name": "selectSameType",
    "mods": "public",
    "type": "void",
-   "start": 2714,
-   "end": 2745,
+   "start": 2718,
+   "end": 2749,
    "doc": ""
   },
   {
    "name": "selectAll",
    "mods": "public",
    "type": "void",
-   "start": 2747,
-   "end": 2752,
+   "start": 2751,
+   "end": 2756,
    "doc": ""
   },
   {
    "name": "onDetachedFromRecyclerView",
    "mods": "public",
    "type": "void",
-   "start": 2755,
-   "end": 2758,
+   "start": 2759,
+   "end": 2762,
    "doc": ""
   }
  ],
- "sha": "073b583b55d5"
+ "sha": "3b83baba0ebe"
 }

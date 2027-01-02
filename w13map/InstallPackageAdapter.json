@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/InstallPackageAdapter.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/InstallPackageAdapter.java",
  "lines": 318,
  "members": [
   {
@@ -251,5 +251,5 @@
    "doc": ""
   }
  ],
- "sha": "54588ddc745a"
+ "sha": "6683708cefaa"
 }

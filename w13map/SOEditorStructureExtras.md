@@ -1,6 +1,6 @@
-# SOEditorStructureExtras — 280L  (sha c05c76a0d6be)
+# SOEditorStructureExtras — 280L  (sha ee2f9b9beb8b)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorStructureExtras.java` · 成员 10 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorStructureExtras.java` · 成员 10 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

@@ -7,6 +7,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.IOException;
+import io.github.abdu.domain.files.FileTypes;
 
 /**
  * Unit checks for {@link FileTypes#isPlainLocal(File)}.

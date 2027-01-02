@@ -18,7 +18,8 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.data.editor.hex.HexFileStoreAdapter;
 
 public class HexFileStoreAdapterTest {
 

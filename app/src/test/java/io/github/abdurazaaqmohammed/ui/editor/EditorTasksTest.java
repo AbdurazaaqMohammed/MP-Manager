@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import io.github.abdu.ui.editor.EditorTasks;
 
 public class EditorTasksTest {
 

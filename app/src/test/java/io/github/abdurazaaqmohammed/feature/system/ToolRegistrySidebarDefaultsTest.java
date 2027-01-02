@@ -9,6 +9,7 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import io.github.abdu.feature.system.ToolRegistry;
 
 /**
  * Sidebar default shipping rules: hub-only registry tools must not appear by

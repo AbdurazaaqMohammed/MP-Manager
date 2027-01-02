@@ -23,8 +23,9 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdu.util.io.FileUtils;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.util.archive.SplitArchiveUtil;
 
 /** Unit tests for strict multi-part merge validation and folder zip-then-split flow. */
 public class SplitArchiveUtilTest {

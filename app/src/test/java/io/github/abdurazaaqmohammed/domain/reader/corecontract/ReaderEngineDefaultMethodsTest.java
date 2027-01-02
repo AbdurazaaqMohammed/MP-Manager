@@ -20,9 +20,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
-import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort;
+import io.github.abdu.domain.reader.core.ReaderEngine;
+import io.github.abdu.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.epub.EpubBookPort;
 
 /** Pure-JVM contract tests for the default methods of {@link ReaderEngine}. */
 public class ReaderEngineDefaultMethodsTest {

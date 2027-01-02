@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.abdu.ui.common.views.DialogListContainer xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <io.github.abdurazaaqmohammed.ui.common.views.DialogListBody
+    <io.github.abdu.ui.common.views.DialogListBody
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -84,7 +84,7 @@
             android:layout_height="wrap_content"
             android:tag="dialog_smart_list">
 
-            <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
+            <io.github.abdu.ui.common.widget.FastScrollerRecyclerView
                 android:id="@+id/endpointList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -104,5 +104,5 @@
                 android:visibility="gone" />
         </FrameLayout>
 
-    </io.github.abdurazaaqmohammed.ui.common.views.DialogListBody>
-</io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer>
+    </io.github.abdu.ui.common.views.DialogListBody>
+</io.github.abdu.ui.common.views.DialogListContainer>

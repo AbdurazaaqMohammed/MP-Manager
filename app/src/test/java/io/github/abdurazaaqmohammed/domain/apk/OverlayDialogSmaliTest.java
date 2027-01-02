@@ -6,6 +6,9 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.HashMap;
+import io.github.abdu.domain.apk.OverlayDialogSmali;
+import io.github.abdu.domain.apk.OverlayOptions;
+import io.github.abdu.domain.apk.OverlayProtect;
 
 /** Bake tests SE.md card 1 test cases 2,3,4. Mirrors OverlaySmaliAuditTest.java:62-64,499-502,528,587-623. */
 public class OverlayDialogSmaliTest {

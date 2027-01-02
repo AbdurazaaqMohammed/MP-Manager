@@ -5,6 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.player.media.PlayerPlaybackState;
+import io.github.abdu.domain.player.media.PlayerQueueItem;
+import io.github.abdu.domain.player.media.PlayerRecoveryPolicy;
 
 /** Truth-table tests for the software-decoder consent and retry rules. */
 public class PlayerRecoveryPolicyTest {

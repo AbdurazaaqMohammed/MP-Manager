@@ -12,6 +12,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import io.github.abdu.domain.network.common.RemoteStreams;
 
 /** NET3 bake case 14: copy keeps cancellation and clean pass-through. */
 public class RemoteStreamsTest {

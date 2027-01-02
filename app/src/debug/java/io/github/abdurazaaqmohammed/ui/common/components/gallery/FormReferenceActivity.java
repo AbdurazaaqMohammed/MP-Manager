@@ -17,9 +17,9 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffold;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdu.ui.common.base.BaseActivity;
+import io.github.abdu.ui.common.components.FormPageScaffold;
+import io.github.abdu.ui.common.components.MpFields;
 
 /**
  * Debug-only reference form for {@link FormPageScaffold}.

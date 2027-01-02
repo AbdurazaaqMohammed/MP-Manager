@@ -29,8 +29,8 @@ $dependencies = @(
 $classpath = $dependencies -join [IO.Path]::PathSeparator
 $sources = @(
     'mp-core/src/main/java/mt/signature/generate/BouncyCastleKeystoreGenerator.java',
-    'mp-core/src/main/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalKeyMapper.java',
-    'mp-core/src/main/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalRunState.java',
+    'mp-core/src/main/java/io/github/abdu/feature/system/shell/TerminalKeyMapper.java',
+    'mp-core/src/main/java/io/github/abdu/feature/system/shell/TerminalRunState.java',
     'app/src/test/java/android/text/TextUtils.java',
     'app/src/test/java/mt/signature/generate/BouncyCastleKeystoreGeneratorTest.java',
     'app/src/test/java/io/github/abdurazaaqmohammed/feature/system/shell/TerminalKeyMapperTest.java',

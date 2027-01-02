@@ -1,6 +1,6 @@
 plugins { id 'mp.android.library' }   // convention exists (build-logic AndroidLibraryPlugin: compileSdk 37, Java 17)
 android {
-    namespace 'io.github.abdurazaaqmohammed.MPManager'   // keep the frozen MPManager.R import string resolvable (android.uniquePackageNames=false allows the dup with :app)   // DECISION #3 (the ONE package-frozen deviation): namespace affects generated R/BuildConfig only; Java source packages stay io.github.abdurazaaqmohammed.* (UNTOUCHABLE)
+    namespace 'io.github.abdurazaaqmohammed.MPManager'   // keep the frozen MPManager.R import string resolvable (android.uniquePackageNames=false allows the dup with :app)   // DECISION #3 (the ONE package-frozen deviation): namespace affects generated R/BuildConfig only; Java source packages use io.github.abdu.*. The MPManager.R namespace stays io.github.abdurazaaqmohammed.MPManager.
     defaultConfig { minSdk 23 }
     flavorDimensions "version"   // must match :app (flavor-aware dependency picks this module's matching variant)
     productFlavors {

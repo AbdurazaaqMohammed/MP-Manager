@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.domain.apk.OverlayMediaSmali;
+import io.github.abdu.domain.apk.OverlayMediaSmali;
 
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;

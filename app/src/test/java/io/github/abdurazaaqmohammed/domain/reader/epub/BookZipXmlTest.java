@@ -13,6 +13,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import io.github.abdu.domain.reader.epub.BookZipXml;
 
 /** Mirrors the BAKE-SA TextBookEngine test case 14 for BookZipXml (JVM-safe inputs). */
 public class BookZipXmlTest {

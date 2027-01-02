@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.apk;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.OverlayWaveSmali;
 
 /** Bake tests SE.md card 3 test cases 4,5. Mirrors OverlaySmaliAuditTest.java:265-270. */
 public class OverlayWaveSmaliTest {

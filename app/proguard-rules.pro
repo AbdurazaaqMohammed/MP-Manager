@@ -14,6 +14,7 @@
 # method/field names; rename only third-party library members to break the run.
 -keepnames class *
 -keepnames class io.github.abdurazaaqmohammed.** { *; }
+-keepnames class io.github.abdu.** { *; }
 -keepnames interface * { *; }
 -keepnames enum * { *; }
 -keep class android.content.** { *; }
@@ -41,11 +42,15 @@
 # their entry class is being constructed. Keep the whole SDK surface that the
 # packs consume (debug builds never showed this because they skip R8).
 -keep class io.github.abdurazaaqmohammed.plugins.api.** { *; }
+-keep class io.github.abdu.plugins.api.** { *; }
 -keep class io.github.abdurazaaqmohammed.plugins.ipc.** { *; }
+-keep class io.github.abdu.plugins.ipc.** { *; }
 -keep class io.github.abdurazaaqmohammed.plugins.ext.** { *; }
+-keep class io.github.abdu.plugins.ext.** { *; }
 -keep class io.github.abdurazaaqmohammed.plugins.res.** { *; }
 -keep class io.github.abdurazaaqmohammed.plugins.tools.common.** { *; }
 -keep class io.github.abdurazaaqmohammed.domain.** { *; }
+-keep class io.github.abdu.domain.** { *; }
 -keep class io.github.abdurazaaqmohammed.ui.UiFields { *; }
 -keep class io.github.abdurazaaqmohammed.ui.views.ColorWheelView { *; }
 -keep class io.github.abdurazaaqmohammed.utils.QrUtil { *; }
@@ -70,8 +75,8 @@
 # Gson models: fields are read/written reflectively; shrinking would drop
 # them and silently lose stored user data.
 -keep class com.google.gson.reflect.TypeToken { *; }
--keep class io.github.abdurazaaqmohammed.feature.ftp.FtpProfile { *; }
--keep class io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile { *; }
+-keep class io.github.abdu.domain.network.common.FtpProfile { *; }
+-keep class io.github.abdu.feature.files.network.NetworkProfile { *; }
 
 # JSch resolves SFTP algorithms and channel implementations by name.
 -keep class com.jcraft.jsch.** { *; }
@@ -96,13 +101,14 @@
     public <init>(net.engio.mbassy.subscription.SubscriptionContext);
 }
 -dontwarn javax.el.**
--keep class io.github.abdurazaaqmohammed.util.net.DnsManager$DnsProfile { *; }
--keep class io.github.abdurazaaqmohammed.util.io.RecycleBin$Meta { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$ToastOptions { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$DialogOptions { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$AdvWidget { *; }
+-keep class io.github.abdu.util.net.DnsManager$DnsProfile { *; }
+-keep class io.github.abdu.util.io.RecycleBin$Meta { *; }
+-keep class io.github.abdu.domain.apk.OverlayOptions$ToastOptions { *; }
+-keep class io.github.abdu.domain.apk.OverlayOptions$DialogOptions { *; }
+-keep class io.github.abdu.domain.apk.OverlayOptions$AdvWidget { *; }
 -keep class io.github.abdurazaaqmohammed.data.prefs.** { *; }
--keep class io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager$Position { *; }
+-keep class io.github.abdu.data.prefs.** { *; }
+-keep class io.github.abdu.ui.editor.dex.utils.EditorPositionManager$Position { *; }
 
 # Compile-time-only references from vendored jars (apkzlib's AutoValue
 # annotations); the classes are never used.
@@ -234,15 +240,15 @@
 # Renaming these classes (or their native methods) makes the VM look up
 # Java_<mangled> symbols that do not exist -> UnsatisfiedLinkError.
 -keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
--keep class io.github.abdurazaaqmohammed.utils.ZstdBridge { *; }
+-keep class io.github.abdu.utils.ZstdBridge { *; }
 # Ghidra decompiler bridge: Java_..._GhidraDecompiler_nativeDecompile is
 # resolved against this exact package/class/method spelling.
--keep class io.github.abdurazaaqmohammed.feature.re.decompile.GhidraDecompiler { *; }
--keep class io.github.abdurazaaqmohammed.util.archive.Aapt2Jni { *; }
+-keep class io.github.abdu.feature.re.decompile.GhidraDecompiler { *; }
+-keep class io.github.abdu.util.archive.Aapt2Jni { *; }
 # AAPT2 profiles are stored as JSON by Gson.
--keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2Profile { *; }
--keep class io.github.abdurazaaqmohammed.ui.editor.core.IndentGuideCodeEditor { *; }
--keep class io.github.abdurazaaqmohammed.ui.editor.core.IndentGuideCodeEditor$IndentGuideRenderer { *; }
+-keep class io.github.abdu.feature.apk.Aapt2Profile { *; }
+-keep class io.github.abdu.ui.editor.core.IndentGuideCodeEditor { *; }
+-keep class io.github.abdu.ui.editor.core.IndentGuideCodeEditor$IndentGuideRenderer { *; }
 -keep class com.caverock.androidsvg.** { *; }
 -keep class org.videolan.libvlc.** { *; }
 # CodecPackManager sets the pinned binding's native-load latch after absolute-path
@@ -266,25 +272,25 @@
 # shrinking, which deletes classes, constructors, methods and fields reached only via
 # Class.forName / getDeclaredMethod (AAPT2 specs/profiles and ShellExecutionCommand in release).
 # Full -keep without allowshrinking keeps both the bytecode entries and their exact names.
--keep class io.github.abdurazaaqmohammed.feature.system.shell.ShellExecutionCommand { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs$Specs { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ProfileManager {
+-keep class io.github.abdu.feature.system.shell.ShellExecutionCommand { *; }
+-keep class io.github.abdu.feature.apk.Aapt2ApkSpecs { *; }
+-keep class io.github.abdu.feature.apk.Aapt2ApkSpecs$Specs { *; }
+-keep class io.github.abdu.feature.apk.Aapt2ProfileManager {
     <init>(android.content.Context);
     *;
 }
--keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler {
+-keep class io.github.abdu.feature.apk.Aapt2ResourceDecompiler {
     static java.io.File unusedOutputDir(java.io.File);
 }
--keep class io.github.abdurazaaqmohammed.feature.apk.DptShellPack {
+-keep class io.github.abdu.feature.apk.DptShellPack {
     static java.lang.String PACK_URL;
     static long PACK_SIZE;
     static java.lang.String PACK_SHA256;
     static java.lang.String PACK_CACHE_NAME;
 }
--keep class io.github.abdurazaaqmohammed.feature.files.network.RemoteFile {
+-keep class io.github.abdu.feature.files.network.RemoteFile {
     java.lang.String displayPath();
 }
--keep class io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper {
+-keep class io.github.abdu.feature.ftp.FTPFileWrapper {
     java.lang.String displayPath();
 }

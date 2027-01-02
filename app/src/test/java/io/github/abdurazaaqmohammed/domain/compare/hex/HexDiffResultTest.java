@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.Arrays;
+import io.github.abdu.domain.compare.hex.HexDiffResult;
+import io.github.abdu.domain.compare.hex.HexRun;
 
 public class HexDiffResultTest {
 

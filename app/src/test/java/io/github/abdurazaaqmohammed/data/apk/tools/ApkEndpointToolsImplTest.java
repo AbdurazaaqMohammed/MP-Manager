@@ -4,10 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.domain.apk.endpoints.ApkEndpointEntry;
-import io.github.abdurazaaqmohammed.domain.apk.endpoints.ApkEndpointReport;
-import io.github.abdurazaaqmohammed.domain.apk.endpoints.EndpointCategory;
-import io.github.abdurazaaqmohammed.domain.apk.endpoints.EndpointEvidence;
+import io.github.abdu.domain.apk.endpoints.ApkEndpointEntry;
+import io.github.abdu.domain.apk.endpoints.ApkEndpointReport;
+import io.github.abdu.domain.apk.endpoints.EndpointCategory;
+import io.github.abdu.domain.apk.endpoints.EndpointEvidence;
 
 import org.junit.Test;
 
@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
+import io.github.abdu.data.apk.tools.ApkEndpointToolsImpl;
 
 /** JVM coverage for endpoint report filtering and export through the adapter. */
 public class ApkEndpointToolsImplTest {

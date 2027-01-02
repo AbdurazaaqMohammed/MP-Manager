@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdu.re.apk.FastDexPatch;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

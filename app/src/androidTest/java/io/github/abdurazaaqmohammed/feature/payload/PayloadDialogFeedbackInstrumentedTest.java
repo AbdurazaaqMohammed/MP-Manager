@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.payload;
-import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
+import io.github.abdu.ui.payload.PayloadDialog;
 
 import static org.junit.Assert.assertTrue;
 
@@ -34,9 +34,9 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
 
 /**
  * PayloadDialog feedback routing: every former `Extensions.showMessage`

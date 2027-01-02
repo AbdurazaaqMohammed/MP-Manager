@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.text;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.text.SyntaxFileNames;
 
 /**
  * Bake case 11 from SC.md test case list (mirrors UnifiedEditorFragment.java:2684).

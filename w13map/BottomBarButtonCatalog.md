@@ -1,6 +1,6 @@
-# BottomBarButtonCatalog — 279L  (sha 9ef9dc30e891)
+# BottomBarButtonCatalog — 279L  (sha 74d45034f443)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/BottomBarButtonCatalog.java` · 成员 31 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/BottomBarButtonCatalog.java` · 成员 31 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

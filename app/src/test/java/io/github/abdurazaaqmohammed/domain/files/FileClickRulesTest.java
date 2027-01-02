@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.files.FileClickRules;
 
 /** Unit tests for the pure click-branch conditions in FileClickRules. */
 public class FileClickRulesTest {

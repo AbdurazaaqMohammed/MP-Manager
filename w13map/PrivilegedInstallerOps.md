@@ -1,6 +1,6 @@
-# PrivilegedInstallerOps — 83L  (sha 12c60ce3bb0d)
+# PrivilegedInstallerOps — 83L  (sha df73ad507d7e)
 
-来源: `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/PrivilegedInstallerOps.java` · 成员 9 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-core/src/main/java/io/github/abdu/privilege/internal/PrivilegedInstallerOps.java` · 成员 9 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

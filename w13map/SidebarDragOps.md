@@ -1,6 +1,6 @@
-# SidebarDragOps — 155L  (sha bde40bb6c828)
+# SidebarDragOps — 155L  (sha c8201c80acd2)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SidebarDragOps.java` · 成员 9 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/SidebarDragOps.java` · 成员 9 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

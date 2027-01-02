@@ -1,10 +1,10 @@
-# MainActivity — 7142L  (sha 06b4df61f809)
+# MainActivity — 7142L  (sha 58d1d4867fca)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainActivity.java` · 成员 486 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/MainActivity.java` · 成员 486 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
-| 246-248 | package | `io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs(...)` |  |
+| 246-248 | package | `io.github.abdu.domain.settings.main.UiPrefsPort uiPrefs(...)` |  |
 | 250-252 | package | `DirSizeStore store(...)` |  |
 | 266-266 | package | `WeakReference<MainActivity> CURRENT(...)` |  |
 | 268-270 | public | `static MainActivity current(...)` |  |
@@ -410,7 +410,7 @@
 | 5805-5805 | package | `public File pane1Folder(...)` |  |
 | 5806-5806 | package | `public File pane2Folder(...)` |  |
 | 5807-5807 | package | `public void showError(...)` |  |
-| 5808-5808 | package | `public io.github.abdurazaaqmohammed.ui.network.NetworkConnectionsDialog createConnectionsDialog(...)` |  |
+| 5808-5808 | package | `public io.github.abdu.ui.network.NetworkConnectionsDialog createConnectionsDialog(...)` |  |
 | 5809-5809 | package | `public ActivityResultLauncher<String> registerLocalNetworkPermission(...)` |  |
 | 5810-5810 | package | `public ActivityResultLauncher<String[]> registerPrivateKeyPicker(...)` |  |
 | 5813-5815 | public | `boolean isDrawableXmlEntry(...)` |  |

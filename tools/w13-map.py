@@ -14,19 +14,19 @@ for line in open('/tmp/opencode/w13-baselines.txt'):
     FILES[name] = None  # path resolved below
 
 SHELLS = {
- 'RootManager':'mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootManager.java',
- 'SearchFragment':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchFragment.java',
- 'MainActivity':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainActivity.java',
- 'DexEditorActivity':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java',
- 'TextEditorActivity':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java',
- 'SettingsController':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsController.java',
- 'SqliteViewerActivity':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java',
- 'SOEditorActivity':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorActivity.java',
- 'FunctionDetailActivity':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java',
- 'UnifiedEditorFragment':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java',
- 'ApkOverlayTools':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java',
- 'FileSearchController':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileSearchController.java',
- 'FileOperationsHelper':'mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java',
+ 'RootManager':'mp-core/src/main/java/io/github/abdu/privilege/internal/RootManager.java',
+ 'SearchFragment':'mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/SearchFragment.java',
+ 'MainActivity':'mp-ui/src/main/java/io/github/abdu/ui/main/MainActivity.java',
+ 'DexEditorActivity':'mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java',
+ 'TextEditorActivity':'mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java',
+ 'SettingsController':'mp-ui/src/main/java/io/github/abdu/ui/files/SettingsController.java',
+ 'SqliteViewerActivity':'mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java',
+ 'SOEditorActivity':'mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorActivity.java',
+ 'FunctionDetailActivity':'mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/FunctionDetailActivity.java',
+ 'UnifiedEditorFragment':'mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java',
+ 'ApkOverlayTools':'mp-ui/src/main/java/io/github/abdu/ui/apk/ApkOverlayTools.java',
+ 'FileSearchController':'mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchController.java',
+ 'FileOperationsHelper':'mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java',
 }
 SAT_GLOB = ('Ops','Chrome','Catalog','Corpus','Scan','Prefilter','Controller','Screens','Dialogs','Rows','Extras','Sheet','Tab','Adapter','Utils','Task','UiBuilder','Launcher','Workflow','ParkState','WorkingCopy','Form','Engines','Runner','Grid','SaveFlow','Launch','Extractor','Entry','Helper','Writer','Validator','Support')
 

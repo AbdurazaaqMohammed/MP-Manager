@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk;
-import io.github.abdurazaaqmohammed.domain.apk.ApkCoexistenceCloner;
+import io.github.abdu.domain.apk.ApkCoexistenceCloner;
 
 import com.reandroid.apk.ApkModule;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
@@ -12,6 +12,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import io.github.abdu.ui.main.MainActivity;
 
 public class ApkCoexistenceClonerTest {
 

@@ -5,7 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.nativelib.ElfParser;
+import io.github.abdu.nativelib.ElfParser;
 
 import org.junit.Assume;
 import org.junit.Test;
@@ -16,6 +16,9 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import io.github.abdu.re.elf.ElfAnalysis;
+import io.github.abdu.re.elf.ElfRelocation;
+import io.github.abdu.re.elf.ElfVersionInfo;
 
 public class ElfAnalysisTest {
 

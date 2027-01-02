@@ -14,9 +14,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Random;
 
-import io.github.abdurazaaqmohammed.re.diff.HexDiffEngine.Run;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.abdurazaaqmohammed.util.io.TransferControl;
+import io.github.abdu.re.diff.HexDiffEngine.Run;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.util.io.TransferControl;
+import io.github.abdu.re.diff.FileHexSource;
+import io.github.abdu.re.diff.HexDiffEngine;
+import io.github.abdu.re.diff.HexSource;
 
 public class HexDiffEngineTest {
 

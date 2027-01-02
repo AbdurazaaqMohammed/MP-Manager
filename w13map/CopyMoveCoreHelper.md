@@ -1,6 +1,6 @@
-# CopyMoveCoreHelper — 529L  (sha 7987cd6681d7)
+# CopyMoveCoreHelper — 529L  (sha cc5c741ab389)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/CopyMoveCoreHelper.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/CopyMoveCoreHelper.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

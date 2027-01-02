@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.lan;
 
-import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPermission;
+import io.github.abdu.domain.network.lan.LanTransferPermission;
 
 import org.junit.Test;
 

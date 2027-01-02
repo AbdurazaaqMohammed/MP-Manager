@@ -8,11 +8,12 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePackParser;
+import io.github.abdu.plugins.themes.ThemePackParser;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.ui.common.theme.ThemeEditorDialog;
 
 /**
  * The built-in theme editor must be able to set every color token the theme

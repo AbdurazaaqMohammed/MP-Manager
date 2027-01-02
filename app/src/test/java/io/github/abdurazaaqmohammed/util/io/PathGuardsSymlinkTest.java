@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.util.io.PathGuards;
 
 /**
  * Verifies where directory symlink creation should and should not be offered.

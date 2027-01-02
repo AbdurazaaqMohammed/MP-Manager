@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.util.image.LivePhotoDetector;
 
 public class LivePhotoDetectorTest {
 

@@ -24,6 +24,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import io.github.abdu.re.jasm.ClassAccessEditor;
+import io.github.abdu.re.jasm.JasmMethodWriter;
 
 /**
  * End-to-end tests for the class/field/method access-flag editor: build a

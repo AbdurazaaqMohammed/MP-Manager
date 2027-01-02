@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.ui;
-import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
+import io.github.abdu.ui.webpreview.ui.WebPreviewUiHelper;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -40,9 +40,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
 
 /**
  * WebPreviewUiHelper feedback routing (Wave F): all five raw

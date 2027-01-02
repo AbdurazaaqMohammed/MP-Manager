@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/SamePanePasteController.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/SamePanePasteController.java",
  "lines": 179,
  "members": [
   {
@@ -171,5 +171,5 @@
    "doc": "Slides the bar over the pane it belongs to. The bar is anchored to the"
   }
  ],
- "sha": "cb9b54089172"
+ "sha": "eba9d0bc35ad"
 }

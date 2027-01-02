@@ -2,11 +2,11 @@ package io.github.abdurazaaqmohammed.data.network.sftp;
 
 import com.jcraft.jsch.ChannelSftp;
 
-import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
+import io.github.abdu.domain.network.sftp.SftpServerConfig;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
 
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServer;
+import io.github.abdu.feature.files.network.SftpServer;
 
 import org.junit.Test;
 
@@ -23,6 +23,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.data.network.sftp.SftpClient;
 
 /** Exercises the embedded listener with the same SFTP client used by the file manager. */
 public class SftpServerIntegrationTest {

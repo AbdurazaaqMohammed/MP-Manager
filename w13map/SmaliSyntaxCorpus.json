@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SmaliSyntaxCorpus.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/SmaliSyntaxCorpus.java",
  "lines": 80,
  "members": [
   {
@@ -75,5 +75,5 @@
    "doc": ""
   }
  ],
- "sha": "4fd616e5852c"
+ "sha": "24bd21c1ac06"
 }

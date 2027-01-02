@@ -119,7 +119,7 @@ public final class DataRepository {
     public void updateData(String newPkg, String newCls) {
         if (newPkg == null || newCls == null) return;
         // Prevent adding copy activity
-        if (newPkg.equals(io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.applicationId())
+        if (newPkg.equals(io.github.abdu.util.misc.CorePortsHolder.applicationId())
                 && newCls.equals(ClipboardActivity.class.getName())) {
             return;
         }

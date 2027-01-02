@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
+import io.github.abdu.domain.tools.storage.AppCacheEntry;
+import io.github.abdu.domain.tools.storage.AppCacheListResult;
 
 public class AppCacheListResultTest {
 

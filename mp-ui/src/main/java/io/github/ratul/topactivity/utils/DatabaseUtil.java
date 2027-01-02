@@ -23,7 +23,7 @@ import androidx.preference.PreferenceManager;
 public final class DatabaseUtil {
 
     private static SharedPreferences getPrefs() {
-        return PreferenceManager.getDefaultSharedPreferences(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get());
+        return PreferenceManager.getDefaultSharedPreferences(io.github.abdu.util.misc.AppContextHolder.get());
     }
 
     public static String getServiceMode() {

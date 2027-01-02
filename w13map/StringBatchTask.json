@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/StringBatchTask.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/StringBatchTask.java",
  "lines": 224,
  "members": [
   {
@@ -83,5 +83,5 @@
    "doc": ""
   }
  ],
- "sha": "e0fd17707da8"
+ "sha": "c03e3797217b"
 }

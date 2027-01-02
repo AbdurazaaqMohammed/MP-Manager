@@ -10,6 +10,8 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
+import io.github.abdu.domain.io.RenameConflicts;
+import io.github.abdu.domain.io.RenamePlan;
 
 public class RenameConflictsTest {
 

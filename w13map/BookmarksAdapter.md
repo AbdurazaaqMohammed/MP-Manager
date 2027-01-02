@@ -1,6 +1,6 @@
-# BookmarksAdapter — 244L  (sha bb428f2d8fd6)
+# BookmarksAdapter — 244L  (sha 0ff797f620c0)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/BookmarksAdapter.java` · 成员 31 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/BookmarksAdapter.java` · 成员 31 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

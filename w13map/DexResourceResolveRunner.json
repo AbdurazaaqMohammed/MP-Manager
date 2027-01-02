@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexResourceResolveRunner.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexResourceResolveRunner.java",
  "lines": 89,
  "members": [
   {
@@ -27,5 +27,5 @@
    "doc": ""
   }
  ],
- "sha": "2fe23901b297"
+ "sha": "ecd1bf82c17e"
 }

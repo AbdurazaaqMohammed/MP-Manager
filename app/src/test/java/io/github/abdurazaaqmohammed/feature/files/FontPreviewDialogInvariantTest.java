@@ -8,6 +8,12 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.feature.files.FontMetricsHelper;
+import io.github.abdu.ui.common.components.MpFields;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.files.FileOpener;
+import io.github.abdu.util.misc.AppExecutors;
 
 /**
  * Source-level invariants for the font-preview dialog after the Wave C
@@ -18,7 +24,7 @@ import java.nio.file.Files;
 public class FontPreviewDialogInvariantTest {
 
     private static final String FILE_OPENER =
-            "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/FileOpener.java";
+            "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpener.java";
     private static final String FONT_PREVIEW_STRINGS =
             "mp-ui/src/main/res/values/strings_font_preview.xml";
 

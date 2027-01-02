@@ -8,13 +8,14 @@ import java.nio.ByteOrder;
 import java.util.Collections;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.re.api.Arm64Function;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
-import io.github.abdurazaaqmohammed.re.api.ArmFunctionDiscovery;
-import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
+import io.github.abdu.nativelib.ElfParser;
+import io.github.abdu.re.api.Arm64Function;
+import io.github.abdu.re.arm64.Arm64Instruction;
+import io.github.abdu.re.api.ArmFunctionDiscovery;
+import io.github.abdu.re.arm64.ArmFunctionDisassembler;
+import io.github.abdu.re.arm64.decoder.Arm32DisasmDecoder;
+import io.github.abdu.re.arm64.decoder.ArmDisasmDecoder;
+import io.github.abdu.re.arm64.Elf32DisasmSupport;
 
 public class SOEditorFunctionsTest {
 
@@ -164,7 +165,7 @@ public class SOEditorFunctionsTest {
              ElfParser elf = new ElfParser(raf)) {
             check("synthetic_isArm64", ArmFunctionDiscovery.isArm64Elf(elf));
             check("synthetic_supported",
-                    io.github.abdurazaaqmohammed.re.arm64.Elf32DisasmSupport
+                    io.github.abdu.re.arm64.Elf32DisasmSupport
                             .isSupportedElf(elf.is64, elf.machine));
 
             List<Arm64Function> list = ArmFunctionDiscovery.discover(raf, elf);

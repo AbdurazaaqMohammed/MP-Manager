@@ -41,8 +41,8 @@ public class ClipboardActivity extends AppCompatActivity {
     private void copyToClipboard(Intent intent) {
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         if (text != null && !text.isEmpty()) {
-            ClipData clipData = ClipData.newPlainText(io.github.abdurazaaqmohammed.util.misc.CorePortsHolder.applicationId(), text);
-            ((android.content.ClipboardManager) io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get().getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(clipData);
+            ClipData clipData = ClipData.newPlainText(io.github.abdu.util.misc.CorePortsHolder.applicationId(), text);
+            ((android.content.ClipboardManager) io.github.abdu.util.misc.AppContextHolder.get().getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(clipData);
         }
     }
 }

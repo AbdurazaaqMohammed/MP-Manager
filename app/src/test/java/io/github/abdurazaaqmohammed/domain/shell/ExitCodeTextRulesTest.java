@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.shell;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import io.github.abdu.domain.shell.ExitCodeTextRules;
 
 /**
  * Unit tests for ExitCodeTextRules.

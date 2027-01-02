@@ -1,6 +1,6 @@
-# SqliteViewerRowOps — 195L  (sha f3b3a6049009)
+# SqliteViewerRowOps — 195L  (sha d01cbe37c3cd)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/database/SqliteViewerRowOps.java` · 成员 10 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerRowOps.java` · 成员 10 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

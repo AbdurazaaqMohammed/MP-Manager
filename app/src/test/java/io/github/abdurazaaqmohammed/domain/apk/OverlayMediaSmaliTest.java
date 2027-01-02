@@ -11,6 +11,9 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.domain.apk.OverlayFontWalkSmali;
+import io.github.abdu.domain.apk.OverlayMediaSmali;
+import io.github.abdu.domain.apk.OverlayOptions;
 
 /** Bake tests SE.md card 3 test cases 1,2,3,6,7,8. Mirrors OverlaySmaliAssemblyTest.java:24-49, OverlaySmaliAuditTest.java:365-368,373,537, OverlayInjectorUtil.java:842. */
 public class OverlayMediaSmaliTest {

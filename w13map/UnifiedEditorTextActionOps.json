@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorTextActionOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorTextActionOps.java",
  "lines": 156,
  "members": [
   {
@@ -13,7 +13,7 @@
   {
    "name": "getGoToCapability",
    "mods": "static",
-   "type": "io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability",
+   "type": "io.github.abdu.ui.editor.core.TextActionGoToHelper.GoToCapability",
    "start": 23,
    "end": 31,
    "doc": ""
@@ -51,5 +51,5 @@
    "doc": ""
   }
  ],
- "sha": "e1847e5bc6bb"
+ "sha": "0eedbc7cdb9e"
 }

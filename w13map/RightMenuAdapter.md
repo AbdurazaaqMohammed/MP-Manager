@@ -1,6 +1,6 @@
-# RightMenuAdapter — 586L  (sha 39db5735095b)
+# RightMenuAdapter — 586L  (sha 6d432c8d74f6)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RightMenuAdapter.java` · 成员 70 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/RightMenuAdapter.java` · 成员 70 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

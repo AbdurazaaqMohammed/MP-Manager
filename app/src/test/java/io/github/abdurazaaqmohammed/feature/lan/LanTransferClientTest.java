@@ -4,8 +4,8 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferClient;
-import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferServer;
+import io.github.abdu.domain.network.lan.LanTransferClient;
+import io.github.abdu.domain.network.lan.LanTransferServer;
 
 import org.junit.Rule;
 

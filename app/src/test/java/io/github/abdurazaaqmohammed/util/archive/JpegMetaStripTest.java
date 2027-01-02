@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
-import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
+import io.github.abdu.util.archive.JpegMetaStrip;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;

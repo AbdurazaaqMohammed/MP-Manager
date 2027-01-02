@@ -8,6 +8,11 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.EditBatch;
+import io.github.abdu.domain.editor.EditorDocumentImpl;
+import io.github.abdu.domain.editor.EditorSessionImpl;
+import io.github.abdu.domain.editor.TextEdit;
 
 /**
  * Undo/redo round-trip checks, boundary refusal, out-of-history clear

@@ -15,13 +15,13 @@ import java.util.zip.ZipInputStream;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
-import io.github.abdurazaaqmohammed.re.diff.FileHexSource;
-import io.github.abdurazaaqmohammed.re.diff.HexDiffEngine;
-import io.github.abdurazaaqmohammed.domain.editor.text.ChannelPagedSource;
-import io.github.abdurazaaqmohammed.domain.editor.text.PagedLineReader;
-import io.github.abdurazaaqmohammed.util.security.AesGcmSecretCodec;
-import io.github.abdurazaaqmohammed.util.security.Credential;
-import io.github.abdurazaaqmohammed.util.security.CredentialVault;
+import io.github.abdu.re.diff.FileHexSource;
+import io.github.abdu.re.diff.HexDiffEngine;
+import io.github.abdu.domain.editor.text.ChannelPagedSource;
+import io.github.abdu.domain.editor.text.PagedLineReader;
+import io.github.abdu.util.security.AesGcmSecretCodec;
+import io.github.abdu.util.security.Credential;
+import io.github.abdu.util.security.CredentialVault;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

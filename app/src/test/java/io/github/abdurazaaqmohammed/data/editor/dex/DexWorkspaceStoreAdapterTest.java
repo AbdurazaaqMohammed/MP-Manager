@@ -12,7 +12,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
+import io.github.abdu.domain.editor.dex.DexWorkspaceRepository;
+import io.github.abdu.data.editor.dex.DexWorkspaceStoreAdapter;
 
 /**
  * Contract check: the adapter delegates claims, lookups, and no-op

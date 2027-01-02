@@ -8,6 +8,8 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdu.domain.editor.text.CustomSyntaxInfo;
+import io.github.abdu.domain.editor.text.CustomSyntaxMatchers;
 
 /**
  * Bake case 9 from SC.md test case list.

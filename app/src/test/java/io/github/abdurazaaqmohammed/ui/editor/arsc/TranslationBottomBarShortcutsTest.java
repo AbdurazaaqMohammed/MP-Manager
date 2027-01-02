@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.List;
+import io.github.abdu.ui.editor.arsc.TranslationBottomBarShortcuts;
 
 /**
  * Pure-Java unit tests for TranslationBottomBarShortcuts slot and action validation.

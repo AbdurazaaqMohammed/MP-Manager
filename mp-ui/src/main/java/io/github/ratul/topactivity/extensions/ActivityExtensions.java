@@ -30,8 +30,8 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.ui.common.components.MpFeedback;
 import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.utils.DatabaseUtil;
 
@@ -75,7 +75,7 @@ public final class ActivityExtensions {
     public static boolean isAccessibilityNotStarted() {
         if (!DatabaseUtil.useAccessibility()) return false;
         if (AccessibilityMonitoringService.getInstance() != null) return false;
-        return !PrivilegeManager.Permissions.hasAccessibility(io.github.abdurazaaqmohammed.util.misc.AppContextHolder.get());
+        return !PrivilegeManager.Permissions.hasAccessibility(io.github.abdu.util.misc.AppContextHolder.get());
     }
 
     public static void openLink(AppCompatActivity activity, String url) {

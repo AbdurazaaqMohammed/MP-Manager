@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.files;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import io.github.abdu.domain.files.BackupOpenPolicy;
 
 /** Unit tests for BackupOpenPolicy backup-name and original-format predicates. */
 public class BackupOpenPolicyTest {

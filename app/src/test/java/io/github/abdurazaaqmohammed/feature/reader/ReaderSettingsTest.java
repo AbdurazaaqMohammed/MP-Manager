@@ -11,6 +11,7 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import io.github.abdu.feature.reader.ReaderSettings;
 
 /** Minimal map-backed SharedPreferences for pure JVM tests. */
 final class FakePrefs implements SharedPreferences {

@@ -29,8 +29,8 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.util.misc.AppExecutors;
 
 /**
  * MP Manager as a {@link DocumentsProvider}.

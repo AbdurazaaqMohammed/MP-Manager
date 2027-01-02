@@ -1,6 +1,6 @@
-# DexTabsAdapter — 252L  (sha cd207cd50b3e)
+# DexTabsAdapter — 252L  (sha 840dc168a931)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexTabsAdapter.java` · 成员 25 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexTabsAdapter.java` · 成员 25 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

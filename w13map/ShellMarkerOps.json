@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/ShellMarkerOps.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/ShellMarkerOps.java",
  "lines": 90,
  "members": [
   {
@@ -35,5 +35,5 @@
    "doc": "Reads the {@code @@MPM <bytes> <files>} total line and the"
   }
  ],
- "sha": "e201ca91d4d2"
+ "sha": "0e271ba9aab9"
 }

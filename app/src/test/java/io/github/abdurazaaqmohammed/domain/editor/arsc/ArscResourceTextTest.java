@@ -8,6 +8,7 @@ import org.junit.Test;
 
 import java.io.IOException;
 import java.util.List;
+import io.github.abdu.domain.editor.arsc.ArscResourceText;
 
 public class ArscResourceTextTest {
 

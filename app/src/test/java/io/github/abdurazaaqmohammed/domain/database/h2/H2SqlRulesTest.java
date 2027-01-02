@@ -7,6 +7,7 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdu.domain.database.h2.H2SqlRules;
 
 /** A2 cases 21 and 22: H2SqlRules.qualified and primaryKeyWhere. */
 public class H2SqlRulesTest {

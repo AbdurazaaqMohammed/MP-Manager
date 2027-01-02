@@ -6,12 +6,13 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
-import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdu.ui.common.util.FileIconSpec;
+import io.github.abdu.util.io.FileUtils;
 
 import org.junit.Test;
 
 import java.util.List;
+import io.github.abdu.ui.main.MainActivity;
 
 /** Verifies per-language icon classification and precedence over generic text fallback. */
 public class FileIconSpecTest {

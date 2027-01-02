@@ -1,6 +1,6 @@
-# UnifiedEditorViewInitOps — 316L  (sha 48b4ec6edf01)
+# UnifiedEditorViewInitOps — 316L  (sha 93f1b818ef3c)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorViewInitOps.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorViewInitOps.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

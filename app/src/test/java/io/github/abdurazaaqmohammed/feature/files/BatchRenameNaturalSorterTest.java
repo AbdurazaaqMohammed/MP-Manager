@@ -6,7 +6,7 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.util.io.BatchRenameNaturalSorter;
+import io.github.abdu.util.io.BatchRenameNaturalSorter;
 
 import static org.junit.Assert.assertEquals;
 

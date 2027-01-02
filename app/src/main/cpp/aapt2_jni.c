@@ -45,7 +45,7 @@ static int find_base(struct dl_phdr_info *info, size_t size, void *data) {
  *    affect the app process.
  */
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_util_archive_Aapt2Jni_runNative(
+Java_io_github_abdu_util_archive_Aapt2Jni_runNative(
         JNIEnv *env, jclass clazz, jstring jlib, jobjectArray jargs,
         jstring jlog, jstring jcwd, jlong offset) {
     const char *lib = (*env)->GetStringUTFChars(env, jlib, NULL);

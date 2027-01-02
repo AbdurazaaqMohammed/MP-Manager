@@ -3,8 +3,8 @@ package io.github.abdurazaaqmohammed.app;
 import android.content.Context;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.domain.privilege.StartupPrivilegeTexts;
-import io.github.abdurazaaqmohammed.privilege.internal.StartupPrivileges;
+import io.github.abdu.domain.privilege.StartupPrivilegeTexts;
+import io.github.abdu.privilege.internal.StartupPrivileges;
 
 /**
  * Composition-root bindings for the privilege-side RB text records: resolves
@@ -20,6 +20,6 @@ public final class RbTextBindings {
     public static void bind(Context context) {
         StartupPrivileges.setTexts(() -> new StartupPrivilegeTexts(
                 context.getString(R.string.root_detected_enabled)));
-        io.github.abdurazaaqmohammed.re.api.RbTextBindings.bind(context);
+        io.github.abdu.re.api.RbTextBindings.bind(context);
     }
 }

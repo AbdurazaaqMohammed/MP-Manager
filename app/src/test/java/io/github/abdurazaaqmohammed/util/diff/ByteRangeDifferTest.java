@@ -12,12 +12,15 @@ import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.editor.text.ChannelPagedSource;
-import io.github.abdurazaaqmohammed.domain.editor.text.PagedSource;
+import io.github.abdu.domain.editor.text.ChannelPagedSource;
+import io.github.abdu.domain.editor.text.PagedSource;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import io.github.abdu.util.diff.ByteRangeDiffer;
+import io.github.abdu.util.diff.DiffDelta;
+import io.github.abdu.util.diff.DiffKind;
 
 public class ByteRangeDifferTest {
 

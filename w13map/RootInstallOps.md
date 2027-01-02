@@ -1,6 +1,6 @@
-# RootInstallOps — 159L  (sha 7d6799022d68)
+# RootInstallOps — 159L  (sha a84f3c543689)
 
-来源: `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootInstallOps.java` · 成员 8 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-core/src/main/java/io/github/abdu/privilege/internal/RootInstallOps.java` · 成员 8 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

@@ -4,6 +4,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.OverlayOptions;
+import io.github.abdu.domain.apk.OverlayProtect;
+import io.github.abdu.domain.apk.OverlayToastSmali;
 
 /** Bake tests SE.md card 1 test cases 5,6. Mirrors OverlaySmaliAuditTest.java:354-360,594-600. */
 public class OverlayToastSmaliTest {

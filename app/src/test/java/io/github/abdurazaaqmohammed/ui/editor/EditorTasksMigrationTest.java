@@ -5,13 +5,28 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import io.github.abdu.ui.editor.EditorTasks;
+import io.github.abdu.ui.editor.core.PickFileActivity;
+import io.github.abdu.ui.editor.dex.activity.AIOverViewActivity;
+import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
+import io.github.abdu.ui.editor.dex.activity.EditFloatingMenusActivity;
+import io.github.abdu.ui.editor.dex.activity.SettingsActivity;
+import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
+import io.github.abdu.ui.editor.hex.HexEditorActivity;
+import io.github.abdu.ui.editor.html.HtmlViewerActivity;
+import io.github.abdu.ui.editor.text.TextEditorActivity;
+import io.github.abdu.ui.viewer.web.JavaScriptConsoleActivity;
+import io.github.abdu.ui.viewer.web.LiveReloadActivity;
+import io.github.abdu.ui.viewer.web.ProjectPreviewActivity;
+import io.github.abdu.ui.viewer.web.ResponsiveInspectorActivity;
+import io.github.abdu.ui.viewer.web.WebPreviewStudioActivity;
 
 /** Locks the persisted-class-name migration for the moved dex editor. */
 public class EditorTasksMigrationTest {
 
     // Split so the legacy package never appears contiguous in source (grep gate).
     private static final String OLD = "modder." + "hub." + "dexeditor.activity.";
-    private static final String NEW = "io.github.abdurazaaqmohammed.ui.editor.dex.activity.";
+    private static final String NEW = "io.github.abdu.ui.editor.dex.activity.";
 
     @Test
     public void mapsAllFiveDexActivities() {
@@ -32,8 +47,8 @@ public class EditorTasksMigrationTest {
     @Test
     public void leavesCurrentNamesAndForeignNamesUnchanged() {
         assertSame(EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity"),
-                "io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity");
+                        "io.github.abdu.ui.editor.text.TextEditorActivity"),
+                "io.github.abdu.ui.editor.text.TextEditorActivity");
         assertEquals("mt.modder.hub.apkCloner.SomeActivity",
                 EditorTasks.migrateEditorClassName("mt.modder.hub.apkCloner.SomeActivity"));
         assertEquals("com.example.Other", EditorTasks.migrateEditorClassName("com.example.Other"));
@@ -41,19 +56,32 @@ public class EditorTasksMigrationTest {
 
     @Test
     public void mapsFlatEditorNamesToFolderedPackages() {
-        // Names persisted before the ui/editor folder split.
-        assertEquals("io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity",
+        // Persisted pre-rename names migrate to the current packages.
+        assertEquals("io.github.abdu.ui.editor.text.TextEditorActivity",
                 EditorTasks.migrateEditorClassName(
                         "io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity"));
-        assertEquals("io.github.abdurazaaqmohammed.ui.editor.core.PickFileActivity",
+        assertEquals("io.github.abdu.ui.editor.core.PickFileActivity",
                 EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.core.PickFileActivity"));
-        assertEquals("io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity",
+                        "io.github.abdurazaaqmohammed.ui.editor.PickFileActivity"));
+        assertEquals("io.github.abdu.ui.editor.hex.HexEditorActivity",
                 EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity"));
-        assertEquals("io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity",
+                        "io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity"));
+        assertEquals("io.github.abdu.ui.editor.html.HtmlViewerActivity",
                 EditorTasks.migrateEditorClassName(
-                        "io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity"));
+                        "io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity"));
+        // Names persisted before the ui/editor folder split.
+        assertEquals("io.github.abdu.ui.editor.text.TextEditorActivity",
+                EditorTasks.migrateEditorClassName(
+                        "io.github.abdu.ui.editor.text.TextEditorActivity"));
+        assertEquals("io.github.abdu.ui.editor.core.PickFileActivity",
+                EditorTasks.migrateEditorClassName(
+                        "io.github.abdu.ui.editor.core.PickFileActivity"));
+        assertEquals("io.github.abdu.ui.editor.hex.HexEditorActivity",
+                EditorTasks.migrateEditorClassName(
+                        "io.github.abdu.ui.editor.hex.HexEditorActivity"));
+        assertEquals("io.github.abdu.ui.editor.html.HtmlViewerActivity",
+                EditorTasks.migrateEditorClassName(
+                        "io.github.abdu.ui.editor.html.HtmlViewerActivity"));
     }
 
     private static boolean isEditorClass(String className) throws Exception {
@@ -65,7 +93,7 @@ public class EditorTasksMigrationTest {
     @Test
     public void mapsLegacyWebPreviewActivities() throws Exception {
         String legacyPrefix = "io.github.abdurazaaqmohammed.feature." + "webpreview.ui.";
-        String newPrefix = "io.github.abdurazaaqmohammed.ui.viewer.web.";
+        String newPrefix = "io.github.abdu.ui.viewer.web.";
         String[] activities = {
                 "LiveReloadActivity", "ResponsiveInspectorActivity",
                 "JavaScriptConsoleActivity", "ProjectPreviewActivity"};
@@ -86,7 +114,9 @@ public class EditorTasksMigrationTest {
         assertEquals(Boolean.TRUE, isEditorClass(
                 "io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity"));
         assertEquals(Boolean.TRUE, isEditorClass(
-                "io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity"));
+                "io.github.abdu.ui.editor.HtmlViewerActivity"));
+        assertEquals(Boolean.TRUE, isEditorClass(
+                "io.github.abdu.ui.editor.html.HtmlViewerActivity"));
     }
 
     @Test

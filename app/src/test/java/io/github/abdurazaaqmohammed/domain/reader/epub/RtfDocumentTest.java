@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.reader.epub.RtfDocument;
 
 /** Mirrors the BAKE-SA TextBookEngine test case 6 for RtfDocument (JVM-safe inputs). */
 public class RtfDocumentTest {

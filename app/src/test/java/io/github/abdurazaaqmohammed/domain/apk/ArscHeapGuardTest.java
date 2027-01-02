@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import io.github.abdu.domain.apk.ArscHeapGuard;
 
 public class ArscHeapGuardTest {
 

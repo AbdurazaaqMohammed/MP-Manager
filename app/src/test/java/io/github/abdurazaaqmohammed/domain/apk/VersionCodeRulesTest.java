@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.apk;
 
 import org.junit.Test;
 import org.junit.Assert;
+import io.github.abdu.domain.apk.VersionCodeRules;
 
 public class VersionCodeRulesTest {
 

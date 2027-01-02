@@ -4,10 +4,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 import com.lilincpp.github.libezftp.IEZFtpServer;
-import io.github.abdurazaaqmohammed.ui.files.FtpController;
-import io.github.abdurazaaqmohammed.ui.system.UpdateController;
+import io.github.abdu.ui.files.FtpController;
+import io.github.abdu.ui.system.UpdateController;
 import org.junit.After;
 import org.junit.Test;
+import io.github.abdu.ui.main.AppExitCoordinator;
 
 /**
  * W3b cases 1-4 for AppExitCoordinator: the coordinator must never throw,

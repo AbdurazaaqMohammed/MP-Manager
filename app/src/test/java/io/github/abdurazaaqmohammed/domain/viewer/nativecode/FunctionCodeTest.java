@@ -9,6 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
+import io.github.abdu.domain.viewer.nativecode.ArmInstruction;
+import io.github.abdu.domain.viewer.nativecode.DisasmLine;
+import io.github.abdu.domain.viewer.nativecode.FunctionCode;
 
 public class FunctionCodeTest {
 

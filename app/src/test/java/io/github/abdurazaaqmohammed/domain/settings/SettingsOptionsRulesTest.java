@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.settings;
-import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
+import io.github.abdu.domain.settings.SettingsOptionsRules;
 
 import org.junit.Assert;
 import org.junit.Test;

@@ -12,6 +12,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import io.github.abdu.domain.viewer.web.WebProjectFileFacts;
 
 public class WebProjectFileFactsTest {
 

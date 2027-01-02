@@ -6,9 +6,10 @@ import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.apk.InstallQueuePolicy.Bucket;
-import io.github.abdurazaaqmohammed.domain.apk.InstallQueuePolicy.Decision;
-import io.github.abdurazaaqmohammed.domain.apk.InstallQueuePolicy.Outcome;
+import io.github.abdu.domain.apk.InstallQueuePolicy.Bucket;
+import io.github.abdu.domain.apk.InstallQueuePolicy.Decision;
+import io.github.abdu.domain.apk.InstallQueuePolicy.Outcome;
+import io.github.abdu.domain.apk.InstallQueuePolicy;
 
 /**
  * Unit tests for the sequential install queue decision policy.

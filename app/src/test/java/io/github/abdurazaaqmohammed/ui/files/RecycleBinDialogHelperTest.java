@@ -8,8 +8,9 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.util.io.RecycleBin;
+import io.github.abdu.util.io.RecycleBin;
 import org.junit.Test;
+import io.github.abdu.ui.files.RecycleBinDialogHelper;
 
 public class RecycleBinDialogHelperTest {
 

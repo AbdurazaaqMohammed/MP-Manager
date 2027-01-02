@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.files;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.files.FtpProfileRules;
 
 public class FtpProfileRulesTest {
     private static final FtpProfileRules R = FtpProfileRules.defaultInstance;

@@ -48,7 +48,7 @@
         android:orientation="vertical"
         android:layout_marginStart="10dp">
 
-        <io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView
+        <io.github.abdu.ui.common.views.FileNameTextView
             android:id="@+id/fileName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

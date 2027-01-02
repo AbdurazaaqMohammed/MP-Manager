@@ -12,6 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import io.github.abdu.domain.apk.endpoints.ArscStringPoolReader;
 
 /** JVM fixture tests for the strict resources.arsc global string pool reader. */
 public class ArscStringPoolReaderTest {

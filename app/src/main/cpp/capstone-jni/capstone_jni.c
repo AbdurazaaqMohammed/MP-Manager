@@ -35,7 +35,7 @@ static char *append_text(char *buffer, size_t *used, size_t *capacity,
 }
 
 JNIEXPORT jstring JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeDisasm(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeDisasm(
         JNIEnv *env, jclass clazz, jbyteArray code, jlong address,
         jint arch, jint mode) {
     (void) clazz;
@@ -107,7 +107,7 @@ Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeDisasm(
 }
 
 JNIEXPORT jstring JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeVersion(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeVersion(
         JNIEnv *env, jclass clazz) {
     (void) clazz;
     int major = 0;
@@ -119,49 +119,49 @@ Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeVersion
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeArchArm(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeArchArm(
         JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;
     return (jint) CS_ARCH_ARM;
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeArchAarch64(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeArchAarch64(
         JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;
     return (jint) CS_ARCH_ARM64;
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeArchX86(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeArchX86(
         JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;
     return (jint) CS_ARCH_X86;
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeModeArm(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeModeArm(
         JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;
     return (jint) CS_MODE_ARM;
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeModeThumb(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeModeThumb(
         JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;
     return (jint) CS_MODE_THUMB;
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeMode32(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeMode32(
         JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;
     return (jint) CS_MODE_32;
 }
 
 JNIEXPORT jint JNICALL
-Java_io_github_abdurazaaqmohammed_feature_re_disasm_CapstoneBridge_nativeMode64(
+Java_io_github_abdu_feature_re_disasm_CapstoneBridge_nativeMode64(
         JNIEnv *env, jclass clazz) {
     (void) env; (void) clazz;
     return (jint) CS_MODE_64;

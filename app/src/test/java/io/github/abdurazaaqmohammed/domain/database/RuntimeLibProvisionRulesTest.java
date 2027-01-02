@@ -5,8 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import io.github.abdurazaaqmohammed.domain.database.RuntimeLibCatalog.UnavailableException;
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdu.domain.database.RuntimeLibCatalog.UnavailableException;
+import io.github.abdu.util.hash.HashUtil;
 
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
 
@@ -49,6 +49,8 @@ import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
+import io.github.abdu.domain.database.RuntimeLibCatalog;
+import io.github.abdu.domain.database.RuntimeLibProvisionRules;
 
 /**
  * Bake cases 5-14 of cards/A2.md (DatabaseRuntimeLibs targets).

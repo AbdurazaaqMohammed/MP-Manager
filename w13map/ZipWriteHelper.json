@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ZipWriteHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/ZipWriteHelper.java",
  "lines": 432,
  "members": [
   {
@@ -51,5 +51,5 @@
    "doc": "Creates an empty file or folder inside the zip-family archive the pane is"
   }
  ],
- "sha": "7df4ce15ea8b"
+ "sha": "f84c0565e79a"
 }

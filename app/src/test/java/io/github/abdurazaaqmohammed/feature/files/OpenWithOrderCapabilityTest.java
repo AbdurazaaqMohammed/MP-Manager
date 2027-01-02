@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
-import io.github.abdurazaaqmohammed.ui.files.OpenWithOrder;
+import io.github.abdu.ui.files.OpenWithOrder;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;

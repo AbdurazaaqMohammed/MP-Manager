@@ -16,6 +16,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 import javax.xml.parsers.DocumentBuilderFactory;
+import io.github.abdu.ui.system.LogcatActivity;
+import io.github.abdu.ui.system.ToolShortcutActivity;
+import io.github.abdu.ui.system.WifiManagerActivity;
 
 public class LegacyShortcutManifestTest {
     private static final String ANDROID = "http://schemas.android.com/apk/res/android";
@@ -62,7 +65,7 @@ public class LegacyShortcutManifestTest {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         Document manifest = factory.newDocumentBuilder().parse(manifestPath().toFile());
-        String targetName = PREFIX + "ui.system." + activity;
+        String targetName = "io.github.abdu.ui.system." + activity;
         Element target = findComponent(manifest, "activity", targetName);
         Element alias = findComponent(manifest, "activity-alias", PREFIX + "feature.system." + activity);
         assertEquals(targetName, alias.getAttributeNS(ANDROID, "targetActivity"));

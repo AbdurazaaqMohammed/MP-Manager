@@ -1,6 +1,6 @@
-# TextSessionController — 358L  (sha aba85eb90a91)
+# TextSessionController — 358L  (sha 2c2fa6919029)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextSessionController.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSessionController.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

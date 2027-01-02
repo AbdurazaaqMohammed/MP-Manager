@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.text.MarkdownHtmlRules;
 
 public class MarkdownHtmlRulesBehaviorTest {
     private final MarkdownHtmlRules r = MarkdownHtmlRules.defaultInstance;

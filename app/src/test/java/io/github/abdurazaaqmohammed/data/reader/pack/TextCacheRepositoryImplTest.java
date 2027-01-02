@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.data.reader.pack;
-import io.github.abdurazaaqmohammed.feature.reader.pack.TextCacheRepositoryImpl;
+import io.github.abdu.feature.reader.pack.TextCacheRepositoryImpl;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -15,8 +15,8 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.domain.reader.pack.TextCacheRepository;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
+import io.github.abdu.domain.reader.pack.TextCacheRepository;
+import io.github.abdu.feature.reader.ReaderStore;
 
 public class TextCacheRepositoryImplTest {
 

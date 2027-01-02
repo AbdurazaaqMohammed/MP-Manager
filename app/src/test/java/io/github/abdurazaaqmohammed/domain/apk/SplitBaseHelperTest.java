@@ -8,6 +8,7 @@ import java.util.List;
 import org.junit.Test;
 
 import net.lingala.zip4j.model.FileHeader;
+import io.github.abdu.domain.apk.SplitBaseHelper;
 
 public class SplitBaseHelperTest {
 

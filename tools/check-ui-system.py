@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RES_DIR = ROOT / "mp-ui" / "src" / "main" / "res"
-JAVA_DIR = ROOT / "mp-ui" / "src" / "main" / "java" / "io" / "github" / "abdurazaaqmohammed"
+JAVA_DIR = ROOT / "mp-ui" / "src" / "main" / "java" / "io" / "github" / "abdu"
 
 VENDORED_MARKERS = (
     "modder/hub/dexeditor",

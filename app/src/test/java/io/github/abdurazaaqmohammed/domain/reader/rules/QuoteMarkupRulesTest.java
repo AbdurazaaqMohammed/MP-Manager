@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdu.domain.reader.rules.QuoteMarkupRules;
 
 /** Pure-JVM unit tests for {@link QuoteMarkupRules}; no Android or mocking framework. */
 public class QuoteMarkupRulesTest {

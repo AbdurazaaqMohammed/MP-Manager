@@ -63,7 +63,7 @@ the restored key, certificate identity, and signing.
 
 ```powershell
 .\gradlew.bat :app:testFullDebugUnitTest --tests io.github.abdurazaaqmohammed.util.security.SigningMaterialIOTest
-.\gradlew.bat :app:connectedFullDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.util.security.SigningMaterialDeviceTest
+.\gradlew.bat :app:connectedFullDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.util.security.SigningMaterialDeviceTest
 ```
 
 ## Files

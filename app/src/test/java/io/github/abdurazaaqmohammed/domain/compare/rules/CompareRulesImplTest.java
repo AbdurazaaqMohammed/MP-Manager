@@ -8,10 +8,11 @@ import java.util.List;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode;
-import io.github.abdurazaaqmohammed.domain.compare.core.LineIgnoreMode;
-import io.github.abdurazaaqmohammed.domain.compare.zip.ZipDiffItem;
-import io.github.abdurazaaqmohammed.domain.compare.zip.ZipFilterMode;
+import io.github.abdu.domain.compare.core.LineFilterMode;
+import io.github.abdu.domain.compare.core.LineIgnoreMode;
+import io.github.abdu.domain.compare.zip.ZipDiffItem;
+import io.github.abdu.domain.compare.zip.ZipFilterMode;
+import io.github.abdu.domain.compare.rules.CompareRulesImpl;
 
 /** TESTGAP-CompareRulesImpl card: type/sanitize rules + zip filter. */
 public class CompareRulesImplTest {

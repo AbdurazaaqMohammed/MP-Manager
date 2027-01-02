@@ -37,12 +37,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.components.MpFields;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.util.misc.AppExecutors;
 import io.github.ratul.topactivity.extensions.ActivityExtensions;
 import io.github.ratul.topactivity.services.AccessibilityMonitoringService;
 import io.github.ratul.topactivity.repository.DataRepository;

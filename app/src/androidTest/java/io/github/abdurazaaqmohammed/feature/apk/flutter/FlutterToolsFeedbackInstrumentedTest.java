@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk.flutter;
-import io.github.abdurazaaqmohammed.ui.apk.flutter.FlutterToolsDialog;
+import io.github.abdu.ui.apk.flutter.FlutterToolsDialog;
 
 import static org.junit.Assert.assertTrue;
 
@@ -33,9 +33,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
 
 /**
  * FlutterToolsDialog feedback routing: every former

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 import org.junit.Test;
+import io.github.abdu.domain.reader.rules.QuoteMarkupRulesImpl;
 
 /** TESTGAP-QuoteMarkupRulesImpl card: decodeJsString + wrapQuoteTexts. */
 public class QuoteMarkupRulesImplTest {

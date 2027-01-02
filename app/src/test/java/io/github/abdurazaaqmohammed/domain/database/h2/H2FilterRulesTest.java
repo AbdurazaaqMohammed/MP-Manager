@@ -8,6 +8,8 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdu.domain.database.h2.H2Filter;
+import io.github.abdu.domain.database.h2.H2FilterRules;
 
 /** A2 cases 17-20: H2FilterRules.buildFilter. */
 public class H2FilterRulesTest {

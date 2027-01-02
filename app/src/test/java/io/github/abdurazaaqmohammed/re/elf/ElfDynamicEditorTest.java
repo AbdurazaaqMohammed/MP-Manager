@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.elf;
 
-import io.github.abdurazaaqmohammed.re.api.ElfDynamicEditor;
+import io.github.abdu.re.api.ElfDynamicEditor;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -9,8 +9,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import io.github.abdurazaaqmohammed.re.api.ElfPatch;
-import io.github.abdurazaaqmohammed.re.api.ElfPatchQueue;
+import io.github.abdu.re.api.ElfPatch;
+import io.github.abdu.re.api.ElfPatchQueue;
 import org.junit.Test;
 
 import java.io.File;
@@ -21,6 +21,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import io.github.abdu.re.elf.ElfSavePipeline;
 
 public class ElfDynamicEditorTest {
 

@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.dex.OptionsMenuStateRules;
 
 /**
  * Unit tests for the pure options menu state rules.

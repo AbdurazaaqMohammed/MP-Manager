@@ -12,6 +12,8 @@ import java.util.stream.Stream;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.ui.files.MainFilesArrayAdapter;
 
 /**
  * Gate: file-capability decisions must never consult
@@ -75,7 +77,7 @@ public class FileBackendResolutionTest {
     public void scannerWorksAndFileBackendIsInUse() throws IOException {
         // Mutation check: a planted offender must be caught (scanner is live).
         Path adapter = repoRoot().resolve(
-                "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/MainFilesArrayAdapter.java");
+                "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesArrayAdapter.java");
         assertTrue("scanner broken — MainFilesArrayAdapter.java missing",
                 Files.exists(adapter));
 

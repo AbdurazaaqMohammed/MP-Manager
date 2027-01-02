@@ -16,6 +16,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.domain.editor.text.PagedTextFile;
 
 /** Page splitting, editing and save round-trips for {@link PagedTextFile}. */
 public class PagedTextFileTest {

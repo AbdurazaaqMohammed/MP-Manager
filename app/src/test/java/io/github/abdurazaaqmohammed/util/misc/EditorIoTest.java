@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
-import io.github.abdurazaaqmohammed.util.hash.BytePatternSearch;
-import io.github.abdurazaaqmohammed.util.misc.HexPageCache;
-import io.github.abdurazaaqmohammed.util.misc.HexViewport;
+import io.github.abdu.util.hash.BytePatternSearch;
+import io.github.abdu.util.misc.HexPageCache;
+import io.github.abdu.util.misc.HexViewport;
 
 import org.junit.Test;
 import java.io.File;

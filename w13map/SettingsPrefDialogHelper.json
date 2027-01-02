@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsPrefDialogHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsPrefDialogHelper.java",
  "lines": 254,
  "members": [
   {
@@ -75,5 +75,5 @@
    "doc": "Exposed-dropdown adapter that never filters. A plain"
   }
  ],
- "sha": "c13cb79a999b"
+ "sha": "d2656378bae8"
 }

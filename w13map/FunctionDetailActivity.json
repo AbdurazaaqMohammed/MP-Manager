@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailActivity.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/FunctionDetailActivity.java",
  "lines": 472,
  "members": [
   {
@@ -1259,5 +1259,5 @@
    "doc": ""
   }
  ],
- "sha": "031e08e8d450"
+ "sha": "472ab207755b"
 }

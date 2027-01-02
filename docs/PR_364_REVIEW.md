@@ -32,7 +32,7 @@ The Simplified Chinese language pack includes the two retained engine labels.
 ```powershell
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.arch.*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests '*Pack*Test' --tests '*Cortex*Test' --tests 'io.github.abdurazaaqmohammed.util.misc.AddonsDirTest' --tests 'io.github.abdurazaaqmohammed.util.io.CancellableHttpTest' --tests 'io.github.abdurazaaqmohammed.util.io.TransferControlTest' --console=plain
 $env:ANDROID_SERIAL='emulator-5556'
-.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.files.SettingsExtraPacksInstrumentedTest,io.github.abdurazaaqmohammed.plugins.packs.PackCatalogMigrationInstrumentedTest,io.github.abdurazaaqmohammed.ui.main.PackDownloadCacheLifecycleInstrumentedTest,io.github.abdurazaaqmohammed.util.io.CancellableHttpInstrumentedTest' --console=plain
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.ui.files.SettingsExtraPacksInstrumentedTest,io.github.abdu.plugins.packs.PackCatalogMigrationInstrumentedTest,io.github.abdu.ui.main.PackDownloadCacheLifecycleInstrumentedTest,io.github.abdu.util.io.CancellableHttpInstrumentedTest' --console=plain
 .\gradlew.bat :app:assembleLiteRelease --console=plain
 ```
 
@@ -131,7 +131,7 @@ The review did not install or launch that release APK.
 
 ```powershell
 $env:ANDROID_SERIAL='emulator-5556'
-.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.arch.*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodecTest' --tests 'io.github.abdurazaaqmohammed.data.editor.text.TranslationEntriesStoreAdapterTest' --tests 'io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunkTest' --tests 'io.github.abdurazaaqmohammed.feature.apk.ApkInfoCacheTest' --tests 'io.github.abdurazaaqmohammed.feature.apk.ApkInfoLoaderScanTest' --tests 'io.github.abdurazaaqmohammed.privilege.internal.MpioServeProtocolTest' --tests 'io.github.abdurazaaqmohammed.re.diff.Axml*Test' --tests 'io.github.abdurazaaqmohammed.ui.editor.core.ArscResourceLanguageTest' :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.editor.text.TextProgressiveSafetyTest,io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationEntriesInstrumentedTest' --console=plain
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.arch.*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodecTest' --tests 'io.github.abdurazaaqmohammed.data.editor.text.TranslationEntriesStoreAdapterTest' --tests 'io.github.abdurazaaqmohammed.util.ninepatch.NinePatchChunkTest' --tests 'io.github.abdurazaaqmohammed.feature.apk.ApkInfoCacheTest' --tests 'io.github.abdurazaaqmohammed.feature.apk.ApkInfoLoaderScanTest' --tests 'io.github.abdurazaaqmohammed.privilege.internal.MpioServeProtocolTest' --tests 'io.github.abdu.re.diff.Axml*Test' --tests 'io.github.abdurazaaqmohammed.ui.editor.core.ArscResourceLanguageTest' :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.ui.editor.text.TextProgressiveSafetyTest,io.github.abdu.ui.editor.dex.activity.TranslationEntriesInstrumentedTest' --console=plain
 ```
 
 Exit status: 0.
@@ -143,7 +143,7 @@ The device checks cover recovery guards, translation concurrency, selection rang
 ### Additional device checks
 
 ```powershell
-.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.editor.text.TextProgressiveSafetyTest,io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationEntriesInstrumentedTest,io.github.abdurazaaqmohammed.ui.editor.TextEditorEncodingTest,io.github.abdurazaaqmohammed.ui.editor.TextEditorSyntaxRecreationTest,io.github.abdurazaaqmohammed.ui.viewer.compare.CompareAxmlRecreationInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexJumpInstrumentedTest' --console=plain
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.ui.editor.text.TextProgressiveSafetyTest,io.github.abdu.ui.editor.dex.activity.TranslationEntriesInstrumentedTest,io.github.abdu.ui.editor.TextEditorEncodingTest,io.github.abdu.ui.editor.TextEditorSyntaxRecreationTest,io.github.abdu.ui.viewer.compare.CompareAxmlRecreationInstrumentedTest,io.github.abdu.ui.viewer.compare.CompareDexJumpInstrumentedTest' --console=plain
 ```
 
 Initial exit status: 1.

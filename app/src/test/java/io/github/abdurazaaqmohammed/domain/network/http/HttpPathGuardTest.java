@@ -7,6 +7,7 @@ import static org.junit.Assert.fail;
 import java.io.File;
 
 import org.junit.Test;
+import io.github.abdu.domain.network.http.HttpPathGuard;
 
 public class HttpPathGuardTest {
 

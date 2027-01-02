@@ -9,6 +9,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import io.github.abdu.domain.tools.shell.ShellScriptLaunchPlan;
+import io.github.abdu.domain.tools.shell.ShellScriptMode;
 
 public class ShellScriptLaunchPlanTest {
 

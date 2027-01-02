@@ -4,7 +4,8 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.ui.viewer.elf.InstructionSemanticsText;
+import io.github.abdu.ui.viewer.elf.InstructionSemanticsText;
+import io.github.abdu.domain.re.InstructionFormatRules;
 
 /**
  * Unit tests for {@link InstructionFormatRules}.

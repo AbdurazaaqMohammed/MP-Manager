@@ -93,7 +93,7 @@ $targets = @(
     'feature.boot.BootInspectFeedbackInstrumentedTest'
 )
 $tests = ($targets | ForEach-Object { $prefix + $_ }) -join ','
-& $adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 120000 -e class io.github.abdurazaaqmohammed.re.apk.FrameworkTableInstrumentedTest $runner
+& $adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 120000 -e class io.github.abdu.re.apk.FrameworkTableInstrumentedTest $runner
 & $adb -s emulator-5556 shell am instrument -w -r -e timeout_msec 120000 -e class $tests $runner
 ```
 

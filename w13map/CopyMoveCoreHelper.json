@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/CopyMoveCoreHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/CopyMoveCoreHelper.java",
  "lines": 529,
  "members": [
   {
@@ -59,5 +59,5 @@
    "doc": ""
   }
  ],
- "sha": "7987cd6681d7"
+ "sha": "cc5c741ab389"
 }

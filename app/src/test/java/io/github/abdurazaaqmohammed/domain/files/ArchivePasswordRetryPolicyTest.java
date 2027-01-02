@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.files.ArchivePasswordRetryPolicy;
 
 /** Truth-table tests for the archive-extract password retry gates. */
 public class ArchivePasswordRetryPolicyTest {

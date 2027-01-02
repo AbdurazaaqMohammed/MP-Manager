@@ -1,9 +1,9 @@
 package io.github.abdurazaaqmohammed.data.editor.dex;
 
-import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
-import io.github.abdurazaaqmohammed.domain.editor.DexImageSnapshot;
-import io.github.abdurazaaqmohammed.domain.editor.DexSaveResult;
-import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.DexImageSnapshot;
+import io.github.abdu.domain.editor.DexSaveResult;
+import io.github.abdu.domain.editor.SaveResult;
 import org.junit.Test;
 
 import java.io.File;
@@ -23,6 +23,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.data.editor.dex.ClassTreeDexImageRepository;
+import io.github.abdu.data.editor.dex.DexImageCompiler;
+import io.github.abdu.data.editor.dex.RootedDexWorkspaceLayout;
 
 /**
  * Adapter tests: success commit, typed failure, per-document

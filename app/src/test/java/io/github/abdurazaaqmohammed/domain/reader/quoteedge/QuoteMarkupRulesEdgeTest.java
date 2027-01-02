@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules;
+import io.github.abdu.domain.reader.rules.QuoteMarkupRules;
 
 /** Pure-JVM boundary tests for {@link QuoteMarkupRules} not duplicated by the base suite. */
 public class QuoteMarkupRulesEdgeTest {

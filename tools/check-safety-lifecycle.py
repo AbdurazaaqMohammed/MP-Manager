@@ -11,7 +11,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 UI_JAVA = ROOT / "mp-ui/src/main/java"
 CORE_JAVA = ROOT / "mp-core/src/main/java"
-PKG = "io/github/abdurazaaqmohammed/"
+PKG = "io/github/abdu/"
 SOURCES = [
     UI_JAVA / PKG / "ui/common/util/SafetyConfirmation.java",
     UI_JAVA / PKG / "ui/common/util/DeadManWarningDialog.java",
@@ -129,14 +129,14 @@ STUBS = {
         public MaterialAlertDialogBuilder setNeutralButton(int i,java.util.function.BiConsumer<AlertDialog,Integer> c) { return this; }
         public AlertDialog create() { return dialog; } public AlertDialog show() { dialog.show(); return dialog; }
     }""",
-    PKG + "util/misc/AppExecutors.java": """package io.github.abdurazaaqmohammed.util.misc; public class AppExecutors {
+    PKG + "util/misc/AppExecutors.java": """package io.github.abdu.util.misc; public class AppExecutors {
         public static boolean isActivityAlive(android.app.Activity a) { return a!=null && a.alive; }
         public static java.util.concurrent.Executor io() { return Runnable::run; }
     }""",
-    PKG + "ui/common/util/DialogUtil.java": """package io.github.abdurazaaqmohammed.ui.common.util; public class DialogUtil {
+    PKG + "ui/common/util/DialogUtil.java": """package io.github.abdu.ui.common.util; public class DialogUtil {
         public static boolean fail; public static void keepButtonsHorizontal(Object o) { if (fail) { fail=false; throw new IllegalStateException("onShow failure"); } }
     }""",
-    PKG + "feature/system/DeadManProtectedRulesDialog.java": "package io.github.abdurazaaqmohammed.feature.system; public class DeadManProtectedRulesDialog { public static void show(android.app.Activity a) {} }",
+    PKG + "feature/system/DeadManProtectedRulesDialog.java": "package io.github.abdu.feature.system; public class DeadManProtectedRulesDialog { public static void show(android.app.Activity a) {} }",
 }
 
 HARNESS = r"""
@@ -145,10 +145,10 @@ import android.os.CountDownTimer;
 import android.widget.CheckBox;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.ui.dumper.PartitionSafetyGuard;
-import io.github.abdurazaaqmohammed.ui.system.shell.ShellSafetyGateDialog;
-import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
-import io.github.abdurazaaqmohammed.ui.common.util.*;
+import io.github.abdu.ui.dumper.PartitionSafetyGuard;
+import io.github.abdu.ui.system.shell.ShellSafetyGateDialog;
+import io.github.abdu.privilege.api.DeadManProtectionManager;
+import io.github.abdu.ui.common.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 public class SafetyLifecycleHarness {

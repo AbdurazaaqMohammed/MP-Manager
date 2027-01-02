@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootStreamOps.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootStreamOps.java",
  "lines": 228,
  "members": [
   {
@@ -43,5 +43,5 @@
    "doc": "Binary-safe root write-back: streams a local staged file into"
   }
  ],
- "sha": "5576247717a8"
+ "sha": "367d3185c974"
 }

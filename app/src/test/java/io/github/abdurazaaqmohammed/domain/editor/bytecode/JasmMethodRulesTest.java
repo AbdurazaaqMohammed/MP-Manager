@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.bytecode.JasmMethodRules;
 
 public class JasmMethodRulesTest {
     private final JasmMethodRules r = JasmMethodRules.defaultInstance;

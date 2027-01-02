@@ -9,6 +9,7 @@ import static org.junit.Assert.fail;
 import org.junit.Test;
 
 import java.util.regex.Pattern;
+import io.github.abdu.domain.apk.extract.FrameworkFiles;
 
 /** Pure pin/entry logic behind the downloadable framework APKs. */
 public class FrameworkFilesTest {

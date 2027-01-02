@@ -11,11 +11,11 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemRules;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutRules;
+import io.github.abdu.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdu.domain.settings.navigation.BottomBarItem;
+import io.github.abdu.domain.settings.navigation.BottomBarItemRules;
+import io.github.abdu.domain.settings.navigation.BottomBarKind;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutRules;
 
 public class BottomBarItemsTest {
 

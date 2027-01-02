@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexStringDialogs.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexStringDialogs.java",
  "lines": 248,
  "members": [
   {
@@ -43,5 +43,5 @@
    "doc": ""
   }
  ],
- "sha": "726de13c98c9"
+ "sha": "25ee66913b03"
 }

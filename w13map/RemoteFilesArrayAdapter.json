@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/RemoteFilesArrayAdapter.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/RemoteFilesArrayAdapter.java",
  "lines": 173,
  "members": [
   {
@@ -163,5 +163,5 @@
    "doc": ""
   }
  ],
- "sha": "fb3ecd0a8505"
+ "sha": "766427b17a65"
 }

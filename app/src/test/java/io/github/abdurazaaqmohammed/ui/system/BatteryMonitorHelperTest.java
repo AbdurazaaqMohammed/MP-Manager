@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import io.github.abdu.ui.system.BatteryMonitorHelper;
 
 public class BatteryMonitorHelperTest {
 

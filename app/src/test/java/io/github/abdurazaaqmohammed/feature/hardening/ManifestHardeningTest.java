@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import java.io.IOException;
 import java.util.EnumSet;
+import io.github.abdu.feature.hardening.ManifestHardening;
 
 /**
  * Host tests for the pure tightening policy. Inputs are the text form the

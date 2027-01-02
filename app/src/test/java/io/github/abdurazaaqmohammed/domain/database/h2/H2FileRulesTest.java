@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 import java.io.File;
+import io.github.abdu.domain.database.h2.H2FileRules;
 
 /** A2 case 16: H2FileRules.baseName (fixture shape H2EditorTest.java:99). */
 public class H2FileRulesTest {

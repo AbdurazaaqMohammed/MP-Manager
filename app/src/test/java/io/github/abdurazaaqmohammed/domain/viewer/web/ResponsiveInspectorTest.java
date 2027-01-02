@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.viewer.web;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.viewer.web.ResponsiveInspector;
 
 public class ResponsiveInspectorTest {
 

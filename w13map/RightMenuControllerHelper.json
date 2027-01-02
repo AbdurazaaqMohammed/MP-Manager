@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/RightMenuControllerHelper.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/RightMenuControllerHelper.java",
  "lines": 83,
  "members": [
   {
@@ -43,5 +43,5 @@
    "doc": ""
   }
  ],
- "sha": "ad20b47755cf"
+ "sha": "191dbd458340"
 }

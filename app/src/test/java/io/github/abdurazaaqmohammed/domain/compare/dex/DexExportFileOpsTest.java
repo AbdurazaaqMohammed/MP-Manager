@@ -11,6 +11,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.domain.compare.dex.DexExportFileOps;
 
 public class DexExportFileOpsTest {
 

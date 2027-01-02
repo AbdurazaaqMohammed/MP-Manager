@@ -10,10 +10,10 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutRules;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
+import io.github.abdu.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutCategory;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutRules;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutTarget;
 
 public class BottomBarShortcutsTest {
 

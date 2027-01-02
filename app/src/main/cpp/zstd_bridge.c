@@ -94,7 +94,7 @@ static jbyteArray sinkToJava(JNIEnv *env, ByteSink *sink) {
 /* ---------- compressor ---------- */
 
 JNIEXPORT jlong JNICALL
-Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeCreateCCtx(JNIEnv *env, jclass cls,
+Java_io_github_abdu_utils_ZstdBridge_nativeCreateCCtx(JNIEnv *env, jclass cls,
         jint level) {
     (void) cls;
     ZSTD_CCtx *ctx = ZSTD_createCCtx();
@@ -115,7 +115,7 @@ Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeCreateCCtx(JNIEnv *env,
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeFreeCCtx(JNIEnv *env, jclass cls,
+Java_io_github_abdu_utils_ZstdBridge_nativeFreeCCtx(JNIEnv *env, jclass cls,
         jlong ctx) {
     (void) env;
     (void) cls;
@@ -125,7 +125,7 @@ Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeFreeCCtx(JNIEnv *env, j
 }
 
 JNIEXPORT jbyteArray JNICALL
-Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeCompress(JNIEnv *env, jclass cls,
+Java_io_github_abdu_utils_ZstdBridge_nativeCompress(JNIEnv *env, jclass cls,
         jlong ctx, jbyteArray src, jint srcOffset, jint srcLength, jint endDirective) {
     (void) cls;
     ZSTD_CCtx *cctx = (ZSTD_CCtx *) ctx;
@@ -176,7 +176,7 @@ Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeCompress(JNIEnv *env, j
 }
 
 JNIEXPORT jbyteArray JNICALL
-Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeEnd(JNIEnv *env, jclass cls,
+Java_io_github_abdu_utils_ZstdBridge_nativeEnd(JNIEnv *env, jclass cls,
         jlong ctx) {
     (void) cls;
     ZSTD_CCtx *cctx = (ZSTD_CCtx *) ctx;
@@ -227,7 +227,7 @@ typedef struct {
 } MpDCtx;
 
 JNIEXPORT jlong JNICALL
-Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeCreateDCtx(JNIEnv *env, jclass cls) {
+Java_io_github_abdu_utils_ZstdBridge_nativeCreateDCtx(JNIEnv *env, jclass cls) {
     (void) cls;
     MpDCtx *ctx = (MpDCtx *) calloc(1, sizeof(MpDCtx));
     if (ctx == NULL) {
@@ -245,7 +245,7 @@ Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeCreateDCtx(JNIEnv *env,
 }
 
 JNIEXPORT void JNICALL
-Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeFreeDCtx(JNIEnv *env, jclass cls,
+Java_io_github_abdu_utils_ZstdBridge_nativeFreeDCtx(JNIEnv *env, jclass cls,
         jlong ctx) {
     (void) env;
     (void) cls;
@@ -257,7 +257,7 @@ Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeFreeDCtx(JNIEnv *env, j
 }
 
 JNIEXPORT jbyteArray JNICALL
-Java_io_github_abdurazaaqmohammed_utils_ZstdBridge_nativeDecompress(JNIEnv *env, jclass cls,
+Java_io_github_abdu_utils_ZstdBridge_nativeDecompress(JNIEnv *env, jclass cls,
         jlong ctx, jbyteArray src, jint srcOffset, jint srcLength, jboolean finalChunk) {
     (void) cls;
     MpDCtx *mctx = (MpDCtx *) ctx;

@@ -26,16 +26,16 @@ import com.google.android.material.slider.Slider;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView;
+import io.github.abdu.ui.common.base.BaseActivity;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.components.MpFeedback;
+import io.github.abdu.ui.common.components.MpFields;
+import io.github.abdu.ui.common.components.SettingsPageScaffold;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.ui.common.util.PopupMenus;
+import io.github.abdu.ui.common.util.UiButtons;
+import io.github.abdu.ui.common.views.MarqueeTextView;
 
 /**
  * Debug-only review page for the shared control layer.

@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/BottomBarGestureOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/BottomBarGestureOps.java",
  "lines": 186,
  "members": [
   {
@@ -43,5 +43,5 @@
    "doc": ""
   }
  ],
- "sha": "f461fa1a6bda"
+ "sha": "b24e7f0c68b6"
 }

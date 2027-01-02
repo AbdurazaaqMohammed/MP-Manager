@@ -8,6 +8,7 @@ import org.junit.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import io.github.abdu.re.api.ManifestPermissionCommenter;
 
 public class ManifestPermissionCommenterTest {
 

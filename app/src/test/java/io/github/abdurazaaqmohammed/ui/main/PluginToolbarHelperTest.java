@@ -5,8 +5,8 @@ import static org.junit.Assert.assertSame;
 
 import android.os.Bundle;
 
-import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginHost;
+import io.github.abdu.plugins.ipc.ExternalActions;
+import io.github.abdu.plugins.ipc.PluginHost;
 import org.junit.Test;
 
 import java.lang.reflect.Constructor;
@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdu.ui.main.PluginToolbarHelper;
 
 public class PluginToolbarHelperTest {
 

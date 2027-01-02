@@ -9,6 +9,7 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Predicate;
+import io.github.abdu.util.io.FileUtils;
 
 /** Conflict naming styles for duplicate file operations. */
 public class FileUtilsGetUnusedNameTest {

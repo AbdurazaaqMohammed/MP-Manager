@@ -4,6 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.compare.elf.ElfChange;
+import io.github.abdu.domain.compare.elf.ElfDiff;
+import io.github.abdu.domain.compare.elf.ElfFieldChange;
+import io.github.abdu.domain.compare.elf.ElfSnapshot;
 
 public class ElfDiffTest {
 

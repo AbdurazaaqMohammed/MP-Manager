@@ -20,8 +20,8 @@ import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
-import io.github.abdurazaaqmohammed.re.dex.DexBrowserDecompiler;
+import io.github.abdu.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdu.re.dex.DexBrowserDecompiler;
 
 public class DexBrowserDecompilerTest {
 

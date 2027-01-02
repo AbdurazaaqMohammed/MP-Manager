@@ -8,6 +8,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.main.IconCacheKeyRules;
 
 /** Unit tests for {@link IconCacheKeyRules}. */
 public class IconCacheKeyRulesTest {

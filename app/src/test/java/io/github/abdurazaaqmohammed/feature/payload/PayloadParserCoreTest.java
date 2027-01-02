@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.payload;
 
-import io.github.abdurazaaqmohammed.util.archive.payload.PayloadEntry;
-import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
+import io.github.abdu.util.archive.payload.PayloadEntry;
+import io.github.abdu.util.archive.payload.PayloadParser;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

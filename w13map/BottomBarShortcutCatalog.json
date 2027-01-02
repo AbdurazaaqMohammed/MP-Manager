@@ -1,343 +1,343 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/BottomBarShortcutCatalog.java",
- "lines": 499,
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/BottomBarShortcutCatalog.java",
+ "lines": 508,
  "members": [
   {
    "name": "ActionItem",
    "mods": "public",
    "type": "record",
-   "start": 49,
-   "end": 55,
+   "start": 58,
+   "end": 64,
    "doc": ""
   },
   {
    "name": "ACTIONS_CACHE_TTL_MS",
    "mods": "private",
    "type": "static final long",
-   "start": 57,
-   "end": 57,
+   "start": 66,
+   "end": 66,
    "doc": ""
   },
   {
    "name": "ACTIONS_CACHE_LOCK",
    "mods": "private",
    "type": "static final Object",
-   "start": 58,
-   "end": 58,
+   "start": 67,
+   "end": 67,
    "doc": ""
   },
   {
    "name": "sCachedActions",
    "mods": "private",
    "type": "static volatile List<ActionItem>",
-   "start": 59,
-   "end": 59,
+   "start": 68,
+   "end": 68,
    "doc": ""
   },
   {
    "name": "sCachedActionsAt",
    "mods": "private",
    "type": "static volatile long",
-   "start": 60,
-   "end": 60,
+   "start": 69,
+   "end": 69,
    "doc": ""
   },
   {
    "name": "sCachedPackageEpoch",
    "mods": "private",
    "type": "static volatile int",
-   "start": 61,
-   "end": 61,
+   "start": 70,
+   "end": 70,
    "doc": ""
   },
   {
    "name": "BottomBarShortcutCatalog",
    "mods": "",
    "type": "private",
-   "start": 63,
-   "end": 63,
+   "start": 72,
+   "end": 72,
    "doc": ""
   },
   {
    "name": "sidebarPins",
    "mods": "private",
    "type": "static SidebarPinsPort",
-   "start": 65,
-   "end": 67,
+   "start": 74,
+   "end": 76,
    "doc": ""
   },
   {
    "name": "profileStore",
    "mods": "private",
    "type": "static NetworkProfileStorePort",
-   "start": 69,
-   "end": 71,
+   "start": 78,
+   "end": 80,
    "doc": ""
   },
   {
    "name": "shortcutsPort",
    "mods": "private",
    "type": "static BottomBarShortcutsPort",
-   "start": 73,
-   "end": 75,
+   "start": 82,
+   "end": 84,
    "doc": ""
   },
   {
    "name": "invalidateCache",
    "mods": "public",
    "type": "static void",
-   "start": 77,
-   "end": 83,
+   "start": 86,
+   "end": 92,
    "doc": ""
   },
   {
    "name": "peekCachedActions",
    "mods": "public",
    "type": "static List<ActionItem>",
-   "start": 85,
-   "end": 91,
+   "start": 94,
+   "end": 100,
    "doc": ""
   },
   {
    "name": "getActionsCached",
    "mods": "public",
    "type": "static List<ActionItem>",
-   "start": 93,
-   "end": 107,
+   "start": 102,
+   "end": 116,
    "doc": ""
   },
   {
    "name": "getTarget",
    "mods": "public",
    "type": "static BottomBarShortcutTarget",
-   "start": 109,
-   "end": 112,
-   "doc": ""
-  },
-  {
-   "name": "getTarget",
-   "mods": "public",
-   "type": "static BottomBarShortcutTarget",
-   "start": 114,
-   "end": 117,
-   "doc": ""
-  },
-  {
-   "name": "hasCustom",
-   "mods": "public",
-   "type": "static boolean",
-   "start": 119,
+   "start": 118,
    "end": 121,
    "doc": ""
   },
   {
+   "name": "getTarget",
+   "mods": "public",
+   "type": "static BottomBarShortcutTarget",
+   "start": 123,
+   "end": 126,
+   "doc": ""
+  },
+  {
    "name": "hasCustom",
    "mods": "public",
    "type": "static boolean",
-   "start": 123,
-   "end": 125,
+   "start": 128,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "hasCustom",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 132,
+   "end": 134,
    "doc": ""
   },
   {
    "name": "hasAnyCustom",
    "mods": "public",
    "type": "static boolean",
-   "start": 127,
-   "end": 130,
+   "start": 136,
+   "end": 139,
    "doc": ""
   },
   {
    "name": "setTarget",
    "mods": "public",
    "type": "static void",
-   "start": 132,
-   "end": 135,
+   "start": 141,
+   "end": 144,
    "doc": ""
   },
   {
    "name": "setTarget",
    "mods": "public",
    "type": "static void",
-   "start": 137,
-   "end": 140,
+   "start": 146,
+   "end": 149,
    "doc": ""
   },
   {
    "name": "clearTarget",
    "mods": "public",
    "type": "static void",
-   "start": 142,
-   "end": 145,
+   "start": 151,
+   "end": 154,
    "doc": ""
   },
   {
    "name": "clearTarget",
    "mods": "public",
    "type": "static void",
-   "start": 147,
-   "end": 150,
+   "start": 156,
+   "end": 159,
    "doc": ""
   },
   {
    "name": "resetAll",
    "mods": "public",
    "type": "static void",
-   "start": 152,
-   "end": 155,
+   "start": 161,
+   "end": 164,
    "doc": ""
   },
   {
    "name": "getSelectionTarget",
    "mods": "public",
    "type": "static BottomBarItem",
-   "start": 157,
-   "end": 160,
+   "start": 166,
+   "end": 169,
    "doc": ""
   },
   {
    "name": "setSelectionTarget",
    "mods": "public",
    "type": "static void",
-   "start": 162,
-   "end": 165,
+   "start": 171,
+   "end": 174,
    "doc": ""
   },
   {
    "name": "clearSelectionTarget",
    "mods": "public",
    "type": "static void",
-   "start": 167,
-   "end": 169,
+   "start": 176,
+   "end": 178,
    "doc": ""
   },
   {
    "name": "hasAnyCustomSelection",
    "mods": "public",
    "type": "static boolean",
-   "start": 171,
-   "end": 174,
+   "start": 180,
+   "end": 183,
    "doc": ""
   },
   {
    "name": "resetAllSelection",
    "mods": "public",
    "type": "static void",
-   "start": 176,
-   "end": 179,
+   "start": 185,
+   "end": 188,
    "doc": ""
   },
   {
    "name": "buttonLabelRes",
    "mods": "public",
    "type": "static int",
-   "start": 181,
-   "end": 189,
+   "start": 190,
+   "end": 198,
    "doc": ""
   },
   {
    "name": "buttonIconRes",
    "mods": "public",
    "type": "static int",
-   "start": 191,
-   "end": 199,
+   "start": 200,
+   "end": 208,
    "doc": ""
   },
   {
    "name": "categoryLabel",
    "mods": "public",
    "type": "static String",
-   "start": 201,
-   "end": 208,
-   "doc": ""
-  },
-  {
-   "name": "describeTarget",
-   "mods": "public",
-   "type": "static String",
    "start": 210,
-   "end": 212,
+   "end": 217,
    "doc": ""
   },
   {
    "name": "describeTarget",
    "mods": "public",
    "type": "static String",
-   "start": 214,
-   "end": 226,
+   "start": 219,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "describeTarget",
+   "mods": "public",
+   "type": "static String",
+   "start": 223,
+   "end": 235,
    "doc": ""
   },
   {
    "name": "describeTargetFast",
    "mods": "public",
    "type": "static String",
-   "start": 229,
-   "end": 234,
+   "start": 238,
+   "end": 243,
    "doc": ""
   },
   {
    "name": "fallbackLabel",
    "mods": "public",
    "type": "static String",
-   "start": 236,
-   "end": 264,
+   "start": 245,
+   "end": 273,
    "doc": ""
   },
   {
    "name": "fallbackIcon",
    "mods": "public",
    "type": "static int",
-   "start": 266,
-   "end": 295,
+   "start": 275,
+   "end": 304,
    "doc": ""
   },
   {
    "name": "fallbackLabel",
    "mods": "private",
    "type": "static String",
-   "start": 297,
-   "end": 299,
+   "start": 306,
+   "end": 308,
    "doc": ""
   },
   {
    "name": "collectAllActions",
    "mods": "public",
    "type": "static List<ActionItem>",
-   "start": 301,
-   "end": 318,
+   "start": 310,
+   "end": 327,
    "doc": ""
   },
   {
    "name": "collectRightMenuActions",
    "mods": "private",
    "type": "static void",
-   "start": 320,
-   "end": 334,
+   "start": 329,
+   "end": 343,
    "doc": ""
   },
   {
    "name": "collectLeftMenuActions",
    "mods": "private",
    "type": "static void",
-   "start": 336,
-   "end": 475,
+   "start": 345,
+   "end": 484,
    "doc": ""
   },
   {
    "name": "addBookmarkItems",
    "mods": "private",
    "type": "static void",
-   "start": 477,
-   "end": 491,
+   "start": 486,
+   "end": 500,
    "doc": ""
   },
   {
    "name": "addLeftAction",
    "mods": "private",
    "type": "static void",
-   "start": 493,
-   "end": 498,
+   "start": 502,
+   "end": 507,
    "doc": ""
   }
  ],
- "sha": "291dea561da8"
+ "sha": "d34a98abafe6"
 }

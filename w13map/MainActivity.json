@@ -1,11 +1,11 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainActivity.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/MainActivity.java",
  "lines": 7142,
  "members": [
   {
    "name": "uiPrefs",
    "mods": "static",
-   "type": "io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort",
+   "type": "io.github.abdu.domain.settings.main.UiPrefsPort",
    "start": 246,
    "end": 248,
    "doc": ""
@@ -3253,7 +3253,7 @@
   {
    "name": "createConnectionsDialog",
    "mods": "@Override",
-   "type": "public io.github.abdurazaaqmohammed.ui.network.NetworkConnectionsDialog",
+   "type": "public io.github.abdu.ui.network.NetworkConnectionsDialog",
    "start": 5808,
    "end": 5808,
    "doc": ""
@@ -3891,5 +3891,5 @@
    "doc": ""
   }
  ],
- "sha": "06b4df61f809"
+ "sha": "58d1d4867fca"
 }

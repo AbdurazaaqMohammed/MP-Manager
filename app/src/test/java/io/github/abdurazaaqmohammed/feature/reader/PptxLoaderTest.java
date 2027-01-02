@@ -12,6 +12,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import io.github.abdu.feature.reader.OfficeDocEngine;
 
 public class PptxLoaderTest {
 

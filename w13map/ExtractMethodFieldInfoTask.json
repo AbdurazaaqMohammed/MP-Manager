@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/ExtractMethodFieldInfoTask.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/ExtractMethodFieldInfoTask.java",
  "lines": 78,
  "members": [
   {
@@ -83,5 +83,5 @@
    "doc": ""
   }
  ],
- "sha": "41363422bfdd"
+ "sha": "26e652c369fe"
 }

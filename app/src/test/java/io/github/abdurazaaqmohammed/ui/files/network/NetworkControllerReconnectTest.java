@@ -6,6 +6,7 @@ import java.io.IOException;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.ui.files.network.NetworkController;
 
 public class NetworkControllerReconnectTest {
     @Test public void identifiesClosedSmbShareFailuresThroughWrappedCauses() {

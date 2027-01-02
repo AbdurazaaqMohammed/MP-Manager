@@ -27,11 +27,11 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
-import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
-import io.github.abdurazaaqmohammed.re.impl.ReBinder;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter;
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdu.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdu.re.api.ReGatewayHolder;
+import io.github.abdu.re.impl.ReBinder;
+import io.github.abdu.ui.editor.dex.utils.DexBatchExporter;
+import io.github.abdu.re.dex.JadxDecompileHelper;
 
 public class JadxDecompileHelperTest {
 

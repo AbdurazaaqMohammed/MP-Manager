@@ -4,11 +4,12 @@ import org.junit.Test;
 
 import java.io.File;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
+import io.github.abdu.domain.viewer.web.WorkspaceStateManager;
+import io.github.abdu.domain.viewer.web.WebProject;
+import io.github.abdu.domain.viewer.web.WebProjectType;
 
 import static org.junit.Assert.*;
+import io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController;
 
 public class WorkspaceStateManagerTest {
 
@@ -96,7 +97,7 @@ public class WorkspaceStateManagerTest {
 
         // Standard portrait phone with keyboard open (~460dp workspace left)
         int standardWsH = Math.round(460 * density);
-        float stdRatio = io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController
+        float stdRatio = io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController
                 .computeKeyboardAwareSplitRatio(standardWsH, dividerH, chromePx, lineH, 0.50f, minPreviewContent, minPreviewHeader);
         int stdFlex = standardWsH - dividerH;
         float stdEditorPx = stdFlex * (1f - stdRatio);
@@ -105,7 +106,7 @@ public class WorkspaceStateManagerTest {
 
         // Tight screen (~285dp workspace left): shrinks preview so editor still keeps >= 4 lines
         int tightWsH = Math.round(285 * density);
-        float tightRatio = io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController
+        float tightRatio = io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController
                 .computeKeyboardAwareSplitRatio(tightWsH, dividerH, chromePx, lineH, 0.50f, minPreviewContent, minPreviewHeader);
         int tightFlex = tightWsH - dividerH;
         float tightEditorPx = tightFlex * (1f - tightRatio);
@@ -113,20 +114,20 @@ public class WorkspaceStateManagerTest {
 
         // Ultra-cramped landscape screen (~180dp left): collapses preview temporarily for editor
         int tinyWsH = Math.round(180 * density);
-        float tinyRatio = io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController
+        float tinyRatio = io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController
                 .computeKeyboardAwareSplitRatio(tinyWsH, dividerH, chromePx, lineH, 0.50f, minPreviewContent, minPreviewHeader);
         assertEquals(0f, tinyRatio, 0.001f);
     }
 
     @Test
     public void avoidsDoublePaddingWhenAncestorAlreadyAppliedImeOrSystemInsets() {
-        assertEquals(0, io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController
+        assertEquals(0, io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController
                 .computeRemainingInsetPadding(890, 890));
-        assertEquals(890, io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController
+        assertEquals(890, io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController
                 .computeRemainingInsetPadding(890, 0));
-        assertEquals(827, io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController
+        assertEquals(827, io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController
                 .computeRemainingInsetPadding(890, 63));
-        assertEquals(0, io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController
+        assertEquals(0, io.github.abdu.ui.webpreview.livecoding.WorkspacePanelController
                 .computeRemainingInsetPadding(63, 120));
     }
 }

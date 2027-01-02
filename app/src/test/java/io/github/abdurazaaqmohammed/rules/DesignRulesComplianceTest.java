@@ -16,6 +16,35 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import io.github.abdu.feature.httpserv.FileHttpServer;
+import io.github.abdu.mcp.McpHttpServer;
+import io.github.abdu.ui.apk.ApkOverlayTools;
+import io.github.abdu.ui.apk.ArscEditorPlusActivity;
+import io.github.abdu.ui.apk.ArscQuerier;
+import io.github.abdu.ui.apk.ArscTreeAdapter;
+import io.github.abdu.ui.apk.MergeUtil;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.components.MpFeedback;
+import io.github.abdu.ui.common.components.MpFields;
+import io.github.abdu.ui.common.icon.FileIconArt;
+import io.github.abdu.ui.common.icon.FileIconModernArt;
+import io.github.abdu.ui.common.theme.ColorSchemeDialog;
+import io.github.abdu.ui.common.theme.ThemeEditorDialog;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.PopupMenus;
+import io.github.abdu.ui.common.util.UiButtons;
+import io.github.abdu.ui.files.FileOpener;
+import io.github.abdu.ui.files.RecycleBinEntryAdapter;
+import io.github.abdu.ui.files.SettingsController;
+import io.github.abdu.ui.files.SidebarController;
+import io.github.abdu.ui.files.UnifiedSettingsFastScroller;
+import io.github.abdu.ui.system.shell.CommandShellActivity;
+import io.github.abdu.ui.viewer.elf.CfgDialog;
+import io.github.abdu.ui.viewer.elf.CfgView;
+import io.github.abdu.ui.viewer.elf.FunctionDetailActivity;
+import io.github.abdu.ui.viewer.elf.SOEditorActivity;
+import io.github.abdu.util.misc.AppExecutors;
 
 /**
  * Design-rule compliance gate. Enforces AGENTS.md section 3 and section 5
@@ -60,9 +89,9 @@ public class DesignRulesComplianceTest {
 
     private static final List<String> FIRST_PARTY = List.of(
             "app/src/main/java/io/github/abdurazaaqmohammed",
-            "mp-data/src/main/java/io/github/abdurazaaqmohammed",
-            "mp-core/src/main/java/io/github/abdurazaaqmohammed",
-            "mp-ui/src/main/java/io/github/abdurazaaqmohammed");
+            "mp-data/src/main/java/io/github/abdu",
+            "mp-core/src/main/java/io/github/abdu",
+            "mp-ui/src/main/java/io/github/abdu");
 
     /** Vendored trees that must never enter the scan. */
     private static final List<String> VENDORED = List.of(

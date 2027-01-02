@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.LongSupplier;
+import io.github.abdu.domain.system.CacheClearDriverPort;
+import io.github.abdu.domain.system.CacheClearWorkflow;
 
 /** Fake-clock tests for the cache-clear workflow state machine. */
 public class CacheClearWorkflowTest {

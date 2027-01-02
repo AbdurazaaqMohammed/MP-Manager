@@ -17,6 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
+import io.github.abdu.feature.editor.SyntaxApplyPolicy;
+import io.github.abdu.ui.common.theme.ThemePackEditorColors;
 
 /**
  * Pure coverage for the editor side of the theme pack v2 contract:
@@ -282,19 +284,19 @@ public class ThemePackEditorColorsTest {
      */
     @Test
     public void sameScopeThemeChange_invalidatesAppliedRecord_beforeDecision() {
-        io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy policy =
-                new io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy();
+        io.github.abdu.feature.editor.SyntaxApplyPolicy policy =
+                new io.github.abdu.feature.editor.SyntaxApplyPolicy();
         String xml = "text.xml";
         Object language = new Object(); // language instance live on the editor
 
         // Initial load: applied once for pack A / dark base.
-        assertEquals(io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy.Decision.LOAD_ASYNC,
+        assertEquals(io.github.abdu.feature.editor.SyntaxApplyPolicy.Decision.LOAD_ASYNC,
                 policy.onRequest(xml, policy.isAppliedToEditor(language)));
         policy.onLanguageApplied(language, policy.currentGeneration());
 
         // BUG path (must not be reachable after the fix): the same scope with
         // the same language would skip and restyle through the STALE registry.
-        assertEquals(io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy.Decision.SKIP_APPLIED,
+        assertEquals(io.github.abdu.feature.editor.SyntaxApplyPolicy.Decision.SKIP_APPLIED,
                 policy.onRequest(xml, policy.isAppliedToEditor(language)));
         // Undo the skip bookkeeping so the sequence below starts equivalent.
         policy.onViewDestroyed();
@@ -305,7 +307,7 @@ public class ThemePackEditorColorsTest {
         // FIXED core: signature diff -> invalidate FIRST, then decide. The
         // same scope now reloads fresh instead of skipping.
         policy.onViewDestroyed(); // what applySyntax does on themeChangedSinceLastApply()
-        assertEquals(io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy.Decision.LOAD_ASYNC,
+        assertEquals(io.github.abdu.feature.editor.SyntaxApplyPolicy.Decision.LOAD_ASYNC,
                 policy.onRequest(xml, policy.isAppliedToEditor(language)));
         // No APPLY_PLAIN decision occurred: the current language (and buffer)
         // stays live until the fresh async result replaces it.

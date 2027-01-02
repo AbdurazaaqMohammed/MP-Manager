@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/ExternalEntryOpenOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/ExternalEntryOpenOps.java",
  "lines": 133,
  "members": [
   {
@@ -43,5 +43,5 @@
    "doc": ""
   }
  ],
- "sha": "0134deb0b4c0"
+ "sha": "a3f8958c9d4a"
 }

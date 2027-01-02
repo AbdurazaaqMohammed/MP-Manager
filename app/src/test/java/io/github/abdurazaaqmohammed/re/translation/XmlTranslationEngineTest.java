@@ -9,6 +9,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
+import io.github.abdu.re.translation.XmlTranslationEngine;
 
 public class XmlTranslationEngineTest {
 

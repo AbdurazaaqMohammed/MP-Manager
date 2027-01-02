@@ -7,10 +7,11 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceMode;
+import io.github.abdu.domain.files.AxmlReplaceMode;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.feature.files.AxmlStringPoolPatcher;
 
 /**
  * Byte-level checks for {@link AxmlStringPoolPatcher}. Builds minimal binary

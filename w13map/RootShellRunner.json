@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootShellRunner.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootShellRunner.java",
  "lines": 388,
  "members": [
   {
@@ -155,5 +155,5 @@
    "doc": ""
   }
  ],
- "sha": "2ad176859657"
+ "sha": "746ad9581c76"
 }

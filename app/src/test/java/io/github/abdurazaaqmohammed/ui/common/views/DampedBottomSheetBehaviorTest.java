@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.ui.common.views.DampedBottomSheetBehavior;
 
 /** Tests the pure resistance helpers of DampedBottomSheetBehavior. */
 public class DampedBottomSheetBehaviorTest {

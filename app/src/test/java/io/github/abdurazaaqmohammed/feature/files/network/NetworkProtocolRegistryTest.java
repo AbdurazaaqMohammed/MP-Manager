@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
-import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdu.domain.network.common.RemoteClient;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -21,6 +21,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.feature.files.network.NetworkProfile;
+import io.github.abdu.feature.files.network.NetworkProtocol;
+import io.github.abdu.feature.files.network.NetworkProtocolRegistry;
 
 public class NetworkProtocolRegistryTest {
 

@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/ShizukuFileOps.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/ShizukuFileOps.java",
  "lines": 68,
  "members": [
   {
@@ -51,5 +51,5 @@
    "doc": ""
   }
  ],
- "sha": "2ed11f1ba288"
+ "sha": "a66692c9bc52"
 }

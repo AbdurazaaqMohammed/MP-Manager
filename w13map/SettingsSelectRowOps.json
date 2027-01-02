@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsSelectRowOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsSelectRowOps.java",
  "lines": 34,
  "members": [
   {
@@ -19,5 +19,5 @@
    "doc": "Wires one single-line select row: the value line shows the current"
   }
  ],
- "sha": "f74d3659034e"
+ "sha": "115095d2fc17"
 }

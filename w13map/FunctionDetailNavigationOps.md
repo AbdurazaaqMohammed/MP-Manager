@@ -1,6 +1,6 @@
-# FunctionDetailNavigationOps — 140L  (sha 52fc1d68743a)
+# FunctionDetailNavigationOps — 140L  (sha bd338c6fb9be)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/FunctionDetailNavigationOps.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/FunctionDetailNavigationOps.java` · 成员 7 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

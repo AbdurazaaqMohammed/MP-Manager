@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import org.junit.Test;
+import io.github.abdu.domain.network.http.HttpStreamUtils;
 
 public class HttpStreamUtilsTest {
 

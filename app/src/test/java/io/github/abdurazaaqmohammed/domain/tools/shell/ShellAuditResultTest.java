@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.Test;
+import io.github.abdu.domain.tools.shell.ShellAuditCategory;
+import io.github.abdu.domain.tools.shell.ShellAuditFinding;
+import io.github.abdu.domain.tools.shell.ShellAuditResult;
 
 public class ShellAuditResultTest {
 

@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.payload;
-import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
+import io.github.abdu.ui.payload.PayloadDialog;
 
-import io.github.abdurazaaqmohammed.util.archive.payload.PayloadEntry;
-import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
+import io.github.abdu.util.archive.payload.PayloadEntry;
+import io.github.abdu.util.archive.payload.PayloadParser;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -61,14 +61,14 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
+import io.github.abdu.ui.boot.BootInspectManager;
+import io.github.abdu.plugins.themes.ThemePacks;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import io.github.abdu.util.misc.SettingsBackupHelper;
+import io.github.abdu.util.text.FileSize;
 
 /**
  * BootInspect repack prompt and PayloadDialog chrome over a MainActivity host.

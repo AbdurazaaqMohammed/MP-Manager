@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.OverlayAdvancedSmali;
+import io.github.abdu.domain.apk.OverlayOptions;
 
 /** Bake tests SE.md card 2 test cases 9-11. */
 public class OverlayAdvancedSmaliTest {

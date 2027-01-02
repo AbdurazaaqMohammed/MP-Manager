@@ -4,6 +4,8 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.OverlayAnimColors;
+import io.github.abdu.domain.apk.OverlayOptions;
 
 /** Bake tests SE.md card 2 test cases 1,2,3,4. Mirrors OverlaySmaliAuditTest.java:345 and OverlayInjectorUtil.java:714-715,780,889,1737. */
 public class OverlayAnimColorsTest {

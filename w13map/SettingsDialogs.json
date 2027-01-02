@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsDialogs.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsDialogs.java",
  "lines": 300,
  "members": [
   {
@@ -163,5 +163,5 @@
    "doc": ""
   }
  ],
- "sha": "91aa0d03196e"
+ "sha": "4cc277f6b131"
 }

@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexRenameDialogController.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexRenameDialogController.java",
  "lines": 223,
  "members": [
   {
@@ -27,5 +27,5 @@
    "doc": ""
   }
  ],
- "sha": "8f922bf4fe5f"
+ "sha": "890abad07fe8"
 }

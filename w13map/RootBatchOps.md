@@ -1,6 +1,6 @@
-# RootBatchOps — 422L  (sha 9a91a1c17d29)
+# RootBatchOps — 422L  (sha 6c3581f9e1dc)
 
-来源: `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootBatchOps.java` · 成员 17 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-core/src/main/java/io/github/abdu/privilege/internal/RootBatchOps.java` · 成员 17 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

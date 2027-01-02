@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.editor;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
+import io.github.abdu.domain.editor.EditorSafetyRules;
 
 import org.junit.Assert;
 import org.junit.Test;

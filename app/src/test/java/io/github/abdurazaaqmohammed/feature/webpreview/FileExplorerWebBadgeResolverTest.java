@@ -12,9 +12,9 @@ import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.FileExplorerWebBadgeResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.FileExplorerWebBadgeResolver.BadgeType;
+import io.github.abdu.domain.files.ZipEntryInfo;
+import io.github.abdu.feature.webpreview.detector.FileExplorerWebBadgeResolver;
+import io.github.abdu.feature.webpreview.detector.FileExplorerWebBadgeResolver.BadgeType;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

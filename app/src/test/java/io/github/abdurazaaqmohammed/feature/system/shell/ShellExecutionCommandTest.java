@@ -10,6 +10,7 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import io.github.abdu.feature.system.shell.ShellExecutionCommand;
 
 public class ShellExecutionCommandTest {
     @Test

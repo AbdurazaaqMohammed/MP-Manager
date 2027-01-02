@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.io.File;
+import io.github.abdu.domain.compare.dex.PendingSaveHandle;
+import io.github.abdu.domain.compare.dex.PendingSaveExport;
 
 public class PendingSaveHandleTest {
 

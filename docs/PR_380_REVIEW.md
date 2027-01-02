@@ -27,13 +27,13 @@ The design review confirms shared controls, one-way editor storage access, and d
 | `.\gradlew.bat test --console=plain` | 0 | Each app flavor ran 4,324 tests, with 12 skips and no failures |
 | `.\gradlew.bat :app:testFullDebugUnitTest --tests '*ArchRulesTest' --tests '*DesignRulesComplianceTest' --tests '*FileLineCapsRatchetTest' --console=plain` | 0 | 44 tests passed before the final submenu repair |
 | `.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain` | 0 | Both isolated APKs built |
-| `python tools/check-ui-system.py --files app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/PopupMenus.java app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexClassExportController.java app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/CompressionSelector.java` | 0 | No violations |
+| `python tools/check-ui-system.py --files app/src/main/java/io/github/abdu/ui/common/util/PopupMenus.java app/src/main/java/io/github/abdu/ui/editor/dex/activity/DexClassExportController.java app/src/main/java/io/github/abdu/ui/common/components/CompressionSelector.java` | 0 | No violations |
 | `git diff --check` | 0 | No whitespace errors |
 
 Run the device command with each serial below:
 
 ```powershell
-adb -s <serial> shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexClassExportInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <serial> shell am instrument -w -r -e class io.github.abdu.ui.editor.dex.activity.DexClassExportInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 `emulator-5554` runs Android 7.0, API 24.

@@ -60,7 +60,7 @@ The tests did not replace production app data.
 ```powershell
 adb -s emulator-5556 install --abi arm64-v8a -r app/build/outputs/apk/lite/debug/app-lite-debug.apk
 adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
-adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.system.linux.CortexShellUiInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdu.ui.system.linux.CortexShellUiInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Result: exit 0; four UI tests passed.
@@ -73,7 +73,7 @@ This isolated UI behavior from the native runtime failure.
 ## Native runtime limit
 
 ```powershell
-adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.system.linux.CortexShellUiInstrumentedTest,io.github.abdurazaaqmohammed.ui.system.linux.CortexPtyInstrumentedTest -e installCortexRootfs true io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdu.ui.system.linux.CortexShellUiInstrumentedTest,io.github.abdu.ui.system.linux.CortexPtyInstrumentedTest -e installCortexRootfs true io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 The result parser returned exit 1: four UI tests passed and one runtime setup test failed.
@@ -81,7 +81,7 @@ Rootfs installation timed out after four minutes in CONFIGURING.
 The local log is `%LOCALAPPDATA%/Temp/opencode/pr363-device-final.log`.
 
 ```powershell
-adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdurazaaqmohammed.ui.system.linux.CortexPtyInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5556 shell am instrument -w -r -e class io.github.abdu.ui.system.linux.CortexPtyInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 The result parser returned exit 1; the runtime test did not complete.

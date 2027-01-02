@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import io.github.abdu.domain.reader.epub.MobiDocument;
 
 /**
  * Mirrors the BAKE-SA TextBookEngine test cases 9-13 for MobiDocument.

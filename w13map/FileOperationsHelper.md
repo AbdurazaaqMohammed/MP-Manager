@@ -1,6 +1,6 @@
-# FileOperationsHelper — 2696L  (sha 039ee48bc2ee)
+# FileOperationsHelper — 2696L  (sha 1d8584a806da)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java` · 成员 102 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java` · 成员 102 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | 99-99 | package | `MainFilesArrayAdapter adapter(...)` |  |
 | 100-100 | package | `FileOperationProgressHelper progress(...)` |  |
 | 101-101 | package | `TransferMeasureHelper measure(...)` |  |
-| 102-102 | private | `final io.github.abdurazaaqmohammed.re.api.DexToolsFacade dex(...)` |  |
+| 102-102 | private | `final io.github.abdu.re.api.DexToolsFacade dex(...)` |  |
 | 104-104 | private | `final Map<String, String[]> dirListingCache(...)` |  |
 | 106-106 | private | `volatile ProgressManager activeProgress(...)` |  |
 | 108-131 | package | `public FileOperationsHelper(...)` |  |

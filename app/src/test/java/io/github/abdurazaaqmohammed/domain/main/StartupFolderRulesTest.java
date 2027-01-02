@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
+import io.github.abdu.domain.main.StartupFolderRules;
 
 /**
  * Tests for {@link StartupFolderRules#resolveStartupPath(String, String, boolean, String)}.

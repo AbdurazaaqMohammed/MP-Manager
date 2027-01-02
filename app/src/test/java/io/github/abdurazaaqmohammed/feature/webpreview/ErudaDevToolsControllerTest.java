@@ -6,8 +6,8 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.ui.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.ui.webpreview.tools.ErudaDevToolsController;
+import io.github.abdu.ui.webpreview.engine.WebViewEngine;
+import io.github.abdu.ui.webpreview.tools.ErudaDevToolsController;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

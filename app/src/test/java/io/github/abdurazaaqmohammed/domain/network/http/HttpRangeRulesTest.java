@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
+import io.github.abdu.domain.network.http.HttpRangeRules;
 
 public class HttpRangeRulesTest {
 

@@ -12,8 +12,9 @@ import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import org.junit.Test;
 
 import java.util.Collections;
-import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.Backend;
-import io.github.abdurazaaqmohammed.re.dex.MultiEngineDecompiler;
+import io.github.abdu.domain.viewer.dex.DexBrowsePort.Backend;
+import io.github.abdu.re.dex.MultiEngineDecompiler;
+import io.github.abdu.domain.viewer.dex.DexBrowsePort;
 
 public class MultiEngineDecompilerTest {
 

@@ -5,20 +5,20 @@ import android.content.Context;
 import java.io.IOException;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.apk.extract.ElevatedAppOpsPort;
-import io.github.abdurazaaqmohammed.domain.privilege.PrivilegeBackend;
-import io.github.abdurazaaqmohammed.domain.privilege.RootShellPort;
-import io.github.abdurazaaqmohammed.domain.privilege.RootStatePort;
-import io.github.abdurazaaqmohammed.domain.privilege.ShellRunResult;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinDeleteProgress;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinElevatedPort;
-import io.github.abdurazaaqmohammed.domain.tools.storage.ElevatedDeletePort;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
-import io.github.abdurazaaqmohammed.util.io.RecycleBin;
-import io.github.abdurazaaqmohammed.util.io.TransferControl;
+import io.github.abdu.domain.apk.extract.ElevatedAppOpsPort;
+import io.github.abdu.domain.privilege.PrivilegeBackend;
+import io.github.abdu.domain.privilege.RootShellPort;
+import io.github.abdu.domain.privilege.RootStatePort;
+import io.github.abdu.domain.privilege.ShellRunResult;
+import io.github.abdu.domain.recyclebin.RecycleBinDeleteProgress;
+import io.github.abdu.domain.recyclebin.RecycleBinElevatedPort;
+import io.github.abdu.domain.tools.storage.ElevatedDeletePort;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.privilege.api.ShellProgress;
+import io.github.abdu.privilege.api.ShellSession;
+import io.github.abdu.util.io.DirectoryStats;
+import io.github.abdu.util.io.RecycleBin;
+import io.github.abdu.util.io.TransferControl;
 
 /** Composition-root bindings for domain privilege ports over PrivilegeManager. */
 final class PrivilegePortBindings {

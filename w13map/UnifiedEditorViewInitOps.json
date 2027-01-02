@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorViewInitOps.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorViewInitOps.java",
  "lines": 316,
  "members": [
   {
@@ -59,5 +59,5 @@
    "doc": ""
   }
  ],
- "sha": "48b4ec6edf01"
+ "sha": "93f1b818ef3c"
 }

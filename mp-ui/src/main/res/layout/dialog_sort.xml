@@ -75,7 +75,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle
+        <io.github.abdu.ui.main.SortDirectionToggle
             android:id="@+id/sortDirectionToggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -68,21 +68,21 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import androidx.appcompat.app.AlertDialog;
 
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.ui.common.util.KeyboardUtil;
 
 import java.io.File;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.app.UiPortsPrefs;
+import io.github.abdu.util.io.ProgressManager;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.util.misc.ErrorUtil;
+import io.github.abdu.util.io.FileUtils;
+import io.github.abdu.util.hash.PasswordEncryptor;
+import io.github.abdu.util.misc.AppExecutors;
 
 public class KeyStoreMakerDialog extends DialogFragment {
 

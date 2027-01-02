@@ -15,12 +15,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.ui.webpreview.integration.GlobalEditorPreviewHelper;
-import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
-import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
+import io.github.abdu.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdu.ui.webpreview.integration.GlobalEditorPreviewHelper;
+import io.github.abdu.feature.webpreview.library.WebPreviewLibrary;
+import io.github.abdu.domain.viewer.web.DetectionStatus;
+import io.github.abdu.domain.viewer.web.WebProject;
+import io.github.abdu.domain.viewer.web.WebProjectType;
 
 public class GlobalEditorPreviewHelperTest {
 

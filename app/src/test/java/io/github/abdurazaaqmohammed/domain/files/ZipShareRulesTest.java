@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
+import io.github.abdu.domain.files.ZipShareRules;
 
 public class ZipShareRulesTest {
 

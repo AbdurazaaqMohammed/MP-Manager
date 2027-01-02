@@ -16,9 +16,9 @@ import java.util.Arrays;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
+import io.github.abdu.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdu.domain.viewer.web.DetectionStatus;
+import io.github.abdu.domain.viewer.web.ArchiveInspectionResult;
 
 public class ArchiveProjectAnalyzerTest {
 

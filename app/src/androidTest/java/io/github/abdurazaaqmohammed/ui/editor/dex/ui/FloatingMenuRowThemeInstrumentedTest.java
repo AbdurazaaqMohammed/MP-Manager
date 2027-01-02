@@ -36,10 +36,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
+import io.github.abdu.plugins.themes.ThemePacks;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.editor.dex.activity.EditFloatingMenusActivity;
 
 /**
  * Dark/light rendering checks for the "Edit floating menus" rows. The screen

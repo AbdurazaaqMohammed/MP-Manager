@@ -12,6 +12,7 @@ import java.nio.ByteOrder;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import io.github.abdu.feature.files.FontMetricsHelper;
 
 public class FontMetricsHelperTest {
 

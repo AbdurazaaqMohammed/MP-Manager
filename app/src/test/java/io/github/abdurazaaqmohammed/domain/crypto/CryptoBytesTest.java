@@ -10,6 +10,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import io.github.abdu.domain.crypto.CryptoBytes;
 
 public class CryptoBytesTest {
 

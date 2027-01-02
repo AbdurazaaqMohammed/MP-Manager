@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/elf/SOEditorStructureRows.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorStructureRows.java",
  "lines": 310,
  "members": [
   {
@@ -99,5 +99,5 @@
    "doc": ""
   }
  ],
- "sha": "a07e1ef5d608"
+ "sha": "0abc46eaec36"
 }

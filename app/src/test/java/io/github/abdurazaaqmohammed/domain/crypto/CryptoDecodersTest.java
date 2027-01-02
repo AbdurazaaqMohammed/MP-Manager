@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.domain.crypto.CryptoDecoders;
 
 public class CryptoDecodersTest {
 

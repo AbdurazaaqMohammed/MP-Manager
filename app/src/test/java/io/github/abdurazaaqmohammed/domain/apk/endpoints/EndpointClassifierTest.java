@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.endpoints.EndpointCategory;
+import io.github.abdu.domain.apk.endpoints.EndpointClassifier;
 
 /** JVM coverage for endpoint normalization, rejection and category parsing. */
 public class EndpointClassifierTest {

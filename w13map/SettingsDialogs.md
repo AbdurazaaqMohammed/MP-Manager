@@ -1,6 +1,6 @@
-# SettingsDialogs — 300L  (sha 91aa0d03196e)
+# SettingsDialogs — 300L  (sha 4cc277f6b131)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/files/SettingsDialogs.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/SettingsDialogs.java` · 成员 20 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

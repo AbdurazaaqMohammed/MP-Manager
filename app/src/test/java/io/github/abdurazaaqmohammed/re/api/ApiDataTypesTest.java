@@ -7,6 +7,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.re.api.DexDecompiler;
+import io.github.abdu.re.api.JasmTools;
 
 /**
  * Pure-JVM tests for pure functions and data classes in re.api.

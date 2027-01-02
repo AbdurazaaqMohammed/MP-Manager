@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.main.TouchDispatchRules;
 
 /** Branch and boundary coverage for {@link TouchDispatchRules}. */
 public class TouchDispatchRulesTest {

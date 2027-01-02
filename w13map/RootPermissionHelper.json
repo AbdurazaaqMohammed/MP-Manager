@@ -1,5 +1,5 @@
 {
- "file": "mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootPermissionHelper.java",
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootPermissionHelper.java",
  "lines": 283,
  "members": [
   {
@@ -171,5 +171,5 @@
    "doc": ""
   }
  ],
- "sha": "1e831a0e10f0"
+ "sha": "ea9dfe7fb2ad"
 }

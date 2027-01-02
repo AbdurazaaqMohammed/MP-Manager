@@ -301,7 +301,7 @@
     </com.google.android.material.card.MaterialCardView>
 
     <!-- Key Action Buttons -->
-    <io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar
+    <io.github.abdu.ui.common.views.ResponsiveButtonBar
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -320,7 +320,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/reset" />
-    </io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar>
+    </io.github.abdu.ui.common.views.ResponsiveButtonBar>
 
     <!-- Signature Key Dropdown -->
     <com.google.android.material.textfield.TextInputLayout

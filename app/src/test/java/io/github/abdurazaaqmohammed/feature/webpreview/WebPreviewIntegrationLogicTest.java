@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.webpreview;
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
+import io.github.abdu.domain.viewer.web.ArchiveInspectionResult;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -18,13 +18,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
-import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebProjectEntryResolver;
+import io.github.abdu.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdu.domain.viewer.web.ArchiveSubProject;
+import io.github.abdu.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdu.feature.webpreview.integration.FileTypeResolver;
+import io.github.abdu.feature.webpreview.integration.SharedWebPreviewHelper;
+import io.github.abdu.feature.webpreview.integration.WebPreviewEligibilityChecker;
+import io.github.abdu.ui.webpreview.integration.WebProjectEntryResolver;
 
 public class WebPreviewIntegrationLogicTest {
 

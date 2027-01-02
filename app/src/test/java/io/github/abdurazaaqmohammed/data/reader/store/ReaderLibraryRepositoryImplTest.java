@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.data.reader.store;
-import io.github.abdurazaaqmohammed.feature.reader.store.ReaderLibraryRepositoryImpl;
-import io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl;
+import io.github.abdu.feature.reader.store.ReaderLibraryRepositoryImpl;
+import io.github.abdu.feature.reader.store.ReaderStoreRepositoryImpl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -24,20 +24,20 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
-import io.github.abdurazaaqmohammed.domain.reader.library.BookInfo;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryEntry;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryGroupBy;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryRow;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryScanResult;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryShelfFilter;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibrarySort;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderLibraryRepository;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderLibraryScanner;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderLibraryStore;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderMetadata;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
+import io.github.abdu.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.library.BookInfo;
+import io.github.abdu.domain.reader.library.LibraryEntry;
+import io.github.abdu.domain.reader.library.LibraryGroupBy;
+import io.github.abdu.domain.reader.library.LibraryRow;
+import io.github.abdu.domain.reader.library.LibraryScanResult;
+import io.github.abdu.domain.reader.library.LibraryShelfFilter;
+import io.github.abdu.domain.reader.library.LibrarySort;
+import io.github.abdu.domain.reader.library.ReaderLibraryRepository;
+import io.github.abdu.domain.reader.library.ReaderStoreRepository;
+import io.github.abdu.feature.reader.ReaderLibraryScanner;
+import io.github.abdu.feature.reader.ReaderLibraryStore;
+import io.github.abdu.feature.reader.ReaderMetadata;
+import io.github.abdu.feature.reader.ReaderStore;
 
 public class ReaderLibraryRepositoryImplTest {
 

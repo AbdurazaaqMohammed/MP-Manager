@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.re;
 
 import org.junit.Test;
 import org.junit.Assert;
+import io.github.abdu.domain.re.ArscLabelFormatRules;
 
 /**
  * JUnit4 tests for ArscLabelFormatRules.

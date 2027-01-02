@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.Test;
+import io.github.abdu.domain.tools.storage.LargeFileEntry;
+import io.github.abdu.domain.tools.storage.StorageScanResult;
 
 public class StorageScanResultTest {
 

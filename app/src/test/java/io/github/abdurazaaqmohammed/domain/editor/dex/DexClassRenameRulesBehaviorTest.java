@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.editor.dex;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.editor.dex.DexClassRenameRules;
 
 /**
  * Behavior tests for DexClassRenameRules. Each test covers one domain scenario:

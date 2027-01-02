@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import io.github.abdu.domain.viewer.nativecode.DecompileRequest;
+import io.github.abdu.domain.viewer.nativecode.DisasmLine;
 
 public class DecompileRequestTest {
 

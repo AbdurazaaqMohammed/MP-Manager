@@ -7,6 +7,8 @@ import java.util.regex.Pattern;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.ui.editor.dex.utils.RegexGuard;
+import io.github.abdu.ui.editor.dex.utils.SmaliSearchText;
 
 public class SmaliSearchTextTest {
     @Test public void strategyEscapesDuplicatesFieldsAndAnnotationsHaveSourceLocations() {

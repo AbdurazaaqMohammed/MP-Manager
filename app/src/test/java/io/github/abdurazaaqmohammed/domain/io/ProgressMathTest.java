@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 import java.io.File;
+import io.github.abdu.domain.io.ProgressMath;
 
 /**
  * Ported from cards/UTIL89.md UTIL-8a case list (20 cases).

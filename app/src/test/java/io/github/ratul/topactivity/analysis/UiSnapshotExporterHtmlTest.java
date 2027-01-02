@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import org.junit.Test;
+import io.github.abdu.ui.main.MainActivity;
 
 public class UiSnapshotExporterHtmlTest {
 

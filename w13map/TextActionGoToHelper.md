@@ -1,6 +1,6 @@
-# TextActionGoToHelper — 155L  (sha c01397b358d6)
+# TextActionGoToHelper — 155L  (sha af10c06a950d)
 
-来源: `mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/TextActionGoToHelper.java` · 成员 11 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/core/TextActionGoToHelper.java` · 成员 11 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

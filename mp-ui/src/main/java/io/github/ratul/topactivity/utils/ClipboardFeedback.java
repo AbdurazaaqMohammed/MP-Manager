@@ -7,7 +7,7 @@ import android.os.Build;
 import android.widget.Toast;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdu.ui.common.components.MpFeedback;
 
 public final class ClipboardFeedback {
 

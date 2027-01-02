@@ -1,5 +1,6 @@
 package com.luoye.dpt.util;
 
+import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import com.luoye.dpt.config.Const;
 import com.luoye.dpt.task.ThreadPool;
 
@@ -223,7 +224,6 @@ public class ZipUtils {
             IoUtils.close(zipFile);
         }
     }
-
 
     /** Stores files uncompressed with 4-byte alignment (used for the dex archive). */
     public static void storeFiles(List<File> files, String destFile, ProgressListener listener) {
@@ -584,7 +584,7 @@ public class ZipUtils {
         int align = 4;
         if (name.equals("resources.arsc")) {
             align = 4;
-        } else if (io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil.requiresMmapAlignment(name)) {
+        } else if (ApkZipAlignUtil.requiresMmapAlignment(name)) {
             align = 16384;
         }
         int nameLen = name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;

@@ -11,6 +11,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.domain.files.CacheCleanupRules;
 
 /**
  * Unit checks for {@link CacheCleanupRules}: protection list, cleanable size

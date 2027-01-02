@@ -22,7 +22,7 @@
         android:paddingEnd="@dimen/mp_space_md_sm"
         android:paddingBottom="@dimen/mp_space_sm">
 
-        <io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView
+        <io.github.abdu.ui.common.views.MarqueeTextView
             android:id="@+id/tvStorageName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

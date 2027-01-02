@@ -1,5 +1,5 @@
 {
- "file": "mp-ui/src/main/java/io/github/abdurazaaqmohammed/ui/editor/text/TextSessionController.java",
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSessionController.java",
  "lines": 358,
  "members": [
   {
@@ -163,5 +163,5 @@
    "doc": "Failure-safe crash recovery: shut the session writer down, then stage the"
   }
  ],
- "sha": "aba85eb90a91"
+ "sha": "2c2fa6919029"
 }

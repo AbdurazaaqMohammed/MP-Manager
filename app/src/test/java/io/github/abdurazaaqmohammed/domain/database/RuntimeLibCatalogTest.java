@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
+import io.github.abdu.domain.database.RuntimeLibCatalog;
 
 /**
  * Bake cases 1-4 of cards/A2.md (DatabaseRuntimeLibs targets).

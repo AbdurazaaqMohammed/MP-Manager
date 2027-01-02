@@ -8,9 +8,11 @@ import org.junit.Test;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import io.github.abdu.domain.editor.database.CellValueRules;
+import io.github.abdu.domain.editor.database.CellValueRulesImpl;
 
 public class CellValueRulesTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.database.CellValueRules svc_cellValueRules = new io.github.abdurazaaqmohammed.domain.editor.database.CellValueRulesImpl();
+    private static final io.github.abdu.domain.editor.database.CellValueRules svc_cellValueRules = new io.github.abdu.domain.editor.database.CellValueRulesImpl();
 
 
     @Test

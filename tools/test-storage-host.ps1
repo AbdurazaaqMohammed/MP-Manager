@@ -39,9 +39,9 @@ $classpath = @(
     (CachedJar 'com.github.mwiede/jsch' '2.28.8' 'jsch-2.28.8.jar')
     (CachedJar 'org.slf4j/slf4j-api' '2.0.17' 'slf4j-api-2.0.17.jar')
 ) -join [IO.Path]::PathSeparator
-$mpCore = Join-Path $repo 'mp-core/src/main/java/io/github/abdurazaaqmohammed'
-$mpData = Join-Path $repo 'mp-data/src/main/java/io/github/abdurazaaqmohammed'
-$mpUi = Join-Path $repo 'mp-ui/src/main/java/io/github/abdurazaaqmohammed'
+$mpCore = Join-Path $repo 'mp-core/src/main/java/io/github/abdu'
+$mpData = Join-Path $repo 'mp-data/src/main/java/io/github/abdu'
+$mpUi = Join-Path $repo 'mp-ui/src/main/java/io/github/abdu'
 $tests = Join-Path $repo 'app/src/test/java/io/github/abdurazaaqmohammed'
 $sources = @(
     "$repo/app/src/test/java/android/util/Log.java"
@@ -120,5 +120,5 @@ public class StorageSourceParser {
     "$mpUi/ui/main/FileOperationsHelper.java" `
     "$mpUi/ui/main/MainActivity.java" `
     "$mpUi/ui/network/NetworkConnectionsDialog.java" `
-    "$repo/app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/main/ArchiveEntryCreationInstrumentedTest.java"
+    "$repo/app/src/androidTest/java/io/github/abdu/ui/main/ArchiveEntryCreationInstrumentedTest.java"
 if ($LASTEXITCODE -ne 0) { throw "Android source parse failed: $LASTEXITCODE" }

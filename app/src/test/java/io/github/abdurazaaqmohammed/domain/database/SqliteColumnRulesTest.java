@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.database.SqliteColumnRules;
 
 /**
  * Bake case 12 for the SQLite column label rules.

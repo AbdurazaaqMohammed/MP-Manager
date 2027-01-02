@@ -9,9 +9,9 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.reader.library.BookState;
-import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
-import io.github.abdurazaaqmohammed.domain.reader.library.Quote;
+import io.github.abdu.domain.reader.library.BookState;
+import io.github.abdu.domain.reader.library.Bookmark;
+import io.github.abdu.domain.reader.library.Quote;
 
 /** Pure-JVM contract tests for {@link Quote} and {@link BookState}. */
 public class QuoteAndBookStateContractTest {

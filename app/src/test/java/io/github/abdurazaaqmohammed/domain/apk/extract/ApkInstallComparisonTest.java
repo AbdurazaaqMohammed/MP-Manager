@@ -5,6 +5,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.extract.ApkInstallComparison;
+import io.github.abdu.domain.apk.extract.SecurityRiskLevel;
+import io.github.abdu.domain.apk.extract.SecurityScanInfo;
+import io.github.abdu.domain.apk.extract.SignatureVerifyStatus;
 
 public class ApkInstallComparisonTest {
 

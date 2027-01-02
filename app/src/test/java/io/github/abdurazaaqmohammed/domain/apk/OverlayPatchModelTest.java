@@ -8,6 +8,8 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Map;
+import io.github.abdu.domain.apk.OverlayOptions;
+import io.github.abdu.domain.apk.OverlayPatchModel;
 
 /** Bake tests SE.md card 1 test case 9. Mirrors OverlaySmaliAuditTest.java:123-132. */
 public class OverlayPatchModelTest {

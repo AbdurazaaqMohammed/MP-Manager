@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.privacy;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.privacy.DomainSinkholer;
 
 /** TESTGAP-DomainSinkholer card: endpoint predicates + replacementFor. */
 public class DomainSinkholerTest {

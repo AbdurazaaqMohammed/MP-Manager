@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
-import io.github.abdurazaaqmohammed.utils.ZstdBridge;
+import io.github.abdu.util.archive.ArchiveBrowseUtil;
+import io.github.abdu.util.archive.ArchiveUtil;
+import io.github.abdu.utils.ZstdBridge;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

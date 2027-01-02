@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.domain.reader.formatcontract;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.core.ReaderFormat;
 
 import org.junit.Rule;
 import org.junit.Test;

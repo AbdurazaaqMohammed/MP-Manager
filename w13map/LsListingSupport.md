@@ -1,6 +1,6 @@
-# LsListingSupport — 231L  (sha 431f3e6a7393)
+# LsListingSupport — 231L  (sha 221be4660686)
 
-来源: `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/LsListingSupport.java` · 成员 23 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-core/src/main/java/io/github/abdu/privilege/internal/LsListingSupport.java` · 成员 23 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

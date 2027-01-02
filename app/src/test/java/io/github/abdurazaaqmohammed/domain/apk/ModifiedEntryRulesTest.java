@@ -11,6 +11,7 @@ import java.io.IOException;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import io.github.abdu.domain.apk.ModifiedEntryRules;
 
 public class ModifiedEntryRulesTest {
 

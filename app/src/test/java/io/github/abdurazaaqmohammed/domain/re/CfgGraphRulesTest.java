@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
 import org.junit.Test;
+import io.github.abdu.domain.re.CfgGraphRules;
 
 public class CfgGraphRulesTest {
     private final CfgGraphRules r = CfgGraphRules.defaultInstance;

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.settings.BehaviorPageRules;
 
 /**
  * Unit tests for {@link BehaviorPageRules}.

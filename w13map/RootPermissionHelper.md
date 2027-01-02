@@ -1,6 +1,6 @@
-# RootPermissionHelper — 283L  (sha 1e831a0e10f0)
+# RootPermissionHelper — 283L  (sha ea9dfe7fb2ad)
 
-来源: `mp-core/src/main/java/io/github/abdurazaaqmohammed/privilege/internal/RootPermissionHelper.java` · 成员 21 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-core/src/main/java/io/github/abdu/privilege/internal/RootPermissionHelper.java` · 成员 21 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|

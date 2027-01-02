@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
-import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
+import io.github.abdu.domain.network.sftp.SftpServerConfig;
 
 import org.junit.Test;
 
