@@ -37,6 +37,7 @@ import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.model.DefaultGrammarDefinition;
+import io.github.abdurazaaqmohammed.domain.editor.mtsx.MtsxEngine;
 import io.github.abdurazaaqmohammed.domain.editor.text.CustomSyntaxRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexClassRenameRules;
 
@@ -96,9 +97,10 @@ public final class CustomSyntaxManager {
         String baseSlug;
 
         if (fromMtsx) {
-            tmGrammar = convertMtsxToTextMate(content, rawName);
-            baseSlug = sanitizeSlug(tmGrammar.optString("name", stripExtension(rawName)));
-            mtColors = extractMtsxThemeColors(content, baseSlug, tmGrammar.getString("scopeName"));
+            MtsxEngine.Grammar parsed = MtsxEngine.parse(content, rawName);
+            baseSlug = sanitizeSlug(parsed.name);
+            tmGrammar = buildMtsxMetadataGrammar(parsed);
+            mtColors = buildMtsxThemeColors(parsed, baseSlug);
         } else if (lowerName.endsWith(".json") || content.trim().startsWith("{")) {
             tmGrammar = new JSONObject(content);
             if (!tmGrammar.has("scopeName") || (!tmGrammar.has("patterns") && !tmGrammar.has("repository"))) {
@@ -243,8 +245,50 @@ public final class CustomSyntaxManager {
         return null;
     }
 
+    @Nullable
+    public static File findMtsxFile(@NonNull Context context, @Nullable String scopeName) {
+        if (scopeName == null || scopeName.isEmpty()) return null;
+        for (CustomSyntaxInfo info : listCustomSyntaxes(context)) {
+            if (scopeName.equals(info.scopeName) && info.file.isFile()) {
+                File dir = info.file.getParentFile();
+                if (dir == null) return null;
+                File mtsx = new File(dir, baseNameFor(info.file) + ".mtsx");
+                return mtsx.isFile() ? mtsx : null;
+            }
+        }
+        return null;
+    }
+
     private static boolean looksLikeMtsx(String content) {
-        return content.contains("contains:") || content.contains("keywordsToRegex(") || content.contains("lineBackground:");
+        return content.contains("contains:") || content.contains("styles:")
+                || content.contains("defines:") || content.contains("keywordsToRegex(")
+                || content.contains("lineBackground:");
+    }
+
+    private static JSONObject buildMtsxMetadataGrammar(MtsxEngine.Grammar grammar) throws Exception {
+        JSONObject root = new JSONObject();
+        root.put("name", grammar.name);
+        root.put("scopeName", grammar.scopeName);
+        JSONArray ftArr = new JSONArray();
+        for (String ft : grammar.fileTypes) ftArr.put(ft);
+        root.put("fileTypes", ftArr);
+        root.put("patterns", new JSONArray());
+        return root;
+    }
+
+    private static JSONObject buildMtsxThemeColors(MtsxEngine.Grammar grammar, String slug) throws Exception {
+        JSONObject lightObj = new JSONObject();
+        JSONObject darkObj = new JSONObject();
+        for (MtsxEngine.StyleDef s : grammar.styles) {
+            String tmScope = mapMtsxColorToTextMateScope(s.name, slug);
+            lightObj.put(tmScope, String.format(Locale.ROOT, "#%06X", s.dayColor & 0xFFFFFF));
+            darkObj.put(tmScope, String.format(Locale.ROOT, "#%06X", s.nightColor & 0xFFFFFF));
+        }
+        JSONObject root = new JSONObject();
+        root.put("scopeName", grammar.scopeName);
+        root.put("light", lightObj);
+        root.put("dark", darkObj);
+        return root;
     }
 
     /**
@@ -452,71 +496,6 @@ public final class CustomSyntaxManager {
 
     private static String mapMtsxColorToTextMateScope(String mtsxColor, String slug) {
         return CustomSyntaxRules.defaultInstance.mapMtsxColorToTextMateScope(mtsxColor, slug);
-    }
-
-    @Nullable
-    static JSONObject extractMtsxThemeColors(String mtsx, String slug, String scopeName) {
-        try {
-            String clean = stripLineCommentsOutsideStringsAndRegex(mtsx);
-            Matcher colorsM = Pattern.compile("(?m)(?:^|[,\\s])colors\\s*:\\s*\\[").matcher(clean);
-            if (!colorsM.find()) return null;
-            int openIdx = colorsM.end() - 1;
-            int closeIdx = findMatchingBracket(clean, openIdx, '[', ']');
-            if (closeIdx <= openIdx) return null;
-
-            String lineBgKey = null;
-            Matcher lbM = Pattern.compile("\\blineBackground\\s*:\\s*\\{[^}]*\\bcolor\\s*:\\s*\"([^\"]+)\"").matcher(clean);
-            if (lbM.find()) {
-                lineBgKey = lbM.group(1);
-            }
-
-            String body = clean.substring(openIdx + 1, closeIdx);
-            JSONObject lightObj = new JSONObject();
-            JSONObject darkObj = new JSONObject();
-            Matcher tokM = Pattern.compile("\"([^\"]+)\"|#([0-9a-fA-F]{6,8})").matcher(body);
-            String currentKey = null;
-            List<String> currentColors = new ArrayList<>();
-            while (tokM.find()) {
-                if (tokM.group(1) != null) {
-                    recordMtsxColorEntry(currentKey, lineBgKey, currentColors, slug, lightObj, darkObj);
-                    currentKey = tokM.group(1);
-                    currentColors.clear();
-                } else if (currentKey != null) {
-                    String hex = normalizeMtsxHex(tokM.group(2));
-                    if (hex != null) currentColors.add(hex);
-                }
-            }
-            recordMtsxColorEntry(currentKey, lineBgKey, currentColors, slug, lightObj, darkObj);
-            if (lightObj.length() == 0 && darkObj.length() == 0) return null;
-
-            JSONObject root = new JSONObject();
-            root.put("scopeName", scopeName);
-            root.put("light", lightObj);
-            root.put("dark", darkObj);
-            return root;
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private static void recordMtsxColorEntry(
-            @Nullable String key,
-            @Nullable String lineBgKey,
-            List<String> colors,
-            String slug,
-            JSONObject lightObj,
-            JSONObject darkObj) throws Exception {
-        if (key == null || colors.isEmpty() || key.equals(lineBgKey)) return;
-        String tmScope = mapMtsxColorToTextMateScope(key, slug);
-        String lightHex = colors.get(0);
-        String darkHex = colors.size() >= 2 ? colors.get(1) : lightHex;
-        lightObj.put(tmScope, lightHex);
-        darkObj.put(tmScope, darkHex);
-    }
-
-    @Nullable
-    private static String normalizeMtsxHex(String rawHex) {
-        return CustomSyntaxRules.defaultInstance.normalizeMtsxHex(rawHex);
     }
 
     private static String stripLineCommentsOutsideStringsAndRegex(String text) {

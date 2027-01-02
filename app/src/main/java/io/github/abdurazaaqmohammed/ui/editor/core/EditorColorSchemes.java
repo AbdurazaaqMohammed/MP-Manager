@@ -42,6 +42,12 @@ public final class EditorColorSchemes {
         };
     }
 
+    /** Returns true when imported syntax files should keep their own colors and text styles. */
+    public static boolean useSyntaxColors(Context context) {
+        return ServiceLocator.get().uiStore()
+                .open("editor_prefs").getBoolean("pref_use_syntax_colors", true);
+    }
+
     /** Returns a fresh scheme for the effective key, or the gray scheme when unknown. */
     public static EditorColorScheme createEffective(Context context) {
         EditorColorScheme scheme = create(effectiveKey(context));

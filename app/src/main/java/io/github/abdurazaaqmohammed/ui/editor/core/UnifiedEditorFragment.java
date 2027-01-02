@@ -1346,6 +1346,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
         if (lang instanceof TextMateLanguage tm) tm.setTabSize(tabSize);
         else if (lang instanceof FastSyntaxLanguage fast) fast.setTabSize(tabSize);
+        else if (lang instanceof MtsxLanguage mtsx) mtsx.setTabSize(tabSize);
     }
 
     /** Use the current editor preference throughout initialization; retain the legacy fallback. */

@@ -160,7 +160,12 @@ public final class FastSyntaxRegistry {
                                    @NonNull Runnable applyScheme,
                                    @NonNull Runnable recordThemeSignature,
                                    @Nullable Runnable onCustomLoaded) {
-        if (scope == null || !supportsScope(scope) || hasCustomSyntax(context, scope, onCustomLoaded)) {
+        if (scope == null) return false;
+        if (hasCustomSyntax(context, scope, onCustomLoaded)
+                && MtsxLanguage.tryApply(context, editor, policy, scope, smaliInstr, applyScheme, recordThemeSignature)) {
+            return true;
+        }
+        if (!supportsScope(scope) || hasCustomSyntax(context, scope, onCustomLoaded)) {
             return false;
         }
         if (Objects.equals(scope, policy.requestedScope())
@@ -203,7 +208,7 @@ public final class FastSyntaxRegistry {
         AppExecutors.runOnUiIfAlive(activity, () -> {
             if (!active.getAsBoolean()) return;
             String cur = policy.requestedScope();
-            boolean fastActive = isFastLanguageActive(editor);
+            boolean fastActive = unwrapFastLanguage(editor) != null;
             if (isSmali) {
                 if (cur != null && fastActive && hasCustomSyntax(activity, cur)) reloadSmali.run();
                 return;
@@ -224,11 +229,12 @@ public final class FastSyntaxRegistry {
     }
 
     /**
-     * Re-applies spec-level colors for an active fast syntax language after a
-     * light/dark scheme swap without restarting background tokenization.
+     * Re-applies spec-level colors for an active fast syntax or MTSX language after a
+     * light/dark scheme swap without restarting background tokenization unnecessarily.
      */
     public static void refreshColors(@NonNull CodeEditor editor) {
         applyActiveSpecColors(editor);
+        MtsxLanguage.refreshColors(editor.getContext(), editor);
     }
 
     private static void applyActiveSpecColors(@NonNull CodeEditor editor) {
