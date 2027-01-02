@@ -6,28 +6,24 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.os.Build;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.util.AttributeSet;
 import android.view.ActionMode;
 import android.view.GestureDetector;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.GestureDetectorCompat;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.google.android.material.color.MaterialColors;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdu.ui.common.util.Haptics;
+
+
+
 
 /**
  * Overlay sitting directly above the DEX diff {@link RecyclerView} inside a
@@ -54,57 +50,57 @@ public final class DiffSelectionOverlayView extends View {
         void onShareSelected(@NonNull String text);
     }
 
-    private static final int MENU_SHARE_ID = 0x5A110001;
-    private static final int DRAG_NONE = 0;
-    private static final int DRAG_START = 1;
-    private static final int DRAG_END = 2;
-    private static final int DRAG_LONG_PRESS = 3;
+    static final int MENU_SHARE_ID = 0x5A110001;
+    static final int DRAG_NONE = 0;
+    static final int DRAG_START = 1;
+    static final int DRAG_END = 2;
+    static final int DRAG_LONG_PRESS = 3;
 
-    private final DiffColumnSelection selection = new DiffColumnSelection();
+    final DiffColumnSelection selection = new DiffColumnSelection();
     private final Paint handlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint caretPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path dropletPath = new Path();
     private final RectF dropletArcRect = new RectF();
     private final Rect scratchRect = new Rect();
-    private final Rect lastContentRect = new Rect();
+    final Rect lastContentRect = new Rect();
 
     private float handleRadius;
-    private float handleTouchRadiusSq;
+    float handleTouchRadiusSq;
     private float edgeScrollZonePx;
     private float maxEdgeScrollStepPx;
     private float dropletOffsetRatio = 1.4142135f;
 
-    private RecyclerView recyclerView;
-    private Host host;
+    RecyclerView recyclerView;
+    Host host;
     private GestureDetectorCompat gestureDetector;
-    private ActionMode activeActionMode;
+    ActionMode activeActionMode;
 
-    private boolean startHandleVisible;
-    private float startTipX;
-    private float startLineTop;
-    private float startLineBottom;
-    private float startTouchCenterX;
-    private float startTouchCenterY;
+    boolean startHandleVisible;
+    float startTipX;
+    float startLineTop;
+    float startLineBottom;
+    float startTouchCenterX;
+    float startTouchCenterY;
 
-    private boolean endHandleVisible;
-    private float endTipX;
-    private float endLineTop;
-    private float endLineBottom;
-    private float endTouchCenterX;
-    private float endTouchCenterY;
+    boolean endHandleVisible;
+    float endTipX;
+    float endLineTop;
+    float endLineBottom;
+    float endTouchCenterX;
+    float endTouchCenterY;
 
-    private int dragMode = DRAG_NONE;
-    private float dragOffsetY;
-    private float lastDragX;
-    private float lastDragY;
+    int dragMode = DRAG_NONE;
+    float dragOffsetY;
+    float lastDragX;
+    float lastDragY;
     private boolean autoScrollScheduled;
     private float touchSlop;
     private float gestureDownX;
     private float gestureDownY;
-    private boolean gestureCancelled;
+    boolean gestureCancelled;
 
-    private int cachedColLeft = -1;
-    private int cachedColRight = -1;
+    int cachedColLeft = -1;
+    int cachedColRight = -1;
 
     private final Runnable autoScrollRunnable = new Runnable() {
         @Override
@@ -114,7 +110,7 @@ public final class DiffSelectionOverlayView extends View {
             int dy = computeEdgeScrollDelta(lastDragY);
             if (dy == 0) return;
             recyclerView.scrollBy(0, dy);
-            updateDragPosition(lastDragX, lastDragY - dragOffsetY);
+            DiffSelectionOverlayDragGestureOps.updateDragPosition(DiffSelectionOverlayView.this, lastDragX, lastDragY - dragOffsetY);
             if (dragMode != DRAG_NONE) {
                 autoScrollScheduled = true;
                 postOnAnimation(this);
@@ -165,7 +161,7 @@ public final class DiffSelectionOverlayView extends View {
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override
                     public void onLongPress(@NonNull MotionEvent e) {
-                        beginLongPressSelection(e);
+                        DiffSelectionOverlayDragGestureOps.beginLongPressSelection(DiffSelectionOverlayView.this, e);
                     }
 
                     @Override
@@ -236,7 +232,7 @@ public final class DiffSelectionOverlayView extends View {
                 if (action == MotionEvent.ACTION_MOVE) {
                     lastDragX = e.getX();
                     lastDragY = e.getY();
-                    updateDragPosition(lastDragX, lastDragY);
+                    DiffSelectionOverlayDragGestureOps.updateDragPosition(DiffSelectionOverlayView.this, lastDragX, lastDragY);
                     ensureEdgeAutoScroll();
                 } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                     finishDragInteraction();
@@ -295,92 +291,8 @@ public final class DiffSelectionOverlayView extends View {
         invalidate();
     }
 
-    private void beginLongPressSelection(@NonNull MotionEvent e) {
-        if (gestureCancelled || recyclerView == null || host == null || host.getRowCount() == 0) return;
-        if (recyclerView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) return;
+    private void beginLongPressSelection(@NonNull MotionEvent e) { DiffSelectionOverlayDragGestureOps.beginLongPressSelection(this, e); }
 
-        View child = findChildNearY(e.getY());
-        if (child == null) return;
-        RecyclerView.ViewHolder holder = recyclerView.getChildViewHolder(child);
-        int row = holder.getBindingAdapterPosition();
-        if (row == RecyclerView.NO_POSITION) return;
-
-        int side = host.detectSideAt(holder, e.getX());
-        int subLine = host.detectSubLineAt(holder, side, e.getY());
-        if (side == DiffColumnSelection.SIDE_NONE) return;
-
-        int targetRow = row;
-        int targetSub = subLine;
-        DiffColumnSelection.Pos anchorPos;
-        DiffColumnSelection.Pos focusPos;
-
-        if (!host.isLineAvailable(targetRow, side, targetSub)
-                || host.getLineText(targetRow, side, targetSub).isEmpty()) {
-            int[] nearest = findNearestAvailableLine(side, targetRow, targetSub);
-            if (nearest == null) return;
-            targetRow = nearest[0];
-            targetSub = nearest[1];
-            String text = host.getLineText(targetRow, side, targetSub);
-            int[] bounds = DiffColumnSelection.expandWordBounds(text, 0);
-            anchorPos = new DiffColumnSelection.Pos(targetRow, targetSub, bounds[0]);
-            focusPos = new DiffColumnSelection.Pos(targetRow, targetSub, bounds[1]);
-        } else {
-            TextView tv = host.findRowTextView(holder, side, targetSub);
-            String text = host.getLineText(targetRow, side, targetSub);
-            int offset = computeOffsetInTextView(tv, e.getX(), e.getY());
-            int[] bounds = DiffColumnSelection.expandWordBounds(text, offset);
-            anchorPos = new DiffColumnSelection.Pos(targetRow, targetSub, bounds[0]);
-            focusPos = new DiffColumnSelection.Pos(targetRow, targetSub, bounds[1]);
-        }
-
-        if (activeActionMode != null) {
-            ActionMode prev = activeActionMode;
-            activeActionMode = null;
-            prev.finish();
-        }
-        cachedColLeft = -1;
-        cachedColRight = -1;
-        updateCachedColumnBounds(holder, side, targetSub);
-
-        selection.setSelection(side, anchorPos, focusPos);
-        dragMode = DRAG_LONG_PRESS;
-        dragOffsetY = 0f;
-        lastDragX = e.getX();
-        lastDragY = e.getY();
-        if (recyclerView.getParent() != null) {
-            recyclerView.getParent().requestDisallowInterceptTouchEvent(true);
-        }
-        Haptics.perform(recyclerView, Haptics.Event.LONG_PRESS);
-        host.refreshVisibleSelection();
-        invalidate();
-    }
-
-    @Nullable
-    private int[] findNearestAvailableLine(int side, int originRow, int originSub) {
-        int count = host.getRowCount();
-        int maxSub = host.isUnifiedMode() ? 2 : 1;
-        for (int delta = 0; delta < count; delta++) {
-            int up = originRow - delta;
-            if (up >= 0) {
-                for (int s = maxSub - 1; s >= 0; s--) {
-                    if (host.isLineAvailable(up, side, s) && !host.getLineText(up, side, s).isEmpty()) {
-                        return new int[]{up, s};
-                    }
-                }
-            }
-            if (delta > 0) {
-                int down = originRow + delta;
-                if (down < count) {
-                    for (int s = 0; s < maxSub; s++) {
-                        if (host.isLineAvailable(down, side, s) && !host.getLineText(down, side, s).isEmpty()) {
-                            return new int[]{down, s};
-                        }
-                    }
-                }
-            }
-        }
-        return null;
-    }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
@@ -394,7 +306,7 @@ public final class DiffSelectionOverlayView extends View {
         switch (action) {
             case MotionEvent.ACTION_DOWN -> {
                 updateHandleCoordinates();
-                int hit = hitTestHandles(x, y);
+                int hit = DiffSelectionOverlayDragGestureOps.hitTestHandles(DiffSelectionOverlayView.this, x, y);
                 if (hit == DRAG_NONE) return false;
                 dragMode = hit;
                 lastDragX = x;
@@ -413,7 +325,7 @@ public final class DiffSelectionOverlayView extends View {
                 if (dragMode != DRAG_START && dragMode != DRAG_END) return false;
                 lastDragX = x;
                 lastDragY = y;
-                updateDragPosition(x, y - dragOffsetY);
+                DiffSelectionOverlayDragGestureOps.updateDragPosition(DiffSelectionOverlayView.this, x, y - dragOffsetY);
                 ensureEdgeAutoScroll();
                 return true;
             }
@@ -428,67 +340,8 @@ public final class DiffSelectionOverlayView extends View {
         }
     }
 
-    private int hitTestHandles(float x, float y) {
-        float startDist = Float.MAX_VALUE;
-        if (startHandleVisible) {
-            float dx = x - startTouchCenterX;
-            float dy = y - startTouchCenterY;
-            startDist = dx * dx + dy * dy;
-        }
-        float endDist = Float.MAX_VALUE;
-        if (endHandleVisible) {
-            float dx = x - endTouchCenterX;
-            float dy = y - endTouchCenterY;
-            endDist = dx * dx + dy * dy;
-        }
-        boolean hitStart = startDist <= handleTouchRadiusSq;
-        boolean hitEnd = endDist <= handleTouchRadiusSq;
-        if (hitStart && hitEnd) return startDist <= endDist ? DRAG_START : DRAG_END;
-        if (hitStart) return DRAG_START;
-        if (hitEnd) return DRAG_END;
-        return DRAG_NONE;
-    }
-
-    private void updateDragPosition(float xInOverlay, float targetLineY) {
-        if (!selection.isActive() || recyclerView == null || host == null) return;
-        int side = selection.getActiveSide();
-
-        View child = findChildNearY(targetLineY);
-        if (child == null) return;
-        RecyclerView.ViewHolder holder = recyclerView.getChildViewHolder(child);
-        int row = holder.getBindingAdapterPosition();
-        if (row == RecyclerView.NO_POSITION) return;
-
-        int subLine = host.detectSubLineAt(holder, side, targetLineY);
-        TextView tv = host.findRowTextView(holder, side, subLine);
-        if (tv == null) return;
-
-        updateCachedColumnBounds(holder, side, subLine);
-
-        int offset;
-        if (!host.isLineAvailable(row, side, subLine)) {
-            // Crossing a synthetic diff filler row: map boundary linearly cleanly.
-            offset = 0;
-        } else {
-            offset = computeOffsetInTextView(tv, xInOverlay, targetLineY);
-        }
-        DiffColumnSelection.Pos targetPos = new DiffColumnSelection.Pos(row, subLine, offset);
-
-        if (dragMode == DRAG_LONG_PRESS) {
-            boolean crossed = selection.moveBoundary(false, targetPos);
-            if (crossed) {
-                dragMode = DRAG_START;
-            }
-        } else {
-            boolean movingStart = (dragMode == DRAG_START);
-            boolean crossed = selection.moveBoundary(movingStart, targetPos);
-            if (crossed) {
-                dragMode = movingStart ? DRAG_END : DRAG_START;
-            }
-        }
-        host.refreshVisibleSelection();
-        invalidate();
-    }
+    private int hitTestHandles(float x, float y) { return DiffSelectionOverlayDragGestureOps.hitTestHandles(this, x, y); }
+    private void updateDragPosition(float xInOverlay, float targetLineY) { DiffSelectionOverlayDragGestureOps.updateDragPosition(this, xInOverlay, targetLineY); }
 
     @Override
     protected void onDetachedFromWindow() {
@@ -544,7 +397,7 @@ public final class DiffSelectionOverlayView extends View {
     }
 
     @Nullable
-    private View findChildNearY(float y) {
+    View findChildNearY(float y) {
         int count = recyclerView.getChildCount();
         if (count == 0) return null;
         View first = recyclerView.getChildAt(0);
@@ -556,7 +409,7 @@ public final class DiffSelectionOverlayView extends View {
         return recyclerView.getChildAt(count - 1);
     }
 
-    private int computeOffsetInTextView(@Nullable TextView tv, float xInOverlay, float yInOverlay) {
+    int computeOffsetInTextView(@Nullable TextView tv, float xInOverlay, float yInOverlay) {
         if (tv == null || tv.getLayout() == null || tv.getText().length() == 0) return 0;
         getViewBoundsInOverlay(tv, scratchRect);
         float localX = Math.max(0f, Math.min(xInOverlay - scratchRect.left, Math.max(0f, tv.getWidth())));
@@ -565,7 +418,7 @@ public final class DiffSelectionOverlayView extends View {
         return Math.max(0, Math.min(offset, tv.getText().length()));
     }
 
-    private void updateCachedColumnBounds(@NonNull RecyclerView.ViewHolder holder, int side, int subLine) {
+    void updateCachedColumnBounds(@NonNull RecyclerView.ViewHolder holder, int side, int subLine) {
         TextView tv = host.findRowTextView(holder, side, subLine);
         if (tv == null || tv.getWidth() <= 0) return;
         getViewBoundsInOverlay(tv, scratchRect);
@@ -604,7 +457,7 @@ public final class DiffSelectionOverlayView extends View {
         }
     }
 
-    private void updateHandleCoordinates() {
+    void updateHandleCoordinates() {
         startHandleVisible = false;
         endHandleVisible = false;
         DiffColumnSelection.Pos start = selection.getStart();
@@ -695,116 +548,8 @@ public final class DiffSelectionOverlayView extends View {
         canvas.restore();
     }
 
-    private void ensureFloatingActionMode() {
-        if (activeActionMode != null) return;
-        ActionMode.Callback2 callback = new ActionMode.Callback2() {
-            @Override
-            public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-                menu.add(0, android.R.id.selectAll, 0, android.R.string.selectAll)
-                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-                menu.add(0, android.R.id.copy, 1, android.R.string.copy)
-                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
-                menu.add(0, MENU_SHARE_ID, 2, R.string.share)
-                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                return true;
-            }
-
-            @Override
-            public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-                return false;
-            }
-
-            @Override
-            public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-                if (host == null || !selection.isActive()) {
-                    mode.finish();
-                    return true;
-                }
-                int id = item.getItemId();
-                if (id == android.R.id.selectAll) {
-                    if (selection.selectAll(host, selection.getActiveSide())) {
-                        host.refreshVisibleSelection();
-                        invalidate();
-                        mode.invalidateContentRect();
-                    }
-                    return true;
-                }
-                if (id == android.R.id.copy) {
-                    String text = selection.extractSelectedText(host);
-                    if (!text.isEmpty()) host.onCopySelected(text);
-                    clearSelection();
-                    return true;
-                }
-                if (id == MENU_SHARE_ID) {
-                    String text = selection.extractSelectedText(host);
-                    if (!text.isEmpty()) host.onShareSelected(text);
-                    clearSelection();
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
-            public void onDestroyActionMode(ActionMode mode) {
-                if (activeActionMode == mode) {
-                    activeActionMode = null;
-                    clearSelection();
-                }
-            }
-
-            @Override
-            public void onGetContentRect(ActionMode mode, View view, Rect outRect) {
-                computeFloatingBarRect(outRect);
-            }
-        };
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            activeActionMode = startActionMode(callback, ActionMode.TYPE_FLOATING);
-        } else {
-            activeActionMode = startActionMode(callback);
-        }
-    }
-
-    private void computeFloatingBarRect(@NonNull Rect outRect) {
-        updateHandleCoordinates();
-        int colLeft = cachedColLeft >= 0 ? cachedColLeft : 0;
-        int colRight = cachedColRight > colLeft ? cachedColRight : getWidth();
-        int h = Math.max(1, getHeight());
-        int margin = Math.round(8f * getResources().getDisplayMetrics().density);
-
-        if (startHandleVisible && endHandleVisible) {
-            int left = Math.round(Math.min(startTipX, endTipX));
-            int right = Math.round(Math.max(startTipX, endTipX));
-            if (Math.abs(startLineTop - endLineTop) >= 4f) {
-                left = colLeft;
-                right = colRight;
-            }
-            int top = Math.max(margin, Math.round(startLineTop));
-            int bottom = Math.min(h - margin, Math.round(endLineBottom));
-            outRect.set(Math.max(colLeft, left), top, Math.min(colRight, Math.max(left + 1, right)),
-                    Math.max(top + 1, bottom));
-        } else if (startHandleVisible) {
-            int top = Math.max(margin, Math.round(startLineTop));
-            outRect.set(colLeft, top, colRight, Math.max(top + 1, h - margin));
-        } else if (endHandleVisible) {
-            int bottom = Math.min(h - margin, Math.round(endLineBottom));
-            outRect.set(colLeft, margin, colRight, Math.max(margin + 1, bottom));
-        } else {
-            outRect.set(colLeft, margin, colRight, Math.max(margin + 1, h - margin));
-        }
-        lastContentRect.set(outRect);
-    }
-
-    public void hideActionModeTemporarily(long durationMs) {
-        if (activeActionMode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            activeActionMode.hide(durationMs);
-        }
-    }
-
-    public void revealActionMode() {
-        if (activeActionMode == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            activeActionMode.hide(0);
-            activeActionMode.invalidateContentRect();
-        }
-    }
+    private void ensureFloatingActionMode() { DiffSelectionOverlayActionModeOps.ensureFloatingActionMode(this); }
+    private void computeFloatingBarRect(@NonNull Rect outRect) { DiffSelectionOverlayActionModeOps.computeFloatingBarRect(this, outRect); }
+    public void hideActionModeTemporarily(long durationMs) { DiffSelectionOverlayActionModeOps.hideActionModeTemporarily(this, durationMs); }
+    public void revealActionMode() { DiffSelectionOverlayActionModeOps.revealActionMode(this); }
 }

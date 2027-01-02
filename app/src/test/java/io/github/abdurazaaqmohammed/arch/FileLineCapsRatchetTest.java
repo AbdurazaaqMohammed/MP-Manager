@@ -247,7 +247,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/adapter/TreeAdapter.java", 1230);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/fragment/SmaliMethodFieldListFragment.java", 1852);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/utils/DexClassRenamer.java", 728);
-        FROZEN_CAPS.put("io/github/abdu/ui/editor/diff/DiffSelectionOverlayView.java", 810);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/diff/DualDiffCanvasView.java", 1129);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/text/PagedTextEditorActivity.java", 1132);
         FROZEN_CAPS.put("io/github/abdu/ui/files/ChecksumDialogs.java", 832);
