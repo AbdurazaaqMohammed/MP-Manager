@@ -1468,3 +1468,86 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+
+## Merged keyboard fixture and latest full-run identity
+
+PR #410 merged at `e3aaf402a` after CI run `53241987866` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr410-post-merge-compliance.log`.
+The latest full run uses PR #410 source `35d6103fc` on API 36 with 4 KiB pages.
+The run includes the merged Logcat and keyboard fixture repairs.
+Its source matches merged production and test code at `e3aaf402a`.
+Identity: `build/pr362-candidate410-full-identity.json`.
+The app APK SHA-256 equals `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4`.
+The test APK SHA-256 equals `c543824336261a4f3fadc7d19ad61c9fa7e8152d9929a8d148a5ca49d80e3331`.
+The OCR runtime and pinned models exist before the run.
+The device resolves GitHub and retains both sample packages and the disposable public volume.
+The keyboard setting starts at zero; the fixture enables and restores it during its test.
+The full run remains active and does not establish complete acceptance.
+
+```powershell
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-candidate410-full.log 2>&1'
+```
+
+
+## Android system crash during the latest full run
+
+The first PR #410 full run stopped when Android system_server aborted after a heap suspension timeout.
+The native crash report names HeapTaskDaemon and android.bg within system_server.
+The instrumentation output reports a system crash.
+The parser returned one with 260 completed methods: 256 passes and four assumption skips.
+The run recorded no completed test failures and lacks complete suite evidence.
+The wrapper returned one because its immediate final pull encountered a temporary storage error during Android recovery.
+A later pull preserved the raw protocol output.
+Logs: `build/pr362-candidate410-system-aborted.log` and `build/pr362-candidate410-system-crash.log`.
+Report: `build/pr362-candidate410-system-aborted-result.json`.
+The recovered emulator retains the OCR pack, models, and disposable public volume.
+A separate retry uses the same APKs after network verification.
+Identity: `build/pr362-merged410-retry-identity.json`.
+
+```powershell
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-merged410-retry-full.log 2>&1'
+```
+
+
+## DocumentsUI startup readiness
+
+The API 36 run at `95698b449` completed 1,207 methods with complete protocol records.
+It recorded 1,192 passes, five failures, and ten assumption skips.
+The parser returned one because five methods failed.
+Log: `build/pr362-merged407-collected-final.log`.
+Three Logcat failures predate PR #409; the reader picker and text comparison setup also failed.
+The latest full run remains separate.
+
+The reader picker waited fifteen seconds for storage roots.
+Android displayed DocumentsUI after 20.608 seconds during the repeated full-run failure.
+The installed production provider repeatedly timed out during publication.
+The test does not modify that package.
+The fixture now allows forty-five seconds for the storage-roots control.
+All folder selection, library rescan, and persisted-tree assertions remain.
+Log: `build/pr362-reader-repeat-system.log`.
+
+Two API 31 attempts encountered a System UI ANR before reaching the picker.
+Their reports retain that environment failure.
+After System UI recovered, the picker passed in 64.837 seconds.
+Log: `build/pr362-reader-startup-api31-healthy.log`.
+The ordered API 36 library and picker group passed both tests in 63.863 seconds.
+Log: `build/pr362-reader-startup-api36.log`.
+Both successful parsers returned zero with complete records, no failures, and no skips.
+The test APK and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-reader-startup-build.log`.
+The UI audit returned zero with zero violations across one Java file.
+Design review: extend the existing bounded readiness wait without changing production behavior or dependencies.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-reader-startup-api31-healthy.log 2>&1'
+adb -s emulator-5558 install -r build/pr362-reader-startup-test.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-reader-startup-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/reader/library/ReaderLibrarySafPickerInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```
