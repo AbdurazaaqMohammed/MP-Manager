@@ -261,7 +261,16 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
             clickButton(instrumentation, consent, android.R.id.button1);
             long deadline = SystemClock.uptimeMillis() + 180_000;
             while (ready.get() == 0 && SystemClock.uptimeMillis() < deadline) Thread.sleep(200);
-            assertEquals("Verified download runs the callback once", 1, ready.get());
+            String[] messages = {""};
+            instrumentation.runOnMainSync(() -> {
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    if (ownerActivity(root) != host || !root.isShown()) continue;
+                    TextView message = root.findViewById(android.R.id.message);
+                    if (message != null) messages[0] += " " + message.getText();
+                }
+            });
+            assertEquals("Verified download runs the callback once. Dialog messages:" + messages[0],
+                    1, ready.get());
             assertTrue("Normal download installs a verified binary", Aapt2BinaryManager.isReady(context));
         } finally {
             if (hadBinary) {

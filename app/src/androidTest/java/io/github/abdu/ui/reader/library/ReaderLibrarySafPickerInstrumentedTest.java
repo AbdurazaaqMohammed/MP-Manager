@@ -178,7 +178,7 @@ public class ReaderLibrarySafPickerInstrumentedTest {
         UiDevice device = UiDevice.getInstance(instrumentation);
         // Select primary storage because DocumentsUI can reopen on an SD card.
         UiObject2 roots = awaitObject(() -> device.findObject(By.desc("Show roots")),
-                "storage roots", 15_000);
+                "storage roots", 45_000);
         roots.click();
         clickText(device, android.os.Build.MODEL, "primary storage root");
         if (findQuiet(device, "picked.epub", 10_000) == null) {

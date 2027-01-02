@@ -34,10 +34,7 @@ Run `git log --all -- docs/<file-name>` to read a deleted document.
 
 ## Pull request records
 
-- `PR_362_FOLLOW_UP_FIXES.md`: the repairs after the PR #362 review. The
-  repairs merged. Device acceptance continued.
-- `PR_362_REPAIR_RESULTS.md`: the results of those repairs. The limits are
-  in the merged PR text.
+
 - `PR_363_REVIEW.md`: the review of PR #363. The PR changed the terminal
   shell. It added one shell per activity, a bounded transcript, and
   domain-layer history rules.

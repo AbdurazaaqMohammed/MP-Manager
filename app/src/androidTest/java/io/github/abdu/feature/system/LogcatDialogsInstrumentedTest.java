@@ -109,7 +109,11 @@ public class LogcatDialogsInstrumentedTest {
         hintsBefore = new HashMap<>(hintPrefs.getAll());
         assertTrue(hintPrefs.edit().putBoolean(EditorLongPressHints.prefKey("logcat"), true).commit());
         assertTrue(prefs.edit().putString("working_mode", "non_root")
-                .remove(LogcatService.PREF_KEEP_RUNNING).remove(LogcatService.PREF_AUTO_START).commit());
+                .remove(LogcatService.PREF_KEEP_RUNNING).remove(LogcatService.PREF_AUTO_START)
+                .putBoolean(LogcatService.PREF_CRASH_JAVA, false)
+                .putBoolean(LogcatService.PREF_CRASH_JNI, false)
+                .putBoolean(LogcatService.PREF_CRASH_ANR, false).commit());
+        instrumentation.runOnMainSync(LogcatService::clearCrashes);
         instrumentation.runOnMainSync(() -> ThemePacks.deactivate(context));
 
         fontFile = Files.createTempFile(context.getCacheDir().toPath(), "logcat-dialog-font-", ".ttf").toFile();
@@ -131,6 +135,7 @@ public class LogcatDialogsInstrumentedTest {
                 restorePreferences(prefs, defaultsBefore);
                 restorePreferences(packPrefs, packsBefore);
                 restorePreferences(hintPrefs, hintsBefore);
+                instrumentation.runOnMainSync(() -> LogcatService.applyCrashTypePrefs(context));
                 instrumentation.runOnMainSync(() -> {
                     ThemePacks.invalidateCachedSnapshot();
                     AppFont.invalidate();

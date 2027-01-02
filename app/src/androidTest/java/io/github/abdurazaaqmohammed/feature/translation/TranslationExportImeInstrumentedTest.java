@@ -28,6 +28,8 @@ import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
@@ -51,6 +53,23 @@ public class TranslationExportImeInstrumentedTest {
     private TranslationModeActivity host;
     private AlertDialog export;
     private int originalBarTop;
+    private String savedHardwareKeyboardIme;
+
+    @Before public void prepareKeyboard() throws Exception {
+        assertTrue(context.getPackageName().endsWith(".editorregression"));
+        savedHardwareKeyboardIme = device.executeShellCommand(
+                "settings get secure show_ime_with_hard_keyboard").trim();
+        if (!"1".equals(savedHardwareKeyboardIme)) {
+            device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1");
+        }
+    }
+
+    @After public void restoreKeyboard() throws Exception {
+        if (savedHardwareKeyboardIme == null) return;
+        device.executeShellCommand("null".equals(savedHardwareKeyboardIme)
+                ? "settings delete secure show_ime_with_hard_keyboard"
+                : "settings put secure show_ime_with_hard_keyboard " + savedHardwareKeyboardIme);
+    }
 
     @Test public void exportAndFolderPickerStayUsableAboveKeyboard() throws Exception {
         assertTrue(context.getPackageName().endsWith(".editorregression"));
