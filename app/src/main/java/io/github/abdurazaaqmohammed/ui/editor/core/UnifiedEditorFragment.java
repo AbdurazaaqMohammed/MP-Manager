@@ -1252,7 +1252,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         try {
             String baseName = ThemePackEditorColors.baseThemeAssetName(context);
             boolean isDark = baseName.startsWith("dark");
-            java.util.Map<String, String> customColors = scope != null
+            java.util.Map<String, String> customColors = scope != null && EditorColorSchemes.useSyntaxColors(context)
                     ? io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.loadThemeColors(context, scope, isDark)
                     : java.util.Collections.emptyMap();
             org.eclipse.tm4e.core.registry.IThemeSource merged =

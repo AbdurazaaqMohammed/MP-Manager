@@ -34,6 +34,7 @@ public final class EditorColorSchemes {
         return switch (key) {
             case EditorThemeChoice.GRAY_KEY -> new SchemeDarcula();
             case EditorThemeChoice.BLACK_KEY -> new SchemeBlack();
+            case EditorThemeChoice.WHITE_KEY -> new SchemeWhite();
             case "ecl" -> new SchemeEclipse();
             case "vs" -> new SchemeVS2019();
             case "gh" -> new SchemeGitHub();

@@ -2560,6 +2560,8 @@ Strings are sent to the external service you configured.</string>
     <string name="edpref_word_wrap_summary">Wrap long lines to fit the screen</string>
     <string name="edpref_syntax_highlight">Syntax Highlighting</string>
     <string name="edpref_syntax_highlight_summary">Enable syntax highlighting for code files</string>
+    <string name="edpref_use_syntax_colors">Use Syntax File Colors</string>
+    <string name="edpref_use_syntax_colors_summary">Use colors and text styles defined by imported syntax files instead of the editor theme</string>
     <string name="edpref_editing">Editing Settings</string>
     <string name="edpref_tab_size">Tab Size</string>
     <string name="edpref_tab_size_summary">Number of spaces for a tab</string>
