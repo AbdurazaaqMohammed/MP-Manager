@@ -741,6 +741,7 @@
                android:enabled="true"
                android:exported="false"
                android:foregroundServiceType="mediaProjection" />
+            <receiver android:name="io.github.abdurazaaqmohammed.ui.system.adb.AdbPairingReceiver" android:exported="false" />
             <receiver android:name="io.github.abdurazaaqmohammed.mcp.McpStopReceiver" android:exported="false" />
             <receiver android:name="io.github.abdurazaaqmohammed.ui.main.StopReceiver" android:exported="false" />
             <receiver android:name="io.github.abdurazaaqmohammed.ui.main.CopyReceiver" android:exported="false" />

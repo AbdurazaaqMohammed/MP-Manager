@@ -94,7 +94,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/NativeRootManager.java", 1102);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/PrivilegedInstaller.java", 616);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/RootManager.java", 2577);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/ShizukuManager.java", 1483);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/ShizukuManager.java", 1481);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/ipc/ShizukuFileService.java", 904);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/NativeReLibraries.java", 754);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscCompareEngine.java", 1010);

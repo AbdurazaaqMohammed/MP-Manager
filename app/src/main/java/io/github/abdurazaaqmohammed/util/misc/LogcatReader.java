@@ -202,8 +202,10 @@ public final class LogcatReader {
                             PrivilegeManager.Root.suBinary(appContext), "-c", "logcat -v uid -v epoch"});
                     break;
                 case SHIZUKU:
-                    proc = new ShizukuProcessFactory()
-                            .newProcess(new String[]{"logcat", "-v", "uid", "-v", "epoch"}, null, "/");
+                    proc = io.github.abdurazaaqmohammed.privilege.api.AdbAccess.supported()
+                            ? io.github.abdurazaaqmohammed.privilege.api.AdbAccess.start("logcat -v uid -v epoch")
+                            : new ShizukuProcessFactory().newProcess(
+                                    new String[]{"logcat", "-v", "uid", "-v", "epoch"}, null, "/");
                     break;
                 default:
                     proc = Runtime.getRuntime().exec(new String[]{"logcat", "-v", "uid", "-v", "epoch"});

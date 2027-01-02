@@ -459,6 +459,12 @@ dependencies {
     implementation 'com.github.axet:djvulibre:0.1.4'
     implementation 'com.caverock:androidsvg-aar:1.4'
     implementation 'com.google.re2j:re2j:1.8'
+    // Built-in ADB over Wireless debugging (Apache-2.0 option). Conscrypt
+    // provides the TLS keying material that pairing needs.
+    implementation('com.github.MuntashirAkon:libadb-android:3.1.1') {
+        exclude group: 'org.bouncycastle', module: 'bcprov-jdk15to18'
+    }
+    implementation 'org.conscrypt:conscrypt-android:2.5.3'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'net.sf.kxml:kxml2:2.3.0'
     testImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
