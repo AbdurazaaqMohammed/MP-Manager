@@ -11,19 +11,14 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
-
 import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -33,18 +28,14 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.MinimizedEditors;
-import io.github.abdu.re.api.EditorNavigation;
 import io.github.abdu.re.api.EditorNavigationHolder;
-import io.github.abdu.app.UiPortsEditor;
 import io.github.abdu.domain.editor.arsc.ArscDataPort;
 import io.github.abdu.re.api.ArscTranslationService.AddConfigResult;
 import io.github.abdu.re.api.ArscTranslationService.ConfigEntry;
 import io.github.abdu.re.api.ReGatewayHolder;
 import io.github.abdu.ui.editor.arsc.DictionaryUiHelper;
-import io.github.abdu.ui.common.components.ListPageScaffold;
 import io.github.abdu.ui.common.components.MpFields;
 import io.github.abdu.ui.common.base.BaseActivity;
 import io.github.abdu.ui.common.base.BaseDialog;
@@ -53,12 +44,15 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.common.util.UiButtons;
 import io.github.abdu.ui.common.util.PopupMenus;
-import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.util.io.ProgressManager;
 import io.github.abdu.util.io.TransferCancelledException;
 import io.github.abdu.util.misc.AppExecutors;
 import io.github.abdu.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
+
+
+
+
 
 /**
  * MT-Manager-style {@code resources.arsc} Translation Mode entry screen: lists string
@@ -68,8 +62,8 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
  */
 public class ArscTranslationActivity extends BaseActivity {
 
-    private static final AtomicLong SESSION_SEQ = new AtomicLong(1L);
-    private static final ConcurrentHashMap<Long, ArscDataPort> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
+    static final AtomicLong SESSION_SEQ = new AtomicLong(1L);
+    static final ConcurrentHashMap<Long, ArscDataPort> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
     private static final Set<Long> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
 
     static {
@@ -85,87 +79,26 @@ public class ArscTranslationActivity extends BaseActivity {
             DIRTY_SESSIONS.add(sessionId);
         }
     }
-    private MaterialToolbar toolbar;
-    private RecyclerView recyclerView;
-    private ConfigListAdapter adapter;
-    private final List<ConfigEntry> configs = new ArrayList<>();
+    MaterialToolbar toolbar;
+    RecyclerView recyclerView;
+    ConfigListAdapter adapter;
+    final List<ConfigEntry> configs = new ArrayList<>();
 
-    private long mySessionId;
-    private ArscDataPort data;
-    private File arscFile;
-    private File apkFile;
-    private String zipEntryPath;
-    private String sourceFilePath;
-    private boolean dirty;
-    private boolean savedThisSession;
+    long mySessionId;
+    ArscDataPort data;
+    File arscFile;
+    File apkFile;
+    String zipEntryPath;
+    String sourceFilePath;
+    boolean dirty;
+    boolean savedThisSession;
 
-    private ActivityResultLauncher<Intent> editorLauncher;
+    ActivityResultLauncher<Intent> editorLauncher;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        Intent launch = getIntent();
-        String arscPath = launch.getStringExtra("path");
-        String apkPath = launch.getStringExtra("apkPath");
-        zipEntryPath = launch.getStringExtra("zipEntryPath");
-        sourceFilePath = launch.getStringExtra("sourceFilePath");
-        if (arscPath == null || arscPath.isEmpty()) {
-            feedback(getString(R.string.file_no_longer_available));
-            finish();
-            return;
-        }
-        arscFile = new File(arscPath);
-        apkFile = (apkPath == null || apkPath.isEmpty()) ? null : new File(apkPath);
-
-        if (savedInstanceState != null) {
-            savedThisSession = savedInstanceState.getBoolean("arsc_saved_this_session", false);
-        }
-
-        editorLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        int applied = result.getData().getIntExtra(
-                                EditorNavigation.EXTRA_ARSC_APPLIED_COUNT, 0);
-                        boolean savedToDisk = result.getData().getBooleanExtra(
-                                EditorNavigation.EXTRA_ARSC_SAVED_TO_DISK, false);
-                        if (savedToDisk) {
-                            dirty = false;
-                            savedThisSession = true;
-                            loadArsc();
-                        } else if (applied > 0) {
-                            dirty = true;
-                            updateToolbarSubtitle();
-                            refreshConfigList();
-                        }
-                    }
-                });
-
-        ListPageScaffold scaffold = ListPageScaffold.bind(this, getString(R.string.translation_mode));
-        toolbar = scaffold.toolbar();
-        toolbar.setSubtitle(arscFile.getName());
-        setSupportActionBar(scaffold.toolbar());
-        scaffold.setOnUp(this::confirmExit);
-
-        recyclerView = scaffold.list();
-        recyclerView.setVisibility(View.VISIBLE);
-        scaffold.emptyView().setVisibility(View.GONE);
-        recyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
-        adapter = new ConfigListAdapter();
-        recyclerView.setAdapter(adapter);
-        ParkedArscTranslationState parked = takeParkedState(ParkedArscTranslationState.class);
-        if (parked != null && parked.data != null) {
-            data = parked.data;
-            mySessionId = parked.sessionId != 0L ? parked.sessionId : SESSION_SEQ.getAndIncrement();
-            ACTIVE_SESSIONS.put(mySessionId, data);
-            dirty = parked.dirty;
-            savedThisSession = parked.savedThisSession;
-            refreshConfigList();
-            updateToolbarSubtitle();
-        } else {
-            loadArsc();
-        }
+        ArscTranslationSetupOps.onCreate(this, savedInstanceState);
     }
 
     @Override
@@ -189,7 +122,7 @@ public class ArscTranslationActivity extends BaseActivity {
         return new ParkedArscTranslationState(data, mySessionId, dirty, savedThisSession);
     }
 
-    private static final class ParkedArscTranslationState implements MinimizedEditors.ParkedState {
+    static final class ParkedArscTranslationState implements MinimizedEditors.ParkedState {
         final ArscDataPort data;
         final long sessionId;
         final boolean dirty;
@@ -216,63 +149,13 @@ public class ArscTranslationActivity extends BaseActivity {
     // remains visible while the modal dialog stays open (TranslationMode
     // precedent). This programmatic layout has no bottom bar, so MpFeedback
     // falls back to Toast presentation.
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
         MpFeedback.show(this, message, findViewById(R.id.bottomBar));
     }
+    ParkedArscTranslationState takeParkedStateCompat() { return takeParkedState(ParkedArscTranslationState.class); }
 
-    private void loadArsc() {
-        ProgressManager pm = new ProgressManager(this, false)
-                .setOperation(R.string.loading)
-                .setText(getString(R.string.loading))
-                .setProgress(0, 100)
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            try {
-                pm.control().checkpoint();
-                pm.setProgress(10, 100);
-                ArscDataPort loaded = UiPortsEditor.arscDataLoader().load(arscFile, apkFile, zipEntryPath);
-                pm.control().checkpoint();
-                pm.setProgress(70, 100);
-                List<ConfigEntry> entries = ReGatewayHolder.gateway().arscTranslationService().listStringConfigs(loaded.table());
-                pm.setProgress(100, 100);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    data = loaded;
-                    if (mySessionId == 0L) {
-                        mySessionId = SESSION_SEQ.getAndIncrement();
-                    }
-                    ACTIVE_SESSIONS.put(mySessionId, loaded);
-                    configs.clear();
-                    configs.addAll(entries);
-                    adapter.notifyDataSetChanged();
-                    updateToolbarSubtitle();
-                    if (entries.isEmpty()) {
-                        feedback(getString(R.string.arsc_translation_no_strings));
-                    } else {
-                        EditorLongPressHints.showMinimizeOnlyHint(
-                                ArscTranslationActivity.this, "arsc_translation", R.string.translation_mode);
-                    }
-                });
-            } catch (Exception | OutOfMemoryError e) {
-                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(this, this::finish);
-                    return;
-                }
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    new ErrorUtil(this).showError(e);
-                    finish();
-                });
-            } finally {
-                pm.onFinished();
-                pm.dismiss();
-            }
-        });
-        pm.bindFuture(future);
-    }
-
-    private void refreshConfigList() {
+    void refreshConfigList() {
         if (data == null || data.table() == null) return;
         List<ConfigEntry> updated = ReGatewayHolder.gateway().arscTranslationService().listStringConfigs(data.table());
         configs.clear();
@@ -280,7 +163,7 @@ public class ArscTranslationActivity extends BaseActivity {
         adapter.notifyDataSetChanged();
     }
 
-    private void updateToolbarSubtitle() {
+    void updateToolbarSubtitle() {
         if (getSupportActionBar() == null) return;
         String base = arscFile != null ? arscFile.getName() : "resources.arsc";
         getSupportActionBar().setSubtitle(dirty ? (base + " *") : base);
@@ -571,7 +454,7 @@ public class ArscTranslationActivity extends BaseActivity {
         pm.bindFuture(future);
     }
 
-    private void confirmExit() {
+    void confirmExit() {
         if (!dirty) {
             finishWithApkResult();
             return;
@@ -603,9 +486,7 @@ public class ArscTranslationActivity extends BaseActivity {
                     try {
                         ReGatewayHolder.gateway().arscWriteBackService().writeBack(this, data.arscFile(), sourceFilePath);
                         AppExecutors.runOnUiIfAlive(this, this::finish);
-                    } catch (Exception e) {
-                        AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
-                    }
+                    } catch (Exception e) { AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e)); }
                 });
                 return;
             }
@@ -634,7 +515,7 @@ public class ArscTranslationActivity extends BaseActivity {
         confirmExit();
     }
 
-    private final class ConfigListAdapter extends RecyclerView.Adapter<ConfigListAdapter.Holder> {
+    final class ConfigListAdapter extends RecyclerView.Adapter<ConfigListAdapter.Holder> {
 
         @NonNull
         @Override

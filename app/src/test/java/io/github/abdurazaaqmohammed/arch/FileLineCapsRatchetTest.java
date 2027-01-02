@@ -240,7 +240,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/database/RealmViewerActivity.java", 1254);
         FROZEN_CAPS.put("io/github/abdu/ui/dumper/PartitionDumperDialog.java", 925);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/arsc/ArscTextActivity.java", 958);
-        FROZEN_CAPS.put("io/github/abdu/ui/editor/arsc/ArscTranslationActivity.java", 716);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/core/HangingIndentWordwrapLayout.java", 1139);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/core/TextActionWindow.java", 1245);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/TranslationModeActivity.java", 2750);
