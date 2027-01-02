@@ -242,22 +242,23 @@ public final class CortexBackupManager {
         }
         File tar = new File(cortexDir, RESTORE_TAR_NAME);
         report(new Status(Phase.RESTORING, 0, 0, null));
-        gunzip(resolver.openInputStream(source), tar);
-
-        String manifest = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.MANIFEST_ENTRY);
-        if (manifest == null) {
-            throw new IOException("the picked file is not a Cortex terminal backup");
-        }
-        Properties meta = new Properties();
-        meta.load(new StringReader(manifest));
-        String format = meta.getProperty("format");
-        if (!String.valueOf(CortexBackupArchive.FORMAT_VERSION).equals(format)) {
-            throw new IOException("backup format " + format + " is not supported");
-        }
-        String prefsText = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.PREFS_ENTRY);
-        String historyText = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.HISTORY_ENTRY);
-
         try {
+            gunzip(resolver.openInputStream(source), tar);
+
+            String manifest = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.MANIFEST_ENTRY);
+            if (manifest == null) {
+                throw new IOException("the picked file is not a Cortex terminal backup");
+            }
+            Properties meta = new Properties();
+            meta.load(new StringReader(manifest));
+            String format = meta.getProperty("format");
+            if (!String.valueOf(CortexBackupArchive.FORMAT_VERSION).equals(format)) {
+                throw new IOException("backup format " + format
+                        + " is not supported; make a fresh backup with this version");
+            }
+            String prefsText = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.PREFS_ENTRY);
+            String historyText = CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.HISTORY_ENTRY);
+
             File staging = CortexRootfsPaths.resolveInside(cortexDir, CortexRootfsPaths.STAGING_DIR_NAME);
             deleteTree(staging);
             if (!staging.mkdirs() && !staging.isDirectory()) {
@@ -295,7 +296,8 @@ public final class CortexBackupManager {
             }
             restoreMetadata(app, historyText, prefsText);
         } finally {
-            // A restore of a large environment leaves a large plain tar behind; drop it always.
+            // A restore of a large environment leaves a large plain tar behind; drop it always,
+            // including when validation rejects the archive.
             tar.delete();
         }
         report(new Status(Phase.DONE, 0, 0, null));

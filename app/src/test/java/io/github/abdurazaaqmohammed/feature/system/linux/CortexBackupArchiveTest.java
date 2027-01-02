@@ -44,7 +44,10 @@ public final class CortexBackupArchiveTest {
 
                 @Override
                 public int permissions(File file) {
-                    return file.isDirectory() ? 0755 : 0644;
+                    if (file.isDirectory()) return 0755;
+                    // Executables in the sample tree keep their bit, like a real rootfs.
+                    return file.getName().equals("apt") || file.getName().equals("sh")
+                            ? 0755 : 0644;
                 }
             };
 
@@ -55,11 +58,11 @@ public final class CortexBackupArchiveTest {
         write(history, "ls -l\nuname -a\n");
 
         ByteArrayOutputStream gzipped = new ByteArrayOutputStream();
-        CortexBackupArchive.build(rootfs, history, "format=1\nabi=arm64-v8a\n", "font_size=13",
+        CortexBackupArchive.build(rootfs, history, "format=2\nabi=arm64-v8a\n", "font_size=13\n",
                 ATTRIBUTES, gzipped, 0, null, new AtomicBoolean(false));
 
         File tar = gunzipToTar(gzipped.toByteArray());
-        assertEquals("format=1\nabi=arm64-v8a\n",
+        assertEquals("format=2\nabi=arm64-v8a\n",
                 CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.MANIFEST_ENTRY));
         assertEquals("font_size=13\n",
                 CortexBackupArchive.readMetaEntry(tar, CortexBackupArchive.PREFS_ENTRY));
@@ -73,7 +76,7 @@ public final class CortexBackupArchiveTest {
         File rootfs = sampleRootfs();
 
         ByteArrayOutputStream gzipped = new ByteArrayOutputStream();
-        CortexBackupArchive.build(rootfs, null, "format=1", null,
+        CortexBackupArchive.build(rootfs, null, "format=2", null,
                 ATTRIBUTES, gzipped, 0, null, new AtomicBoolean(false));
 
         List<String> names = new ArrayList<>();
@@ -88,21 +91,48 @@ public final class CortexBackupArchiveTest {
         }
         assertTrue(names.contains("rootfs/etc/os-release"));
         assertTrue(names.contains("rootfs/usr/bin/apt"));
-        assertTrue(names.contains("rootfs/bin/sh/")); // Directories end with a slash.
+        assertTrue(names.contains("rootfs/bin/")); // Directories end with a slash.
+        assertTrue(names.contains("rootfs/bin/sh"));
         int linkIndex = names.indexOf("rootfs/bin/sh_link");
         assertTrue(linkIndex >= 0);
         assertEquals("sh", links.get(linkIndex)); // Relative targets stay untouched.
         int absoluteIndex = names.indexOf("rootfs/absolute");
         assertTrue(absoluteIndex >= 0);
-        // /etc/passwd seen from rootfs/absolute must become a relative path inside the tree.
-        assertEquals("../../etc/passwd", links.get(absoluteIndex));
+        // /etc/passwd seen from the rootfs root must stay inside the tree: the archive prefix
+        // is a namespace, so the rewrite must not treat it as a directory level.
+        assertEquals("etc/passwd", links.get(absoluteIndex));
+    }
+
+    @Test
+    public void executableBitsSurviveTheRoundTrip() throws IOException {
+        File rootfs = sampleRootfs();
+
+        ByteArrayOutputStream gzipped = new ByteArrayOutputStream();
+        CortexBackupArchive.build(rootfs, null, "format=2", null,
+                ATTRIBUTES, gzipped, 0, null, new AtomicBoolean(false));
+
+        java.util.Map<String, Integer> modes = new java.util.HashMap<>();
+        TarArchiveEntry entry;
+        try (TarArchiveInputStream entries = new TarArchiveInputStream(
+                new GZIPInputStream(new ByteArrayInputStream(gzipped.toByteArray())))) {
+            while ((entry = entries.getNextEntry()) != null) {
+                modes.put(entry.getName(), entry.getMode());
+            }
+        }
+        Integer apt = modes.get("rootfs/usr/bin/apt");
+        Integer release = modes.get("rootfs/etc/os-release");
+        assertNotNull(apt);
+        assertNotNull(release);
+        // A binary that loses its executable bit is not runnable after a restore.
+        assertTrue("the executable bit must travel with the file", (apt & 0100) != 0);
+        assertTrue("a data file must stay non-executable", (release & 0100) == 0);
     }
 
     @Test
     public void progressTracksUncompressedBytes() throws IOException {
         File rootfs = sampleRootfs();
         long[] seen = new long[1];
-        CortexBackupArchive.build(rootfs, null, "format=1", null, ATTRIBUTES,
+        CortexBackupArchive.build(rootfs, null, "format=2", null, ATTRIBUTES,
                 new ByteArrayOutputStream(),
                 0, (bytes, total) -> seen[0] = bytes, new AtomicBoolean(false));
         assertTrue(seen[0] > 0);

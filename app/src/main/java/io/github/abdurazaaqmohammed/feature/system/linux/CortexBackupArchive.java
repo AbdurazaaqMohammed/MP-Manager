@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.domain.system.linux.CortexRootfsPaths;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
+import org.apache.commons.compress.archivers.tar.TarConstants;
 
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -32,8 +33,12 @@ final class CortexBackupArchive {
     static final String HISTORY_ENTRY = "meta/history";
     static final String PREFS_ENTRY = "meta/prefs";
     static final String ROOTFS_PREFIX = "rootfs/";
-    /** Archive format version; restore refuses anything it does not understand. */
-    static final int FORMAT_VERSION = 1;
+    /**
+     * Archive format version; restore refuses anything it does not understand.
+     * Version 2 is the first one whose link entries carry a real symlink type flag and
+     * whose files keep their executable bits, so version 1 archives must not be restored.
+     */
+    static final int FORMAT_VERSION = 2;
 
     /** File metadata the archive needs; the production implementation asks the OS. */
     interface FileAttributes {
@@ -72,8 +77,9 @@ final class CortexBackupArchive {
             long written = 0;
             written += putText(archive, MANIFEST_ENTRY, manifest);
             written += putText(archive, PREFS_ENTRY, prefs);
-            if (historyFile.isFile()) {
-                written += putFile(archive, HISTORY_ENTRY, historyFile, buffer);
+            if (historyFile != null && historyFile.isFile()) {
+                written += putFile(archive, HISTORY_ENTRY, historyFile,
+                        TarArchiveEntry.DEFAULT_FILE_MODE, buffer);
             }
             written += putTree(archive, ROOTFS_PREFIX, rootfs, rootfs, attributes, buffer,
                     cancelled, progress, total);
@@ -105,17 +111,18 @@ final class CortexBackupArchive {
                 continue;
             }
             if (!child.isFile()) continue; // Devices and sockets are not portable in a tar.
-            written += putFile(archive, name, child, buffer);
+            // The real permission bits must travel with the file: apt-installed binaries
+            // would otherwise come back 0644 and stop being runnable after a restore.
+            written += putFile(archive, name, child, entryMode(child, attributes, false), buffer);
             if (progress != null) progress.onProgress(written, total);
         }
         return written;
     }
 
-    private static long putFile(TarArchiveOutputStream archive, String name, File file,
+    private static long putFile(TarArchiveOutputStream archive, String name, File file, int mode,
                                 byte[] buffer) throws IOException {
         try (InputStream in = new FileInputStream(file)) {
-            putEntry(archive, name, file.length(), TarArchiveEntry.DEFAULT_FILE_MODE, null, in,
-                    buffer);
+            putEntry(archive, name, file.length(), mode, null, in, buffer);
         }
         return file.length();
     }
@@ -137,13 +144,22 @@ final class CortexBackupArchive {
     private static void putEntry(TarArchiveOutputStream archive, String name, long size, int mode,
                                  String linkName, InputStream content, byte[] buffer)
             throws IOException {
-        TarArchiveEntry entry = new TarArchiveEntry(name, true);
+        // The entry type must be spelled out: an entry built from just a name defaults to a
+        // regular file, so a link entry would carry the wrong type flag and the extractor
+        // would create empty files instead of the links the rootfs needs.
+        byte linkFlag = linkName != null ? TarConstants.LF_SYMLINK
+                : name.endsWith("/") ? TarConstants.LF_DIR : TarConstants.LF_NORMAL;
+        TarArchiveEntry entry = new TarArchiveEntry(name, linkFlag, true);
         entry.setSize(size);
         entry.setMode(mode);
         if (linkName != null) {
             // The native extractor's guard rejects link targets outside the rootfs; absolute
-            // targets are spelled relative exactly like the base image install does.
-            entry.setLinkName(CortexRootfsPaths.relativeLink(name, linkName));
+            // targets are spelled relative exactly like the base image install does. The
+            // computation expects a rootfs-relative entry name, so the archive prefix is
+            // stripped first: it is a namespace, not a directory level of the tree.
+            String treeName = name.startsWith(ROOTFS_PREFIX)
+                    ? name.substring(ROOTFS_PREFIX.length()) : name;
+            entry.setLinkName(CortexRootfsPaths.relativeLink(treeName, linkName));
         }
         archive.putArchiveEntry(entry);
         if (content != null) {
