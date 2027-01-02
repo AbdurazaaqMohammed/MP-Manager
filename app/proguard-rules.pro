@@ -288,3 +288,7 @@
 -keep class io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper {
     java.lang.String displayPath();
 }
+
+# Built-in ADB: SPAKE2 is JNI, and libadb reaches Conscrypt by reflection.
+-keep class io.github.muntashirakon.crypto.** { *; }
+-keep class org.conscrypt.** { *; }

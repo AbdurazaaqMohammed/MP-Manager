@@ -31,6 +31,7 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
 | --- | --- | --- | --- | --- | --- |
 | Privileged operations | `PrivilegeManager` | `app/src/main/java/io/github/abdurazaaqmohammed/privilege/api/PrivilegeManager.java` | Run root, Shizuku and installer operations | Direct `su` or `sh` calls | The `PrivilegeManager` mirrors |
+| Built-in ADB | `AdbAccess` | `app/src/main/java/io/github/abdurazaaqmohammed/privilege/api/AdbAccess.java` | Pair, connect and start shell processes over Wireless debugging | A second ADB client or connection state | `AdbClient` implementations |
 
 ## Remote files — feature.files.network
 

@@ -111,6 +111,7 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        io.github.abdurazaaqmohammed.privilege.api.AdbAccess.init(this);
         AppExecutors.io().execute(() ->
                 io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateAllLegacy(this));
         LanguagePacks.sync(this);

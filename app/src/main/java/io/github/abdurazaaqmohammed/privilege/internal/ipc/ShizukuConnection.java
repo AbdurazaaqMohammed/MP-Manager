@@ -13,6 +13,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import rikka.shizuku.Shizuku;
 
 public final class ShizukuConnection {
@@ -64,7 +65,7 @@ public final class ShizukuConnection {
     };
 
     public static synchronized void ensureBackground(Context context) {
-        if (service != null || binding) return;
+        if (AdbAccess.supported() || service != null || binding) return;
         final Context app = context.getApplicationContext();
         try {
             if (Shizuku.isPreV11() || Shizuku.getVersion() < 10) return;

@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import io.github.abdurazaaqmohammed.util.io.DocumentReadCache;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 
@@ -44,7 +45,6 @@ public final class AccessManager {
 
     private AccessManager() {
     }
-
     public static Backend active(Context context) {
         if (context == null) return Backend.NONE;
         // Channel switches are authoritative; Root > Dhizuku > Shizuku.
@@ -64,7 +64,7 @@ public final class AccessManager {
         }
         if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
                 && Build.VERSION.SDK_INT >= 23
-                && ShizukuManager.ready()) {
+                && ShizukuManager.ready() || AdbAccess.connected()) {
             return Backend.SHIZUKU;
         }
         return Backend.NONE;
@@ -310,6 +310,7 @@ public final class AccessManager {
 
     private static boolean canUseShizuku(Context context) {
         try {
+            if (AdbAccess.connected()) return true;
             RootManager rm = RootManager.getInstance(context);
             // Coexistence: the Shizuku file-ops toggle governs its channel
             // independently of the root channel state.
@@ -376,11 +377,10 @@ public final class AccessManager {
             }
             RootManager.getInstance(context).streamToRoot(stagedCopy, originalAbsPath);
         } else if (backend == Backend.SHIZUKU) {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            if (!prefs.getBoolean("shizuku_file_ops", false) || !ShizukuManager.ready()) {
+            if (!canUseShizuku(context)) {
                 throw new IOException("Shizuku file access is disabled or unavailable");
             }
-            if (ShizukuManager.isAllowed(originalAbsPath)) {
+            if (!AdbAccess.connected() && ShizukuManager.isAllowed(originalAbsPath)) {
                 ShizukuManager.streamTo(context, stagedCopy, originalAbsPath);
             } else {
                 ShizukuManager.streamToShell(stagedCopy, originalAbsPath);
@@ -1176,7 +1176,7 @@ public final class AccessManager {
         // Per-channel decision, not the derived legacy mode: root and
         // Shizuku coexist, and either one with its file-ops preference on
         // is enough. The Dhizuku device-owner shell cannot do file ops.
-        if (rootOpsEnabled(context)) return true;
+        if (AdbAccess.connected() || rootOpsEnabled(context)) return true;
         if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)) {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             if (prefs.getBoolean("shizuku_file_ops", false)) return true;
@@ -1199,7 +1199,7 @@ public final class AccessManager {
                 return rootOpsEnabled(context);
             }
             if (backend == Backend.SHIZUKU) {
-                return ShizukuManager.ready() && ShizukuShell.isGranted();
+                return ShizukuShell.isGranted();
             }
             return false;
         } catch (Throwable e) {

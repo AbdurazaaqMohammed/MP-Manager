@@ -194,7 +194,7 @@ public class StorageDocumentsProvider extends DocumentsProvider {
             if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT) {
                 return PrivilegeManager.Root.isRootAvailableCached(context);
             }
-            return PrivilegeManager.Shizuku.ready();
+            return PrivilegeManager.shizukuExplicit().isGranted();
         } catch (Throwable e) {
             return false;
         }

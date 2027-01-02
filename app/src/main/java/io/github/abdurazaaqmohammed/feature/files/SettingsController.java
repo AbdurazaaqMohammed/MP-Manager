@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.system.adb.AdbSettingsRow;
 import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonPickerDialog;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -199,7 +200,6 @@ public class SettingsController {
             host.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
         }
     }
-
 
     private void showInstalledThemes(View button, TextView valueView, MaterialButtonToggleGroup builtIns) {
         button.setEnabled(false);
@@ -3088,7 +3088,7 @@ public class SettingsController {
         LinearLayout groupRootChannel = rootGroup(rootSection.contentGroup, R.id.groupRootChannel);
         LinearLayout groupDhizukuChannel = rootGroup(rootSection.contentGroup, R.id.groupDhizukuChannel);
         LinearLayout groupShizukuChannel = rootGroup(rootSection.contentGroup, R.id.groupShizukuChannel);
-        LinearLayout groupInstall = rootGroup(rootSection.contentGroup, R.id.groupInstall);
+        AdbSettingsRow.attach(rootSection.contentGroup, activity); LinearLayout groupInstall = rootGroup(rootSection.contentGroup, R.id.groupInstall);
         TextView rootStatusTv = rootStatusLine(groupRootChannel, R.id.rootStatusTv);
         TextView dhizukuStatusTv = rootStatusLine(groupDhizukuChannel, R.id.dhizukuStatusTv);
         TextView shizukuStatusTv = rootStatusLine(groupShizukuChannel, R.id.shizukuStatusTv);
@@ -3288,7 +3288,6 @@ public class SettingsController {
             boolean dhizukuOn = appPrefs().isDhizukuChannelEnabled();
             boolean shizukuOn = appPrefs().isShizukuChannelEnabled();
 
-            // Suppress listener feedback while restoring switch states.
             suppressChannelListeners[0] = true;
             rootChannelToggle.setChecked(rootOn);
             dhizukuChannelToggle.setChecked(dhizukuOn);
@@ -3322,7 +3321,7 @@ public class SettingsController {
                 dhizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(dhizukuAvail, dhizukuOn));
             }
             if (shizukuRunning != null) {
-                shizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(shizukuRunning, shizukuOn));
+                shizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(shizukuRunning || Build.VERSION.SDK_INT >= 30, shizukuOn));
             }
             suppressChannelListeners[0] = false;
 
@@ -3470,7 +3469,8 @@ public class SettingsController {
             PrivilegeManager.invalidateRouting();
             appPrefs().refreshWorkingModeMirror();
             applyChannelUi.run();
-            if (checked && Build.VERSION.SDK_INT >= 23) {
+            if (checked && Build.VERSION.SDK_INT >= 30) io.github.abdurazaaqmohammed.ui.system.adb.AdbAccessDialog.show(activity, applyChannelUi::run);
+            else if (checked && Build.VERSION.SDK_INT >= 23) {
                 final Context appCtx = activity.getApplicationContext();
                 AppExecutors.io().execute(() -> {
                     boolean running = PrivilegeManager.Shizuku.isRunning();

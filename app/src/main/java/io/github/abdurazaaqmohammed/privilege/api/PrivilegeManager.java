@@ -224,7 +224,6 @@ public final class PrivilegeManager {
     public static FileOpsSession fileOps(Context context) {
         return new LegacyFileOpsSession(context);
     }
-
     public static InstallerSession installer() {
         return LegacyInstallerSession.INSTANCE;
     }
@@ -268,6 +267,7 @@ public final class PrivilegeManager {
                         && Root.isRootFileOpsEnabled(context)) {
                     return Backend.ROOT;
                 }
+                if (AdbAccess.connected()) return Backend.SHIZUKU;
                 if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
                         && Boolean.TRUE.equals(Shizuku.peekRunningCached())
                         && Boolean.TRUE.equals(Shizuku.peekPermissionCached())

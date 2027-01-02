@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuShell;
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.ShizukuTraversablePaths;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
@@ -175,7 +176,11 @@ public class ShizukuFile extends File {
                 return new ShizukuListingCache.FetchResult(null, false);
             }
             LsListingSupport.ParsedListing parsed = LsListingSupport.parseSinglePassOutput(path, r.stdout, true);
-            if (parsed.files == null && !r.success && !parsed.traversableFallback) {
+            // A failed command with no entries is an error, not an empty folder.
+            boolean failed = !r.success && !parsed.traversableFallback
+                    && (parsed.files == null || parsed.files.length == 0);
+            AdbAccess.setReadError(failed ? r.stderr : null);
+            if (failed) {
                 return new ShizukuListingCache.FetchResult(null, false);
             }
             return new ShizukuListingCache.FetchResult(parsed.files, parsed.traversableFallback);

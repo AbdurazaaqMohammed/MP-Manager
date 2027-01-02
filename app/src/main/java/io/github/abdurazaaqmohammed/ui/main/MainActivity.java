@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.ui.system.adb.AdbAccessDialog;
+import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UpdateController;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -90,7 +92,6 @@ import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 
-
 import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStoragePerm;
 
 import android.Manifest;
@@ -147,7 +148,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-
 
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.NotificationManagerCompat;
@@ -3138,7 +3138,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
 
         if (files == null || (files.length == 0 && !canWriteNormally(folder))) {
-            if (fileEngine == PrivilegeManager.Backend.SHIZUKU && restrictedAppData && !PrivilegeManager.Shizuku.ready()) {
+            if (fileEngine != PrivilegeManager.Backend.ROOT && restrictedAppData && (!PrivilegeManager.shizukuExplicit().isGranted() || AdbAccess.readError() != null)) {
                 AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
                     try {
                         if (isNetworkPaneLoadCurrent(pane1, generation)) showShizukuGuideOnce(folder, pane1);
@@ -4991,6 +4991,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     /** Nudge to install/start/grant Shizuku when the user hits an Android/data folder without it. */
     private void showShizukuGuideOnce(File folder, boolean pane1) {
+        if (AdbAccess.supported()) { AdbAccessDialog.show(this, () -> loadFolderInPane(folder, pane1, false)); return; }
         ShellSession session = PrivilegeManager.shizukuExplicit();
         boolean installed = session.isInstalled(this);
         String message;
@@ -5020,7 +5021,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setNegativeButton(android.R.string.cancel, null));
         DialogUtil.applyAppFont(shizukuDialog);
     }
-
 
     private void bindBottomLongPress(View view, BottomBarButtonId buttonId) {
         if (view == null) return;
