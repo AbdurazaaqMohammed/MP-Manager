@@ -478,8 +478,24 @@ The reader fixture now allows forty-five seconds for the storage-roots control.
 It retains folder selection, library rescan, and persisted-tree assertions.
 The repaired picker passed on API 31 after System UI recovered.
 The ordered library and picker group passed both tests on API 36.
-The remaining full-run failure concerns text comparison fixture readiness.
+The same full run also failed during text comparison fixture readiness.
 
+
+
+
+### Comparison source fixture isolation
+
+PR #411 merged the DocumentsUI wait repair at `0fde83e8c` after CI run `53254570350` passed.
+Its post-merge compliance command returned zero with six passing tests.
+The comparison diagnostic replay completed five methods with four passes and one setup failure.
+Both source files no longer existed when the setup assertion failed.
+MainActivity destruction clears the shared cache, where the fixture stored those files.
+The fixture now stores its four source files in private files and retains explicit cleanup.
+The first repaired class replay passed all five methods.
+The ordered comparison and feedback replay passed all seven methods.
+The current full run predates these fixture repairs and remains separate.
+Its theme editor case failed while checking whether blank-name Save retains the dialog.
+The complete device matrix remains open.
 
 
 ## 3. Repair order

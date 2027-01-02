@@ -55,8 +55,8 @@ public class TextComparisonRegressionTest {
     private Menu menu;
 
     @Before public void prepare() throws Exception {
-        left = File.createTempFile("compare-left-", ".txt", instrumentation.getTargetContext().getCacheDir());
-        right = File.createTempFile("compare-right-", ".txt", instrumentation.getTargetContext().getCacheDir());
+        left = File.createTempFile("compare-left-", ".txt", instrumentation.getTargetContext().getFilesDir());
+        right = File.createTempFile("compare-right-", ".txt", instrumentation.getTargetContext().getFilesDir());
         try (FileOutputStream out = new FileOutputStream(left)) {
             out.write("shared\nold\ntail\n".getBytes(StandardCharsets.UTF_8));
         }
@@ -171,9 +171,9 @@ public class TextComparisonRegressionTest {
                     .putBoolean("word_wrap", true)
                     .commit());
             localLeft = File.createTempFile("compare-recreate-left-", ".txt",
-                    targetContext.getCacheDir());
+                    targetContext.getFilesDir());
             localRight = File.createTempFile("compare-recreate-right-", ".txt",
-                    targetContext.getCacheDir());
+                    targetContext.getFilesDir());
             // 2400 short lines, every 12th differs -> 2400 unified rows,
             // 200 filtered. The filtered list is taller than the viewport by
             // row count, so row 150 can become the first visible row.
