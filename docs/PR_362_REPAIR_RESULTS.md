@@ -5,6 +5,88 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## Completed PR #419 and PR #421 runs
+
+PR #427 merged at `24abb7dbef8671a3ae2427b3c0ed33c26fc60198` after CI run `53318590772` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr427-post-merge-compliance.log`.
+Both earlier full runs completed all 1,207 methods without a process crash.
+Both ADB wrappers returned zero, and both result parsers returned one.
+
+| Source | Device | Passed | Failed | Assumption skips | Seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `7cd2a943b4737a206cc8825dc783d7de5f3aebd7` | emulator-5558 | 1,193 | 4 | 10 | 17,624.828 |
+| `9d7bbd713b83ad1c2d0da160308bd1d1c876df84` | emulator-5556 | 1,195 | 2 | 10 | 13,736.393 |
+
+The PR #419 run failed AAPT2 consent, MuPDF cache extraction, PiP expansion, and DjVu provisioning.
+The PR #421 run failed Black settings rendering and DjVu provisioning.
+Logs: `build/pr362-merged419-full-final.log` and `build/pr362-merged421-full-final.log`.
+Each log has separate JSON and XML reports with the same prefix.
+The identity files retain source commits, APK hashes, device configuration, and prerequisite checks.
+Neither run passed the complete suite.
+
+The PR #421 run passed AAPT2 consent, repaired MuPDF extraction, PiP expansion, Logcat rows, and progress cancellation.
+It passed 133 mapped original failures and failed the original DjVu method.
+Mapping: `build/pr362-original-failures-merged421-mapping.json`.
+The complete PR #416 run separately passed all 134 mappings, with five documented changed-contract limits.
+Do not combine these runs into a passing full-run result.
+
+The PR #423 settings fixture first recorded three passes and one Black surface failure on API 36.
+Log: `build/pr362-settings-real-touch-class-api36.log`.
+The failed screenshot shows a gray page body and a black toolbar.
+Image: `build/pr362-settings-touch-api36-failed-black.png`.
+That failure lacks simultaneous focus and drawable state evidence.
+
+The full settings state diagnostic passed one method in 59.983 seconds with no focused view and touch mode active.
+The minimal state diagnostic passed four methods in 135.318 seconds.
+The final class without diagnostic logging passed four methods in 151.435 seconds.
+Logs: `build/pr362-settings-state36.log`, `build/pr362-settings-minimal-state36.log`, and `build/pr362-settings-final-no-diagnostics-api36.log`.
+All three parsers returned zero with complete records.
+These passes do not resolve the earlier intermittent failure.
+
+The ordered media callback diagnostic completed seven methods: six passed and one failed.
+PiP passed; the settings-chain method failed its settings-button visibility check.
+Log: `build/pr362-pip-callback-ordered-api36.log`.
+The original full-run PiP expansion failure remains unexplained.
+The final source contains no temporary callback diagnostic.
+
+The first reader download diagnostic failed its single DjVu method.
+Its diagnostic file records the pack-download error path without useful exception text.
+The later explicit-error replay passed one method in 30.068 seconds.
+Three bounded repeats also passed their individual DjVu methods.
+These diagnostic APKs included temporary reader error logging, which the final source removes.
+Neither focused passes nor the cache cleanup repair resolves the original intermittent provisioning failure.
+
+The ten assumption skips retain the same conditions as the completed PR #416 run.
+They cover installed binaries, inactive Shizuku, loaded SQLCipher, an absent Arabic OCR model, and fresh-process probes.
+They also cover absent first-run state, the API-specific Wi-Fi help case, unavailable Cortex, and loaded Rive.
+Read the complete JSON reports for exact selectors and assumption messages.
+ARM execution and API 24 certificate-compatible provisioning remain unavailable.
+
+The [portable evidence archive](evidence/pr362-completed421-evidence.zip) contains 55 files and a manifest.
+The archive contains both complete protocols, JSON/XML reports, source identities, mapping, focused results, and the failed settings screenshot.
+Archive integrity and every manifest hash passed verification.
+The archive SHA-256 equals 96eeba0be6e05ae2c219c2ba419d086bdc5f07c003f2682b631bb85c6085dd39.
+
+The combined merged PR #427 run uses emulator-5556 with the settings fixture and cache cleanup repair.
+Source: `24abb7dbef8671a3ae2427b3c0ed33c26fc60198`.
+Identity: `build/pr362-merged427-full-identity.json`.
+App SHA-256: `0fc3209a6feeb0eab208a9e14bef4d1649746f54fe68c184537b0a468e3b43ad`.
+Test SHA-256: `d36e7b38c95f9a4f44600b615839283d429ca0bd6d3fef841a41ac5a375cba08`.
+The run remains incomplete and does not establish complete acceptance.
+
+Executed commands:
+
+```powershell
+python $env:TEMP/opencode/pr362-review/parse-instrumentation.py build/pr362-merged419-full-final.log build/pr362-merged419-full-final
+python $env:TEMP/opencode/pr362-review/parse-instrumentation.py build/pr362-merged421-full-final.log build/pr362-merged421-full-final
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.feature.files.MainSettingsThemeInstrumentedTest build/pr362-settings-final-no-diagnostics-api36
+python build/pr362-djvu-cause-repeats.py
+python build/pr362-bundle-completed421.py
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 480000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-merged427-full.log 2>&1'
+```
+
 ## Reader download cache lifecycle repair
 
 MainActivity cleanup removed the reader download directory during finish and recreation.
