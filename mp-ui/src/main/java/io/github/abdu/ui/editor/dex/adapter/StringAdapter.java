@@ -31,8 +31,6 @@
 
     package io.github.abdu.ui.editor.dex.adapter;
 
-    import android.graphics.Color;
-    import android.view.LayoutInflater;
     import android.view.View;
     import android.view.ViewGroup;
     import android.widget.TextView;
@@ -48,16 +46,11 @@
     import java.util.List;
     import java.util.Map;
     import java.util.Set;
-    import java.util.function.BooleanSupplier;
-    import java.util.function.Consumer;
-    import java.util.function.Function;
-    import java.util.function.Supplier;
     import java.util.regex.PatternSyntaxException;
 
     import io.github.abdurazaaqmohammed.MPManager.R;
     import io.github.abdu.domain.editor.dex.StringFilterRules;
     import io.github.abdu.ui.common.util.AppFont;
-    import io.github.abdu.ui.common.util.Haptics;
 
     /*
      * Author - @developer-krushna
@@ -95,8 +88,6 @@
     private static final int VIEW_TYPE_ITEM = 0;
     private static final int VIEW_TYPE_HEADER = 1;
 
-    private static final int MAX_PREVIEW_CHARS = 240;
-
         static final class SectionHeader {
             final String title;
 
@@ -106,9 +97,9 @@
         }
 
         // Full, unfiltered dataset - kept as a reference to the activity's backing list
-        private final List<String> allStrings;
+        final List<String> allStrings;
         // Subset currently shown (equals allStrings when no filter is active)
-        private List<String> displayedStrings;
+        List<String> displayedStrings;
         // Optional section label per unique string (e.g., XML entry path inside an APK).
         private final Map<String, String> sectionByString = new LinkedHashMap<>();
         // Displayed rows when section headers are enabled; null means displayedStrings directly.
@@ -121,15 +112,15 @@
 
         private final OnStringClickListener listener;
         private OnStringLongClickListener longClickListener;
-        private String currentFilter = null;
-        private FilterSpec currentSpec = null;
-        private PatternSyntaxException lastRegexError = null;
-        private boolean untranslatedOnly;
+        String currentFilter = null;
+        FilterSpec currentSpec = null;
+        PatternSyntaxException lastRegexError = null;
+        boolean untranslatedOnly;
         private OnModifiedCountChangedListener modifiedCountListener;
 
         // multi-select state
-        private boolean selectionMode;
-        private final Set<String> selected = new LinkedHashSet<>();
+        boolean selectionMode;
+        final Set<String> selected = new LinkedHashSet<>();
         private int selectionHighlightColor = 0x66323232;
         private OnSelectionChangedListener selectionListener;
 
@@ -274,7 +265,7 @@
             notifyDataSetChanged();
         }
 
-        private void rebuildDisplayedRows() {
+        void rebuildDisplayedRows() {
             if (sectionByString.isEmpty() || displayedStrings == null || displayedStrings.isEmpty()) {
                 displayedRows = null;
                 return;
@@ -410,7 +401,7 @@
         }
 
         public boolean selectRange(String fromOriginal, String toOriginal) {
-            if (!selectRange(displayedStrings, selected, fromOriginal, toOriginal)) return false;
+            if (!StringAdapterOps.selectRange(displayedStrings, selected, fromOriginal, toOriginal)) return false;
             selectionMode = true;
             notifyDataSetChanged();
             notifySelectionChanged();
@@ -420,7 +411,7 @@
             selected.clear();
             if (selectionMode) exitSelectionMode();
         }
-        private void notifySelectionChanged() {
+        void notifySelectionChanged() {
             if (selectionListener != null) selectionListener.onSelectionChanged(selectionMode, selected.size());
         }
         public void refresh() {
@@ -462,62 +453,7 @@
         }
 
         private void applyCurrentFilter() {
-            lastRegexError = null;
-            FilterSpec spec = currentSpec;
-            currentFilter = spec != null && spec.active ? spec.query : null;
-            boolean hasQuery = spec != null && spec.query != null && !spec.query.isEmpty();
-            boolean hasSpecFilter = spec != null
-                    && (spec.whitelist != null || spec.status != 0 || hasQuery);
-            if (!hasSpecFilter && !untranslatedOnly) {
-                displayedStrings = allStrings;
-                rebuildDisplayedRows();
-                if (selectionMode && !selected.isEmpty()) {
-                    int before = selected.size();
-                    selected.retainAll(allStrings);
-                    if (selected.isEmpty()) {
-                        exitSelectionMode();
-                        notifyCountChanged();
-                        return;
-                    }
-                    if (selected.size() != before) {
-                        notifySelectionChanged();
-                    }
-                }
-                notifyDataSetChanged();
-                notifyCountChanged();
-                return;
-            }
-            List<String> filtered;
-            try {
-                filtered = StringFilterRules.defaultInstance.filterStrings(allStrings,
-                        spec != null, spec != null ? spec.whitelist : null,
-                        spec != null ? spec.status : 0, spec != null ? spec.query : null,
-                        spec != null && spec.matchCase, spec != null && spec.regex,
-                        spec != null && spec.exact, spec != null && spec.exclude,
-                        untranslatedOnly, this::hasTranslation);
-            } catch (PatternSyntaxException e) {
-                // Record the error for the caller.
-                // Do not apply literal matching for a failed regex.
-                // Keep the current list unchanged.
-                lastRegexError = e;
-                return;
-            }
-            displayedStrings = filtered;
-            rebuildDisplayedRows();
-            if (selectionMode && !selected.isEmpty()) {
-                int before = selected.size();
-                selected.retainAll(filtered);
-                if (selected.isEmpty()) {
-                    exitSelectionMode();
-                    notifyCountChanged();
-                    return;
-                }
-                if (selected.size() != before) {
-                    notifySelectionChanged();
-                }
-            }
-            notifyDataSetChanged();
-            notifyCountChanged();
+            StringAdapterOps.applyCurrentFilter(this);
         }
 
         public int getTranslatedCount() {
@@ -525,7 +461,7 @@
                     allStrings, modifiedStrings, baselineTranslations, countEmptyAsTranslated);
         }
 
-        private void notifyCountChanged() {
+        void notifyCountChanged() {
             if (modifiedCountListener != null) {
                 modifiedCountListener.onModifiedCountChanged(getTranslatedCount(), allStrings.size());
             }
@@ -543,7 +479,7 @@
         @NonNull
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return createViewHolder(parent, viewType, VIEW_TYPE_HEADER);
+            return StringAdapterOps.createViewHolder(parent, viewType, VIEW_TYPE_HEADER);
         }
 
         @Override
@@ -558,7 +494,7 @@
             final String original = displayedRows != null
                     ? (String) displayedRows.get(position)
                     : displayedStrings.get(position);
-            bindItem(holder, original, modifiedStrings, baselineTranslations,
+            StringAdapterOps.bindItem(holder, original, modifiedStrings, baselineTranslations,
                     countEmptyAsTranslated, COLOR_NORMAL, selectionMode, () -> selectionMode,
                     selectionHighlightColor, selected, listener, () -> longClickListener,
                     this::toggleSelected, this::modifiedColor, this::hintColor);
@@ -580,93 +516,6 @@
             }
             return resolvedHintColor;
         }
-
-    /**
-     * Static view creation and row binding helpers for {@link StringAdapter}.
-     */
-    private ViewHolder createViewHolder(ViewGroup parent, int viewType, int viewTypeHeader) {
-        if (viewType == viewTypeHeader) {
-            TextView header = new TextView(parent.getContext());
-            int padH = Math.round(16 * parent.getResources().getDisplayMetrics().density);
-            int padV = Math.round(6 * parent.getResources().getDisplayMetrics().density);
-            header.setPadding(padH, padV, padH, padV);
-            header.setTextSize(12f);
-            header.setTypeface(header.getTypeface(), android.graphics.Typeface.BOLD);
-            header.setSingleLine(true);
-            header.setEllipsize(android.text.TextUtils.TruncateAt.START);
-            header.setTextColor(MaterialColors.getColor(parent.getContext(),
-                    com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF616161));
-            header.setBackgroundColor(MaterialColors.getColor(parent.getContext(),
-                    com.google.android.material.R.attr.colorSurfaceContainerHighest, 0x1A000000));
-            header.setLayoutParams(new RecyclerView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            AppFont.applyTo(header);
-            return new ViewHolder(header, true);
-        }
-        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_string_translation, parent, false);
-        return new ViewHolder(view, false);
-    }
-
-    private void bindItem(ViewHolder holder, String original,
-            Map<String, String> modifiedStrings, Map<String, String> baselineTranslations,
-            boolean countEmptyAsTranslated, int colorNormal, boolean selectionMode,
-            BooleanSupplier selectionModeSupplier, int selectionHighlightColor, Set<String> selected,
-            OnStringClickListener listener,
-            Supplier<OnStringLongClickListener> longClickListenerSupplier,
-            Consumer<String> toggleAction, Function<View, Integer> modifiedColorResolver,
-            Function<View, Integer> hintColorResolver) {
-        final boolean hasPending = modifiedStrings.containsKey(original);
-        final String pending = hasPending ? modifiedStrings.get(original) : baselineTranslations.get(original);
-
-        holder.original.setText(StringFilterRules.defaultInstance.formatPreview(original, MAX_PREVIEW_CHARS));
-        if (pending != null && (!pending.isEmpty() || (hasPending && countEmptyAsTranslated))) {
-            holder.translation.setText(StringFilterRules.defaultInstance.formatPreview(pending, MAX_PREVIEW_CHARS));
-            holder.translation.setTextColor(hasPending
-                    ? modifiedColorResolver.apply(holder.itemView) : colorNormal);
-        } else {
-            holder.translation.setText("—");
-            holder.translation.setTextColor(hintColorResolver.apply(holder.itemView));
-        }
-
-        if (selectionMode) {
-            holder.itemView.setBackgroundColor(selected.contains(original)
-                    ? selectionHighlightColor : Color.TRANSPARENT);
-        } else {
-            holder.itemView.setBackgroundColor(Color.TRANSPARENT);
-        }
-
-        holder.itemView.setOnClickListener(v -> {
-            if (selectionModeSupplier.getAsBoolean()) {
-                Haptics.perform(v, Haptics.Event.SELECTION);
-                toggleAction.accept(original);
-            } else if (listener != null) {
-                listener.onStringClick(original);
-            }
-        });
-        holder.itemView.setOnLongClickListener(v -> {
-            OnStringLongClickListener longClickListener = longClickListenerSupplier.get();
-            if (longClickListener != null) {
-                Haptics.perform(v, Haptics.Event.LONG_PRESS);
-                longClickListener.onStringLongClick(original);
-                return true;
-            }
-            return false;
-        });
-    }
-
-    private boolean selectRange(List<String> displayedStrings, Set<String> selected,
-                                      String fromOriginal, String toOriginal) {
-        if (displayedStrings == null || fromOriginal == null || toOriginal == null) return false;
-        int fromIdx = displayedStrings.indexOf(fromOriginal);
-        int toIdx = displayedStrings.indexOf(toOriginal);
-        if (fromIdx < 0 || toIdx < 0) return false;
-        int start = Math.min(fromIdx, toIdx);
-        int end = Math.max(fromIdx, toIdx);
-        for (int i = start; i <= end; i++) {
-            selected.add(displayedStrings.get(i));
-        }
-        return true;
-    }
 
         @Override
         public int getItemCount() {

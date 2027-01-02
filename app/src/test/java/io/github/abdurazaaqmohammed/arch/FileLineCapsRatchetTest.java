@@ -192,7 +192,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/editor/core/UnifiedEditorFragment.java", 4023);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java", 5440);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java", 791);
-        FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/adapter/StringAdapter.java", 712);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/fragment/SearchFragment.java", 3113);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/text/TextEditorActivity.java", 2916);
         FROZEN_CAPS.put("io/github/abdu/ui/files/BookmarksController.java", 1416);
@@ -204,14 +203,10 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/main/FileOperationsHelper.java", 2709);
         FROZEN_CAPS.put("io/github/abdu/ui/main/MainActivity.java", 7172);
         FROZEN_CAPS.put("io/github/abdu/ui/webpreview/engine/WebViewEngine.java", 786);
-        FROZEN_CAPS.put("io/github/abdu/i18n/LanguagePacks.java", 698);
         FROZEN_CAPS.put("io/github/abdu/ui/system/ToolsHubActivity.java", 727);
         FROZEN_CAPS.put("io/github/abdu/mcp/McpApkTools.java", 1381);
-        FROZEN_CAPS.put("io/github/abdu/mcp/McpFileTools.java", 759);
         FROZEN_CAPS.put("io/github/abdu/mcp/McpNativeTools.java", 755);
         FROZEN_CAPS.put("io/github/abdu/mcp/McpToolRegistry.java", 644);
-        FROZEN_CAPS.put("io/github/abdu/mcp/McpZipTools.java", 675);
-        FROZEN_CAPS.put("io/github/abdu/nativelib/ElfParser.java", 689);
         FROZEN_CAPS.put("io/github/abdu/plugins/themes/LocalThemes.java", 1516);
         FROZEN_CAPS.put("io/github/abdu/plugins/themes/ThemePacks.java", 1527);
         FROZEN_CAPS.put("io/github/abdu/privilege/api/PrivilegeManager.java", 919);
@@ -225,9 +220,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/re/apk/ArscData.java", 1933);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ArscEditorActivity.java", 1047);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ArscEditorPlusActivity.java", 2252);
-        FROZEN_CAPS.put("io/github/abdu/re/apk/JiaguUnpackEngine.java", 680);
-        FROZEN_CAPS.put("io/github/abdu/re/apk/ResGuardObfuscator.java", 720);
-        FROZEN_CAPS.put("io/github/abdu/re/api/SignWrapper.java", 790);
         FROZEN_CAPS.put("io/github/abdu/re/apk/deepopt/DeepOptimizer.java", 829);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/frida/FridaModuleDialog.java", 682);
         FROZEN_CAPS.put("io/github/abdu/domain/loginjection/LogInjector.java", 2393);
@@ -241,10 +233,8 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/re/dart/DartClusterParser.java", 1073);
         FROZEN_CAPS.put("io/github/abdu/re/dex/DexCompareEngine.java", 1126);
         FROZEN_CAPS.put("io/github/abdu/re/dex/DexTools.java", 1678);
-        FROZEN_CAPS.put("io/github/abdu/re/diff/HexDiffEngine.java", 741);
         FROZEN_CAPS.put("io/github/abdu/re/api/NativeAnalyzer.java", 747);
         FROZEN_CAPS.put("io/github/abdu/re/api/ElfStructureReader.java", 1179);
-        FROZEN_CAPS.put("io/github/abdu/re/impl/DefaultNativeReFacade.java", 757);
         FROZEN_CAPS.put("io/github/abdu/re/jasm/JasmMethodParser.java", 705);
         FROZEN_CAPS.put("io/github/abdu/re/pseudocode/DecompilerEngine.java", 838);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/APKExtractorActivity.java", 2463);
@@ -252,7 +242,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ApkInstallDialogHelper.java", 956);
         FROZEN_CAPS.put("io/github/abdu/ui/viewer/elf/CfgView.java", 1173);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ApkManifestEditor.java", 2001);
-        FROZEN_CAPS.put("io/github/abdu/ui/apk/InstallInfoDialog.java", 735);
         FROZEN_CAPS.put("io/github/abdu/ui/common/icon/FileIconArt.java", 1169);
         FROZEN_CAPS.put("io/github/abdu/ui/common/theme/ThemeEditorDialog.java", 1909);
         FROZEN_CAPS.put("io/github/abdu/ui/common/theme/ThemePackEditorColors.java", 634);
@@ -277,7 +266,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/editor/text/PagedTextEditorActivity.java", 1132);
         FROZEN_CAPS.put("io/github/abdu/ui/files/ChecksumDialogs.java", 832);
         FROZEN_CAPS.put("io/github/abdu/ui/files/EntryDialogs.java", 1662);
-        FROZEN_CAPS.put("io/github/abdu/ui/files/RecycleBinActivity.java", 724);
         FROZEN_CAPS.put("io/github/abdu/ui/files/crypto/FileCryptoActivity.java", 1236);
         FROZEN_CAPS.put("io/github/abdu/ui/files/settings/MainSettingsActivity.java", 949);
         FROZEN_CAPS.put("io/github/abdu/ui/main/FileIconLoader.java", 2271);
@@ -289,7 +277,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/organizer/RuleEditorActivity.java", 880);
         FROZEN_CAPS.put("io/github/abdu/ui/player/media/MediaPlayerActivity.java", 1728);
         FROZEN_CAPS.put("io/github/abdu/ui/signing/SignatureKeyDialog.java", 1113);
-        FROZEN_CAPS.put("io/github/abdu/ui/system/FridaConsoleActivity.java", 672);
         FROZEN_CAPS.put("io/github/abdu/ui/system/LogcatActivity.java", 1355);
         FROZEN_CAPS.put("io/github/abdu/ui/system/SetEditActivity.java", 961);
         FROZEN_CAPS.put("io/github/abdu/ui/system/StorageManagerActivity.java", 1121);

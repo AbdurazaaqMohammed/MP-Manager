@@ -7,35 +7,19 @@ import io.github.abdu.domain.io.ProgressMath;
 import io.github.abdu.util.io.ProgressPort;
 import io.github.abdu.util.io.TransferControl;
 
-import io.github.abdu.util.hash.PasswordEncryptor;
-
 import android.content.SharedPreferences;
-import android.os.Build;
-import android.text.InputType;
 import android.text.TextUtils;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 
 import io.github.abdu.domain.re.SignToolsTexts;
-import io.github.abdu.re.impl.ReAppBinds;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.biometric.BiometricManager;
-import androidx.biometric.BiometricPrompt;
-import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.android.apksig.ApkSigner;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.textfield.TextInputLayout;
 
 import mt.signature.generate.BouncyCastleKeystoreGenerator;
 import mt.signature.generate.Pk8KeyLoader;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -43,12 +27,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.PrivateKey;
-import java.security.cert.CertificateException;
-import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.Collections;
-import java.util.Locale;
-import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -58,10 +38,7 @@ public class SignWrapper {
         void onAuthenticated(SignWrapper signWrapper);
     }
 
-    private static final String DEFAULT_SIGNED_BY = "Android Gradle 8.0.2";
-    private static final String PK8_EXT = ".pk8";
-    private static final String PEM_EXT = ".pem";
-    private static final String X509_PEM_EXT = ".x509.pem";
+    static final String DEFAULT_SIGNED_BY = "Android Gradle 8.0.2";
 
     private final File key;
     private final char[] password;
@@ -132,228 +109,26 @@ public class SignWrapper {
     }
 
     /** Dialog texts; the composition root binds them via {@link #setTexts}. */
-    private static volatile Supplier<SignToolsTexts> texts =
-            () -> { throw new IllegalStateException("SignToolsTexts not bound"); };
+    public static void setTexts(Supplier<SignToolsTexts> supplier) { SignAuthOps.setTexts(supplier); }
 
-    /** Binds the signing texts at the composition root. */
-    public static void setTexts(Supplier<SignToolsTexts> supplier) { texts = supplier; }
-
-    private static void feedback(AppCompatActivity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        ReAppBinds.invoke("feedback", activity, message);
-    }
-
-    /** The saved password, or {@code null} when the stored blob can no longer be decrypted (AndroidKeyStore key invalidated). A stale blob is dropped so it is not retried (and, in prefill code, shown) on every operation. */
-    private static String storedPassword(SharedPreferences prefs) {
-        String stored = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
-        if (stored == null) {
-            prefs.edit().remove("keyPass").apply();
-            return null;
-        }
-        return stored;
-    }
-
-    /**
-     * Returns the variant of {@code password} that actually unlocks the key,
-     * or {@code null} when none does. Paste artifacts (trailing spaces or
-     * newlines from a clipboard copy) are the common cause of a correctly
-     * typed password being judged invalid, so after the exact value fails we
-     * retry with edge whitespace stripped. Exact matches win first, so a
-     * password that truly starts or ends with a space still works.
-     */
     public static String resolveVerifiedPassword(File keyFile, String password) {
-        if (password == null) return null;
-        if (verifyKeystorePassword(keyFile, password)) return password;
-        String stripped = password.trim();
-        if (!stripped.equals(password) && !stripped.isEmpty()
-                && verifyKeystorePassword(keyFile, stripped)) {
-            return stripped;
-        }
-        return null;
+        return SignKeyOps.resolveVerifiedPassword(keyFile, password);
     }
 
     public static void requireAuth(AppCompatActivity activity, SignKeyCallback callback) {
-        requireAuth(activity, callback, () -> {});
+        SignAuthOps.requireAuth(activity, callback);
     }
 
     public static void requireAuth(AppCompatActivity activity, SignKeyCallback callback, Runnable onAbandoned) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        String keyPath;
-        try {
-            keyPath = prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath());
-        } catch (IOException e) {
-            feedback(activity, String.format(texts.get().defaultKeyFailed(), String.valueOf(e.getMessage())));
-            onAbandoned.run();
-            return;
-        }
-        File keyFile = new File(keyPath);
-        boolean v1 = prefs.getBoolean("v1", true);
-        boolean v2 = prefs.getBoolean("v2", true);
-        boolean v3 = prefs.getBoolean("v3", true);
-        boolean v4 = prefs.getBoolean("v4", false);
-        boolean zipalign = prefs.getBoolean("zipalign", true);
-        String signedBy = prefs.getString("signedBy", DEFAULT_SIGNED_BY);
-        String keyAlias = prefs.getString("keyAlias", null);
-
-        boolean isDebugKey = keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
-        if (!isDebugKey && !keyFile.isFile()) {
-            feedback(activity, String.format(texts.get().keyFileMissing(), keyFile.getAbsolutePath()));
-            onAbandoned.run();
-            return;
-        }
-        if (isDebugKey) {
-            callback.onAuthenticated(new SignWrapper(keyFile, "android", v1, v2, v3, v4, signedBy, zipalign, keyAlias));
-        } else if (isPk8OrPemPath(keyPath) && !requiresPassword(keyFile)) {
-            callback.onAuthenticated(new SignWrapper(keyFile, null, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
-        } else if (prefs.getBoolean("useBiometrics", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            String storedPass = storedPassword(prefs);
-            String verified = storedPass == null ? null : resolveVerifiedPassword(keyFile, storedPass);
-            if (verified != null) {
-                authenticateWithBiometrics(activity, keyFile, verified, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
-                return;
-            }
-            requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
-        } else {
-            String storedPass = prefs.getBoolean("save_password", false) ? storedPassword(prefs) : "";
-            String verified = storedPass == null ? null : resolveVerifiedPassword(keyFile, storedPass);
-            if (verified != null) {
-                callback.onAuthenticated(new SignWrapper(keyFile, verified, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
-                return;
-            }
-            requestPassword(activity, keyFile, v1, v2, v3, v4, signedBy, zipalign, keyAlias, callback, onAbandoned);
-        }
-    }
-
-    private static void requestPassword(AppCompatActivity activity, File keyFile, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        MaterialAlertDialogBuilder builder =
-                (MaterialAlertDialogBuilder) ReAppBinds.invoke("dialogBuilder", activity);
-        android.content.Context dialogContext = builder.getContext();
-        TextInputLayout pwBox = (TextInputLayout) ReAppBinds.invoke("outlinedText",
-                dialogContext, texts.get().enterPassword(), null, false);
-        EditText pwInput = pwBox.getEditText();
-        pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
-        cbRemember.setText(texts.get().rememberPassword());
-        cbRemember.setChecked(prefs.getBoolean("save_password", false));
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(48, 24, 48, 24);
-        layout.addView(pwBox);
-        layout.addView(cbRemember);
-        boolean[] handled = {false};
-        Runnable abandonOnce = () -> {
-            if (!handled[0]) {
-                handled[0] = true;
-                onAbandoned.run();
-            }
-        };
-        androidx.appcompat.app.AlertDialog dialog =
-                (androidx.appcompat.app.AlertDialog) ReAppBinds.invoke("styledShow", builder
-                .setTitle(texts.get().enterPassword())
-                .setView(layout)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
-                .setOnCancelListener(d -> abandonOnce.run()));
-        // Keep-open OK: a wrong entry must let the user correct it here. The
-        // stock listener dismissed the dialog and abandoned the whole
-        // operation, so one typo (or a paste artifact) restarted everything.
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
-                    if (TextUtils.isEmpty(password)) {
-                        pwInput.setError(texts.get().noPasswordEntered());
-                        feedback(activity, texts.get().noPasswordEntered());
-                        return;
-                    }
-                    if (!keyFile.isFile()) {
-                        feedback(activity, String.format(texts.get().keyFileMissing(), keyFile.getAbsolutePath()));
-                        abandonOnce.run();
-                        dialog.dismiss();
-                        return;
-                    }
-                    String verified = resolveVerifiedPassword(keyFile, password);
-                    if (verified == null) {
-                        pwInput.setError(texts.get().invalidPassword());
-                        feedback(activity, texts.get().invalidPassword());
-                        pwInput.requestFocus();
-                        return;
-                    }
-                    handled[0] = true;
-                    boolean remember = cbRemember.isChecked();
-                    prefs.edit().putBoolean("save_password", remember).apply();
-                    if (remember) {
-                        prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(verified)).apply();
-                    } else {
-                        prefs.edit().remove("keyPass").apply();
-                    }
-                    dialog.dismiss();
-                    callback.onAuthenticated(new SignWrapper(keyFile, verified, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
-                });
-    }
-
-    private static void authenticateWithBiometrics(AppCompatActivity activity, File keyFile, String storedPass, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
-        Executor executor = ContextCompat.getMainExecutor(activity);
-        BiometricPrompt biometricPrompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
-            @Override
-            public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
-                super.onAuthenticationError(errorCode, errString);
-                feedback(activity, String.format(texts.get().authError(), errString));
-                onAbandoned.run();
-            }
-
-            @Override
-            public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
-                super.onAuthenticationSucceeded(result);
-                callback.onAuthenticated(new SignWrapper(keyFile, storedPass, v1, v2, v3, v4, signedBy, zipalign, keyAlias));
-            }
-
-            @Override
-            public void onAuthenticationFailed() {
-                super.onAuthenticationFailed();
-                feedback(activity, texts.get().authFailed());
-            }
-        });
-        BiometricPrompt.PromptInfo.Builder auth = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle(texts.get().authSign())
-                .setSubtitle(texts.get().authSignMsg());
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            auth.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
-        } else auth.setDeviceCredentialAllowed(true);
-        biometricPrompt.authenticate(auth.build());
-    }
-
-    private static boolean verifyKeystorePassword(File keyFile, String password) {
-        return verifySigningKeyPassword(keyFile, password);
+        SignAuthOps.requireAuth(activity, callback, onAbandoned);
     }
 
     public static boolean requiresPassword(File keyFile) {
-        if (keyFile == null) return false;
-        String lower = keyFile.getName().toLowerCase(Locale.ROOT);
-        if (lower.endsWith("debug.keystore")) return false;
-        if (!isPk8OrPemPath(keyFile.getPath())) return true;
-        File pkSource = resolvePrivateKeyFile(keyFile);
-        if (pkSource == null || !pkSource.isFile()) return false;
-        try {
-            return Pk8KeyLoader.isEncrypted(readKeyBytesCapped(pkSource));
-        } catch (Exception ignored) {
-            return false;
-        }
+        return SignKeyOps.requiresPassword(keyFile);
     }
 
     public static boolean verifySigningKeyPassword(File keyFile, String password) {
-        if (keyFile == null || password == null) return false;
-        if (isPk8OrPemPath(keyFile.getPath())) {
-            File pkSource = resolvePrivateKeyFile(keyFile);
-            if (pkSource == null || !pkSource.isFile()) return false;
-            try {
-                Pk8KeyLoader.loadPrivateKey(readKeyBytesCapped(pkSource), password.toCharArray());
-                return true;
-            } catch (Exception ignored) {
-                return false;
-            }
-        }
-        return BouncyCastleKeystoreGenerator.verifyKeystorePassword(keyFile, password);
+        return SignKeyOps.verifySigningKeyPassword(keyFile, password);
     }
 
     public void signApk(File inputApk, File output, boolean v1, boolean v2, boolean v3, boolean v4) throws Exception {
@@ -576,15 +351,15 @@ public class SignWrapper {
     }
 
     private ApkSigner.SignerConfig createPk8SignerConfig() throws Exception {
-        File pk8 = findPk8File(key);
-        File pem = findPemFile(key);
+        File pk8 = SignKeyOps.findPk8File(key);
+        File pem = SignKeyOps.findPemFile(key);
         if (pk8 != null && pem != null) {
-            return buildSignerConfig(readPrivateKey(pk8, password), readCertificate(pem));
+            return buildSignerConfig(SignKeyOps.readPrivateKey(pk8, password), SignKeyOps.readCertificate(pem));
         }
         if (pem != null) {
-            byte[] pemBytes = readAllBytes(pem);
+            byte[] pemBytes = SignKeyOps.readAllBytes(pem);
             if (Pk8KeyLoader.hasPrivateKey(pemBytes) && Pk8KeyLoader.hasCertificate(pemBytes)) {
-                return buildSignerConfig(readPrivateKey(pem, password), readCertificate(pem));
+                return buildSignerConfig(SignKeyOps.readPrivateKey(pem, password), SignKeyOps.readCertificate(pem));
             }
         }
         throw new IOException("Could not load pk8/pem signing key from " + key.getPath()
@@ -617,109 +392,12 @@ public class SignWrapper {
         return new ApkSigner.SignerConfig.Builder("CERT", privateKey, Collections.singletonList(certificate)).build();
     }
 
-    private static PrivateKey readPrivateKey(File file, char[] password) throws Exception {
-        return Pk8KeyLoader.loadPrivateKey(readAllBytes(file), password);
-    }
-
-    private static X509Certificate readCertificate(File file) throws Exception {
-        byte[] bytes = readAllBytes(file);
-        byte[] der = Pk8KeyLoader.extractCertificateDer(bytes);
-        if (der == null || der.length == 0) {
-            throw new CertificateException("No CERTIFICATE found in " + file.getPath());
-        }
-        try (InputStream in = new ByteArrayInputStream(der)) {
-            return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in);
-        }
-    }
-
     private boolean isPk8OrPemKey() {
-        return isPk8OrPemPath(key.getName());
+        return SignKeyOps.isPk8OrPemPath(key.getName());
     }
 
     public static boolean isPk8OrPemPath(String path) {
-        if (path == null) return false;
-        String lower = path.toLowerCase(Locale.ROOT);
-        return lower.endsWith(PK8_EXT) || lower.endsWith(PEM_EXT);
-    }
-
-    private static File resolvePrivateKeyFile(File keyFile) {
-        File pk8 = findPk8File(keyFile);
-        if (pk8 != null) return pk8;
-        File pem = findPemFile(keyFile);
-        if (pem != null) {
-            try {
-                if (Pk8KeyLoader.hasPrivateKey(readKeyBytesCapped(pem))) {
-                    return pem;
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return null;
-    }
-
-    private static File findPk8File(File target) {
-        if (target == null) return null;
-        String name = target.getName();
-        String lower = name.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(PK8_EXT)) {
-            return target.exists() ? target : null;
-        }
-        if (lower.endsWith(PEM_EXT)) {
-            File pk8 = resolveSiblingIgnoreCase(target, baseName(name) + PK8_EXT);
-            return pk8 != null && pk8.exists() ? pk8 : null;
-        }
-        return null;
-    }
-
-    private static File findPemFile(File target) {
-        if (target == null) return null;
-        String name = target.getName();
-        String lower = name.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(PEM_EXT)) {
-            return target.exists() ? target : null;
-        }
-        if (lower.endsWith(PK8_EXT)) {
-            String base = baseName(name);
-            File pem = resolveSiblingIgnoreCase(target, base + PEM_EXT);
-            if (pem != null && pem.exists()) return pem;
-            pem = resolveSiblingIgnoreCase(target, base + X509_PEM_EXT);
-            return pem != null && pem.exists() ? pem : null;
-        }
-        return null;
-    }
-
-    private static String baseName(String fileName) {
-        String lower = fileName.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(X509_PEM_EXT)) {
-            return fileName.substring(0, fileName.length() - X509_PEM_EXT.length());
-        }
-        if (lower.endsWith(PEM_EXT)) {
-            return fileName.substring(0, fileName.length() - PEM_EXT.length());
-        }
-        if (lower.endsWith(PK8_EXT)) {
-            return fileName.substring(0, fileName.length() - PK8_EXT.length());
-        }
-        return fileName;
-    }
-
-    private static File resolveSibling(File file, String name) {
-        File parent = file.getParentFile();
-        return parent == null ? new File(name) : new File(parent, name);
-    }
-
-    private static File resolveSiblingIgnoreCase(File file, String name) {
-        File exact = resolveSibling(file, name);
-        if (exact.exists()) return exact;
-        File parent = file.getParentFile();
-        if (parent == null || !parent.isDirectory()) return null;
-        File[] children = parent.listFiles();
-        if (children == null) return null;
-        for (File child : children) {
-            if (child.getName().equalsIgnoreCase(name)) {
-                return child;
-            }
-        }
-        return null;
+        return SignKeyOps.isPk8OrPemPath(path);
     }
 
     private File getV4SignatureOutputFile(File inputApk, File output) {
@@ -759,32 +437,9 @@ public class SignWrapper {
         }
     }
 
-    public static byte[] readKeyBytesCapped(File file) throws IOException {
-        try (InputStream in = FileUtils.getInputStream(file)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int total = 0;
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                total += read;
-                if (total > Pk8KeyLoader.MAX_KEY_FILE_BYTES) {
-                    throw new IOException("Key file exceeds maximum supported size: " + file.getName());
-                }
-                out.write(buffer, 0, read);
-            }
-            return out.toByteArray();
-        }
-    }
-
-    private static byte[] readAllBytes(File file) throws IOException {
-        try (InputStream in = FileUtils.getInputStream(file)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
-            return out.toByteArray();
-        }
+    /** Package-visible for SignKeyOps.resolveSiblingIgnoreCase. */
+    static File resolveSibling(File file, String name) {
+        File parent = file.getParentFile();
+        return parent == null ? new File(name) : new File(parent, name);
     }
 }

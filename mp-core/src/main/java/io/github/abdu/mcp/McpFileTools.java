@@ -14,16 +14,11 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 
 /**
@@ -47,7 +42,7 @@ public final class McpFileTools {
         this.ctx = ctx;
     }
 
-    private File resolveChecked(String path, boolean write) throws McpJson.McpToolException {
+    File resolveChecked(String path, boolean write) throws McpJson.McpToolException {
         String normalized = McpPathPolicy.normalizePath(path, ctx.policy.getHome());
         if (normalized == null) {
             throw new McpJson.McpToolException("Missing path parameter");
@@ -66,7 +61,7 @@ public final class McpFileTools {
         return file;
     }
 
-    private static JsonObject fileJson(File file) {
+    static JsonObject fileJson(File file) {
         JsonObject obj = new JsonObject();
         obj.addProperty("name", file.getName());
         obj.addProperty("path", file.getPath());
@@ -281,7 +276,7 @@ public final class McpFileTools {
         return result;
     }
 
-    private static void writeBytes(File file, byte[] bytes, boolean append) throws McpJson.McpToolException {
+    static void writeBytes(File file, byte[] bytes, boolean append) throws McpJson.McpToolException {
         File parent = file.getParentFile();
         try {
             if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory()) {
@@ -308,146 +303,19 @@ public final class McpFileTools {
         return writeBytes(args);
     }
 
-    /** Builds the invalid regex message with the error index when present. */
-    private static String invalidRegexMessage(Exception e) {
-        String message = "Invalid regex: " + e.getMessage();
-        if (e instanceof PatternSyntaxException) {
-            int index = ((PatternSyntaxException) e).getIndex();
-            if (index >= 0) message += " (at index " + index + ")";
-        }
-        return message;
-    }
-
     /** Replace all occurrences (literal or regex) of a substring in a text file. */
     public JsonObject replaceText(JsonObject args) throws McpJson.McpToolException {
-        File file = resolveChecked(McpJson.reqStr(args, "path"), true);
-        if (!file.isFile()) {
-            throw new McpJson.McpToolException("Not a file: " + file.getPath());
-        }
-        String oldText = McpJson.reqStr(args, "old");
-        String newText = McpJson.str(args, "new", "");
-        boolean regex = McpJson.bool(args, "regex", false);
-        byte[] bytes = readAll(file);
-        if (bytes.length > MAX_TEXT_BYTES) {
-            throw new McpJson.McpToolException("File too large for text replace (" + bytes.length + " bytes)");
-        }
-        String text = new String(bytes, StandardCharsets.UTF_8);
-        int count;
-        if (regex) {
-            Pattern pattern;
-            try {
-                pattern = Pattern.compile(oldText);
-            } catch (Exception e) {
-                throw new McpJson.McpToolException(invalidRegexMessage(e));
-            }
-            Matcher matcher = pattern.matcher(text);
-            // StringBuffer overload: the StringBuilder variant is API 26+.
-            StringBuffer sb = new StringBuffer();
-            count = 0;
-            while (matcher.find()) {
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(newText));
-                count++;
-            }
-            matcher.appendTail(sb);
-            text = sb.toString();
-        } else {
-            count = 0;
-            int idx = 0;
-            StringBuilder sb = new StringBuilder();
-            while (true) {
-                int found = text.indexOf(oldText, idx);
-                if (found < 0) {
-                    sb.append(text, idx, text.length());
-                    break;
-                }
-                sb.append(text, idx, found).append(newText);
-                idx = found + oldText.length();
-                count++;
-            }
-        }
-        writeBytes(file, text.getBytes(StandardCharsets.UTF_8), false);
-        JsonObject result = new JsonObject();
-        result.addProperty("path", file.getPath());
-        result.addProperty("replaced", count);
-        result.addProperty("size", file.length());
-        return result;
+        return McpFileEditOps.replaceText(this, args);
     }
 
     /** Patch raw bytes by hex, either at an offset or by searching for old_hex. */
     public JsonObject patchBytes(JsonObject args) throws McpJson.McpToolException {
-        File file = resolveChecked(McpJson.reqStr(args, "path"), true);
-        if (!file.isFile()) {
-            throw new McpJson.McpToolException("Not a file: " + file.getPath());
-        }
-        String hex = McpJson.reqStr(args, "hex").replaceAll("[^0-9a-fA-F]", "");
-        if (hex.isEmpty() || hex.length() % 2 != 0) {
-            throw new McpJson.McpToolException("hex must be a valid even-length hex string");
-        }
-        byte[] patch = new byte[hex.length() / 2];
-        for (int i = 0; i < patch.length; i++) {
-            patch[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
-        }
-        String oldHex = McpJson.str(args, "old_hex", null);
-        byte[] data = readAll(file);
-        long position;
-        if (oldHex != null && !oldHex.isEmpty()) {
-            String clean = oldHex.replaceAll("[^0-9a-fA-F]", "");
-            byte[] search = new byte[clean.length() / 2];
-            for (int i = 0; i < search.length; i++) {
-                search[i] = (byte) Integer.parseInt(clean.substring(i * 2, i * 2 + 2), 16);
-            }
-            int found = -1;
-            for (int i = 0; i + search.length <= data.length; i++) {
-                boolean eq = true;
-                for (int j = 0; j < search.length; j++) {
-                    if (data[i + j] != search[j]) {
-                        eq = false;
-                        break;
-                    }
-                }
-                if (eq) {
-                    found = i;
-                    break;
-                }
-            }
-            if (found < 0) {
-                throw new McpJson.McpToolException("old_hex not found in file");
-            }
-            position = found;
-        } else {
-            position = McpJson.longVal(args, "offset", 0);
-        }
-        if (position < 0 || position + patch.length > data.length) {
-            throw new McpJson.McpToolException("Patch range out of bounds (file size " + data.length + ")");
-        }
-        byte[] oldBytes = Arrays.copyOfRange(data, (int) position, (int) position + patch.length);
-        System.arraycopy(patch, 0, data, (int) position, patch.length);
-        writeBytes(file, data, false);
-        JsonObject result = new JsonObject();
-        result.addProperty("path", file.getPath());
-        result.addProperty("offset", position);
-        result.addProperty("old_hex", HashUtil.toHex(oldBytes));
-        result.addProperty("new_hex", HashUtil.toHex(patch));
-        return result;
+        return McpFileEditOps.patchBytes(this, args);
     }
 
     /** Truncate or extend a file to an exact size. */
     public JsonObject truncateBytes(JsonObject args) throws McpJson.McpToolException {
-        File file = resolveChecked(McpJson.reqStr(args, "path"), true);
-        if (!file.isFile()) {
-            throw new McpJson.McpToolException("Not a file: " + file.getPath());
-        }
-        long size = McpJson.longVal(args, "size", -1);
-        if (size < 0) throw new McpJson.McpToolException("size must be >= 0");
-        try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {
-            raf.setLength(size);
-        } catch (IOException e) {
-            throw new McpJson.McpToolException("Truncate failed: " + e.getMessage());
-        }
-        JsonObject result = new JsonObject();
-        result.addProperty("path", file.getPath());
-        result.addProperty("size", file.length());
-        return result;
+        return McpFileEditOps.truncateBytes(this, args);
     }
 
     /** Reports the effective access policy for a path (AI cannot change it). */
@@ -480,93 +348,7 @@ public final class McpFileTools {
     }
 
     public JsonObject search(JsonObject args) throws McpJson.McpToolException {
-        File root = resolveChecked(McpJson.reqStr(args, "path"), false);
-        String query = McpJson.reqStr(args, "query");
-        boolean searchContent = McpJson.bool(args, "search_content", false);
-        boolean regex = McpJson.bool(args, "regex", false);
-        boolean caseSensitive = McpJson.bool(args, "case_sensitive", false);
-        boolean includeHidden = McpJson.bool(args, "include_hidden", false);
-        int maxResults = Math.max(1, Math.min(2000, McpJson.intVal(args, "max_results", 100)));
-        long minSize = McpJson.longVal(args, "min_size", -1);
-        long maxSize = McpJson.longVal(args, "max_size", -1);
-        if (minSize < 0) minSize = 0;
-        if (maxSize < 0) maxSize = Long.MAX_VALUE;
-
-        Pattern namePattern = null;
-        String needle = caseSensitive ? query : query.toLowerCase();
-        if (regex) {
-            try {
-                namePattern = Pattern.compile(query, caseSensitive ? 0 : Pattern.CASE_INSENSITIVE);
-            } catch (Exception e) {
-                throw new McpJson.McpToolException(invalidRegexMessage(e));
-            }
-        }
-        JsonArray matches = new JsonArray();
-        int[] truncated = {0};
-        searchRecursive(root, needle, namePattern, searchContent, caseSensitive, includeHidden,
-                minSize, maxSize, maxResults, matches, truncated, 0);
-        JsonObject result = new JsonObject();
-        result.addProperty("path", root.getPath());
-        result.addProperty("query", query);
-        result.addProperty("count", matches.size());
-        result.addProperty("truncated", truncated[0] > 0);
-        result.add("matches", matches);
-        return result;
-    }
-
-    private void searchRecursive(File dir, String needle, Pattern namePattern, boolean searchContent,
-                                 boolean caseSensitive, boolean includeHidden, long minSize, long maxSize,
-                                 int maxResults, JsonArray matches, int[] truncated, int depth) {
-        if (matches.size() >= maxResults) {
-            truncated[0]++;
-            return;
-        }
-        if (depth > 40) return;
-        File[] children = dir.listFiles();
-        if (children == null) return;
-        Arrays.sort(children, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
-        for (File child : children) {
-            if (matches.size() >= maxResults) {
-                truncated[0]++;
-                break;
-            }
-            if (!includeHidden && child.isHidden()) continue;
-            if (child.isDirectory()) {
-                searchRecursive(child, needle, namePattern, searchContent, caseSensitive, includeHidden,
-                        minSize, maxSize, maxResults, matches, truncated, depth + 1);
-                continue;
-            }
-            long size = child.length();
-            if (size < minSize || size > maxSize) continue;
-            boolean nameMatch;
-            if (namePattern != null) {
-                nameMatch = namePattern.matcher(child.getName()).find();
-            } else {
-                String name = caseSensitive ? child.getName() : child.getName().toLowerCase();
-                nameMatch = name.contains(needle);
-            }
-            boolean contentMatch = false;
-            if (searchContent && size <= MAX_TEXT_BYTES) {
-                contentMatch = fileContains(child, needle, caseSensitive);
-            }
-            if (nameMatch || contentMatch) {
-                JsonObject match = fileJson(child);
-                match.addProperty("name_matched", nameMatch);
-                match.addProperty("content_matched", contentMatch);
-                matches.add(match);
-            }
-        }
-    }
-
-    private static boolean fileContains(File file, String needle, boolean caseSensitive) {
-        try {
-            byte[] bytes = readAll(file);
-            String text = new String(bytes, StandardCharsets.UTF_8);
-            if (caseSensitive) return text.contains(needle);
-            return text.toLowerCase().contains(needle);
-        } catch (Exception e) {
-            return false;
-        }
+        return McpFileSearchOps.search(this, args);
     }
 
     public JsonObject mkdir(JsonObject args) throws McpJson.McpToolException {
@@ -743,7 +525,7 @@ public final class McpFileTools {
         return FileUtils.deleteTreeParallel(file, null);
     }
 
-    private static byte[] readAll(File file) throws McpJson.McpToolException {
+    static byte[] readAll(File file) throws McpJson.McpToolException {
         try {
             return Files.readAllBytes(file.toPath());
         } catch (IOException e) {

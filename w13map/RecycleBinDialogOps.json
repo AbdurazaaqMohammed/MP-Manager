@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/RecycleBinDialogOps.java",
+ "lines": 255,
+ "members": [
+  {
+   "name": "RecycleBinDialogOps",
+   "mods": "",
+   "type": "private",
+   "start": 50,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "toggleSelectAll",
+   "mods": "public",
+   "type": "static void",
+   "start": 53,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "invertSelection",
+   "mods": "public",
+   "type": "static void",
+   "start": 67,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "selectedEntries",
+   "mods": "public",
+   "type": "static List<RecycleBin.Entry>",
+   "start": 78,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "showItemActionsDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 89,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "restoreSingleAsync",
+   "mods": "private",
+   "type": "static void",
+   "start": 169,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "deleteEntriesAsync",
+   "mods": "public",
+   "type": "static void",
+   "start": 186,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "toEntries",
+   "mods": "public",
+   "type": "static List<RecycleBin.Entry>",
+   "start": 230,
+   "end": 245,
+   "doc": ""
+  },
+  {
+   "name": "toItems",
+   "mods": "public",
+   "type": "static List<RecycleBinItem>",
+   "start": 247,
+   "end": 254,
+   "doc": ""
+  }
+ ],
+ "sha": "a29c4f4574a2"
+}

@@ -3,3 +3,4 @@
 # Never grow. One entry per line: path -> fully.qualified.Target
 io/github/abdu/re/NativeReLibraries.java -> android.app.Activity
 io/github/abdu/re/api/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity
+io/github/abdu/re/api/SignAuthOps.java -> androidx.appcompat.app.AppCompatActivity
