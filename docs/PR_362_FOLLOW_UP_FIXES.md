@@ -684,6 +684,13 @@ Both full runs completed with their original APKs.
 
 ### Completed runs and remaining acceptance
 
+The API 36 controlled focus transition reproduced the Black surface failure with a focused pager RecyclerView.
+Touch mode alone did not remove that focus highlight.
+The capture fixture now clears current focus after the toolbar touch and before settling frames.
+The controlled diagnostic passed, and the final settings class passed four methods in 125.87 seconds.
+The original full failure lacks simultaneous focus evidence, so its exact cause remains uncertain.
+Read the [focus evidence archive](evidence/pr362-settings-focus-evidence.zip) for separate diagnostic and final results.
+
 PR #427 merged the reader download cleanup repair at `24abb7dbe` after CI run `53318590772` passed.
 Its post-merge compliance command returned zero with six cached passing tests.
 The lifecycle regression failed both methods before the repair and passed both methods afterward.
