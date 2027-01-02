@@ -5,6 +5,67 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## Media activity cleanup and incomplete full run
+
+PR #432 merged at `f62a59aec07ce80e6356f0d67fd8147c527534bd` after CI run `53335468502` passed.
+Its post-merge compliance command returned zero with six passing tests.
+Log: `build/pr432-post-merge-compliance.log`.
+
+The media queue diagnostic reproduced the settings-button failure in the second theme.
+The previous activity completed destruction after the next activity resumed.
+Its destruction clears the shared player queue.
+The failed theme then reported no current item and no video state despite receiving the tap.
+Log: `build/pr362-media-queue-probe-api36.log`.
+The fixture now waits for activity destruction before launching the next theme.
+
+The repaired class passed three methods in 99.789 seconds.
+The related media group then passed all seven methods in 182.008 seconds.
+Logs: `build/pr362-media-destroy-retry-api36.log` and `build/pr362-media-destroy-final-group-retry-api36.log`.
+Both parsers returned zero with complete records, no skips, and no process crashes.
+The earlier repaired group recorded two launch timeouts and one dialog-focus failure after a process-startup ANR.
+Keep those three failures separate from the later passes.
+
+The unchanged editor settings and status-strip group passed fifteen methods in 256.846 seconds.
+Log: `build/pr362-editor-anr-focused-api36.log`.
+The parser returned zero with complete records, no skips, and no process crash.
+This focused pass does not resolve the earlier full-run ANR.
+
+The build and host gates returned zero with forty-four passing tests, including cached results.
+Log: `build/pr362-media-destroy-final-build.log`.
+The UI audit returned zero with no violations across one Java file.
+Design review: reuse the existing polling helper and preserve production behavior, preferences, callbacks, and assertions.
+The change adds no dependencies or public APIs.
+
+The [media cleanup archive](evidence/pr362-media-destroy-evidence.zip) contains twenty-five files and a hash manifest.
+Archive integrity and every manifest hash passed verification.
+The archive SHA-256 equals 3d8d4538e2427376658b8f25f4227c5db4514133f8fe6483a9f570f9c05ab796.
+
+The PR #427 full run stopped after 622 completed methods from 1,207 expected methods.
+It recorded 614 passes, two failures, six assumption skips, and an input-dispatch ANR.
+The framework download failed with `UnknownHostException` for `github.com`.
+The settings surface failure predates the focus-clear repair.
+The ANR interrupted `EditorStatusStripInstrumentedTest#jumpToLineDialogMovesCursorToLine2` during activity startup.
+The saved ANR record does not identify a blocking call.
+
+The parser returned one with incomplete records and abnormal instrumentation code zero.
+Log: `build/pr362-merged427-full-final.log`.
+The [incomplete run archive](evidence/pr362-incomplete427-evidence.zip) preserves the protocol, reports, identity, runner log, and ANR evidence.
+Its twelve files and manifest passed archive integrity and hash verification.
+The archive SHA-256 equals 0fad792146cdfda6df33dfdad5103fa6cb83fe33c97d1e975bd10b5ba7a81c2a.
+The run predates PRs #429 through #432 and the media cleanup fixture.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest build/pr362-media-destroy-retry-api36
+python build/pr362-media-editor-final.py
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerDialogsInstrumentedTest.java
+python $env:TEMP/opencode/pr362-review/parse-instrumentation.py build/pr362-merged427-full-final.log build/pr362-merged427-full-final
+python build/pr362-bundle-media-destroy.py
+python build/pr362-bundle-incomplete427.py
+```
+
 ## PiP callback synchronization
 
 PR #431 merged at `be356505599a259327b16ea215426013dbace408` after CI run `53330851333` passed.

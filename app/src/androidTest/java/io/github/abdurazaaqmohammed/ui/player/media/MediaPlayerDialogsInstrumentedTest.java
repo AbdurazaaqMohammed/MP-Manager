@@ -347,9 +347,10 @@ public class MediaPlayerDialogsInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void closeHost() {
+    private void closeHost() throws Exception {
         if (host != null && !host.isDestroyed()) {
             instrumentation.runOnMainSync(() -> host.finish());
+            pollUntil(host::isDestroyed, "Player activity destroyed before the next launch");
             instrumentation.waitForIdleSync();
         }
         host = null;

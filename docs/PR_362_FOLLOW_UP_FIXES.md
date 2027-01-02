@@ -10,6 +10,27 @@ The user approved merging with the documented device verification limits.
 Merge approval does not establish complete application acceptance.
 Use separate changes for production repairs and unrelated test maintenance.
 
+## Current acceptance status
+
+PR #380 and the follow-up repairs through PR #432 are merged.
+The latest media cleanup fixture passed its three-method class and seven-method related group.
+The unchanged editor settings and status-strip group also passed fifteen methods.
+The fixture waits for activity destruction before the next theme launch.
+The prior activity otherwise clears the shared player queue after the next activity starts.
+Read the [repair results](PR_362_REPAIR_RESULTS.md) for exact commands and separate failed and passing evidence.
+
+The latest full run stopped after 622 completed methods from 1,207 expected methods.
+It recorded 614 passes, two failures, six assumption skips, and an input-dispatch ANR.
+The framework failure records a GitHub DNS error.
+The settings failure predates the focus-clear repair.
+The ANR record does not identify a blocking call.
+Read the [incomplete run evidence](evidence/pr362-incomplete427-evidence.zip).
+
+Complete application acceptance remains open.
+The full suite has no passing complete run after the latest fixture repairs.
+Intermittent DjVu provisioning, ARM execution, API 24 provisioning, and the intended device matrix remain open.
+Do not combine separate focused passes into a passing full-suite result.
+
 ## 1. Evidence and limits
 
 | Item | Observed result |
