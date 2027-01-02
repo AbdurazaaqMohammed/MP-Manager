@@ -4,22 +4,17 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.view.Gravity;
-import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-
 import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,16 +23,13 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.app.UiPortsNetPlayer;
 import io.github.abdu.domain.network.common.ValidationResult;
 import io.github.abdu.domain.network.lan.LanDiscoveryListener;
 import io.github.abdu.domain.network.lan.LanNsdRegistration;
-import io.github.abdu.domain.network.lan.LanPeerInfo;
 import io.github.abdu.domain.network.lan.LanReceiverSession;
 import io.github.abdu.domain.network.lan.LanShare;
-import io.github.abdu.domain.network.lan.LanSharedFile;
 import io.github.abdu.domain.network.lan.LanTransferPort;
 import io.github.abdu.domain.network.lan.LanUploadResult;
 import io.github.abdu.feature.lan.LanTransferNsd;
@@ -47,10 +39,13 @@ import io.github.abdu.ui.common.base.BaseDialog;
 import io.github.abdu.ui.common.components.MpFeedback;
 import io.github.abdu.ui.common.components.MpFields;
 import io.github.abdu.ui.common.util.DialogUtil;
-import io.github.abdu.ui.common.util.UiButtons;
 import io.github.abdu.util.Exceptions;
 import io.github.abdu.util.misc.AppExecutors;
 import io.github.abdu.domain.files.ByteUnitFormatRules;
+
+
+
+
 
 /**
  * Peer-to-peer LAN transfer screen: runs a PIN-guarded receiver, advertises it
@@ -61,18 +56,18 @@ import io.github.abdu.domain.files.ByteUnitFormatRules;
 public class LanTransferActivity extends BaseActivity {
     // Shared across screen recreation: no receiver can restart until all previous
     // close() calls have returned, including an admitted exclusive-copy publication.
-    private static volatile CompletableFuture<Void> receiverShutdown = CompletableFuture.completedFuture(null);
+    static volatile CompletableFuture<Void> receiverShutdown = CompletableFuture.completedFuture(null);
 
-    private record Peer(String name, String host, int port) {
+    record Peer(String name, String host, int port) {
     }
 
     private record Target(String host, int port, String pin) {
     }
 
-    private final LanTransferPort transferPort = UiPortsNetPlayer.netLanTransferPort();
-    private final Handler handler = AppExecutors.mainHandler();
-    private final List<File> sharedFiles = new ArrayList<>();
-    private final Map<String, Peer> peers = new LinkedHashMap<>();
+    final LanTransferPort transferPort = UiPortsNetPlayer.netLanTransferPort();
+    final Handler handler = AppExecutors.mainHandler();
+    final List<File> sharedFiles = new ArrayList<>();
+    final Map<String, Peer> peers = new LinkedHashMap<>();
 
     // Public seams let instrumentation control real screen transitions
     // without system permission dialogs, real mDNS, or racing the shared IO executor.
@@ -124,29 +119,29 @@ public class LanTransferActivity extends BaseActivity {
     public ReceiverFactory receiverFactory = LanTransferServer::new;
     public long discoveryWindowMillis = 3_000;
 
-    private MaterialSwitch serverSwitch;
-    private TextView serverStatus;
+    MaterialSwitch serverSwitch;
+    TextView serverStatus;
     private TextView pinView;
-    private TextView addressView;
+    TextView addressView;
     private TextView incomingView;
-    private TextView sendStatus;
-    private LinearLayout sharesContainer;
-    private TextInputEditText hostInput;
-    private TextInputEditText portInput;
+    TextView sendStatus;
+    LinearLayout sharesContainer;
+    TextInputEditText hostInput;
+    TextInputEditText portInput;
     private TextInputEditText pinInput;
     private ProgressBar progress;
 
-    private LanReceiverSession server;
-    private boolean stoppingReceiver;
-    private CompletableFuture<Void> watchedShutdown;
-    private LanTransferNsd.Registration advertisement;
-    private LanTransferNsd.Registration discovery;
-    private String sessionPin;
-    private File incomingDir;
+    LanReceiverSession server;
+    boolean stoppingReceiver;
+    CompletableFuture<Void> watchedShutdown;
+    LanTransferNsd.Registration advertisement;
+    LanTransferNsd.Registration discovery;
+    String sessionPin;
+    File incomingDir;
     private File downloadsDir;
     private Runnable pendingNetworkAction;
-    private Runnable peerTimeout;
-    private int discoveryGeneration;
+    Runnable peerTimeout;
+    int discoveryGeneration;
 
     private final ActivityResultLauncher<String> networkPermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), this::onLocalNetworkPermissionResult);
@@ -196,7 +191,7 @@ public class LanTransferActivity extends BaseActivity {
         addressView.setText(getString(R.string.lan_address_label, "—"));
 
         serverSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (checked) startServer();
+            if (checked) LanTransferReceiverOps.startServer(this);
             else stopServer();
         });
         addShare.setOnClickListener(v -> sharePicker.launch(new String[]{"*/*"}));
@@ -205,7 +200,7 @@ public class LanTransferActivity extends BaseActivity {
         sendText.setOnClickListener(v -> showSendTextDialog());
         discover.setOnClickListener(v -> discoverPeers());
         browse.setOnClickListener(v -> browseShares());
-        refreshShares();
+        LanTransferShareOps.refreshShares(this);
         showReceiverStopped();
     }
 
@@ -232,208 +227,13 @@ public class LanTransferActivity extends BaseActivity {
     // ------------------------------------------------------------------
     // receive server
 
-    private void startServer() {
-        if (stoppingReceiver || !receiverShutdown.isDone()) {
-            showReceiverStopped();
-            return;
-        }
-        withLocalNetworkAccess(this::startServerGranted);
-    }
 
-    private void startServerGranted() {
-        if (stoppingReceiver || !receiverShutdown.isDone()) {
-            showReceiverStopped();
-            return;
-        }
-        if (server != null || !serverSwitch.isChecked()) return;
-        Integer port = parsePort();
-        if (port == null) {
-            serverSwitch.setChecked(false);
-            MpFeedback.show(this, getString(R.string.lan_bad_port), null);
-            return;
-        }
-        serverSwitch.setEnabled(false);
-        serverStatus.setText(getString(R.string.lan_server_running, port));
-        final String deviceName = transferPort.defaultDeviceName();
-        LanReceiverSession created = transferPort.createReceiver(
-                incomingDir.getAbsolutePath(), deviceName, sessionPin, port);
-        created.setListener((fileName, filePath) -> AppExecutors.runOnUiIfAlive(this,
-                () -> {
-                    if (server == created && !stoppingReceiver) MpFeedback.show(this,
-                            getString(R.string.lan_upload_received, fileName), null);
-                }));
-        // Own the resource BEFORE starting it. Destruction always closes it, even if
-        // the worker has not run yet or its eventual UI callback is dropped.
-        server = created;
-        receiverExecutor.execute(() -> {
-            Exception failure = null;
-            try {
-                created.start();
-            } catch (Exception e) {
-                failure = e;
-                created.close();
-            }
-            final Exception error = failure;
-            if (!AppExecutors.isActivityAlive(this)) {
-                created.close();
-                return;
-            }
-            AppExecutors.runOnUiIfAlive(this, () -> {
-                // Stop retains ownership until its background close completes. An
-                // obsolete callback must never block the UI by closing that receiver.
-                if (server != created || stoppingReceiver) return;
-                if (!permissionAccess.isGranted()) {
-                    stopServer();
-                    showPermissionDenied();
-                    return;
-                }
-                serverSwitch.setEnabled(true);
-                if (error != null) {
-                    server = null; // The startup worker already closed this failed receiver.
-                    serverSwitch.setChecked(false);
-                    serverStatus.setText(getString(R.string.lan_server_error, Exceptions.briefMessage(error)));
-                    return;
-                }
-                for (File file : sharedFiles) {
-                    try {
-                        created.share(file.getAbsolutePath());
-                    } catch (Exception ignored) {
-                    }
-                }
-                advertisement = networkServices.register(this,
-                        deviceName, created.port());
-                serverStatus.setText(getString(R.string.lan_server_running, created.port()));
-                addressView.setText(getString(R.string.lan_address_label,
-                        transferPort.localAddresses(created.port())));
-            });
-        });
-    }
 
-    private void stopServer() {
-        stopDiscovery();
-        if (advertisement != null) {
-            advertisement.stop();
-            advertisement = null;
-        }
-        if (server != null && !stoppingReceiver) {
-            LanReceiverSession stopping = server;
-            stoppingReceiver = true;
-            // Signal even a queued startup immediately, without waiting for a commit's
-            // monitor. close() remains the terminal barrier and always runs off the UI.
-            stopping.requestStop();
-            CompletableFuture<Void> closed = new CompletableFuture<>();
-            receiverShutdown = CompletableFuture.allOf(receiverShutdown, closed);
-            AppExecutors.io().execute(() -> {
-                try {
-                    stopping.close();
-                } finally {
-                    closed.complete(null);
-                    AppExecutors.runOnUiIfAlive(this, () -> {
-                        if (server != stopping) return;
-                        server = null;
-                        stoppingReceiver = false;
-                        showReceiverStopped();
-                    });
-                }
-            });
-        }
-        showReceiverStopped();
-    }
+    private void stopServer() { LanTransferReceiverOps.stopServer(this); }
+    private void showReceiverStopped() { LanTransferReceiverOps.showReceiverStopped(this); }
+    private void addShare(Uri uri) { LanTransferShareOps.addShare(this, uri); }
 
-    private void showReceiverStopped() {
-        CompletableFuture<Void> shutdown = receiverShutdown;
-        boolean pending = stoppingReceiver || !shutdown.isDone();
-        if (serverSwitch != null) serverSwitch.setEnabled(!pending);
-        if (serverStatus != null) serverStatus.setText(pending
-                ? R.string.lan_server_stopping : R.string.lan_server_stopped);
-        if (addressView != null) {
-            addressView.setText(getString(R.string.lan_address_label, "—"));
-        }
-        if (serverSwitch != null && serverSwitch.isChecked()) {
-            serverSwitch.setOnCheckedChangeListener(null);
-            serverSwitch.setChecked(false);
-            serverSwitch.setOnCheckedChangeListener((button, checked) -> {
-                if (checked) startServer();
-                else stopServer();
-            });
-        }
-        if (pending && watchedShutdown != shutdown) {
-            watchedShutdown = shutdown;
-            shutdown.thenRun(() -> AppExecutors.runOnUiIfAlive(this, () -> {
-                if (server == null || stoppingReceiver) showReceiverStopped();
-            }));
-        }
-    }
 
-    private void addShare(Uri uri) {
-        AppExecutors.io().execute(() -> {
-            String target = null;
-            Exception failure = null;
-            try {
-                target = transferPort.stageSharedUri(uri.toString());
-            } catch (Exception e) {
-                failure = e;
-            }
-            final String copiedPath = target;
-            final Exception error = failure;
-            AppExecutors.runOnUiIfAlive(this, () -> {
-                if (error != null) {
-                    MpFeedback.show(this, getString(R.string.lan_error, Exceptions.briefMessage(error)), null);
-                    return;
-                }
-                File copied = new File(copiedPath);
-                sharedFiles.add(copied);
-                if (server != null) {
-                    try {
-                        server.share(copied.getAbsolutePath());
-                    } catch (Exception ignored) {
-                    }
-                }
-                refreshShares();
-            });
-        });
-    }
-
-    private void refreshShares() {
-        sharesContainer.removeAllViews();
-        if (sharedFiles.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText(R.string.lan_shares_empty);
-            empty.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-            empty.setAlpha(0.7f);
-            sharesContainer.addView(empty);
-            return;
-        }
-        for (File file : sharedFiles) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView label = new TextView(this);
-            label.setText(file.getName() + "\n" + formatBytes(file.length()));
-            label.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-            row.addView(label, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            MaterialButton remove = UiButtons.create(this, R.string.lan_remove_share, UiButtons.Variant.OUTLINED);
-            remove.setOnClickListener(v -> removeShare(file));
-            row.addView(remove, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            sharesContainer.addView(row);
-        }
-    }
-
-    private void removeShare(File file) {
-        sharedFiles.remove(file);
-        if (server != null) {
-            for (LanSharedFile share : server.shares()) {
-                if (share.path().equals(file.getAbsolutePath())) {
-                    server.unshare(share.token());
-                    break;
-                }
-            }
-        }
-        transferPort.deleteFile(file.getAbsolutePath());
-        refreshShares();
-    }
 
     // ------------------------------------------------------------------
     // sending
@@ -640,18 +440,16 @@ public class LanTransferActivity extends BaseActivity {
     // ------------------------------------------------------------------
     // discovery
 
-    private void discoverPeers() {
-        withLocalNetworkAccess(this::discoverPeersGranted);
-    }
+    private void discoverPeers() { LanTransferDiscoveryOps.discoverPeers(this); }
 
-    private void discoverPeersGranted() {
+    void discoverPeersGranted() {
         stopDiscovery();
         peers.clear();
         final int generation = discoveryGeneration;
         sendStatus.setText(R.string.lan_searching);
         // Always finish, including when NSD never reports a single peer.
         peerTimeout = () -> {
-            if (generation == discoveryGeneration && AppExecutors.isActivityAlive(this)) showPeers();
+            if (generation == discoveryGeneration && AppExecutors.isActivityAlive(this)) LanTransferDiscoveryOps.showPeers(this);
         };
         handler.postDelayed(peerTimeout, discoveryWindowMillis);
         discovery = networkServices.discover(this, new LanTransferNsd.DiscoveryListener() {
@@ -674,71 +472,15 @@ public class LanTransferActivity extends BaseActivity {
         });
     }
 
-    private void showPeers() {
-        stopDiscovery();
-        sendStatus.setText("");
-        if (peers.isEmpty()) {
-            sendStatus.setText(R.string.lan_no_peers);
-            MpFeedback.show(this, getString(R.string.lan_no_peers), null);
-            return;
-        }
-        List<Peer> found = new ArrayList<>(peers.values());
-        CharSequence[] labels = new CharSequence[found.size()];
-        for (int i = 0; i < found.size(); i++) {
-            Peer peer = found.get(i);
-            labels[i] = getString(R.string.lan_peer_label,
-                    peer.name(), peer.host(), peer.port());
-        }
-        DialogUtil.showStyled(BaseDialog.builder(this)
-                .setTitle(R.string.lan_devices)
-                .setItems(labels, (dialog, which) -> {
-                    Peer peer = found.get(which);
-                    hostInput.setText(peer.host());
-                    portInput.setText(String.valueOf(peer.port()));
-                    checkPeer(peer);
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-    }
 
-    private void checkPeer(Peer peer) {
-        withLocalNetworkAccess(() -> checkPeerGranted(peer));
-    }
 
-    private void checkPeerGranted(Peer peer) {
-        AppExecutors.io().execute(() -> {
-            String detail;
-            try {
-                LanPeerInfo info = transferPort.info(peer.host(), peer.port());
-                detail = getString(R.string.lan_peer_info, info.name(), info.version());
-            } catch (Exception e) {
-                detail = getString(R.string.lan_error, Exceptions.briefMessage(e));
-            }
-            final String text = detail;
-            AppExecutors.runOnUiIfAlive(this, () -> sendStatus.setText(text));
-        });
-    }
 
-    private void stopDiscovery() {
-        discoveryGeneration++;
-        boolean wasDiscovering = peerTimeout != null || discovery != null;
-        if (peerTimeout != null) {
-            handler.removeCallbacks(peerTimeout);
-            peerTimeout = null;
-        }
-        if (discovery != null) {
-            discovery.stop();
-            discovery = null;
-        }
-        if (wasDiscovering && sendStatus != null
-                && getString(R.string.lan_searching).contentEquals(sendStatus.getText())) {
-            sendStatus.setText("");
-        }
-    }
+    private void stopDiscovery() { LanTransferDiscoveryOps.stopDiscovery(this); }
 
     // ------------------------------------------------------------------
     // helpers
 
-    private void withLocalNetworkAccess(Runnable action) {
+    void withLocalNetworkAccess(Runnable action) {
         if (!AppExecutors.isActivityAlive(this)) return;
         if (permissionAccess.isGranted()) {
             action.run();
@@ -761,7 +503,7 @@ public class LanTransferActivity extends BaseActivity {
         }
     }
 
-    private void showPermissionDenied() {
+    void showPermissionDenied() {
         hideProgress();
         sendStatus.setText(R.string.lan_permission_denied);
         MpFeedback.show(this, getString(R.string.lan_permission_denied), null);
@@ -779,7 +521,7 @@ public class LanTransferActivity extends BaseActivity {
         return new Target(host, port, pin);
     }
 
-    private Integer parsePort() {
+    Integer parsePort() {
         int port = transferPort.parsePortOrDefault(text(portInput), -1);
         return transferPort.isValidPort(port) ? port : null;
     }
@@ -807,7 +549,7 @@ public class LanTransferActivity extends BaseActivity {
     private static String text(TextInputEditText input) {
         return input == null || input.getText() == null ? "" : input.getText().toString();
     }
-    private static String formatBytes(long bytes) {
+    static String formatBytes(long bytes) {
         return ByteUnitFormatRules.defaultInstance.formatBytes(bytes);
     }
 }
