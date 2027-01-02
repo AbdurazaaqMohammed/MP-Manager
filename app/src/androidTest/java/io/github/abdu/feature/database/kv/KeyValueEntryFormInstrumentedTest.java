@@ -38,6 +38,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Key-value entry form (§8.180, #162 KV surface): shared BaseDialog
@@ -119,7 +120,7 @@ public class KeyValueEntryFormInstrumentedTest {
                 context.getString(R.string.database_hex));
         assertNotNull("Hex checkbox present", hexBox);
         int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
-        pollHeightAtLeast(hexBox, min48, 10_000);
+        pollHeightAtLeast(instrumentation, hexBox, min48, 10_000);
 
         // Empty key: error dialog over the still-open form.
         clickButton(dialog, android.R.id.button1);
@@ -310,7 +311,7 @@ public class KeyValueEntryFormInstrumentedTest {
                         context.getString(R.string.database_edit_entry),
                         context.getString(R.string.database_delete_entry)),
                 items);
-        clickListItem(menuList, 0);
+        clickListItem(instrumentation, menuList, 0);
         View editDialog = pollDialog(
                 context.getString(R.string.database_edit_entry), 30_000);
         assertNotNull("Edit-entry form opened via menu dispatch", editDialog);
@@ -640,7 +641,7 @@ public class KeyValueEntryFormInstrumentedTest {
         View menu = openEntryMenu("beta");
         ListView list = find(menu, ListView.class);
         assertNotNull("Entry menu list present", list);
-        clickListItem(list, 1);
+        clickListItem(instrumentation, list, 1);
         View confirm = pollDialog(
                 context.getString(R.string.database_delete_entry_title), 30_000);
         assertNotNull("Delete confirmation shown", confirm);
@@ -665,13 +666,6 @@ public class KeyValueEntryFormInstrumentedTest {
         View menu = pollDialog(context.getString(R.string.database_entry_actions), 30_000);
         assertNotNull("Entry menu shown", menu);
         return menu;
-    }
-
-    private void clickListItem(ListView list, int position) throws Exception {
-        instrumentation.runOnMainSync(() -> list.performItemClick(
-                list.getAdapter().getView(position, null, list), position,
-                list.getAdapter().getItemId(position)));
-        instrumentation.waitForIdleSync();
     }
 
     private void pollDatabaseEntryAbsent(String key, long timeoutMs) throws Exception {
@@ -776,20 +770,6 @@ public class KeyValueEntryFormInstrumentedTest {
             Thread.sleep(250);
         }
         throw new AssertionError("Save button never enabled");
-    }
-
-    private void pollHeightAtLeast(View view, int minPx, long timeoutMs)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        int seen = 0;
-        while (SystemClock.uptimeMillis() < deadline) {
-            AtomicReference<Integer> current = new AtomicReference<>(0);
-            instrumentation.runOnMainSync(() -> current.set(view.getHeight()));
-            seen = current.get();
-            if (seen >= minPx) return;
-            Thread.sleep(200);
-        }
-        throw new AssertionError("Height " + seen + " < " + minPx);
     }
 
     private void clickButton(View dialog, int id) throws Exception {

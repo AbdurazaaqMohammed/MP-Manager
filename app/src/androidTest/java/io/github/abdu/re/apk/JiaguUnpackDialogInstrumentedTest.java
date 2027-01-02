@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -25,7 +24,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -42,6 +40,7 @@ import io.github.abdu.ui.apk.signing.JiaguUnpackDialog;
 import io.github.abdu.util.io.FileUtils;
 import io.github.abdu.re.apk.JiaguUnpackEngine;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Jiagu unpack message dialogs (Wave C runtime review): not-protected,
@@ -68,7 +67,7 @@ public class JiaguUnpackDialogInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "jiagu-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -138,7 +137,7 @@ public class JiaguUnpackDialogInstrumentedTest {
             assertAppFont(message, "not-protected message");
         });
         assertButton48(notProtected, android.R.id.button1);
-        clickButton(notProtected, android.R.id.button1);
+        clickButton(instrumentation, notProtected, android.R.id.button1);
         awaitDetached(notProtected);
 
         // Crafted Jiagu APK with no dump: no-dump message + dumper action.
@@ -161,7 +160,7 @@ public class JiaguUnpackDialogInstrumentedTest {
         });
         assertButton48(noDump, android.R.id.button1);
         assertButton48(noDump, android.R.id.button2);
-        clickButton(noDump, android.R.id.button2);
+        clickButton(instrumentation, noDump, android.R.id.button2);
         awaitDetached(noDump);
     }
 
@@ -192,7 +191,7 @@ public class JiaguUnpackDialogInstrumentedTest {
         });
         assertButton48(confirm, android.R.id.button1);
         assertButton48(confirm, android.R.id.button2);
-        clickButton(confirm, android.R.id.button2);
+        clickButton(instrumentation, confirm, android.R.id.button2);
         awaitDetached(confirm);
         assertTrue("Cancel leaves the crafted APK untouched",
                 java.util.Arrays.equals(apkBefore, Files.readAllBytes(craftedApk.toPath())));
@@ -223,15 +222,6 @@ public class JiaguUnpackDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
@@ -253,24 +243,6 @@ public class JiaguUnpackDialogInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private int dp(int value) {
         return Math.round(value * host.getResources().getDisplayMetrics().density);
     }
@@ -290,19 +262,5 @@ public class JiaguUnpackDialogInstrumentedTest {
             for (File child : children) deleteTree(child);
         }
         target.delete();
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -69,6 +69,7 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * H2 viewer page chrome and saved-state restoration on a synthetic two-table
@@ -392,21 +393,6 @@ public class H2PageInstrumentedTest {
                 throw new AssertionError(e);
             }
         });
-    }
-
-    private void assertFont(TextView text, String role, boolean customFont,
-                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
-        assertNotNull("Typeface present: " + role, text.getTypeface());
-        if (customFont) {
-            Integer originalStyle = defaultStyles.get(role);
-            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
-            assertEquals("Bundled font preserves original emphasis: " + role,
-                    originalStyle.intValue(), text.getTypeface().getStyle());
-            assertEquals("Chrome uses bundled app font: " + role,
-                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
-        } else {
-            defaultStyles.put(role, text.getTypeface().getStyle());
-        }
     }
 
     // ---------- flows ----------

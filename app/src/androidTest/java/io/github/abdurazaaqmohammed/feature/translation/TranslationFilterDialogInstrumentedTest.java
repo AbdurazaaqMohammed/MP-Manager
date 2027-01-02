@@ -43,8 +43,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
@@ -53,6 +51,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode filter dialog (Wave E, guarded modder tree, one dialog
@@ -132,7 +131,7 @@ public class TranslationFilterDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue(translationPrefs.edit()
                 .remove("translation_filter_non_translatable")
                 .remove("translation_last_filter").commit()));
-        resetFixture();
+        resetFixture(fixtureDir, fixtureFile, fixtureJson);
     }
 
     @After public void tearDown() throws Exception {
@@ -167,9 +166,9 @@ public class TranslationFilterDialogInstrumentedTest {
         byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
                 BuiltInThemes.BLACK_ID}) {
-            clearLastFilter();
+            clearLastFilter(instrumentation, translationPrefs);
             openHost(theme);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertEquals("Loaded count", 30, n);
             View dialog = openFilter();
             instrumentation.runOnMainSync(() -> {
@@ -215,17 +214,17 @@ public class TranslationFilterDialogInstrumentedTest {
 
             setFieldText(dialog, R.string.translation_filter_query, "([");
             setChecked(dialog, R.string.translation_regex, true);
-            clickButton(dialog, android.R.id.button1);
-            assertDialogShown(dialog, "Bad regex keeps filter dialog open");
+            clickButton(instrumentation, dialog, android.R.id.button1);
+            assertDialogShown(instrumentation, dialog, "Bad regex keeps filter dialog open");
             View regexError = pollByTitle(host.getString(R.string.invalid_regex), 30_000);
             assertNotNull("Invalid regex details dialog shown", regexError);
-            clickButton(regexError, android.R.id.button1);
+            clickButton(instrumentation, regexError, android.R.id.button1);
 
             setFieldText(dialog, R.string.translation_filter_query, "River");
             setChecked(dialog, R.string.translation_regex, false);
             dispatchScope(dialog, 2);
             setChecked(dialog, R.string.match_case, true);
-            clickButton(dialog, android.R.id.button1);
+            clickButton(instrumentation, dialog, android.R.id.button1);
             awaitDetached(dialog);
             pollAdapterCount(1, 15_000);
             pollLastFilterContains("\"q\":\"River\"", "\"status\":2", "\"mc\":true");
@@ -242,7 +241,7 @@ public class TranslationFilterDialogInstrumentedTest {
                 assertTrue("Match-case restored from last spec",
                         checkboxByText(reopened, R.string.match_case).isChecked());
             });
-            clickButton(reopened, android.R.id.button2);
+            clickButton(instrumentation, reopened, android.R.id.button2);
             awaitDetached(reopened);
             pollAdapterCount(n, 15_000);
             pollLastFilterRemoved(5_000);
@@ -257,12 +256,12 @@ public class TranslationFilterDialogInstrumentedTest {
     @Test public void filterRestoredAcrossRecreation() throws Exception {
         byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
         openHost(BuiltInThemes.DARK_ID);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
         assertEquals("Loaded count", 30, n);
 
         View dialog = openFilter();
         setFieldText(dialog, R.string.translation_filter_query, "Ocean");
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         awaitDetached(dialog);
         pollAdapterCount(1, 15_000);
 
@@ -280,7 +279,7 @@ public class TranslationFilterDialogInstrumentedTest {
             instrumentation.removeMonitor(monitor);
         }
         instrumentation.waitForIdleSync();
-        assertEquals("Loaded count restored after recreation", n, pollLoaded());
+        assertEquals("Loaded count restored after recreation", n, pollLoaded(host, instrumentation));
         pollAdapterCount(1, 15_000);
 
         View reopened = openFilter();
@@ -336,37 +335,6 @@ public class TranslationFilterDialogInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
-    }
-
-    private void clearLastFilter() throws Exception {
-        instrumentation.runOnMainSync(() -> assertTrue(translationPrefs.edit()
-                .remove("translation_last_filter").commit()));
-        instrumentation.waitForIdleSync();
-    }
-
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
     }
 
     private View openFilter() throws Exception {
@@ -439,20 +407,6 @@ public class TranslationFilterDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertDialogShown(View dialog, String role) throws Exception {
-        instrumentation.runOnMainSync(() -> assertTrue(role,
-                dialog.isShown() && dialog.isAttachedToWindow()));
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] tall = {false};
@@ -484,21 +438,9 @@ public class TranslationFilterDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertFalse("Dialog dismissed", root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private void pollLastFilterContains(String... fragments) throws Exception {
@@ -555,11 +497,6 @@ public class TranslationFilterDialogInstrumentedTest {
         int style = actual == null ? Typeface.NORMAL : actual.getStyle();
         assertEquals("App font applied to " + role,
                 Typeface.create(font, style), actual);
-    }
-
-    private void resetFixture() throws Exception {
-        if (!fixtureDir.isDirectory()) Files.createDirectories(fixtureDir.toPath());
-        Files.write(fixtureFile.toPath(), fixtureJson.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String buildFixtureJson() {

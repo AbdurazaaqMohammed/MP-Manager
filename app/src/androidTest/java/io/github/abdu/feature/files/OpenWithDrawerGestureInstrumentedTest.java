@@ -10,7 +10,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
@@ -29,7 +28,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -40,6 +38,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Open With drawer gestures (Wave C runtime review): an edge swipe must
@@ -69,7 +68,7 @@ public class OpenWithDrawerGestureInstrumentedTest {
         prefsBefore = new HashMap<>(prefs.getAll());
         openWithPrefs = context.getSharedPreferences("open_with_prefs", Context.MODE_PRIVATE);
         openWithBefore = new HashMap<>(openWithPrefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fixture = new File(context.getCacheDir(), FILE_NAME);
         Files.write(fixture.toPath(), "hello".getBytes(StandardCharsets.UTF_8));
         instrumentation.runOnMainSync(() -> {
@@ -121,7 +120,7 @@ public class OpenWithDrawerGestureInstrumentedTest {
                 dialog.isAttachedToWindow());
 
         // Dismiss via Cancel, then the same swipe opens the drawer.
-        clickButton(dialog, android.R.id.button2);
+        clickButton(instrumentation, dialog, android.R.id.button2);
         awaitDetached(dialog);
         for (int attempt = 0; attempt < 3 && !isSidebarOpen(); attempt++) {
             edgeSwipeFromStartViaDecor();
@@ -238,15 +237,6 @@ public class OpenWithDrawerGestureInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void awaitDetached(View root) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] attached = {true};
@@ -292,19 +282,5 @@ public class OpenWithDrawerGestureInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -9,7 +9,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -39,6 +38,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.io.RecycleBin;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SidebarController tail (Wave B): recycle-bin item dialog on shared
@@ -69,7 +69,7 @@ public class SidebarControllerDialogInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "sidebar-controller-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -139,7 +139,7 @@ public class SidebarControllerDialogInstrumentedTest {
         assertButton48(dialog, android.R.id.button1);
         assertButton48(dialog, android.R.id.button2);
         assertButton48(dialog, android.R.id.button3);
-        clickButton(dialog, android.R.id.button2);
+        clickButton(instrumentation, dialog, android.R.id.button2);
         awaitDetached(dialog);
         assertTrue("Cancel keeps the bin file", kept.exists());
 
@@ -149,7 +149,7 @@ public class SidebarControllerDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> invokeItemActions(doomedEntry));
         View dialog2 = pollByTitle("doomed.txt", 30_000);
         assertNotNull("Recycle-bin item dialog reshown", dialog2);
-        clickButton(dialog2, android.R.id.button3);
+        clickButton(instrumentation, dialog2, android.R.id.button3);
         awaitDetached(dialog2);
         pollUntil(() -> !doomed.exists(), "Delete removes the bin file");
     }
@@ -230,38 +230,11 @@ public class SidebarControllerDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {
@@ -275,19 +248,5 @@ public class SidebarControllerDialogInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

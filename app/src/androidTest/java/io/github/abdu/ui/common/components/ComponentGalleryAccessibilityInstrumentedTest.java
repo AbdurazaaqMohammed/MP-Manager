@@ -44,14 +44,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Keyboard, node-semantics and service-boundary checks for the shared gallery.
@@ -173,7 +173,7 @@ public class ComponentGalleryAccessibilityInstrumentedTest {
         activity = (ComponentGalleryActivity) instrumentation.startActivitySync(
                 new Intent(context, ComponentGalleryActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         await(activity::hasWindowFocus, "Gallery window receives input focus");
         assertEquals("Review font scale is scoped to the gallery", 1.3f,
                 activity.getResources().getConfiguration().fontScale, 0.01f);
@@ -474,7 +474,7 @@ public class ComponentGalleryAccessibilityInstrumentedTest {
         accessibilityFocus(automation, dialogs, previous);
         // Accessibility focus can trigger scrolling/inset updates. Let those
         // settle, then act on the current service node rather than its snapshot.
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         automation.waitForIdle(200, 5000);
         dialogs = serviceNode(automation, "Focused Dialogs action after layout settles",
                 info -> "Dialogs".equals(text(info)) && info.isClickable()
@@ -573,7 +573,7 @@ public class ComponentGalleryAccessibilityInstrumentedTest {
         assertNotNull("Gallery sample exists", view);
         instrumentation.runOnMainSync(() -> view.requestRectangleOnScreen(
                 new Rect(0, 0, view.getWidth(), view.getHeight()), true));
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         await(() -> view.isShown() && view.getGlobalVisibleRect(new Rect()),
                 "Gallery sample is inside the visible viewport");
     }
@@ -739,20 +739,11 @@ public class ComponentGalleryAccessibilityInstrumentedTest {
             instrumentation.runOnMainSync(() -> met[0] = condition.getAsBoolean());
             if (met[0]) return;
             try {
-                awaitFrame();
+                awaitFrame(activity, instrumentation);
             } catch (Exception e) {
                 throw new AssertionError(message, e);
             }
         }
         assertTrue(message, false);
-    }
-
-    private void awaitFrame() throws Exception {
-        CountDownLatch drawn = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> activity.getWindow().getDecorView()
-                .postOnAnimation(() -> activity.getWindow().getDecorView()
-                        .postOnAnimation(drawn::countDown)));
-        assertTrue("Frame completed", drawn.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
     }
 }

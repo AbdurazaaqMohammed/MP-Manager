@@ -21,6 +21,7 @@ import io.github.abdu.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdu.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdu.ui.editor.dex.smali.SmaliCursorUtils;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Device acceptance for matrix item 5 (device side) and the clear-method
@@ -196,13 +197,6 @@ public class DexEditorClearMethodUndoDeviceTest {
             throw new AssertionError("Popup item not found: " + text);
         });
         support.instrumentation.waitForIdleSync();
-    }
-
-    private boolean rowTextContains(View row, String needle) {
-        for (TextView text : all(row, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) return true;
-        }
-        return false;
     }
 
     private List<RecyclerView> recyclers(View root) {

@@ -6,8 +6,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
-import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
@@ -23,7 +21,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,6 +30,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.apk.ArscEditorPlusActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ArscEditorPlusActivity feedback routing: every activity-level former
@@ -75,7 +73,7 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
             if (event.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
                 for (CharSequence text : event.getText()) {
@@ -106,9 +104,9 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        pollUntil(() -> findTextInHost(context.getString(R.string.arsc_editor_plus)) != null,
+        pollUntil(instrumentation, () -> findTextInHost(context.getString(R.string.arsc_editor_plus)) != null,
                 "Arsc editor UI built");
-        pollUntil(() -> host.data != null && !host.data.stringEntries("").isEmpty(),
+        pollUntil(instrumentation, () -> host.data != null && !host.data.stringEntries("").isEmpty(),
                 "ARSC model loaded before feedback checks");
     }
 
@@ -145,7 +143,7 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> toastTexts.contains(MARKER) || findTextInHost(MARKER) != null, "Feedback marker appears");
+        pollUntil(instrumentation, () -> toastTexts.contains(MARKER) || findTextInHost(MARKER) != null, "Feedback marker appears");
         instrumentation.runOnMainSync(() ->
                 assertFalse("Feedback helper shows no dialog", hasDialogWindow()));
         assertTrue("Activity still alive", !host.isDestroyed());
@@ -171,7 +169,7 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(host::isFinishing, "Second press within the window finishes");
+        pollUntil(instrumentation, host::isFinishing, "Second press within the window finishes");
     }
 
     private boolean hasDialogWindow() {
@@ -193,20 +191,6 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
         return null;
     }
 
-    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        while (SystemClock.uptimeMillis() < deadline) {
-            boolean[] ok = {false};
-            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-            if (ok[0]) return;
-            Thread.sleep(120);
-        }
-        boolean[] ok = {false};
-        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-        assertTrue(what, ok[0]);
-    }
-
     private static android.app.Activity ownerActivity(View root) {
         Context owner = root.getContext();
         while (owner instanceof android.content.ContextWrapper wrapper) {
@@ -214,19 +198,5 @@ public class ArscEditorPlusFeedbackInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

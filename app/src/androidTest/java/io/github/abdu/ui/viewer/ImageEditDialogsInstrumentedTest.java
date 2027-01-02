@@ -46,6 +46,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.viewer.ImageEditActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ImageEdit dialog tail (Wave F): custom-aspect and resize forms on
@@ -132,7 +133,7 @@ public class ImageEditDialogsInstrumentedTest {
         });
         assertButton48(aspect, android.R.id.button1);
         assertButton48(aspect, android.R.id.button2);
-        clickButton(aspect, android.R.id.button1);
+        clickButton(instrumentation, aspect, android.R.id.button1);
         awaitDetached(aspect);
 
         // Resize: labeled fields seeded from image dims, keep-aspect sync.
@@ -176,7 +177,7 @@ public class ImageEditDialogsInstrumentedTest {
         assertButton48(resize, android.R.id.button1);
         assertButton48(resize, android.R.id.button2);
         assertButton48(resize, android.R.id.button3);
-        clickButton(resize, android.R.id.button2);
+        clickButton(instrumentation, resize, android.R.id.button2);
         awaitDetached(resize);
         assertTrue("Cancel leaves the fixture bytes unchanged",
                 Arrays.equals(fixtureBefore, Files.readAllBytes(fixture.toPath())));
@@ -216,7 +217,7 @@ public class ImageEditDialogsInstrumentedTest {
             assertTrue("Date calendar button keeps a 48dp target", calendar48);
         });
         assertButton48(exif, android.R.id.button1);
-        clickButton(exif, android.R.id.button1);
+        clickButton(instrumentation, exif, android.R.id.button1);
         awaitDetached(exif);
         // The save runs on the io executor; give it a moment, then reopen.
         Thread.sleep(1_500);
@@ -228,7 +229,7 @@ public class ImageEditDialogsInstrumentedTest {
             return artist != null && artist.getEditText() != null
                     && "Ada Lovelace".contentEquals(artist.getEditText().getText());
         }, "Artist persisted to the working copy EXIF");
-        clickButton(exif2, android.R.id.button2);
+        clickButton(instrumentation, exif2, android.R.id.button2);
         awaitDetached(exif2);
 
         // Strip metadata: confirmation chrome, cancel keeps everything.
@@ -244,7 +245,7 @@ public class ImageEditDialogsInstrumentedTest {
         });
         assertButton48(strip, android.R.id.button1);
         assertButton48(strip, android.R.id.button2);
-        clickButton(strip, android.R.id.button2);
+        clickButton(instrumentation, strip, android.R.id.button2);
         awaitDetached(strip);
 
         // More menu via PopupMenus: Save/Minimize/Exit rows.
@@ -382,38 +383,11 @@ public class ImageEditDialogsInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {

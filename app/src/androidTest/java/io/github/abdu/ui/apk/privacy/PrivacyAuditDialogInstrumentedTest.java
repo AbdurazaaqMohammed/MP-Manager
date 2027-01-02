@@ -52,6 +52,8 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.domain.privacy.DetectedThreat;
 import io.github.abdu.domain.privacy.PrivacyAuditReport;
 import io.github.abdu.domain.privacy.SanitizationMode;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Privacy audit dialog (Wave C #244): audit-dialog construction scope only —
@@ -228,7 +230,7 @@ public class PrivacyAuditDialogInstrumentedTest {
                 assertFalse("Audit-only threat checkbox disabled", checkbox.isEnabled());
             });
 
-            clickButton(dialog, android.R.id.button2);
+            clickButton(instrumentation, dialog, android.R.id.button2);
             awaitDetached(dialog);
             assertNoSanitizedFile();
             closeHost();
@@ -251,7 +253,7 @@ public class PrivacyAuditDialogInstrumentedTest {
             assertFalse("First threat unchecked (nothing selected)", checkbox.isChecked());
         });
 
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         instrumentation.waitForIdleSync();
         long deadline = SystemClock.uptimeMillis() + 500;
         boolean[] stillShown = {true};
@@ -264,7 +266,7 @@ public class PrivacyAuditDialogInstrumentedTest {
         assertTrue("Dialog stays open when nothing is selected", stillShown[0]);
         assertNoSanitizedFile();
 
-        clickButton(dialog, android.R.id.button2);
+        clickButton(instrumentation, dialog, android.R.id.button2);
         awaitDetached(dialog);
         assertNoSanitizedFile();
         closeHost();
@@ -372,15 +374,6 @@ public class PrivacyAuditDialogInstrumentedTest {
             Thread.sleep(200);
         }
         return null;
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private void awaitHeightAtLeast(View view, String role) throws Exception {

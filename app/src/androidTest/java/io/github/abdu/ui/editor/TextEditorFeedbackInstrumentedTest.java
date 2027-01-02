@@ -12,7 +12,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -27,7 +26,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -40,6 +38,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TextEditorActivity feedback routing: every former `Extensions.showMessage`
@@ -81,7 +80,7 @@ public class TextEditorFeedbackInstrumentedTest {
                 .commit()));
         assertTrue(hintPrefs.edit()
                 .putBoolean(EditorLongPressHints.prefKey("text_editor"), true).commit());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fixture = new File(context.getFilesDir(), "text-feedback-probe.txt");
         Files.writeString(fixture.toPath(), "hello editor", StandardCharsets.UTF_8);
         instrumentation.runOnMainSync(AppFont::invalidate);
@@ -193,19 +192,5 @@ public class TextEditorFeedbackInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

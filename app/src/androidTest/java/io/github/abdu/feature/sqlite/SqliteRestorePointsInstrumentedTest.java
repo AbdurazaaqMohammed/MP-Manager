@@ -33,6 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SQLite restore-points dialogs (§8.164, #162 import/restore residue):
@@ -115,7 +116,7 @@ public class SqliteRestorePointsInstrumentedTest {
                 firstLabel.set(String.valueOf(list.getAdapter().getItem(0))));
         assertTrue("Backup label shows name: " + firstLabel.get(),
                 firstLabel.get().contains("people.db.bak"));
-        clickListItem(list, 0);
+        clickListItem(instrumentation, list, 0);
 
         View confirm = pollDialog(restoreTitle, 30_000);
         assertNotNull("Restore confirmation shown", confirm);
@@ -136,7 +137,7 @@ public class SqliteRestorePointsInstrumentedTest {
         assertNotNull("Restore-points list shown again", listDialog2);
         ListView list2 = find(listDialog2, ListView.class);
         assertNotNull("Restore list present again", list2);
-        clickListItem(list2, 0);
+        clickListItem(instrumentation, list2, 0);
         View confirm2 = pollDialog(restoreTitle, 30_000);
         assertNotNull("Restore confirmation shown again", confirm2);
         View restoreButton = confirm2.findViewById(android.R.id.button1);
@@ -166,14 +167,7 @@ public class SqliteRestorePointsInstrumentedTest {
         assertNotNull("Tools list present", list);
         assertEquals("Tools item label at " + position, expectedLabel,
                 String.valueOf(list.getAdapter().getItem(position)));
-        clickListItem(list, position);
-    }
-
-    private void clickListItem(ListView list, int position) throws Exception {
-        instrumentation.runOnMainSync(() -> list.performItemClick(
-                list.getAdapter().getView(position, null, list), position,
-                list.getAdapter().getItemId(position)));
-        instrumentation.waitForIdleSync();
+        clickListItem(instrumentation, list, position);
     }
 
     private void pollDatabaseName(String expected, long timeoutMs) throws Exception {

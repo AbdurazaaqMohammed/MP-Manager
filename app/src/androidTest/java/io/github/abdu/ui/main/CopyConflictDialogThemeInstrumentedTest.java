@@ -22,7 +22,6 @@ import android.view.inspector.WindowInspector;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.preference.PreferenceManager;
 import androidx.core.graphics.ColorUtils;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -57,6 +56,8 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.CopyConflictDialog;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Exercises copy-conflict prompts with synthetic conflicts and no copy operations. */
 @SdkSuppress(minSdkVersion = 30)
@@ -80,14 +81,14 @@ public class CopyConflictDialogThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
         setManageStorageAllowed();
 
         String hostPath = context.getCacheDir().getAbsolutePath();
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).remove(AppFont.PREF_KEY)
                     .putString("working_mode", "non_root").putString("su_command", "")
                     .putString("home1", hostPath).putString("home2", hostPath).commit());
@@ -103,8 +104,8 @@ public class CopyConflictDialogThemeInstrumentedTest {
             closeHost();
         } finally {
             if (defaultsBefore != null) {
-                restore(defaults(), defaultsBefore);
-                restore(packPrefs(), packsBefore);
+                restore(defaults(context), defaultsBefore);
+                restore(packPrefs(context), packsBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 instrumentation.runOnMainSync(() -> {
                     AppFont.invalidate();
@@ -393,14 +394,6 @@ public class CopyConflictDialogThemeInstrumentedTest {
             byte[] buffer = new byte[256];
             while (stream.read(buffer) != -1) { /* wait for the permission command */ }
         }
-    }
-
-    private SharedPreferences defaults() {
-        return PreferenceManager.getDefaultSharedPreferences(context);
-    }
-
-    private SharedPreferences packPrefs() {
-        return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE);
     }
 
     @SuppressWarnings("unchecked")

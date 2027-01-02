@@ -6,7 +6,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -17,22 +16,17 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.arsc.ArscTranslationActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ArscTranslationActivity feedback routing: the activity-level former
@@ -69,8 +63,8 @@ public class ArscTranslationFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
-        arscFixture = extractArsc();
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        arscFixture = extractArsc(context);
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = launch(new Intent(context, ArscTranslationActivity.class)
                 .putExtra("path", arscFixture.getAbsolutePath()));
@@ -145,24 +139,6 @@ public class ArscTranslationFeedbackInstrumentedTest {
         return launchedActivity;
     }
 
-    private File extractArsc() throws Exception {
-        File out = new File(context.getCacheDir(), "probe-resources.arsc");
-        try (ZipFile zip = new ZipFile(new File(context.getApplicationInfo().sourceDir))) {
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if ("resources.arsc".equals(entry.getName())) {
-                    try (InputStream in = zip.getInputStream(entry)) {
-                        Files.copy(in, out.toPath(),
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    }
-                    return out;
-                }
-            }
-        }
-        throw new AssertionError("resources.arsc not found in the test APK");
-    }
-
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + 15_000;
@@ -175,19 +151,5 @@ public class ArscTranslationFeedbackInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

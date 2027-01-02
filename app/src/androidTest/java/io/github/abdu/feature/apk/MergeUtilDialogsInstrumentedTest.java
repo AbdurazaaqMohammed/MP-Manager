@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import io.github.abdu.ui.apk.MergeUtil;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -24,7 +23,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,6 +39,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import net.lingala.zip4j.model.FileHeader;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * MergeUtil dialog cluster migration (Wave C): both raw
@@ -78,7 +77,7 @@ public class MergeUtilDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = (MainActivity) instrumentation.startActivitySync(
                 new Intent(context, MainActivity.class)
@@ -150,7 +149,7 @@ public class MergeUtilDialogsInstrumentedTest {
         View cancel = dialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
         return dialog;
     }
@@ -179,17 +178,6 @@ public class MergeUtilDialogsInstrumentedTest {
         return null;
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
     private static android.app.Activity ownerActivity(View root) {
         Context owner = root.getContext();
         while (owner instanceof android.content.ContextWrapper wrapper) {
@@ -197,19 +185,5 @@ public class MergeUtilDialogsInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

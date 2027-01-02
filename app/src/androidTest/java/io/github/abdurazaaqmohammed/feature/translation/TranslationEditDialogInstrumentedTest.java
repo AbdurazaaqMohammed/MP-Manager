@@ -41,8 +41,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
@@ -51,6 +49,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode edit dialog (Wave E, guarded modder tree, one dialog
@@ -138,7 +137,7 @@ public class TranslationEditDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue(translationPrefs.edit()
                 .remove("translation_filter_non_translatable")
                 .remove("translation_last_filter").commit()));
-        resetFixture();
+        resetFixture(fixtureDir, fixtureFile, fixtureJson);
     }
 
     @After public void tearDown() throws Exception {
@@ -177,13 +176,13 @@ public class TranslationEditDialogInstrumentedTest {
             // per-activity, so each launch starts from the empty prefill
             // fallback (the original string).
             openHost(theme);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertEquals("Loaded count", 30, n);
             View dialog = openFirstRowEdit();
             assertEditChrome(dialog, theme, expectedOriginal);
 
             setFieldText(dialog, R.string.translation_hint, "Hola");
-            clickButton(dialog, android.R.id.button2);
+            clickButton(instrumentation, dialog, android.R.id.button2);
             awaitDetached(dialog);
             pollSubtitleExact("0/30");
             closeHost();
@@ -197,14 +196,14 @@ public class TranslationEditDialogInstrumentedTest {
     @Test public void editApplyPrefillsAndRestoresAcrossRecreation() throws Exception {
         byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
         openHost(BuiltInThemes.DARK_ID);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
         assertEquals("Loaded count", 30, n);
 
         View dialog = openFirstRowEdit();
         String firstOriginal = expectedOriginal;
         assertNotNull("Captured first-row original", firstOriginal);
         setFieldText(dialog, R.string.translation_hint, "Hola");
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         awaitDetached(dialog);
         pollSubtitleExact("1/30");
 
@@ -212,7 +211,7 @@ public class TranslationEditDialogInstrumentedTest {
         assertEquals("Captured original stable on reopen", firstOriginal, expectedOriginal);
         assertTranslationText(reopened, "Hola");
         assertOriginalView(reopened, firstOriginal);
-        clickButton(reopened, android.R.id.button2);
+        clickButton(instrumentation, reopened, android.R.id.button2);
         awaitDetached(reopened);
 
         Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
@@ -235,7 +234,7 @@ public class TranslationEditDialogInstrumentedTest {
 
         View restoredEdit = openFirstRowEdit();
         assertTranslationText(restoredEdit, "Hola");
-        clickButton(restoredEdit, android.R.id.button2);
+        clickButton(instrumentation, restoredEdit, android.R.id.button2);
         awaitDetached(restoredEdit);
         closeHost();
         assertTrue("Fixture JSON bytes unchanged (edits stay in memory)",
@@ -259,31 +258,6 @@ public class TranslationEditDialogInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
-    }
-
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
     }
 
     private void pollSubtitleExact(String expected) throws Exception {
@@ -442,15 +416,6 @@ public class TranslationEditDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertHeight48(View target, String role) throws Exception {
         assertNotNull(role + " present for height poll", target);
         long deadline = SystemClock.uptimeMillis() + 10_000;
@@ -465,21 +430,9 @@ public class TranslationEditDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertFalse("Dialog dismissed", root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private TextInputLayout fieldByHint(View root, int hintRes) {
@@ -521,11 +474,6 @@ public class TranslationEditDialogInstrumentedTest {
         int style = actual == null ? Typeface.NORMAL : actual.getStyle();
         assertEquals("App font applied to " + role,
                 Typeface.create(font, style), actual);
-    }
-
-    private void resetFixture() throws Exception {
-        if (!fixtureDir.isDirectory()) Files.createDirectories(fixtureDir.toPath());
-        Files.write(fixtureFile.toPath(), fixtureJson.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String buildFixtureJson() {

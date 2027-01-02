@@ -60,6 +60,7 @@ import io.github.abdu.ui.common.util.MinimizedEditors;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * HexEditorActivity dialog tail (Wave F): the eleven former raw
@@ -164,7 +165,7 @@ public class HexEditorDialogsInstrumentedTest {
         assertEquals(0, searchIntField(a, "searchTypeIndex"));
         assertEquals("Hex Text", textOfViewOnMain(activityView(R.id.searchType)));
 
-        clickView(activityView(R.id.searchType));
+        clickView(instrumentation, activityView(R.id.searchType));
         View dialog = pollDialogByTitle(context.getString(R.string.data_type), 20_000);
         assertNotNull("Search data-type dialog shown", dialog);
         awaitButtonsAtLeast48(dialog, android.R.id.button2);
@@ -182,7 +183,7 @@ public class HexEditorDialogsInstrumentedTest {
                 enabledOnMain(activityView(R.id.searchBigEndian)));
 
         // Re-drive and cancel: selection unchanged.
-        clickView(activityView(R.id.searchType));
+        clickView(instrumentation, activityView(R.id.searchType));
         dialog = pollDialogByTitle(context.getString(R.string.data_type), 20_000);
         assertNotNull("Search data-type dialog re-shown", dialog);
         clickButton(dialog, android.R.id.button2);
@@ -191,9 +192,9 @@ public class HexEditorDialogsInstrumentedTest {
 
         // Replace dropdown: expand the replace area first (replaceArea
         // starts GONE), then the identical flow against replaceTypeIndex.
-        clickView(activityView(R.id.replaceHeaderRow));
+        clickView(instrumentation, activityView(R.id.replaceHeaderRow));
         assertEquals(0, searchIntField(a, "replaceTypeIndex"));
-        clickView(activityView(R.id.replaceType));
+        clickView(instrumentation, activityView(R.id.replaceType));
         dialog = pollDialogByTitle(context.getString(R.string.replace_data_type), 20_000);
         assertNotNull("Replace data-type dialog shown", dialog);
         awaitButtonsAtLeast48(dialog, android.R.id.button2);
@@ -206,7 +207,7 @@ public class HexEditorDialogsInstrumentedTest {
         assertFalse("UTF-8 does not apply the replace big-endian toggle",
                 enabledOnMain(activityView(R.id.replaceBigEndian)));
 
-        clickView(activityView(R.id.replaceType));
+        clickView(instrumentation, activityView(R.id.replaceType));
         dialog = pollDialogByTitle(context.getString(R.string.replace_data_type), 20_000);
         assertNotNull("Replace data-type dialog re-shown", dialog);
         clickButton(dialog, android.R.id.button2);
@@ -418,7 +419,7 @@ public class HexEditorDialogsInstrumentedTest {
     @SdkSuppress(minSdkVersion = 29)
     public void revertDialogCancelAndOk() throws Exception {
         HexEditorActivity a = open(fixtureFile());
-        nibble(a, 10);
+        nibble(instrumentation, a, 10);
         assertFalse("Nibble edit recorded in mods",
                 ((Map<?, ?>) field(a, "mods")).isEmpty());
 
@@ -484,7 +485,7 @@ public class HexEditorDialogsInstrumentedTest {
     @SdkSuppress(minSdkVersion = 29)
     public void discardMinimizeParksEditor() throws Exception {
         HexEditorActivity a = open(fixtureFile());
-        nibble(a, 10);
+        nibble(instrumentation, a, 10);
         assertFalse(((Map<?, ?>) field(a, "mods")).isEmpty());
         hideInspectorIfVisible();
 
@@ -506,7 +507,7 @@ public class HexEditorDialogsInstrumentedTest {
     public void discardDeleteLeavesDiskUntouched() throws Exception {
         File fixture = filesDirFixtureFile();
         HexEditorActivity a = open(fixture);
-        nibble(a, 10);
+        nibble(instrumentation, a, 10);
         hideInspectorIfVisible();
 
         instrumentation.runOnMainSync(a::onBackPressed);
@@ -528,7 +529,7 @@ public class HexEditorDialogsInstrumentedTest {
     public void discardSaveWritesFixtureAndFinishes() throws Exception {
         File fixture = filesDirFixtureFile();
         HexEditorActivity a = open(fixture);
-        nibble(a, 10);
+        nibble(instrumentation, a, 10);
         hideInspectorIfVisible();
 
         instrumentation.runOnMainSync(a::onBackPressed);
@@ -566,7 +567,7 @@ public class HexEditorDialogsInstrumentedTest {
         awaitReadOnly(a, true, 10_000);
         assertEquals(View.GONE, activityView(R.id.hexKeypad).getVisibility());
 
-        clickView(activityView(R.id.btnToggleKeypad));
+        clickView(instrumentation, activityView(R.id.btnToggleKeypad));
         View dialog = pollDialogByTitle(
                 context.getString(R.string.editor_enable_editing), 20_000);
         assertNotNull("Enable-editing dialog shown", dialog);
@@ -581,7 +582,7 @@ public class HexEditorDialogsInstrumentedTest {
         assertTrue("Cancel keeps the file read-only",
                 (Boolean) field(a, "readOnly"));
 
-        clickView(activityView(R.id.btnToggleKeypad));
+        clickView(instrumentation, activityView(R.id.btnToggleKeypad));
         dialog = pollDialogByTitle(context.getString(R.string.editor_enable_editing), 20_000);
         assertNotNull("Enable-editing dialog re-shown", dialog);
         clickButton(dialog, android.R.id.button1);
@@ -704,14 +705,6 @@ public class HexEditorDialogsInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickView(View view) {
-        instrumentation.runOnMainSync(() -> {
-            assertNotNull("Clickable view present", view);
-            view.performClick();
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private static ListView dialogListIn(View host) {
         if (host == null) return null;
         View byId = host.findViewById(android.R.id.list);
@@ -743,24 +736,6 @@ public class HexEditorDialogsInstrumentedTest {
         return count.get();
     }
 
-    private void selectListRow(ListView list, int position) {
-        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() -> {
-            View row = null;
-            int childIndex = position - list.getFirstVisiblePosition();
-            if (childIndex >= 0 && childIndex < list.getChildCount()) {
-                row = list.getChildAt(childIndex);
-            }
-            View viewForClick = row != null && row.isShown() ? row
-                    : list.getAdapter().getView(position, null, list);
-            clicked.set(list.performItemClick(viewForClick, position,
-                    list.getAdapter().getItemId(position)));
-        });
-        instrumentation.waitForIdleSync();
-        assertTrue("Row selection performed for position " + position,
-                Boolean.TRUE.equals(clicked.get()));
-    }
-
     private void clickDialogRowByText(View dialog, String text) throws InterruptedException {
         ListView list = awaitDialogList(dialog);
         AtomicReference<Integer> position = new AtomicReference<>(-1);
@@ -780,7 +755,7 @@ public class HexEditorDialogsInstrumentedTest {
             Thread.sleep(200);
         }
         assertTrue("Dialog row present: " + text, position.get() >= 0);
-        selectListRow(list, position.get());
+        selectListRow(instrumentation, list, position.get());
     }
 
     private List<EditText> awaitEditTexts(View dialog, int minCount) throws InterruptedException {
@@ -947,31 +922,6 @@ public class HexEditorDialogsInstrumentedTest {
         throw new NoSuchFieldException(name);
     }
 
-    private Object objectFieldOnMain(Object target, String name) {
-        AtomicReference<Object> value = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            try {
-                for (Class<?> type = target.getClass(); type != null;
-                     type = type.getSuperclass()) {
-                    try {
-                        Field field = type.getDeclaredField(name);
-                        field.setAccessible(true);
-                        value.set(field.get(target));
-                        return;
-                    } catch (NoSuchFieldException ignored) {
-                        // walk up to the superclass
-                    }
-                }
-                fail("No field named " + name);
-            } catch (AssertionError e) {
-                throw e;
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            }
-        });
-        return value.get();
-    }
-
     private long longField(Object target, String name) throws Exception {
         return ((Number) field(target, name)).longValue();
     }
@@ -1003,18 +953,6 @@ public class HexEditorDialogsInstrumentedTest {
                 new Class<?>[]{long.class, long.class}, start, end);
     }
 
-    private void nibble(Activity activity, int digit) throws Exception {
-        Method method = HexEditorActivity.class.getDeclaredMethod("inputNibble", int.class);
-        method.setAccessible(true);
-        instrumentation.runOnMainSync(() -> {
-            try {
-                method.invoke(activity, digit);
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            }
-        });
-    }
-
     private View activityView(int viewId) {
         AtomicReference<View> ref = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> ref.set(activity.findViewById(viewId)));
@@ -1041,11 +979,11 @@ public class HexEditorDialogsInstrumentedTest {
             throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
-            Object value = objectFieldOnMain(a, "readOnly");
+            Object value = objectFieldOnMain(instrumentation, a, "readOnly");
             if (Boolean.valueOf(expected).equals(value)) return;
             Thread.sleep(200);
         }
-        fail("readOnly never became " + expected + " (was " + objectFieldOnMain(a, "readOnly") + ")");
+        fail("readOnly never became " + expected + " (was " + objectFieldOnMain(instrumentation, a, "readOnly") + ")");
     }
 
     private void awaitFinishingOrDestroyed(Activity a, long timeoutMs) throws InterruptedException {

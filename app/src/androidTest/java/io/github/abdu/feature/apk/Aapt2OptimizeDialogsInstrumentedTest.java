@@ -16,7 +16,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -49,6 +48,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.common.util.UIHelper;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Aapt2OptimizeDialog tail: main form, multi-select chooser, profile
@@ -85,7 +85,7 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "aapt2-dialogs-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -137,7 +137,7 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
             Button opt = dialog.findViewById(android.R.id.button1);
             Button cancel = dialog.findViewById(android.R.id.button2);
             return opt != null && cancel != null && opt.isLaidOut() && cancel.isLaidOut()
-                    && opt.getHeight() >= dp48() && cancel.getHeight() >= dp48();
+                    && opt.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context);
         }, "Main dialog buttons at least 48dp");
 
         View densitiesLayout = dialog.findViewById(R.id.aapt2_densities_layout);
@@ -153,11 +153,11 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
             assertAppFont(chooser.findViewById(android.R.id.button1), "chooser OK");
             assertAppFont(chooser.findViewById(android.R.id.button2), "chooser cancel");
         });
-        clickButton(chooser, android.R.id.button2);
-        awaitDetached(chooser);
+        clickButton(instrumentation, chooser, android.R.id.button2);
+        awaitDetached(instrumentation, chooser);
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void profileManagerEditAndSaveFeedback() throws Exception {
@@ -175,7 +175,7 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
             assertAppFont(manager.findViewById(android.R.id.button1), "manager OK");
             assertAppFont(manager.findViewById(android.R.id.button3), "manager add");
         });
-        clickButton(manager, android.R.id.button3);
+        clickButton(instrumentation, manager, android.R.id.button3);
 
         View edit = pollByTitle(context.getString(R.string.aapt2_profile_add), 30_000);
         assertNotNull("Edit-profile dialog shown", edit);
@@ -189,16 +189,16 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
                     nameField.getContext() != host);
             nameField.setText(PROFILE_NAME);
         });
-        clickButton(edit, android.R.id.button1);
-        awaitDetached(edit);
+        clickButton(instrumentation, edit, android.R.id.button1);
+        awaitDetached(instrumentation, edit);
         pollUntil(() -> new Aapt2ProfileManager(host).getProfiles().stream()
                         .anyMatch(p -> PROFILE_NAME.equals(p.getName())),
                 "Profile persisted under the edited name");
         pollUntil(() -> findTextInHost(context.getString(R.string.aapt2_profile_saved)) != null,
                 "Profile-saved feedback shown");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void binaryInstallConfirmChrome() throws Exception {
@@ -231,11 +231,11 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
             Button cancel = dialog.findViewById(android.R.id.button2);
             return download != null && cancel != null && download.isLaidOut()
                     && cancel.isLaidOut()
-                    && download.getHeight() >= dp48() && cancel.getHeight() >= dp48();
+                    && download.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context);
         }, "Install dialog buttons at least 48dp");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void binaryConsentCancelThenDownloadRunsReadyCallback() throws Exception {
@@ -251,14 +251,14 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
             instrumentation.runOnMainSync(() -> Aapt2DecompileDialog.ensureBinaryThen(host, ready::incrementAndGet));
             View cancel = pollByTitle(context.getString(R.string.aapt2_install_title), 30_000);
             assertNotNull("Consent appears before download", cancel);
-            clickButton(cancel, android.R.id.button2);
-            awaitDetached(cancel);
+            clickButton(instrumentation, cancel, android.R.id.button2);
+            awaitDetached(instrumentation, cancel);
             assertEquals("Cancel does not run the callback", 0, ready.get());
             assertFalse("Cancel does not install the binary", installed.exists());
             instrumentation.runOnMainSync(() -> Aapt2DecompileDialog.ensureBinaryThen(host, ready::incrementAndGet));
             View consent = pollByTitle(context.getString(R.string.aapt2_install_title), 30_000);
             assertNotNull("Consent appears again", consent);
-            clickButton(consent, android.R.id.button1);
+            clickButton(instrumentation, consent, android.R.id.button1);
             long deadline = SystemClock.uptimeMillis() + 180_000;
             while (ready.get() == 0 && SystemClock.uptimeMillis() < deadline) Thread.sleep(200);
             assertEquals("Verified download runs the callback once", 1, ready.get());
@@ -300,22 +300,9 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
         }
     }
 
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
     private TextView findTextInHost(String text) {
         View decor = host.getWindow().getDecorView();
         for (TextView candidate : all(decor, TextView.class)) {
-            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
-    private TextView findTextExact(View root, String text) {
-        for (TextView candidate : all(root, TextView.class)) {
             if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
                 return candidate;
             }
@@ -353,36 +340,6 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private static void deleteTree(File file) {
         if (file == null || !file.exists()) return;
         File[] children = file.isDirectory() ? file.listFiles() : null;
@@ -390,19 +347,5 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
             for (File child : children) deleteTree(child);
         }
         file.delete();
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

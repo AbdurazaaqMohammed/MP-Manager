@@ -8,7 +8,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -20,7 +19,6 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.viewpager2.widget.ViewPager2;
 
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.Opcodes;
@@ -36,9 +34,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -51,6 +47,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * DexEditorActivity popup tail (Wave E): the History "Recently" header
@@ -85,7 +82,7 @@ public class DexHistoryHeaderPopupInstrumentedTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).commit();
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
 
         dexFile = File.createTempFile("history-header-", ".dex", context.getCacheDir());
         FileDataStore store = new FileDataStore(dexFile);
@@ -162,7 +159,7 @@ public class DexHistoryHeaderPopupInstrumentedTest {
         instrumentation.runOnMainSync(() -> activity.onBackPressed());
         instrumentation.waitForIdleSync();
         Thread.sleep(500);
-        gotoTab(1);
+        gotoTab(activity, instrumentation, 1);
         pollUntil(() -> recyclerRowHasText(explorerRoot(), "Recently"),
                 "Recently header visible on the history page");
 
@@ -222,16 +219,6 @@ public class DexHistoryHeaderPopupInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private void gotoTab(int position) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            ViewPager2 pager = activity.findViewById(R.id.explorer_view_pager);
-            assertNotNull("Explorer pager present", pager);
-            pager.setCurrentItem(position, false);
-        });
-        instrumentation.waitForIdleSync();
-        Thread.sleep(300);
     }
 
     private void clickPopupItem(View popup, String text) throws Exception {
@@ -310,19 +297,5 @@ public class DexHistoryHeaderPopupInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

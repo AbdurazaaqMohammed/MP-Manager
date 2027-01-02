@@ -7,7 +7,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
@@ -22,9 +21,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -34,6 +31,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.system.SetEditActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SetEditActivity Toast tail: the three remaining raw `Toast.makeText`
@@ -75,7 +73,7 @@ public class SetEditToastFeedbackInstrumentedTest {
                 .putBoolean("root_file_ops", false)
                 .putBoolean(WARNED, true)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         seteditPrefs = context.getSharedPreferences("setedit_prefs", Context.MODE_PRIVATE);
         seteditPrefs.edit().clear().commit();
         instrumentation.runOnMainSync(AppFont::invalidate);
@@ -177,18 +175,6 @@ public class SetEditToastFeedbackInstrumentedTest {
         return found[0];
     }
 
-    private View pollWindows(java.util.function.Supplier<View> finder, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        View found = finder.get();
-        while (found == null && SystemClock.uptimeMillis() < deadline) {
-            Thread.sleep(200);
-            found = finder.get();
-        }
-        assertNotNull(what, found);
-        return found;
-    }
-
     private View findButtonContaining(String part) {
         for (View root : WindowInspector.getGlobalWindowViews()) {
             if (root == host.getWindow().peekDecorView()) continue;
@@ -254,19 +240,5 @@ public class SetEditToastFeedbackInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

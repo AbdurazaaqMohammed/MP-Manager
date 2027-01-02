@@ -70,6 +70,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.misc.SettingsBackupHelper;
 import io.github.abdu.domain.loginjection.LogInjector;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * #213: real MainActivity and attached AppCompat options window, with deterministic
@@ -128,7 +129,7 @@ public class LogInjectionDialogInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         defaultsBefore = new HashMap<>(prefs.getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
         internalBefore = new HashMap<>(internalPrefs().getAll());
         displaySizeBefore = shellRead("wm size");
         fontScaleBefore = shellRead("settings get system font_scale");
@@ -182,7 +183,7 @@ public class LogInjectionDialogInstrumentedTest {
         if (defaultsBefore != null) {
             instrumentation.runOnMainSync(() -> {
                 restore(prefs, defaultsBefore);
-                restore(packPrefs(), packsBefore);
+                restore(packPrefs(context), packsBefore);
                 restore(internalPrefs(), internalBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 AppFont.invalidate();
@@ -700,7 +701,6 @@ public class LogInjectionDialogInstrumentedTest {
 
     private TextView action(int id) { return dialogRoot.findViewById(id); }
     private int dp(int value) { return Math.round(value * host.getResources().getDisplayMetrics().density); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
     private SharedPreferences internalPrefs() {
         return context.getSharedPreferences(SettingsBackupHelper.INTERNAL_STATE_PREF, Context.MODE_PRIVATE);
     }

@@ -5,8 +5,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
-import android.os.SystemClock;
 import android.view.View;
 import android.widget.TextView;
 
@@ -19,7 +17,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +30,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.re.dex.DexTools;
 import io.github.abdu.re.impl.DexDialogApiImpl;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * DexTools feedback routing: every former `Extensions.showMessage` site
@@ -67,7 +65,7 @@ public class DexToolsFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         probeDir = new File(context.getCacheDir(), "dex-tools-feedback");
         if (!probeDir.exists() && !probeDir.mkdirs()) {
             throw new IllegalStateException("mkdirs");
@@ -107,7 +105,7 @@ public class DexToolsFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
+        pollUntil(instrumentation, () -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void mergeGuardShowsLocalizedFeedback() throws Exception {
@@ -122,7 +120,7 @@ public class DexToolsFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> findTextInHost(
+        pollUntil(instrumentation, () -> findTextInHost(
                         context.getString(R.string.dex_need_two_to_merge)) != null,
                 "Merge-guard feedback shown");
     }
@@ -137,20 +135,6 @@ public class DexToolsFeedbackInstrumentedTest {
         return null;
     }
 
-    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        while (SystemClock.uptimeMillis() < deadline) {
-            boolean[] ok = {false};
-            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-            if (ok[0]) return;
-            Thread.sleep(120);
-        }
-        boolean[] ok = {false};
-        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-        assertTrue(what, ok[0]);
-    }
-
     private static void deleteTree(File file) {
         if (file == null || !file.exists()) return;
         File[] children = file.isDirectory() ? file.listFiles() : null;
@@ -158,19 +142,5 @@ public class DexToolsFeedbackInstrumentedTest {
             for (File child : children) deleteTree(child);
         }
         file.delete();
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -9,7 +9,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -30,7 +29,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
-import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
@@ -71,6 +69,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.main.CommandHelper;
 import io.github.abdu.ui.main.CommandHelperSettingsDialog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Real MainActivity dialogs and displayed dropdown rows; never starts a Termux command. */
 @SdkSuppress(minSdkVersion = 30)
@@ -105,9 +104,9 @@ public class CommandHelperThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
-        profilesBefore = new HashMap<>(profilePrefs().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
+        profilesBefore = new HashMap<>(profilePrefs(context).getAll());
         hostDirectory = new File(context.getCacheDir(), "command_helper_host");
         assertTrue(hostDirectory.isDirectory() || hostDirectory.mkdirs());
         // Keep MainActivity's storage permission screen from obscuring this isolated host.
@@ -119,7 +118,7 @@ public class CommandHelperThemeInstrumentedTest {
         }
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).remove(AppFont.PREF_KEY)
                     .putString("working_mode", "non_root").putString("su_command", "")
                     .putString("home1", hostDirectory.getAbsolutePath())
@@ -136,16 +135,16 @@ public class CommandHelperThemeInstrumentedTest {
             closeHost();
         } finally {
             if (defaultsBefore != null) {
-                restore(defaults(), defaultsBefore);
-                restore(packPrefs(), packsBefore);
-                restore(profilePrefs(), profilesBefore);
+                restore(defaults(context), defaultsBefore);
+                restore(packPrefs(context), packsBefore);
+                restore(profilePrefs(context), profilesBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 instrumentation.runOnMainSync(() -> {
                     AppFont.invalidate();
                     ThemeRegistry.reload(context);
                     if (clipboardCaptured) {
-                        if (clipboardBefore != null) clipboard().setPrimaryClip(clipboardBefore);
-                        else clipboard().clearPrimaryClip();
+                        if (clipboardBefore != null) clipboard(context).setPrimaryClip(clipboardBefore);
+                        else clipboard(context).clearPrimaryClip();
                     }
                 });
             }
@@ -153,7 +152,7 @@ public class CommandHelperThemeInstrumentedTest {
     }
 
     @Test public void singleSelectionPersistsClampedIndexAndPreservesCopyContracts() throws Exception {
-        assertTrue(defaults().edit().putInt("last_profile_idx", 99).commit());
+        assertTrue(defaults(context).edit().putInt("last_profile_idx", 99).commit());
         openHost(BuiltInThemes.LIGHT_ID);
         showSingle();
         assertCommands(OUTPUTS[2][0]);
@@ -169,7 +168,7 @@ public class CommandHelperThemeInstrumentedTest {
         assertClipboard(OUTPUTS[2][0]);
         cancelMain(false);
 
-        assertTrue(defaults().edit().putInt("last_profile_idx", -5)
+        assertTrue(defaults(context).edit().putInt("last_profile_idx", -5)
                 .putBoolean("auto_copy", true).commit());
         seedClipboard();
         showSingle();
@@ -189,7 +188,7 @@ public class CommandHelperThemeInstrumentedTest {
     @Test public void multipleFilesKeepSharedIndividualOutputsAndCopyAllOrder() throws Exception {
         openHost(BuiltInThemes.LIGHT_ID);
         for (boolean shared : new boolean[]{true, false}) {
-            assertTrue(defaults().edit().putBoolean("auto_copy", true)
+            assertTrue(defaults(context).edit().putBoolean("auto_copy", true)
                     .putInt("last_profile_idx", 0).commit());
             seedClipboard();
             showMultiple(shared);
@@ -223,7 +222,7 @@ public class CommandHelperThemeInstrumentedTest {
         openHost(BuiltInThemes.LIGHT_ID);
         for (boolean shared : new boolean[]{true, false}) {
             instrumentation.runOnMainSync(() -> new ProfileManager(context).saveProfiles(PROFILES));
-            assertTrue(defaults().edit().putInt("last_profile_idx", 2).commit());
+            assertTrue(defaults(context).edit().putInt("last_profile_idx", 2).commit());
             showMultiple(shared);
             if (!shared) {
                 choose(0, 0);
@@ -307,15 +306,15 @@ public class CommandHelperThemeInstrumentedTest {
 
     @Test public void cancellationEmptyEntryAndMissingTermuxPromptPreserveState() throws Exception {
         openHost(BuiltInThemes.LIGHT_ID);
-        assertTrue(defaults().edit().putInt("last_profile_idx", 1).commit());
-        String profiles = profilePrefs().getString("profiles_cache", "");
+        assertTrue(defaults(context).edit().putInt("last_profile_idx", 1).commit());
+        String profiles = profilePrefs(context).getString("profiles_cache", "");
         for (boolean back : new boolean[]{false, true}) {
             instrumentation.runOnMainSync(() -> new CommandHelper(activity)
                     .showCommandHelperDialog(new ArrayList<>(PATHS)));
-            settle();
+            settle(activity, instrumentation);
             if (back) instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             else click(window(R.string.multiple_files).findViewById(android.R.id.button2));
-            settle();
+            settle(activity, instrumentation);
             instrumentation.runOnMainSync(() -> assertNull(findWindow(R.string.command_helper)));
             assertEquals(1, savedIndex());
             assertClipboard(SENTINEL);
@@ -338,12 +337,12 @@ public class CommandHelperThemeInstrumentedTest {
             assertClipboard(SENTINEL);
         }
         cancelMain(true);
-        assertEquals(profiles, profilePrefs().getString("profiles_cache", ""));
+        assertEquals(profiles, profilePrefs(context).getString("profiles_cache", ""));
         instrumentation.runOnMainSync(() -> {
             new ProfileManager(context).saveProfiles(List.of());
             new CommandHelper(activity).showCommandHelperDialog(new ArrayList<>(PATHS));
         });
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> assertNotNull(text(window(R.string.no_profiles),
                 context.getString(R.string.no_profiles_msg))));
         click(window(R.string.no_profiles).findViewById(android.R.id.button2));
@@ -361,20 +360,20 @@ public class CommandHelperThemeInstrumentedTest {
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
                 BuiltInThemes.BLACK_ID}) {
             openHost(theme);
-            assertTrue(defaults().edit().putInt("last_profile_idx", 0).commit());
+            assertTrue(defaults(context).edit().putInt("last_profile_idx", 0).commit());
             showSingle();
             captureAndCheck(theme, "single", mainRoot());
             ListView popup = openDropdown(0);
             captureDropdown(theme, popup);
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-            settle();
+            settle(activity, instrumentation);
             assertCommands(OUTPUTS[0][0]);
             assertEquals("Cancelling a dropdown retains the saved selection", 0, savedIndex());
             cancelMain(false);
 
             instrumentation.runOnMainSync(() -> new CommandHelper(activity)
                     .showCommandHelperDialog(new ArrayList<>(PATHS)));
-            settle();
+            settle(activity, instrumentation);
             captureAndCheck(theme, "mode", window(R.string.multiple_files));
             click(window(R.string.multiple_files).findViewById(android.R.id.button1));
             captureAndCheck(theme, "shared", mainRoot());
@@ -392,10 +391,10 @@ public class CommandHelperThemeInstrumentedTest {
         activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .putExtra("locatePath", hostDirectory.getAbsolutePath())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             if (!clipboardCaptured) {
-                clipboardBefore = clipboard().getPrimaryClip();
+                clipboardBefore = clipboard(context).getPrimaryClip();
                 clipboardCaptured = true;
             }
         });
@@ -405,14 +404,14 @@ public class CommandHelperThemeInstrumentedTest {
     private void showSingle() throws Exception {
         instrumentation.runOnMainSync(() -> new CommandHelper(activity)
                 .showCommandHelperDialog(new ArrayList<>(PATHS.subList(0, 1))));
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> assertNotNull(mainRoot()));
     }
 
     private void showMultiple(boolean shared) throws Exception {
         instrumentation.runOnMainSync(() -> new CommandHelper(activity)
                 .showCommandHelperDialog(new ArrayList<>(PATHS)));
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             View root = window(R.string.multiple_files);
             MaterialCheckBox box = all(root, MaterialCheckBox.class).get(0);
@@ -430,7 +429,7 @@ public class CommandHelperThemeInstrumentedTest {
     private void choose(int selector, int position) throws Exception {
         ListView popup = openDropdown(selector);
         instrumentation.runOnMainSync(() -> popup.setSelection(position));
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             MaterialAutoCompleteTextView input = selects().get(selector);
             View row = popup.getChildAt(position - popup.getFirstVisiblePosition());
@@ -439,7 +438,7 @@ public class CommandHelperThemeInstrumentedTest {
             assertTrue(popup.performItemClick(row, position, popup.getAdapter().getItemId(position)));
             assertEquals(input.getAdapter().getItem(position).toString(), input.getText().toString());
         });
-        settle();
+        settle(activity, instrumentation);
     }
 
     private ListView openDropdown(int selector) throws Exception {
@@ -451,7 +450,7 @@ public class CommandHelperThemeInstrumentedTest {
             input.get().requestFocus();
             assertTrue(input.get().performClick());
         });
-        settle();
+        settle(activity, instrumentation);
         AtomicReference<ListView> popup = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             for (View root : WindowInspector.getGlobalWindowViews()) {
@@ -495,14 +494,14 @@ public class CommandHelperThemeInstrumentedTest {
             list.set(all(managerRoot(), ListView.class).get(0));
             list.get().setSelection(index);
         });
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             View row = list.get().getChildAt(index - list.get().getFirstVisiblePosition());
             assertNotNull("Manager profile row is laid out", row);
             assertTrue(row.isShown());
             assertTrue(list.get().performItemClick(row, index, list.get().getAdapter().getItemId(index)));
         });
-        settle();
+        settle(activity, instrumentation);
     }
 
     private void fillProfile(View root, String name, String command) throws Exception {
@@ -524,7 +523,7 @@ public class CommandHelperThemeInstrumentedTest {
     private void cancelMain(boolean back) throws Exception {
         if (back) instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         else click(mainRoot().findViewById(android.R.id.button2));
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> assertNull("Close/Back dismisses the helper",
                 findWindow(R.string.command_helper)));
     }
@@ -534,7 +533,7 @@ public class CommandHelperThemeInstrumentedTest {
         scrollIntoView(target);
         instrumentation.runOnMainSync(() -> assertTrue("Displayed action is clicked: " + describe(target),
                 target.performClick()));
-        settle();
+        settle(activity, instrumentation);
     }
 
     private void scrollIntoView(View target) throws Exception {
@@ -543,7 +542,7 @@ public class CommandHelperThemeInstrumentedTest {
             assertTrue("Control is enabled: " + describe(target), target.isEnabled());
             target.requestRectangleOnScreen(new Rect(0, 0, target.getWidth(), target.getHeight()), true);
         });
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> assertFullyVisible(target));
     }
 
@@ -564,7 +563,7 @@ public class CommandHelperThemeInstrumentedTest {
             List<ScrollView> scrolls = all(root, ScrollView.class);
             if (!scrolls.isEmpty()) scrolls.get(0).fullScroll(View.FOCUS_UP);
         });
-        settle();
+        settle(activity, instrumentation);
         Bitmap image = capture(theme + "_" + state);
         AtomicReference<Integer> surfaceColor = new AtomicReference<>();
         AtomicReference<List<View>> controls = new AtomicReference<>();
@@ -662,7 +661,7 @@ public class CommandHelperThemeInstrumentedTest {
     }
 
     private Bitmap capture(String name) throws Exception {
-        settle();
+        settle(activity, instrumentation);
         float windowScale = android.provider.Settings.Global.getFloat(context.getContentResolver(),
                 android.provider.Settings.Global.WINDOW_ANIMATION_SCALE, 1f);
         float transitionScale = android.provider.Settings.Global.getFloat(context.getContentResolver(),
@@ -724,32 +723,18 @@ public class CommandHelperThemeInstrumentedTest {
         }
     }
 
-    private int savedIndex() { return defaults().getInt("last_profile_idx", -1); }
+    private int savedIndex() { return defaults(context).getInt("last_profile_idx", -1); }
     private int dp(int value) { return Math.round(value * context.getResources().getDisplayMetrics().density); }
-    private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
-    private SharedPreferences profilePrefs() { return context.getSharedPreferences("command_helper", Context.MODE_PRIVATE); }
-    private ClipboardManager clipboard() { return (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE); }
 
     private void seedClipboard() {
-        instrumentation.runOnMainSync(() -> clipboard().setPrimaryClip(ClipData.newPlainText("test", SENTINEL)));
+        instrumentation.runOnMainSync(() -> clipboard(context).setPrimaryClip(ClipData.newPlainText("test", SENTINEL)));
     }
 
     private void assertClipboard(String expected) {
         instrumentation.runOnMainSync(() -> {
-            assertNotNull(clipboard().getPrimaryClip());
-            assertEquals(expected, clipboard().getPrimaryClip().getItemAt(0).coerceToText(context).toString());
+            assertNotNull(clipboard(context).getPrimaryClip());
+            assertEquals(expected, clipboard(context).getPrimaryClip().getItemAt(0).coerceToText(context).toString());
         });
-    }
-
-    private void settle() throws Exception {
-        instrumentation.waitForIdleSync();
-        if (activity == null) return;
-        CountDownLatch frames = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> activity.getWindow().getDecorView()
-                .postOnAnimation(() -> activity.getWindow().getDecorView().postOnAnimation(frames::countDown)));
-        assertTrue("Host frames settle", frames.await(5, TimeUnit.SECONDS));
-        instrumentation.getUiAutomation().waitForIdle(300, 5000);
     }
 
     private void closeHost() throws Exception {

@@ -36,8 +36,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
@@ -45,6 +43,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Batch text-replace dialog (Wave C #222): shared construction with builder
@@ -145,7 +144,7 @@ public class BatchTextReplaceDialogInstrumentedTest {
                 }
             });
 
-            clickButton(form, android.R.id.button1);
+            clickButton(instrumentation, form, android.R.id.button1);
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Empty find keeps form open with field error",
                         host.getString(R.string.batch_replace_empty_find),
@@ -158,8 +157,8 @@ public class BatchTextReplaceDialogInstrumentedTest {
                 fieldByHint(form, R.string.batch_replace_with).getEditText().setText("x");
                 checkByText(form, R.string.regex).setChecked(true);
             });
-            clickButton(form, android.R.id.button1);
-            final String expectedRegexError = expectedInvalidRegexError("([");
+            clickButton(instrumentation, form, android.R.id.button1);
+            final String expectedRegexError = expectedInvalidRegexError(host, "([");
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Invalid regex keeps form open with field error",
                         expectedRegexError,
@@ -168,10 +167,10 @@ public class BatchTextReplaceDialogInstrumentedTest {
             });
             View regexError = pollByTitle(host.getString(R.string.invalid_regex), 30_000);
             assertNotNull("Invalid regex details dialog shown", regexError);
-            clickButton(regexError, android.R.id.button1);
+            clickButton(instrumentation, regexError, android.R.id.button1);
             assertEquals("Validation never touches the fixture", FIXTURE_TEXT, readNote());
 
-            clickButton(form, android.R.id.button2);
+            clickButton(instrumentation, form, android.R.id.button2);
             awaitDetached(form);
             assertEquals("Cancel leaves the fixture unchanged", FIXTURE_TEXT, readNote());
 
@@ -179,7 +178,7 @@ public class BatchTextReplaceDialogInstrumentedTest {
             instrumentation.runOnMainSync(() -> assertEquals("Reopened form starts empty",
                     "", fieldByHint(reopened, R.string.batch_replace_find)
                             .getEditText().getText().toString()));
-            clickButton(reopened, android.R.id.button2);
+            clickButton(instrumentation, reopened, android.R.id.button2);
             awaitDetached(reopened);
             closeHost();
         }
@@ -189,7 +188,7 @@ public class BatchTextReplaceDialogInstrumentedTest {
         openHost(BuiltInThemes.DARK_ID);
         View form = showForm();
         fillForm(form, "alpha", "gamma");
-        clickButton(form, android.R.id.button1);
+        clickButton(instrumentation, form, android.R.id.button1);
 
         View confirmation = pollByTitle(
                 host.getString(R.string.batch_replace_confirm_title), 30_000);
@@ -206,7 +205,7 @@ public class BatchTextReplaceDialogInstrumentedTest {
         assertButton48(confirmation, android.R.id.button2);
         assertEquals("Scan alone does not modify the fixture", FIXTURE_TEXT, readNote());
 
-        clickButton(confirmation, android.R.id.button2);
+        clickButton(instrumentation, confirmation, android.R.id.button2);
         awaitDetached(confirmation);
         instrumentation.runOnMainSync(() -> {
             assertTrue("Form survives confirmation cancel", form.isShown());
@@ -218,11 +217,11 @@ public class BatchTextReplaceDialogInstrumentedTest {
         assertEquals("Confirmation cancel leaves the fixture unchanged",
                 FIXTURE_TEXT, readNote());
 
-        clickButton(form, android.R.id.button1);
+        clickButton(instrumentation, form, android.R.id.button1);
         View reconfirmation = pollByTitle(
                 host.getString(R.string.batch_replace_confirm_title), 30_000);
         assertNotNull("Second scan shows the confirmation again", reconfirmation);
-        clickButton(reconfirmation, android.R.id.button1);
+        clickButton(instrumentation, reconfirmation, android.R.id.button1);
         awaitDetached(form);
         pollNoteText(REPLACED_TEXT, 30_000);
         assertEquals("Apply rewrites exactly the confirmed occurrences",
@@ -265,17 +264,6 @@ public class BatchTextReplaceDialogInstrumentedTest {
         });
     }
 
-    private String expectedInvalidRegexError(String pattern) {
-        try {
-            Pattern.compile(pattern, Pattern.CASE_INSENSITIVE);
-            return host.getString(R.string.invalid_regex);
-        } catch (PatternSyntaxException e) {
-            return e.getIndex() >= 0
-                    ? host.getString(R.string.invalid_regex_at_index, e.getIndex())
-                    : host.getString(R.string.invalid_regex);
-        }
-    }
-
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -288,15 +276,6 @@ public class BatchTextReplaceDialogInstrumentedTest {
             Thread.sleep(200);
         }
         return null;
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private void assertButton48(View dialog, int id) throws Exception {

@@ -30,7 +30,6 @@ import androidx.preference.ListPreference;
 import androidx.preference.ListPreferenceDialogFragmentCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceGroupAdapter;
-import androidx.preference.PreferenceManager;
 import androidx.preference.SwitchPreferenceCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
@@ -62,6 +61,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.editor.dex.fragment.SettingsFragment;
 import io.github.abdu.ui.editor.dex.activity.SettingsActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Dex settings chrome and unchanged preference behavior in the isolated regression package. */
 @SdkSuppress(minSdkVersion = 30)
@@ -79,12 +79,12 @@ public class DexSettingsThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
         editorBefore = new HashMap<>(editorPrefs().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).commit());
             assertTrue(editorPrefs().edit().clear()
                     .putString("font_type", "normal").putString("font_size", "14")
@@ -99,8 +99,8 @@ public class DexSettingsThemeInstrumentedTest {
         // Do not restore preference files while a timed-out activity could still be using them.
         if (defaultsBefore != null) {
             restore(editorPrefs(), editorBefore);
-            restore(defaults(), defaultsBefore);
-            restore(packPrefs(), packsBefore);
+            restore(defaults(context), defaultsBefore);
+            restore(packPrefs(context), packsBefore);
             ThemePacks.invalidateCachedSnapshot();
             instrumentation.runOnMainSync(() -> ThemeRegistry.reload(context));
         }
@@ -407,9 +407,7 @@ public class DexSettingsThemeInstrumentedTest {
     }
 
     private MaterialToolbar toolbar() { return activity.findViewById(R.id._toolbar); }
-    private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
     private SharedPreferences editorPrefs() { return context.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
 
     private static TextView shownText(View view, CharSequence text) {
         if (view instanceof TextView && view.isShown()

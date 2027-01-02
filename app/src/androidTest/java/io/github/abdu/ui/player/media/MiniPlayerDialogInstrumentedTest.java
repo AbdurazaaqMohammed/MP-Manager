@@ -8,11 +8,9 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
-import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -25,7 +23,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
@@ -38,6 +35,7 @@ import io.github.abdu.ui.viewer.PlayerManager;
 import io.github.abdu.ui.player.media.MediaPlayerActivity;
 import io.github.abdu.ui.player.media.MiniPlayerDialog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * MiniPlayerDialog (Wave F): custom-view dialog on BaseDialog construction
@@ -68,7 +66,7 @@ public class MiniPlayerDialogInstrumentedTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).commit();
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         clip = new File(context.getCacheDir(), "miniplayer-fixture-clip.mp4");
         try (FileOutputStream out = new FileOutputStream(clip)) {
             out.write(new byte[1024]);
@@ -201,16 +199,6 @@ public class MiniPlayerDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private int dp(int value) {
         return Math.round(value * host.getResources().getDisplayMetrics().density);
     }
@@ -222,19 +210,5 @@ public class MiniPlayerDialogInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity activity ? activity : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

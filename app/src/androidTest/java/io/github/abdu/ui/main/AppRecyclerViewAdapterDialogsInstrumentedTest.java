@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -22,7 +21,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -40,6 +38,7 @@ import io.github.abdu.feature.apk.ExtractedApksIndex;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * AppRecyclerViewAdapter dialog migration (Wave C): the remaining raw
@@ -73,7 +72,7 @@ public class AppRecyclerViewAdapterDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = (APKExtractorActivity) instrumentation.startActivitySync(
                 new Intent(context, APKExtractorActivity.class)
@@ -127,17 +126,8 @@ public class AppRecyclerViewAdapterDialogsInstrumentedTest {
         View close = dialog.findViewById(android.R.id.button1);
         assertNotNull("Close button present", close);
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
-    }
-
-    private TextView findText(View root, String text) {
-        for (TextView candidate : all(root, TextView.class)) {
-            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        return null;
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
@@ -153,17 +143,6 @@ public class AppRecyclerViewAdapterDialogsInstrumentedTest {
             Thread.sleep(150);
         }
         return null;
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
@@ -187,19 +166,5 @@ public class AppRecyclerViewAdapterDialogsInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

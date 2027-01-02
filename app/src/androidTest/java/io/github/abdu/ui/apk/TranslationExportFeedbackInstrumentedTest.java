@@ -8,7 +8,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,7 +28,6 @@ import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -43,6 +41,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.apk.ArscEditorPlusActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationExportDialog feedback routing (Wave E): all three raw
@@ -90,7 +89,7 @@ public class TranslationExportFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(AppFont::invalidate);
         instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
             if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
@@ -241,18 +240,6 @@ public class TranslationExportFeedbackInstrumentedTest {
         return found[0];
     }
 
-    private View pollWindows(java.util.function.Supplier<View> finder, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        View found = finder.get();
-        while (found == null && SystemClock.uptimeMillis() < deadline) {
-            Thread.sleep(200);
-            found = finder.get();
-        }
-        assertNotNull(what, found);
-        return found;
-    }
-
     private View findWindowWithText(String text) {
         for (View root : WindowInspector.getGlobalWindowViews()) {
             if (root == host.getWindow().peekDecorView()) continue;
@@ -286,19 +273,5 @@ public class TranslationExportFeedbackInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

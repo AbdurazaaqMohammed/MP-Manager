@@ -24,7 +24,6 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
-import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
@@ -62,6 +61,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.util.text.FileSize;
 import io.github.abdu.ui.files.SplitDialog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Real split form and callbacks on a controlled host; no split/merge file operations. */
 @SdkSuppress(minSdkVersion = 30)
@@ -83,12 +83,12 @@ public class SplitDialogThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
         instrumentation.runOnMainSync(() -> {
             ComponentGalleryActivity.setReviewConfiguration(null);
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).commit());
         });
     }
@@ -96,8 +96,8 @@ public class SplitDialogThemeInstrumentedTest {
     @After public void tearDown() throws Exception {
         closeHost();
         if (defaultsBefore != null) {
-            restore(defaults(), defaultsBefore);
-            restore(packPrefs(), packsBefore);
+            restore(defaults(context), defaultsBefore);
+            restore(packPrefs(context), packsBefore);
             ThemePacks.invalidateCachedSnapshot();
             instrumentation.runOnMainSync(() -> {
                 ComponentGalleryActivity.setReviewConfiguration(null);
@@ -112,10 +112,10 @@ public class SplitDialogThemeInstrumentedTest {
             openHost(theme);
             show(FILE_LENGTH);
             instrumentation.runOnMainSync(() -> {
-                assertEquals("Three select-only controls", 3, all(dialogRoot(), MaterialAutoCompleteTextView.class).size());
-                assertEquals("No platform spinners in the split form", 0, all(dialogRoot(), Spinner.class).size());
-                assertEquals("Both numeric fields use outlined editors", 2, all(dialogRoot(), TextInputEditText.class).size());
-                for (TextInputLayout field : all(dialogRoot(), TextInputLayout.class)) {
+                assertEquals("Three select-only controls", 3, all(dialogRoot(dialog), MaterialAutoCompleteTextView.class).size());
+                assertEquals("No platform spinners in the split form", 0, all(dialogRoot(dialog), Spinner.class).size());
+                assertEquals("Both numeric fields use outlined editors", 2, all(dialogRoot(dialog), TextInputEditText.class).size());
+                for (TextInputLayout field : all(dialogRoot(dialog), TextInputLayout.class)) {
                     assertEquals(TextInputLayout.BOX_BACKGROUND_OUTLINE, field.getBoxBackgroundMode());
                 }
                 assertTrue(radio(R.string.split_by_size).isChecked());
@@ -386,12 +386,12 @@ public class SplitDialogThemeInstrumentedTest {
                 : "sample.zip." + String.format(Locale.ROOT, "%03d", parts);
         String expected = context.getString(R.string.split_result_preview, parts,
                 FileSize.getHumanReadableFileSize(bytes)) + "\n" + first + " → " + last;
-        assertNotNull("Live preview reflects selected size and output names", text(dialogRoot(), expected));
+        assertNotNull("Live preview reflects selected size and output names", text(dialogRoot(dialog), expected));
     }
 
     private void captureAndCheck(String theme, String state) throws Exception {
         instrumentation.runOnMainSync(() -> {
-            ScrollView scroll = first(dialogRoot(), ScrollView.class);
+            ScrollView scroll = first(dialogRoot(dialog), ScrollView.class);
             assertNotNull(scroll);
             scroll.fullScroll(View.FOCUS_UP);
         });
@@ -406,13 +406,13 @@ public class SplitDialogThemeInstrumentedTest {
         assertNotNull(screenshot);
         try {
             instrumentation.runOnMainSync(() -> {
-                ScrollView scroll = first(dialogRoot(), ScrollView.class);
+                ScrollView scroll = first(dialogRoot(dialog), ScrollView.class);
                 Rect rect = bounds(scroll);
                 int surface = screenshot.getPixel(rect.left + 1, rect.top + rect.height() / 2);
                 double luminance = ColorUtils.calculateLuminance(surface);
                 assertTrue("Dialog surface follows " + theme, BuiltInThemes.LIGHT_ID.equals(theme)
                         ? luminance > 0.5 : luminance < 0.2);
-                for (TextInputLayout field : all(dialogRoot(), TextInputLayout.class)) {
+                for (TextInputLayout field : all(dialogRoot(dialog), TextInputLayout.class)) {
                     if (!field.isShown()) continue;
                     EditText input = field.getEditText();
                     assertNotNull(input);
@@ -444,7 +444,7 @@ public class SplitDialogThemeInstrumentedTest {
     }
 
     private MaterialAutoCompleteTextView select(int optionCount) {
-        for (MaterialAutoCompleteTextView input : all(dialogRoot(), MaterialAutoCompleteTextView.class)) {
+        for (MaterialAutoCompleteTextView input : all(dialogRoot(dialog), MaterialAutoCompleteTextView.class)) {
             if (input.getAdapter().getCount() == optionCount) return input;
         }
         throw new AssertionError("Missing selection with " + optionCount + " options");
@@ -452,7 +452,7 @@ public class SplitDialogThemeInstrumentedTest {
 
     private EditText numeric(int label) {
         String hint = context.getString(label);
-        for (TextInputLayout field : all(dialogRoot(), TextInputLayout.class)) {
+        for (TextInputLayout field : all(dialogRoot(dialog), TextInputLayout.class)) {
             if (field.getEditText() instanceof TextInputEditText && hint.contentEquals(field.getHint())) {
                 return field.getEditText();
             }
@@ -461,23 +461,20 @@ public class SplitDialogThemeInstrumentedTest {
     }
 
     private MaterialRadioButton radio(int label) {
-        for (MaterialRadioButton button : all(dialogRoot(), MaterialRadioButton.class)) {
+        for (MaterialRadioButton button : all(dialogRoot(dialog), MaterialRadioButton.class)) {
             if (context.getString(label).contentEquals(button.getText())) return button;
         }
         throw new AssertionError("Missing split mode");
     }
 
-    private MaterialCheckBox deleteOriginal() { return first(dialogRoot(), MaterialCheckBox.class); }
-    private View dialogRoot() { return dialog.getWindow().getDecorView(); }
+    private MaterialCheckBox deleteOriginal() { return first(dialogRoot(dialog), MaterialCheckBox.class); }
     private int dp(int value) { return Math.round(value * context.getResources().getDisplayMetrics().density); }
-    private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
 
     private void settle() throws Exception {
         instrumentation.waitForIdleSync();
         CountDownLatch frames = new CountDownLatch(1);
         instrumentation.runOnMainSync(() -> {
-            View root = dialog != null && dialog.isShowing() ? dialogRoot() : activity.getWindow().getDecorView();
+            View root = dialog != null && dialog.isShowing() ? dialogRoot(dialog) : activity.getWindow().getDecorView();
             root.postOnAnimation(() -> root.postOnAnimation(frames::countDown));
         });
         assertTrue("Dialog frames settle", frames.await(5, TimeUnit.SECONDS));

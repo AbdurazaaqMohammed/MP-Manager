@@ -24,13 +24,13 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.concurrent.atomic.AtomicReference;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SQLCipher passphrase prompt (§8.157, #162 cipher cluster): shared
@@ -111,7 +111,7 @@ public class SqlitePassphrasePromptInstrumentedTest {
 
         // Empty unlock: keep-open with the empty-passphrase error.
         clickButton(dialog, android.R.id.button1);
-        pollError(layout, context.getString(R.string.sqlite_passphrase_empty), 15_000);
+        pollError(instrumentation, layout, context.getString(R.string.sqlite_passphrase_empty), 15_000);
         assertNotNull("Prompt stays open on empty passphrase",
                 pollDialog(promptTitle, 5_000));
 
@@ -177,20 +177,6 @@ public class SqlitePassphrasePromptInstrumentedTest {
             Thread.sleep(200);
         }
         return null;
-    }
-
-    private void pollError(TextInputLayout layout, String expected, long timeoutMs)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        CharSequence seen = null;
-        while (SystemClock.uptimeMillis() < deadline) {
-            AtomicReference<CharSequence> current = new AtomicReference<>();
-            instrumentation.runOnMainSync(() -> current.set(layout.getError()));
-            seen = current.get();
-            if (expected.contentEquals(seen == null ? "" : seen)) return;
-            Thread.sleep(200);
-        }
-        throw new AssertionError("Field error not shown; seen: " + seen);
     }
 
 

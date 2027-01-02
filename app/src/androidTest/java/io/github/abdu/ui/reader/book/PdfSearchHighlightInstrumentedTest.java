@@ -1,12 +1,10 @@
 package io.github.abdu.ui.reader.book;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -36,6 +34,7 @@ import io.github.abdu.feature.reader.PdfPageEngine;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdu.ui.reader.pdf.PdfHighlightOverlay;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * PDF search highlighting: before a search the page overlay is empty;
@@ -77,7 +76,7 @@ public class PdfSearchHighlightInstrumentedTest {
     @Test
     public void searchMarksNeedleRegionAfterBeingEmptyBefore() throws Exception {
         File pdf = writeFixture();
-        UnifiedReaderActivity activity = launch(pdf);
+        UnifiedReaderActivity activity = launch(activities, context, instrumentation, pdf);
 
         await(() -> {
             PdfPageEngine engine = pdfEngine(activity);
@@ -184,17 +183,6 @@ public class PdfSearchHighlightInstrumentedTest {
     private PdfPageEngine pdfEngine(UnifiedReaderActivity activity) {
         Object engine = onMain(() -> field(activity, "engine"));
         return engine instanceof PdfPageEngine ? (PdfPageEngine) engine : null;
-    }
-
-    private UnifiedReaderActivity launch(File file) {
-        UnifiedReaderActivity activity = (UnifiedReaderActivity) instrumentation.startActivitySync(
-                new Intent(context, UnifiedReaderActivity.class)
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_PATH, file.getAbsolutePath())
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_NAME, file.getName())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
-        activities.add(activity);
-        assertNotNull("Unified reader launched", activity);
-        return activity;
     }
 
     private <T> T onMain(Value<T> value) {

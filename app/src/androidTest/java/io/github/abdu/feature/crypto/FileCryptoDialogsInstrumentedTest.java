@@ -40,6 +40,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.files.crypto.FileCryptoActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * FileCryptoActivity dialog cluster migration (Wave A): all six raw
@@ -234,7 +235,7 @@ public class FileCryptoDialogsInstrumentedTest {
         View cancel = dialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -256,7 +257,7 @@ public class FileCryptoDialogsInstrumentedTest {
         assertNotNull("Close button present", close);
         assertNotNull("Copy-text button present", dialog.findViewById(android.R.id.button3));
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -281,7 +282,7 @@ public class FileCryptoDialogsInstrumentedTest {
         View ok = dialog.findViewById(android.R.id.button2);
         assertNotNull("OK button present", ok);
         instrumentation.runOnMainSync(ok::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -306,17 +307,6 @@ public class FileCryptoDialogsInstrumentedTest {
             Thread.sleep(150);
         }
         return null;
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)

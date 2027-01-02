@@ -6,8 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.ParcelFileDescriptor;
-import android.os.SystemClock;
 import android.view.View;
 import android.widget.TextView;
 
@@ -20,7 +18,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +30,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.apk.ApkResultHandler;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ApkResultHandler feedback routing: every former `Extensions.showMessage`
@@ -69,7 +67,7 @@ public class ApkResultHandlerFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fixtureDir = new File(context.getCacheDir(), "apk-result-feedback");
         if (!fixtureDir.exists() && !fixtureDir.mkdirs()) {
             throw new IllegalStateException("mkdirs");
@@ -111,14 +109,14 @@ public class ApkResultHandlerFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
+        pollUntil(instrumentation, () -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void archiveNoLongerOpenShowsFeedback() throws Exception {
         Uri uri = Uri.fromFile(modifiedFile);
         instrumentation.runOnMainSync(() ->
                 handler.handleModifiedFileResult(uri, "entry.txt", "/nonexistent/probe.zip"));
-        pollUntil(() -> findTextInHost(
+        pollUntil(instrumentation, () -> findTextInHost(
                         context.getString(R.string.archive_no_longer_open)) != null,
                 "Archive-no-longer-open feedback shown");
     }
@@ -129,7 +127,7 @@ public class ApkResultHandlerFeedbackInstrumentedTest {
         Uri uri = Uri.fromFile(modifiedFile);
         instrumentation.runOnMainSync(() ->
                 handler.handleModifiedFileResult(uri, "entry.txt", plain.getAbsolutePath()));
-        pollUntil(() -> findTextInHost(
+        pollUntil(instrumentation, () -> findTextInHost(
                         context.getString(R.string.archive_not_editable)) != null,
                 "Archive-not-editable feedback shown");
     }
@@ -144,20 +142,6 @@ public class ApkResultHandlerFeedbackInstrumentedTest {
         return null;
     }
 
-    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        while (SystemClock.uptimeMillis() < deadline) {
-            boolean[] ok = {false};
-            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-            if (ok[0]) return;
-            Thread.sleep(120);
-        }
-        boolean[] ok = {false};
-        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-        assertTrue(what, ok[0]);
-    }
-
     private static void deleteTree(File file) {
         if (file == null || !file.exists()) return;
         File[] children = file.isDirectory() ? file.listFiles() : null;
@@ -165,19 +149,5 @@ public class ApkResultHandlerFeedbackInstrumentedTest {
             for (File child : children) deleteTree(child);
         }
         file.delete();
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

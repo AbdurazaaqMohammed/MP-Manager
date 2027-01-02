@@ -46,6 +46,7 @@ import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.text.MimeUtil;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * More-apps list behind the Open With grid (§8.67 residue, §8.85): builder-context
@@ -153,7 +154,7 @@ public class OpenWithAppsListInstrumentedTest {
         instrumentation.runOnMainSync(() -> firstRow(list).performLongClick());
         View popup = waitForPopup(context.getString(R.string.set_as_default), 30_000);
         assertNotNull("Set-as-default popup shown", popup);
-        clickFirstListItem(popup);
+        clickFirstListItem(instrumentation, popup);
         instrumentation.waitForIdleSync();
         assertNotNull("External default persisted",
                 defaultPrefs.getString(MimeUtil.defaultAppKey(MIME), null));
@@ -162,7 +163,7 @@ public class OpenWithAppsListInstrumentedTest {
         instrumentation.runOnMainSync(() -> firstRow(list).performLongClick());
         View clearPopup = waitForPopup(context.getString(R.string.clear_default), 30_000);
         assertNotNull("Clear-default popup shown", clearPopup);
-        clickFirstListItem(clearPopup);
+        clickFirstListItem(instrumentation, clearPopup);
         instrumentation.waitForIdleSync();
         assertNull("External default cleared",
                 defaultPrefs.getString(MimeUtil.defaultAppKey(MIME), null));
@@ -258,16 +259,6 @@ public class OpenWithAppsListInstrumentedTest {
             Thread.sleep(200);
         }
         return null;
-    }
-
-    private void clickFirstListItem(View popup) {
-        instrumentation.runOnMainSync(() -> {
-            ListView list = find(popup, ListView.class);
-            assertNotNull("Popup list present", list);
-            assertTrue("Popup has an item", list.getCount() > 0);
-            list.performItemClick(list.getAdapter().getView(0, null, list), 0,
-                    list.getAdapter().getItemId(0));
-        });
     }
 
     private static View firstRow(RecyclerView list) {

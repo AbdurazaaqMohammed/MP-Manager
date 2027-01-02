@@ -23,15 +23,15 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 import io.github.abdu.ui.viewer.compare.CompareAxmlActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Recreation must restore the structure-diff list scroll position. Both
@@ -85,7 +85,7 @@ public class CompareAxmlRecreationInstrumentedTest {
                     .putExtra("mode", "structure")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 
-            awaitOnMain("AXML comparison was not installed", 30000,
+            awaitOnMain(instrumentation, "AXML comparison was not installed", 30000,
                     () -> progressGoneOnMain() && adapterItemCountOnMain() > 0);
 
             int[] capturedCount = {-1};
@@ -145,9 +145,9 @@ public class CompareAxmlRecreationInstrumentedTest {
 
             recreateActivity();
 
-            awaitOnMain("recreated activity did not reinstall the comparison", 30000,
+            awaitOnMain(instrumentation, "recreated activity did not reinstall the comparison", 30000,
                     () -> adapterItemCountOnMain() == count);
-            awaitOnMain("recreated activity did not restore the settled scroll row", 15000,
+            awaitOnMain(instrumentation, "recreated activity did not restore the settled scroll row", 15000,
                     () -> layoutManagerOnMain().findFirstVisibleItemPosition() == expected);
 
             boolean[] progressGone = {false};
@@ -180,9 +180,9 @@ public class CompareAxmlRecreationInstrumentedTest {
                 .putExtra("mode", "structure")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 
-        awaitOnMain("AXML comparison was not installed", 30000,
+        awaitOnMain(instrumentation, "AXML comparison was not installed", 30000,
                 () -> progressGoneOnMain() && adapterItemCountOnMain() > 0);
-        awaitOnMain("AXML diff badges were not bound", 15000,
+        awaitOnMain(instrumentation, "AXML diff badges were not bound", 15000,
                 () -> badgeRowsBoundOnMain());
         instrumentation.waitForIdleSync();
 
@@ -362,18 +362,6 @@ public class CompareAxmlRecreationInstrumentedTest {
     private boolean progressGoneOnMain() {
         View progress = activity.findViewById(R.id.axml_progress);
         return progress != null && progress.getVisibility() == View.GONE;
-    }
-
-    private void awaitOnMain(String message, long timeoutMs, Supplier<Boolean> condition)
-            throws Exception {
-        long deadline = System.currentTimeMillis() + timeoutMs;
-        while (true) {
-            boolean[] result = {false};
-            instrumentation.runOnMainSync(() -> result[0] = condition.get());
-            if (result[0]) return;
-            if (System.currentTimeMillis() >= deadline) fail(message);
-            Thread.sleep(100);
-        }
     }
 
     private void recreateActivity() {

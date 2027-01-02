@@ -18,7 +18,6 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -45,6 +44,8 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.ListReferenceAc
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.components.ListPageScaffold;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Behavioral and rendered-layout coverage for {@link ListPageScaffold} through
@@ -602,11 +603,6 @@ public class ListPageScaffoldInstrumentedTest {
 
     private int dp(int value) {
         return Math.round(value * list.getResources().getDisplayMetrics().density);
-    }
-
-    private void assertReadable(int foreground, int background) {
-        assertTrue("Text contrast >= 4.5:1",
-                ColorUtils.calculateContrast(foreground, background) >= 4.5);
     }
 
     private TextView textView(String text) {

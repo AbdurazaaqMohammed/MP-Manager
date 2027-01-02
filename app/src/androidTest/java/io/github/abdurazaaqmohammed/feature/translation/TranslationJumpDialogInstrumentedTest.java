@@ -41,8 +41,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
@@ -51,6 +49,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode jump dialog (Wave E, guarded modder tree, one dialog only):
@@ -130,7 +129,7 @@ public class TranslationJumpDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue(translationPrefs.edit()
                 .remove("translation_filter_non_translatable")
                 .remove("translation_last_filter").commit()));
-        resetFixture();
+        resetFixture(fixtureDir, fixtureFile, fixtureJson);
     }
 
     @After public void tearDown() throws Exception {
@@ -166,7 +165,7 @@ public class TranslationJumpDialogInstrumentedTest {
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
                 BuiltInThemes.BLACK_ID}) {
             openHost(theme);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertTrue("Loaded count positive", n > 0);
             View dialog = showJumpDialog();
             String hint = host.getString(R.string.translation_jump_hint, n);
@@ -192,18 +191,18 @@ public class TranslationJumpDialogInstrumentedTest {
             assertButton48(dialog, android.R.id.button1);
             assertButton48(dialog, android.R.id.button2);
 
-            clickButton(dialog, android.R.id.button1);
-            assertDialogShown(dialog, "Empty jump input keeps dialog open");
+            clickButton(instrumentation, dialog, android.R.id.button1);
+            assertDialogShown(instrumentation, dialog, "Empty jump input keeps dialog open");
 
             setJumpText(dialog, hint, "999999");
-            clickButton(dialog, android.R.id.button1);
-            assertDialogShown(dialog, "Out-of-range jump keeps dialog open");
+            clickButton(instrumentation, dialog, android.R.id.button1);
+            assertDialogShown(instrumentation, dialog, "Out-of-range jump keeps dialog open");
 
             setJumpText(dialog, hint, "abc");
-            clickButton(dialog, android.R.id.button1);
-            assertDialogShown(dialog, "Non-numeric jump keeps dialog open");
+            clickButton(instrumentation, dialog, android.R.id.button1);
+            assertDialogShown(instrumentation, dialog, "Non-numeric jump keeps dialog open");
 
-            clickButton(dialog, android.R.id.button2);
+            clickButton(instrumentation, dialog, android.R.id.button2);
             awaitDetached(dialog);
             assertTrue("Fixture JSON bytes unchanged for " + theme,
                     Arrays.equals(fixtureBefore, Files.readAllBytes(fixtureFile.toPath())));
@@ -215,17 +214,17 @@ public class TranslationJumpDialogInstrumentedTest {
 
     @Test public void jumpScrollsOpensEditAndRecreationRestores() throws Exception {
         openHost(BuiltInThemes.DARK_ID);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
         assertTrue("Need at least 10 strings to jump, got " + n, n >= 10);
         String hint = host.getString(R.string.translation_jump_hint, n);
 
         View jump = showJumpDialog();
         setJumpText(jump, hint, "25");
-        clickButton(jump, android.R.id.button1);
+        clickButton(instrumentation, jump, android.R.id.button1);
         awaitDetached(jump);
         View edit = pollSecondaryDialog(15_000);
         assertNotNull("Edit dialog opened after jump", edit);
-        clickButton(edit, android.R.id.button2);
+        clickButton(instrumentation, edit, android.R.id.button2);
         awaitDetached(edit);
         int settledFirst = pollSpreadContains(24, 15_000);
         assertTrue("Jump scrolled the list (firstVisible moved off 0)", settledFirst > 0);
@@ -247,17 +246,17 @@ public class TranslationJumpDialogInstrumentedTest {
             instrumentation.removeMonitor(monitor);
         }
         instrumentation.waitForIdleSync();
-        int nAfter = pollLoaded();
+        int nAfter = pollLoaded(host, instrumentation);
         assertEquals("Loaded count restored after recreation", n, nAfter);
         pollFirstVisible(settledFirst, 15_000);
         assertTrue("Previous jump dialog detached after recreation",
-                pollDetached(jump2, 5_000));
+                pollDetached(instrumentation, jump2, 5_000));
 
         View jump3 = showJumpDialog();
         instrumentation.runOnMainSync(() -> assertEquals(
                 "Jump draft resets on recreation", "",
                 fieldByHint(jump3, hint).getEditText().getText().toString()));
-        clickButton(jump3, android.R.id.button2);
+        clickButton(instrumentation, jump3, android.R.id.button2);
         awaitDetached(jump3);
         closeHost();
     }
@@ -279,31 +278,6 @@ public class TranslationJumpDialogInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
-    }
-
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
     }
 
     private View showJumpDialog() throws Exception {
@@ -397,20 +371,6 @@ public class TranslationJumpDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertDialogShown(View dialog, String role) throws Exception {
-        instrumentation.runOnMainSync(() -> assertTrue(role,
-                dialog.isShown() && dialog.isAttachedToWindow()));
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] tall = {false};
@@ -426,21 +386,9 @@ public class TranslationJumpDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertFalse("Dialog dismissed", root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private TextInputLayout fieldByHint(View root, String hint) {
@@ -457,11 +405,6 @@ public class TranslationJumpDialogInstrumentedTest {
         int style = actual == null ? Typeface.NORMAL : actual.getStyle();
         assertEquals("App font applied to " + role,
                 Typeface.create(font, style), actual);
-    }
-
-    private void resetFixture() throws Exception {
-        if (!fixtureDir.isDirectory()) Files.createDirectories(fixtureDir.toPath());
-        Files.write(fixtureFile.toPath(), fixtureJson.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String buildFixtureJson() {

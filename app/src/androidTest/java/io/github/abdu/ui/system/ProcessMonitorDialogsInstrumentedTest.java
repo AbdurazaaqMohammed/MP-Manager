@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -30,7 +29,6 @@ import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +38,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.system.ProcessMonitorActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ProcessMonitorActivity dialog tail: force-stop confirmation dialogs on
@@ -73,7 +72,7 @@ public class ProcessMonitorDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "process-monitor-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -158,11 +157,11 @@ public class ProcessMonitorDialogsInstrumentedTest {
             Button cancel = dialog.findViewById(android.R.id.button2);
             return positive != null && cancel != null && positive.isLaidOut()
                     && cancel.isLaidOut()
-                    && positive.getHeight() >= dp48() && cancel.getHeight() >= dp48();
+                    && positive.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context);
         }, "Unprivileged dialog buttons at least 48dp");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void privilegedConfirmChrome() throws Exception {
@@ -188,11 +187,11 @@ public class ProcessMonitorDialogsInstrumentedTest {
             Button cancel = dialog.findViewById(android.R.id.button2);
             return positive != null && cancel != null && positive.isLaidOut()
                     && cancel.isLaidOut()
-                    && positive.getHeight() >= dp48() && cancel.getHeight() >= dp48();
+                    && positive.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context);
         }, "Confirm dialog buttons at least 48dp");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
         setCachedBackend(io.github.abdu.domain.tools.process.PrivilegeMode.NONE);
     }
 
@@ -354,10 +353,6 @@ public class ProcessMonitorDialogsInstrumentedTest {
         return false;
     }
 
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
     private TextView findTextInHost(String text) {
         View decor = host.getWindow().getDecorView();
         for (TextView candidate : all(decor, TextView.class)) {
@@ -396,49 +391,5 @@ public class ProcessMonitorDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

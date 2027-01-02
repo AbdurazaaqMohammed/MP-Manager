@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.os.ParcelFileDescriptor;
 import android.view.LayoutInflater;
 import android.os.SystemClock;
 import android.view.View;
@@ -28,25 +27,20 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.viewer.compare.CompareDexActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * CompareDexActivity dialog migration (Wave E): the remaining raw
@@ -85,9 +79,9 @@ public class CompareDexDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
-        leftDex = extractClassesDex("left.dex");
-        rightDex = extractClassesDex("right.dex");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        leftDex = extractClassesDex(context, "left.dex");
+        rightDex = extractClassesDex(context, "right.dex");
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = launch(CompareDexActivity.intent(context, List.of(leftDex), List.of(rightDex)));
         pollUntil(() -> fieldValue("searchInput") != null, "Compare UI built");
@@ -168,7 +162,7 @@ public class CompareDexDialogsInstrumentedTest {
         View close = dialog.findViewById(android.R.id.button2);
         assertNotNull("Close button present", close);
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -202,24 +196,6 @@ public class CompareDexDialogsInstrumentedTest {
         return launchedActivity;
     }
 
-    private File extractClassesDex(String name) throws Exception {
-        File out = new File(context.getCacheDir(), name);
-        try (ZipFile zip = new ZipFile(new File(context.getApplicationInfo().sourceDir))) {
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if ("classes.dex".equals(entry.getName())) {
-                    try (InputStream in = zip.getInputStream(entry)) {
-                        Files.copy(in, out.toPath(),
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    }
-                    return out;
-                }
-            }
-        }
-        throw new AssertionError("classes.dex not found in the test APK");
-    }
-
     @SuppressWarnings("unchecked")
     private <T> T fieldValue(String name) {
         try {
@@ -246,17 +222,6 @@ public class CompareDexDialogsInstrumentedTest {
         return null;
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + 30_000;
@@ -269,19 +234,5 @@ public class CompareDexDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

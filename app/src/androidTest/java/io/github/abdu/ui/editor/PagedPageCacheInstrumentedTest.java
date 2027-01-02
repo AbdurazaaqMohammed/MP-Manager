@@ -32,6 +32,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.domain.editor.text.PagedPageCache;
 import io.github.abdu.domain.editor.text.PagedTextFile;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Paged editor page-turn cache (P1.4a): opening a page fills the cache with
@@ -113,19 +114,19 @@ public class PagedPageCacheInstrumentedTest {
         PagedTextEditorActivity activity = launch();
         pollPagedReady(activity, 30_000);
         waitForPage(activity, 0, 30_000);
-        sessionDir = (File) mainGet(activity, "sessionDir");
+        sessionDir = (File) mainGet(instrumentation, activity, "sessionDir");
         PagedPageCache cache = cacheOf(activity);
         pollUntil(() -> cache.contains(0) && cache.contains(1), 20_000,
                 "Initial page and neighbour were not cached");
 
         String prefix = "saved page zero \u20ac\n";
         instrumentation.runOnMainSync(() -> insertPrefix(activity, prefix));
-        assertTrue("Actual editor edit marks page dirty", isDirtyOnMain(activity));
+        assertTrue("Actual editor edit marks page dirty", isDirtyOnMain(instrumentation, activity));
         String savedPage = editorText(activity);
         // Queue a neighbour prefetch of page 0 and Save behind the IO lock.
         // Either acquisition order must leave the session and cache at the
         // saved text once both workers have completed.
-        Object ioLock = mainGet(activity, "pageIoLock");
+        Object ioLock = mainGet(instrumentation, activity, "pageIoLock");
         synchronized (ioLock) {
             cache.remove(0);
             instrumentation.runOnMainSync(() -> {
@@ -138,7 +139,7 @@ public class PagedPageCacheInstrumentedTest {
             assertTrue("Prefetch cannot fill the page while IO is delayed", !cache.contains(0));
         }
         pollUntil(() -> !mainBoolean(activity, "saving") && !mainBoolean(activity, "busy")
-                        && !isDirtyOnMain(activity),
+                        && !isDirtyOnMain(instrumentation, activity),
                 30_000, "Save did not complete");
         pollUntil(() -> cache.contains(2), 20_000, "Queued neighbour prefetch did not complete");
 
@@ -164,9 +165,9 @@ public class PagedPageCacheInstrumentedTest {
         pollPagedReady(restored, 30_000);
         waitForPage(restored, 0, 30_000);
         assertEquals("Recreation reuses the saved session", sessionDir,
-                mainGet(restored, "sessionDir"));
+                mainGet(instrumentation, restored, "sessionDir"));
         assertEquals("Recreated editor retains saved text", savedPage, editorText(restored));
-        assertTrue("Saved page stays clean after recreation", !isDirtyOnMain(restored));
+        assertTrue("Saved page stays clean after recreation", !isDirtyOnMain(instrumentation, restored));
         assertEquals("Recreated session retains saved text", savedPage, readPage(0));
         assertEquals("Recreated cache starts with saved text", savedPage, cacheOf(restored).get(0));
         assertArrayEquals("Recreation leaves saved source bytes intact", expected,
@@ -276,7 +277,7 @@ public class PagedPageCacheInstrumentedTest {
 
     private void pollPagedReady(PagedTextEditorActivity activity, long timeoutMs)
             throws Exception {
-        pollUntil(() -> mainGet(activity, "paged") != null, timeoutMs,
+        pollUntil(() -> mainGet(instrumentation, activity, "paged") != null, timeoutMs,
                 "Paged file never became ready");
     }
 
@@ -294,23 +295,11 @@ public class PagedPageCacheInstrumentedTest {
         }
     }
 
-    private Object mainGet(Object target, String name) {
-        AtomicReference<Object> value = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> value.set(getField(target, name)));
-        return value.get();
-    }
-
     private int mainInt(Object target, String name) {
-        return ((Number) mainGet(target, name)).intValue();
+        return ((Number) mainGet(instrumentation, target, name)).intValue();
     }
 
     private boolean mainBoolean(Object target, String name) {
-        return (Boolean) mainGet(target, name);
-    }
-
-    private boolean isDirtyOnMain(Object target) {
-        final java.util.concurrent.atomic.AtomicBoolean v = new java.util.concurrent.atomic.AtomicBoolean();
-        instrumentation.runOnMainSync(() -> v.set(((PagedTextEditorActivity) target).isPageDirty()));
-        return v.get();
+        return (Boolean) mainGet(instrumentation, target, name);
     }
 }

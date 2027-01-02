@@ -9,7 +9,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -43,6 +42,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.viewer.PlayerManager;
 import io.github.abdu.ui.player.media.MediaPlayerActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * MediaPlayer dialog tail (Wave F): player-settings chain on shared
@@ -75,7 +75,7 @@ public class MediaPlayerDialogsInstrumentedTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).commit();
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         clip = new File(context.getCacheDir(), "dialog-fixture-clip.mp4");
         writeSilentWav(clip, 10);
         fontFile = new File(context.getCacheDir(), "mediaplayer-font.ttf");
@@ -405,16 +405,6 @@ public class MediaPlayerDialogsInstrumentedTest {
         return lists.isEmpty() ? null : lists.get(0);
     }
 
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private static android.app.Activity ownerActivity(View root) {
         Context owner = root.getContext();
         while (owner instanceof android.content.ContextWrapper wrapper) {
@@ -422,20 +412,6 @@ public class MediaPlayerDialogsInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity activity ? activity : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

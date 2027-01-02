@@ -68,6 +68,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.misc.SettingsBackupHelper;
 import io.github.abdu.util.text.FileSize;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * BootInspect repack prompt and PayloadDialog chrome over a MainActivity host.
@@ -490,21 +491,6 @@ public class BootPayloadDialogsInstrumentedTest {
             assertNull("Default app font has no custom override", selectedFont);
         }
         return selectedFont;
-    }
-
-    private void assertFont(TextView text, String role, boolean customFont,
-                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
-        assertNotNull("Typeface present: " + role, text.getTypeface());
-        if (customFont) {
-            Integer originalStyle = defaultStyles.get(role);
-            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
-            assertEquals("Bundled font preserves original emphasis: " + role,
-                    originalStyle.intValue(), text.getTypeface().getStyle());
-            assertEquals("Chrome uses bundled app font: " + role,
-                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
-        } else {
-            defaultStyles.put(role, text.getTypeface().getStyle());
-        }
     }
 
     private void assertHorizontalActions(TextView first, TextView second) {

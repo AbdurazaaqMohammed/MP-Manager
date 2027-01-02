@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Open-with grid dialog (آ§8.67/آ§8.84): builder-context tiles with labels and
@@ -148,7 +149,7 @@ public class OpenWithDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> tileAt(grid, 0).performLongClick());
         View popup = waitForPopup(Set.of(context.getString(R.string.set_as_default)), 30_000);
         assertNotNull("Set-as-default popup shown", popup);
-        clickFirstListItem(popup);
+        clickFirstListItem(instrumentation, popup);
         instrumentation.waitForIdleSync();
         assertNotNull("Builtin default persisted",
                 defaultPrefs.getString(BUILTIN_DEFAULT_KEY, null));
@@ -319,23 +320,9 @@ public class OpenWithDialogInstrumentedTest {
         return null;
     }
 
-    private void clickFirstListItem(View popup) {
-        instrumentation.runOnMainSync(() -> {
-            ListView list = find(popup, ListView.class);
-            assertNotNull("Popup list present", list);
-            assertTrue("Popup has an item", list.getCount() > 0);
-            list.performItemClick(list.getAdapter().getView(0, null, list), 0,
-                    list.getAdapter().getItemId(0));
-        });
-    }
-
     private static View tileAt(RecyclerView grid, int position) {
         RecyclerView.ViewHolder holder = grid.findViewHolderForAdapterPosition(position);
         return holder == null ? null : holder.itemView;
-    }
-
-    private RecyclerView findRecycler(View root) {
-        return find(root, RecyclerView.class);
     }
 
     private CompoundButton findSwitch(View dialog) {

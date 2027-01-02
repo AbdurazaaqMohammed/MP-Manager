@@ -23,7 +23,6 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
-import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
@@ -57,6 +56,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.util.text.FileSize;
 import io.github.abdu.ui.files.SplitDialog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Real merge form and callbacks using explicit metadata; no merge/deletion operations. */
 @SdkSuppress(minSdkVersion = 30)
@@ -80,8 +80,8 @@ public class MergeDialogThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
         // File identities only: the form receives lengths and a suggested name explicitly.
         File directory = new File(context.getCacheDir(), "merge_dialog_metadata");
         parts = List.of(new File(directory, "sample.zip.001"),
@@ -89,7 +89,7 @@ public class MergeDialogThemeInstrumentedTest {
         instrumentation.runOnMainSync(() -> {
             ComponentGalleryActivity.setReviewConfiguration(null);
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).commit());
         });
     }
@@ -97,8 +97,8 @@ public class MergeDialogThemeInstrumentedTest {
     @After public void tearDown() throws Exception {
         closeHost();
         if (defaultsBefore != null) {
-            restore(defaults(), defaultsBefore);
-            restore(packPrefs(), packsBefore);
+            restore(defaults(context), defaultsBefore);
+            restore(packPrefs(context), packsBefore);
             ThemePacks.invalidateCachedSnapshot();
             instrumentation.runOnMainSync(() -> {
                 ComponentGalleryActivity.setReviewConfiguration(null);
@@ -114,13 +114,13 @@ public class MergeDialogThemeInstrumentedTest {
             show();
             instrumentation.runOnMainSync(() -> {
                 assertEquals("One outlined filename editor", 1,
-                        all(dialogRoot(), TextInputEditText.class).size());
-                assertEquals("No extra raw editors", 1, all(dialogRoot(), EditText.class).size());
+                        all(dialogRoot(dialog), TextInputEditText.class).size());
+                assertEquals("No extra raw editors", 1, all(dialogRoot(dialog), EditText.class).size());
                 assertEquals(TextInputLayout.BOX_BACKGROUND_OUTLINE, outputField().getBoxBackgroundMode());
                 assertEquals(OUTPUT_NAME, outputName().getText().toString());
                 assertEquals("One checkbox per part plus deletion", parts.size() + 1,
-                        all(dialogRoot(), MaterialCheckBox.class).size());
-                for (CheckBox box : all(dialogRoot(), CheckBox.class)) {
+                        all(dialogRoot(dialog), MaterialCheckBox.class).size());
+                for (CheckBox box : all(dialogRoot(dialog), CheckBox.class)) {
                     assertTrue("All check controls are Material", box instanceof MaterialCheckBox);
                 }
                 for (int i = 0; i < parts.size(); i++) {
@@ -130,7 +130,7 @@ public class MergeDialogThemeInstrumentedTest {
                 assertFalse("Deletion is opt-in", deleteParts().isChecked());
                 String info = context.getString(R.string.merge_split_files) + ": 3 ("
                         + FileSize.getHumanReadableFileSize(35 * MIB + 17) + ")";
-                assertNotNull("Summary retains part count and total length", text(dialogRoot(), info));
+                assertNotNull("Summary retains part count and total length", text(dialogRoot(dialog), info));
             });
             captureAndCheck(theme, "default");
 
@@ -291,7 +291,7 @@ public class MergeDialogThemeInstrumentedTest {
 
     private void captureAndCheck(String theme, String state) throws Exception {
         instrumentation.runOnMainSync(() -> {
-            ScrollView scroll = first(dialogRoot(), ScrollView.class);
+            ScrollView scroll = first(dialogRoot(dialog), ScrollView.class);
             assertNotNull(scroll);
             scroll.fullScroll(View.FOCUS_UP);
         });
@@ -312,7 +312,7 @@ public class MergeDialogThemeInstrumentedTest {
                 assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, output));
             }
             instrumentation.runOnMainSync(() -> {
-                Rect rect = bounds(first(dialogRoot(), ScrollView.class));
+                Rect rect = bounds(first(dialogRoot(dialog), ScrollView.class));
                 int surface = screenshot.getPixel(rect.left + 1, rect.top + rect.height() / 2);
                 double luminance = ColorUtils.calculateLuminance(surface);
                 assertTrue("Dialog surface follows " + theme, BuiltInThemes.LIGHT_ID.equals(theme)
@@ -338,7 +338,7 @@ public class MergeDialogThemeInstrumentedTest {
                 // Check that complete field, including its label, against its own dimensions.
                 assertFullyVisible(outputField());
                 assertTrue("Filename field has a usable width", input.getWidth() >= dp(48));
-                for (MaterialCheckBox box : all(dialogRoot(), MaterialCheckBox.class)) {
+                for (MaterialCheckBox box : all(dialogRoot(dialog), MaterialCheckBox.class)) {
                     assertTrue("Checkbox labels contrast in " + theme + "/" + state,
                             ColorUtils.calculateContrast(box.getCurrentTextColor(), surface) >= 4.5);
                     assertTrue("Checkboxes retain 48dp targets", box.getHeight() >= dp(48));
@@ -358,7 +358,7 @@ public class MergeDialogThemeInstrumentedTest {
     }
 
     private TextInputLayout outputField() {
-        for (TextInputLayout field : all(dialogRoot(), TextInputLayout.class)) {
+        for (TextInputLayout field : all(dialogRoot(dialog), TextInputLayout.class)) {
             if (context.getString(R.string.output_filename).contentEquals(field.getHint())) return field;
         }
         throw new AssertionError("Missing output filename field");
@@ -367,13 +367,13 @@ public class MergeDialogThemeInstrumentedTest {
     private EditText outputName() { return outputField().getEditText(); }
 
     private MaterialCheckBox part(int index) {
-        List<MaterialCheckBox> boxes = all(dialogRoot(), MaterialCheckBox.class);
+        List<MaterialCheckBox> boxes = all(dialogRoot(dialog), MaterialCheckBox.class);
         boxes.remove(deleteParts());
         return boxes.get(index);
     }
 
     private MaterialCheckBox deleteParts() {
-        for (MaterialCheckBox box : all(dialogRoot(), MaterialCheckBox.class)) {
+        for (MaterialCheckBox box : all(dialogRoot(dialog), MaterialCheckBox.class)) {
             if (context.getString(R.string.delete_parts_after_merge).contentEquals(box.getText())) return box;
         }
         throw new AssertionError("Missing delete-parts control");
@@ -383,17 +383,13 @@ public class MergeDialogThemeInstrumentedTest {
         return shownParts.get(index).getName() + " ("
                 + FileSize.getHumanReadableFileSize(PART_LENGTHS[index]) + ")";
     }
-
-    private View dialogRoot() { return dialog.getWindow().getDecorView(); }
     private int dp(int value) { return Math.round(value * context.getResources().getDisplayMetrics().density); }
-    private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
 
     private void settle() throws Exception {
         instrumentation.waitForIdleSync();
         CountDownLatch frames = new CountDownLatch(1);
         instrumentation.runOnMainSync(() -> {
-            View root = dialog != null && dialog.isShowing() ? dialogRoot() : activity.getWindow().getDecorView();
+            View root = dialog != null && dialog.isShowing() ? dialogRoot(dialog) : activity.getWindow().getDecorView();
             root.postOnAnimation(() -> root.postOnAnimation(frames::countDown));
         });
         assertTrue("Dialog frames settle", frames.await(5, TimeUnit.SECONDS));

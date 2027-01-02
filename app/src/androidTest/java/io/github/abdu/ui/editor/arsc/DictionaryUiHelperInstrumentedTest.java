@@ -41,6 +41,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.arsc.DictionaryUiHelper;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Saved-dictionary manager/summary/delete dialogs (Wave E): shared
@@ -126,13 +127,13 @@ public class DictionaryUiHelperInstrumentedTest {
             instrumentation.runOnMainSync(() -> assertEquals("Confirmation names the file",
                     host.getString(R.string.translation_delete_dictionary, "alpha.json"),
                     ((TextView) confirm.findViewById(android.R.id.message)).getText().toString()));
-            clickButton(confirm, android.R.id.button2);
+            clickButton(instrumentation, confirm, android.R.id.button2);
             awaitDetached(confirm);
             instrumentation.runOnMainSync(() -> assertTrue("Manager survives cancel",
                     manager.isShown()));
             assertTrue("Canceled delete keeps the file", new File(dictDir, "alpha.json").isFile());
 
-            clickButton(manager, android.R.id.button2);
+            clickButton(instrumentation, manager, android.R.id.button2);
             awaitDetached(manager);
             assertTrue("Apply callback never fired", applied.isEmpty());
             closeHost();
@@ -154,7 +155,7 @@ public class DictionaryUiHelperInstrumentedTest {
                     ((TextView) summary.findViewById(android.R.id.message)).getText().toString());
             assertAppFont(summary.findViewById(android.R.id.message), "summary message");
         });
-        clickButton(summary, android.R.id.button1);
+        clickButton(instrumentation, summary, android.R.id.button1);
         awaitDetached(summary);
 
         // applyOnly: no neutral delete; tapping applies and dismisses.
@@ -175,30 +176,30 @@ public class DictionaryUiHelperInstrumentedTest {
         longPressItem(manager2, 0); // alpha.json alphabetically
         View confirm = pollByTitle(host.getString(R.string.delete), 15_000);
         assertNotNull("Single-delete confirmation shown", confirm);
-        clickButton(confirm, android.R.id.button1);
+        clickButton(instrumentation, confirm, android.R.id.button1);
         View refreshed = pollList(names -> names.equals(
                 List.of("beta.json", "zebra_one.json")), 30_000);
         assertNotNull("Manager refreshed without the deleted file", refreshed);
         assertFalse("Deleted file removed", new File(dictDir, "alpha.json").exists());
 
         // Multi-delete via neutral: no selection keeps the dialog open.
-        clickButton(refreshed, android.R.id.button3);
+        clickButton(instrumentation, refreshed, android.R.id.button3);
         View multi = pollByTitle(host.getString(R.string.delete), 15_000);
         assertNotNull("Multi-delete dialog shown", multi);
-        clickButton(multi, android.R.id.button1);
+        clickButton(instrumentation, multi, android.R.id.button1);
         instrumentation.runOnMainSync(() -> assertTrue(
                 "No-selection delete keeps the dialog open", multi.isShown()));
         assertTrue("Nothing deleted without selection",
                 new File(dictDir, "beta.json").isFile());
 
         clickItem(multi, 0); // beta.json (alphabetical in the stale list)
-        clickButton(multi, android.R.id.button1);
+        clickButton(instrumentation, multi, android.R.id.button1);
         View refreshed2 = pollList(names -> names.equals(
                 List.of("zebra_one.json")), 30_000);
         assertNotNull("Manager refreshed after multi-delete", refreshed2);
         assertFalse("Checked file deleted", new File(dictDir, "beta.json").exists());
 
-        clickButton(refreshed2, android.R.id.button2);
+        clickButton(instrumentation, refreshed2, android.R.id.button2);
         awaitDetached(refreshed2);
     }
 
@@ -295,15 +296,6 @@ public class DictionaryUiHelperInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void awaitDetached(View root) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -317,12 +309,6 @@ public class DictionaryUiHelperInstrumentedTest {
 
     private TextView rowAt(View dialog, int position) {
         return rowView(onlyList(dialog), position).findViewById(android.R.id.text1);
-    }
-
-    private View rowView(ListView list, int position) {
-        View row = list.getChildAt(position - list.getFirstVisiblePosition());
-        assertNotNull("Rendered row " + position, row);
-        return row;
     }
 
     private ListView onlyList(View root) {

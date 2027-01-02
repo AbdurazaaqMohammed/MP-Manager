@@ -47,6 +47,8 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.util.io.RecycleBin;
 import io.github.abdu.ui.viewer.ZoomableImageView;
 import io.github.abdu.ui.viewer.image.ImageViewerActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ImageViewer dialog tail (Wave F): delete confirmation and image
@@ -130,7 +132,7 @@ public class ImageViewerDialogsInstrumentedTest {
                 assertAppFont(ok, "properties OK");
             });
             assertButton48(dialog, android.R.id.button1);
-            clickButton(dialog, android.R.id.button1);
+            clickButton(instrumentation, dialog, android.R.id.button1);
             awaitDetached(dialog);
             closeHost();
         }
@@ -163,14 +165,14 @@ public class ImageViewerDialogsInstrumentedTest {
         assertButton48(dialog, android.R.id.button1);
         assertButton48(dialog, android.R.id.button2);
 
-        clickButton(dialog, android.R.id.button2);
+        clickButton(instrumentation, dialog, android.R.id.button2);
         awaitDetached(dialog);
         assertTrue("Cancel keeps the fixture", fixture.exists());
 
         instrumentation.runOnMainSync(() -> assertTrue(delete.performClick()));
         View dialog2 = pollByTitle(host.getString(R.string.warning), 30_000);
         assertNotNull("Delete confirmation reshown", dialog2);
-        clickButton(dialog2, android.R.id.button1);
+        clickButton(instrumentation, dialog2, android.R.id.button1);
         confirmSensitiveDelete();
         instrumentation.waitForIdleSync();
         pollUntil(() -> !fixture.exists(), "Fixture deleted on OK");
@@ -185,7 +187,7 @@ public class ImageViewerDialogsInstrumentedTest {
         String origin = fixture.getAbsolutePath();
         File binned = new File(recycleBinDir, fixture.getName());
         byte[] originalBytes = Files.readAllBytes(fixture.toPath());
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         confirmSensitiveDelete();
         pollUntil(() -> !fixture.exists() && binned.isFile(), "Image moved into recycle bin");
         org.junit.Assert.assertArrayEquals(originalBytes, Files.readAllBytes(binned.toPath()));
@@ -209,7 +211,7 @@ public class ImageViewerDialogsInstrumentedTest {
         String firstOrigin = fixture.getAbsolutePath();
         File firstBinned = new File(recycleBinDir, fixture.getName());
         byte[] originalBytes = Files.readAllBytes(fixture.toPath());
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         confirmSensitiveDelete();
         pollUntil(() -> !fixture.exists() && firstBinned.isFile(),
                 "Saved ask choice moves image into recycle bin");
@@ -232,7 +234,7 @@ public class ImageViewerDialogsInstrumentedTest {
             assertTrue("Checkbox restores the saved choice", secondChoice.isChecked());
             secondChoice.setChecked(false);
         });
-        clickButton(secondDialog, android.R.id.button1);
+        clickButton(instrumentation, secondDialog, android.R.id.button1);
         confirmSensitiveDelete();
         pollUntil(() -> !fixture.exists(), "Unchecked ask choice permanently deletes image");
         assertFalse("Ask choice stores the unchecked state", RecycleBin.lastChoiceEnabled(context));
@@ -263,7 +265,7 @@ public class ImageViewerDialogsInstrumentedTest {
             View button = dialog.findViewById(android.R.id.button1);
             return button != null && button.isEnabled();
         }, "Safety countdown completes");
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
     }
 
     private static String allText(View view) {
@@ -434,38 +436,11 @@ public class ImageViewerDialogsInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {

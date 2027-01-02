@@ -25,7 +25,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -53,6 +52,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.FormReferenceAc
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Behavioral and rendered-layout coverage for {@link FormPageScaffold} through
@@ -501,10 +501,6 @@ public class FormPageScaffoldInstrumentedTest {
 
     private int dp(int value) {
         return Math.round(value * form.getResources().getDisplayMetrics().density);
-    }
-
-    private void assertReadable(int foreground, int background) {
-        assertTrue("Text contrast >= 4.5:1", ColorUtils.calculateContrast(foreground, background) >= 4.5);
     }
 
     private TextView textView(String text) {

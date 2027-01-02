@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,7 +31,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -45,6 +43,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.LauncherIcons;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ThemeEditorDialog editor body (Wave B): the {@code EditorState.show}
@@ -80,7 +79,7 @@ public class ThemeEditorBodyInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "theme-editor-body-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -132,8 +131,8 @@ public class ThemeEditorBodyInstrumentedTest {
             Button apply = dialog.findViewById(android.R.id.button3);
             return save != null && cancel != null && apply != null
                     && save.isLaidOut() && cancel.isLaidOut() && apply.isLaidOut()
-                    && save.getHeight() >= dp48() && cancel.getHeight() >= dp48()
-                    && apply.getHeight() >= dp48();
+                    && save.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context)
+                    && apply.getHeight() >= dp48(context);
         }, "Editor action buttons at least 48dp");
 
         pollUntil(() -> findEditText(dialog) != null, "Name field rendered");
@@ -166,7 +165,7 @@ public class ThemeEditorBodyInstrumentedTest {
         assertAppFontOnMain(chipCaption, "chip caption");
         pollUntil(() -> {
             View chip = clickableAncestor(chipCaption);
-            return chip != null && chip.isLaidOut() && chip.getHeight() >= dp48();
+            return chip != null && chip.isLaidOut() && chip.getHeight() >= dp48(context);
         }, "Color chips at least 48dp");
 
         MaterialButton dark = findButton(dialog, context.getString(R.string.theme_editor_dark));
@@ -174,8 +173,8 @@ public class ThemeEditorBodyInstrumentedTest {
         assertNotNull("Dark toggle button present", dark);
         assertNotNull("Light toggle button present", light);
         assertAppFontOnMain(dark, "dark toggle");
-        pollUntil(() -> dark.isLaidOut() && dark.getHeight() >= dp48()
-                        && light.isLaidOut() && light.getHeight() >= dp48(),
+        pollUntil(() -> dark.isLaidOut() && dark.getHeight() >= dp48(context)
+                        && light.isLaidOut() && light.getHeight() >= dp48(context),
                 "Mode toggle buttons at least 48dp");
         instrumentation.runOnMainSync(() -> {
             ViewGroup group = (ViewGroup) dark.getParent();
@@ -192,7 +191,7 @@ public class ThemeEditorBodyInstrumentedTest {
 
         // Blank name: Save keeps the editor open and buttons stay enabled.
         instrumentation.runOnMainSync(() -> nameField.setText("  "));
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         Thread.sleep(800);
         assertNotNull("Blank-name Save keeps the editor open",
                 pollByTitle(context.getString(R.string.theme_editor_title), 1));
@@ -205,7 +204,7 @@ public class ThemeEditorBodyInstrumentedTest {
 
         // Valid save persists, dismisses, and reopens the editor on the saved draft.
         instrumentation.runOnMainSync(() -> nameField.setText("BodyProbe2"));
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         pollUntil(() -> LocalThemes.list(context).stream()
                         .anyMatch(theme -> "BodyProbe2".equals(theme.name)),
                 "Saved theme persisted under the edited name");
@@ -219,8 +218,8 @@ public class ThemeEditorBodyInstrumentedTest {
             EditText reopenedName = findEditText(reopened);
             return reopenedName != null && "BodyProbe2".contentEquals(reopenedName.getText());
         }, "Reopened editor shows the saved name");
-        clickButton(reopened, android.R.id.button2);
-        awaitDetached(reopened);
+        clickButton(instrumentation, reopened, android.R.id.button2);
+        awaitDetached(instrumentation, reopened);
     }
 
     @Test public void cancelDiscardsDraft() throws Exception {
@@ -231,8 +230,8 @@ public class ThemeEditorBodyInstrumentedTest {
         instrumentation.runOnMainSync(() -> nameField.setText("DiscardProbe2"));
         pollUntil(() -> "DiscardProbe2".equals(draft.name), "Name watcher updates the draft");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
         pollUntil(() -> LocalThemes.list(context).stream()
                         .noneMatch(theme -> "DiscardProbe2".equals(theme.name)),
                 "Cancelled draft was not persisted");
@@ -259,13 +258,13 @@ public class ThemeEditorBodyInstrumentedTest {
         });
         pollUntil(() -> {
             Button done = icons.findViewById(android.R.id.button1);
-            return done != null && done.isLaidOut() && done.getHeight() >= dp48();
+            return done != null && done.isLaidOut() && done.getHeight() >= dp48(context);
         }, "Icons Done button at least 48dp");
         MaterialButton variantLight = findButton(icons,
                 context.getString(R.string.theme_editor_icon_variant_light));
         assertNotNull("Variant toggle rendered", variantLight);
         assertAppFontOnMain(variantLight, "variant toggle");
-        pollUntil(() -> variantLight.isLaidOut() && variantLight.getHeight() >= dp48(),
+        pollUntil(() -> variantLight.isLaidOut() && variantLight.getHeight() >= dp48(context),
                 "Variant toggle at least 48dp");
         TextView hint = findTextExact(icons,
                 context.getString(R.string.theme_editor_icon_variants_hint));
@@ -280,7 +279,7 @@ public class ThemeEditorBodyInstrumentedTest {
             for (int i = 0; i < 2 && row.getParent() instanceof View; i++) {
                 row = (View) row.getParent();
             }
-            return row.isLaidOut() && row.getHeight() >= dp48();
+            return row.isLaidOut() && row.getHeight() >= dp48(context);
         }, "Icon rows at least 48dp");
         ListView iconsList = all(icons, ListView.class).stream().findFirst().orElse(null);
         assertNotNull("Icons list present", iconsList);
@@ -299,8 +298,8 @@ public class ThemeEditorBodyInstrumentedTest {
                     .check(variantLight.getId());
         });
         pollUntil(() -> variantLight.isChecked(), "Light variant selected");
-        clickButton(icons, android.R.id.button1);
-        awaitDetached(icons);
+        clickButton(instrumentation, icons, android.R.id.button1);
+        awaitDetached(instrumentation, icons);
         pollUntil(() -> dialog.isAttachedToWindow(), "Editor survives icons Done");
 
         // Wallpaper-scope single-choice: choosing writes the draft + dismisses.
@@ -321,7 +320,7 @@ public class ThemeEditorBodyInstrumentedTest {
         clickListItem(scope, 1);
         pollUntil(() -> ThemePackContracts.WALLPAPER_SCOPE_ALL.equals(draft.wallpaperScope),
                 "Scope choice lands on the draft");
-        awaitDetached(scope);
+        awaitDetached(instrumentation, scope);
 
         // Launcher chooser: seeded choice, None + OK clears the draft id.
         String firstChoiceId = LauncherIcons.choices()[0].id;
@@ -342,12 +341,12 @@ public class ThemeEditorBodyInstrumentedTest {
             assertAppFont(launcher.findViewById(android.R.id.button2), "launcher cancel");
         });
         clickListItem(launcher, 0);
-        clickButton(launcher, android.R.id.button1);
+        clickButton(instrumentation, launcher, android.R.id.button1);
         pollUntil(() -> draft.launcherId == null, "None choice clears the draft launcher id");
-        awaitDetached(launcher);
+        awaitDetached(instrumentation, launcher);
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     private void clickListItem(View dialog, int index) throws Exception {
@@ -409,20 +408,6 @@ public class ThemeEditorBodyInstrumentedTest {
         return null;
     }
 
-    private EditText findEditText(View root) {
-        List<EditText> edits = all(root, EditText.class);
-        return edits.isEmpty() ? null : edits.get(0);
-    }
-
-    private View clickableAncestor(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor.isClickable()) return cursor;
-            cursor = cursor.getParent() instanceof View parent ? parent : null;
-        }
-        return null;
-    }
-
     private boolean hasAncestorOfType(View from, Class<?> type) {
         View cursor = from;
         while (cursor != null) {
@@ -430,19 +415,6 @@ public class ThemeEditorBodyInstrumentedTest {
             cursor = cursor.getParent() instanceof View parent ? parent : null;
         }
         return false;
-    }
-
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
-    private NestedScrollView climbScroll(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor instanceof NestedScrollView found) return found;
-            cursor = (View) cursor.getParent();
-        }
-        return null;
     }
 
     private void assertAppFontOnMain(TextView view, String role) throws Exception {
@@ -479,36 +451,6 @@ public class ThemeEditorBodyInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private TextView findTextExact(View root, String text) {
         if (text == null) return null;
         for (TextView view : all(root, TextView.class)) {
@@ -517,19 +459,5 @@ public class ThemeEditorBodyInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

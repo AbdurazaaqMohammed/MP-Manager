@@ -32,7 +32,6 @@ import android.widget.ListView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.ColorUtils;
-import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -66,6 +65,8 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemePlugin;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.main.LauncherIcons;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Gallery review with scoped font/RTL fixtures and restored OS night mode. */
 @SdkSuppress(minSdkVersion = 30)
@@ -84,12 +85,12 @@ public class ComponentGalleryMatrixInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        preferencesBefore = new HashMap<>(prefs().getAll());
-        packPreferencesBefore = new HashMap<>(packPrefs().getAll());
+        preferencesBefore = new HashMap<>(prefs(context).getAll());
+        packPreferencesBefore = new HashMap<>(packPrefs(context).getAll());
         launcherBefore = LauncherIcons.selection(context);
         nightModeBefore = context.getSystemService(UiModeManager.class).getNightMode();
         ThemePacks.deactivate(context);
-        prefs().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+        prefs(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                 .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY)
                 .remove("current_palette_v2").remove(ThemeRegistry.ACCENT_STYLE_PREF_KEY).commit();
     }
@@ -104,8 +105,8 @@ public class ComponentGalleryMatrixInstrumentedTest {
             for (String id : createdThemes) assertTrue(LocalThemes.delete(context, id));
         } finally {
             try {
-                restore(prefs(), preferencesBefore);
-                restore(packPrefs(), packPreferencesBefore);
+                restore(prefs(context), preferencesBefore);
+                restore(packPrefs(context), packPreferencesBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 LauncherIcons.setSelection(context, launcherBefore);
                 instrumentation.runOnMainSync(() -> ThemeRegistry.reload(context));
@@ -158,7 +159,7 @@ public class ComponentGalleryMatrixInstrumentedTest {
             // Selecting a pack rewrites the palette from the pack and clears
             // the prior accent marker, so the pack's own colors show.
             assertNull("New pack clears the accent marker",
-                    prefs().getString(ThemeRegistry.ACCENT_PREF_KEY, null));
+                    prefs(context).getString(ThemeRegistry.ACCENT_PREF_KEY, null));
             review(dark ? "pack_dark_rtl_large" : "pack_light", BuiltInThemes.LIGHT_ID,
                     dark, dark ? 1.3f : 1f, false);
             assertEquals("Pack palette wins after pack selection",
@@ -622,14 +623,6 @@ public class ComponentGalleryMatrixInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private SharedPreferences prefs() {
-        return PreferenceManager.getDefaultSharedPreferences(context);
-    }
-
-    private SharedPreferences packPrefs() {
-        return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE);
     }
 
     @SuppressWarnings("unchecked")

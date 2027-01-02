@@ -9,7 +9,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -20,7 +19,6 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.viewpager2.widget.ViewPager2;
 
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.Opcodes;
@@ -37,7 +35,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,6 +50,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.fragment.SearchFragment;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TreeAdapter tail (Wave E): search-result popup and copy submenu via
@@ -87,7 +85,7 @@ public class TreeAdapterDialogInstrumentedTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).commit();
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
 
         fontFile = new File(context.getCacheDir(), "tree-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
@@ -184,7 +182,7 @@ public class TreeAdapterDialogInstrumentedTest {
     }
 
     @Test public void searchSnippetPopup() throws Exception {
-        gotoTab(2);
+        gotoTab(activity, instrumentation, 2);
         View searchView = searchFragmentView();
         instrumentation.runOnMainSync(() -> activity.searchClassUsages(SLASH));
         pollUntil(() -> recyclerRowHasText(searchView, "Bar"),
@@ -209,7 +207,7 @@ public class TreeAdapterDialogInstrumentedTest {
     }
 
     @Test public void classTreeDeleteDialogCancelKeepsRow() throws Exception {
-        gotoTab(0);
+        gotoTab(activity, instrumentation, 0);
         View treeRoot = activity.getWindow().getDecorView();
         expandToFoo(treeRoot);
 
@@ -240,7 +238,7 @@ public class TreeAdapterDialogInstrumentedTest {
         });
         assertButton48(dialog, android.R.id.button1);
         assertButton48(dialog, android.R.id.button2);
-        clickButton(dialog, android.R.id.button2);
+        clickButton(instrumentation, dialog, android.R.id.button2);
         awaitDetached(dialog);
         assertTrue("Cancel keeps the Foo row", recyclerRowHasText(treeRoot, "Foo"));
     }
@@ -259,16 +257,6 @@ public class TreeAdapterDialogInstrumentedTest {
             return false;
         }, "Search fragment added");
         return found.get();
-    }
-
-    private void gotoTab(int position) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            ViewPager2 pager = activity.findViewById(R.id.explorer_view_pager);
-            assertNotNull("Explorer pager present", pager);
-            pager.setCurrentItem(position, false);
-        });
-        instrumentation.waitForIdleSync();
-        Thread.sleep(300);
     }
 
     private void expandToFoo(View treeRoot) throws Exception {
@@ -497,26 +485,11 @@ public class TreeAdapterDialogInstrumentedTest {
         return dumps.toString();
     }
 
-    private List<String> popupTexts(View popup) {
-        List<String> texts = new ArrayList<>();
-        for (TextView text : all(popup, TextView.class)) {
-            if (text.getText() != null) texts.add(text.getText().toString());
-        }
-        return texts;
-    }
-
     private boolean recyclerRowHasText(View root, String needle) {
         for (RecyclerView recycler : all(root, RecyclerView.class)) {
             for (int i = 0; i < recycler.getChildCount(); i++) {
                 if (rowTextContains(recycler.getChildAt(i), needle)) return true;
             }
-        }
-        return false;
-    }
-
-    private boolean rowTextContains(View row, String needle) {
-        for (TextView text : all(row, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) return true;
         }
         return false;
     }
@@ -576,38 +549,11 @@ public class TreeAdapterDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {
@@ -621,19 +567,5 @@ public class TreeAdapterDialogInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

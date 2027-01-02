@@ -23,7 +23,6 @@ import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
@@ -63,6 +62,8 @@ import io.github.abdu.plugins.themes.ThemePacks;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Exercises the real multi-rename dialogs and worker against isolated cache files. */
 @SdkSuppress(minSdkVersion = 30)
@@ -82,11 +83,11 @@ public class MultiRenameDialogThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).commit());
         });
     }
@@ -97,8 +98,8 @@ public class MultiRenameDialogThemeInstrumentedTest {
         } finally {
             deleteTestDirectory();
             if (defaultsBefore != null) {
-                restore(defaults(), defaultsBefore);
-                restore(packPrefs(), packsBefore);
+                restore(defaults(context), defaultsBefore);
+                restore(packPrefs(context), packsBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 instrumentation.runOnMainSync(() -> ThemeRegistry.reload(context));
             }
@@ -770,14 +771,6 @@ public class MultiRenameDialogThemeInstrumentedTest {
     private static void assertFileContents(File file, String expected) throws Exception {
         byte[] contents = java.nio.file.Files.readAllBytes(file.toPath());
         assertEquals(expected, new String(contents, StandardCharsets.UTF_8));
-    }
-
-    private SharedPreferences defaults() {
-        return PreferenceManager.getDefaultSharedPreferences(context);
-    }
-
-    private SharedPreferences packPrefs() {
-        return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE);
     }
 
     @SuppressWarnings("unchecked")

@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,9 +25,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +36,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.files.SidebarAdapter;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * StorageUtil storage-row long-press menu (Wave A common utilities): the
@@ -62,7 +60,7 @@ public class StorageUtilPopupInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new java.io.File(context.getFilesDir(), "storage-util-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -162,14 +160,6 @@ public class StorageUtilPopupInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private List<String> popupTexts(View popup) {
-        List<String> texts = new ArrayList<>();
-        for (TextView text : all(popup, TextView.class)) {
-            if (text.getText() != null) texts.add(text.getText().toString());
-        }
-        return texts;
-    }
-
     private View pollPopupText(String text, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -200,16 +190,6 @@ public class StorageUtilPopupInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private static android.app.Activity ownerActivity(View root) {
         Context owner = root.getContext();
         while (owner instanceof android.content.ContextWrapper wrapper) {
@@ -217,19 +197,5 @@ public class StorageUtilPopupInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

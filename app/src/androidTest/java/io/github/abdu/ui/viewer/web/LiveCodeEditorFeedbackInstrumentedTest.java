@@ -35,6 +35,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.viewer.web.LiveReloadActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * LiveCodeEditor feedback routing (Wave F): the single raw
@@ -150,7 +151,7 @@ public class LiveCodeEditorFeedbackInstrumentedTest {
         });
         String saveFile = context.getString(R.string.wp_lc_save_file);
         View popup = pollWindows(() -> findPopupRoot(saveFile), "Overflow popup shown");
-        clickPopupItem(popup, context.getString(R.string.undo));
+        clickPopupItem(instrumentation, popup, context.getString(R.string.undo));
         awaitDetached(popup);
         assertTrue("Activity still alive after undo routing", !host.isDestroyed());
     }
@@ -165,40 +166,6 @@ public class LiveCodeEditorFeedbackInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private void clickPopupItem(View popup, String text) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            for (TextView candidate : all(popup, TextView.class)) {
-                if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                    View row = candidate;
-                    while (row.getParent() instanceof View parent
-                            && !(parent instanceof android.widget.ListView)) {
-                        row = parent;
-                    }
-                    android.widget.ListView list = (android.widget.ListView) row.getParent();
-                    int index = list.indexOfChild(row);
-                    assertTrue("Popup item click handled: " + text,
-                            list.performItemClick(row, index,
-                                    list.getAdapter().getItemId(index)));
-                    return;
-                }
-            }
-            throw new AssertionError("Popup item not found: " + text);
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private View pollWindows(java.util.function.Supplier<View> finder, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        View found = finder.get();
-        while (found == null && SystemClock.uptimeMillis() < deadline) {
-            Thread.sleep(200);
-            found = finder.get();
-        }
-        assertNotNull(what, found);
-        return found;
     }
 
     private void awaitDetached(View root) throws Exception {

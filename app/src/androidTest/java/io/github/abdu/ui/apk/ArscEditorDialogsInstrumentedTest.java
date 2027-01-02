@@ -7,7 +7,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -23,16 +22,10 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
@@ -40,6 +33,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.domain.editor.arsc.ArscDataPort;
 import io.github.abdu.ui.apk.ArscEditorActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ArscEditorActivity dialog cluster migration (Wave E): every raw
@@ -82,8 +76,8 @@ public class ArscEditorDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
-        probeArsc = extractRealArsc();
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        probeArsc = extractRealArsc(context);
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = (ArscEditorActivity) instrumentation.startActivitySync(
                 new Intent(context, ArscEditorActivity.class)
@@ -135,7 +129,7 @@ public class ArscEditorDialogsInstrumentedTest {
         assertNotNull("Edit button present", editButton);
         assertButton48(editButton);
         instrumentation.runOnMainSync(editButton::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         // Edit dialog: title carries the entry name; cancel leaves data untouched.
         String editTitle = context.getString(R.string.arsc_edit_x,
                 ((com.reandroid.arsc.model.ResourceEntry) fixture[1]).getName());
@@ -144,7 +138,7 @@ public class ArscEditorDialogsInstrumentedTest {
         View cancel = editDialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(editDialog);
+        awaitDetached(instrumentation, editDialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -172,7 +166,7 @@ public class ArscEditorDialogsInstrumentedTest {
         assertNotNull("Cancel button present", cancel);
         assertButton48(cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -195,7 +189,7 @@ public class ArscEditorDialogsInstrumentedTest {
         assertNotNull("Go button present", go);
         instrumentation.runOnMainSync(go::performClick);
         // Builder positive button auto-dismisses even on the not-found guard.
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -233,8 +227,8 @@ public class ArscEditorDialogsInstrumentedTest {
         });
         String backup = context.getString(R.string.backup);
         View popup = pollWindows(() -> findPopupRoot(backup), "Main menu popup shown");
-        clickPopupItem(popup, backup);
-        awaitDetached(popup);
+        clickPopupItem(instrumentation, popup, backup);
+        awaitDetached(instrumentation, popup);
         assertTrue("Activity still alive after backupNow", !host.isDestroyed());
     }
 
@@ -250,28 +244,6 @@ public class ArscEditorDialogsInstrumentedTest {
         return null;
     }
 
-    private void clickPopupItem(View popup, String text) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            for (TextView candidate : all(popup, TextView.class)) {
-                if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                    View row = candidate;
-                    while (row.getParent() instanceof View parent
-                            && !(parent instanceof android.widget.ListView)) {
-                        row = parent;
-                    }
-                    android.widget.ListView list = (android.widget.ListView) row.getParent();
-                    int index = list.indexOfChild(row);
-                    assertTrue("Popup item click handled: " + text,
-                            list.performItemClick(row, index,
-                                    list.getAdapter().getItemId(index)));
-                    return;
-                }
-            }
-            throw new AssertionError("Popup item not found: " + text);
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private Object[] firstStringEntry() {
         for (com.reandroid.arsc.model.ResourceEntry re : host.data.stringEntries("")) {
             com.reandroid.arsc.value.Entry e = host.data.defaultEntry(re);
@@ -283,18 +255,6 @@ public class ArscEditorDialogsInstrumentedTest {
     private void assertButton48(View button) throws Exception {
         int min = Math.round(48 * host.getResources().getDisplayMetrics().density);
         pollUntil(() -> button.getHeight() >= min, "Button keeps 48dp target");
-    }
-
-    private View pollWindows(java.util.function.Supplier<View> finder, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        View found = finder.get();
-        while (found == null && SystemClock.uptimeMillis() < deadline) {
-            Thread.sleep(200);
-            found = finder.get();
-        }
-        assertNotNull(what, found);
-        return found;
     }
 
     private View findWindowWithButton(String label) {
@@ -323,17 +283,6 @@ public class ArscEditorDialogsInstrumentedTest {
         return null;
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
     private TextView findTextInHost(String text) {
         View decor = host.getWindow().getDecorView();
         for (TextView candidate : all(decor, TextView.class)) {
@@ -356,37 +305,5 @@ public class ArscEditorDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private File extractRealArsc() throws Exception {
-        File out = new File(context.getCacheDir(), "probe-resources.arsc");
-        try (ZipFile zip = new ZipFile(new File(context.getApplicationInfo().sourceDir))) {
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if ("resources.arsc".equals(entry.getName())) {
-                    try (InputStream in = zip.getInputStream(entry)) {
-                        Files.copy(in, out.toPath(),
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    }
-                    return out;
-                }
-            }
-        }
-        throw new AssertionError("resources.arsc not found in the test APK");
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

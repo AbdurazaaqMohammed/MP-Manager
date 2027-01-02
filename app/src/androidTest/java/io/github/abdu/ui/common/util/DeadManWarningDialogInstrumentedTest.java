@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -27,7 +26,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -39,6 +37,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * DeadManWarningDialog countdown gate (Wave B): builder-context body with
@@ -65,7 +64,7 @@ public class DeadManWarningDialogInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "deadman-warning-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -144,8 +143,8 @@ public class DeadManWarningDialogInstrumentedTest {
             return positive != null && positive.isEnabled()
                     && "Proceed now".contentEquals(positive.getText());
         }, "Positive enables with the proceed label after the countdown");
-        clickButton(dialog, android.R.id.button1);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button1);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Countdown completion proceeds", proceeded.get());
         assertFalse("Proceed does not cancel", cancelled.get());
     }
@@ -165,8 +164,8 @@ public class DeadManWarningDialogInstrumentedTest {
             Button positive = dialog.findViewById(android.R.id.button1);
             return positive != null && !positive.isEnabled();
         }, "Positive disabled during countdown");
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Cancel routes to the cancellation callback", cancelled.get());
         assertFalse("Cancel does not proceed", proceeded.get());
     }
@@ -187,8 +186,8 @@ public class DeadManWarningDialogInstrumentedTest {
             assertAppFont(dialog.findViewById(android.R.id.button1), "staging OK");
         });
         assertButton48(dialog, android.R.id.button1);
-        clickButton(dialog, android.R.id.button1);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button1);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Staging OK proceeds", proceeded.get());
     }
 
@@ -201,25 +200,16 @@ public class DeadManWarningDialogInstrumentedTest {
                 () -> { }, () -> cancelled.set(true));
         View dialog = pollByTitle(context.getString(R.string.dead_man_title), 30_000);
         assertNotNull("Countdown gate shown", dialog);
-        clickButton(dialog, android.R.id.button3);
+        clickButton(instrumentation, dialog, android.R.id.button3);
         View rules = pollByTitle(context.getString(R.string.dead_man_rules_title), 30_000);
         assertNotNull("Protected-rules dialog stacked", rules);
-        clickButton(rules, android.R.id.button1);
-        awaitDetached(rules);
+        clickButton(instrumentation, rules, android.R.id.button1);
+        awaitDetached(instrumentation, rules);
         assertTrue("Gate still showing under the rules dialog",
                 isAttached(dialog));
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Gate cancel still routes", cancelled.get());
-    }
-
-    private NestedScrollView climbScroll(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor instanceof NestedScrollView found) return found;
-            cursor = (View) cursor.getParent();
-        }
-        return null;
     }
 
     private boolean isAttached(View view) throws Exception {
@@ -261,39 +251,11 @@ public class DeadManWarningDialogInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
     }
 
     private void assertAppFont(TextView view, String role) {
@@ -308,29 +270,5 @@ public class DeadManWarningDialogInstrumentedTest {
 
     private int dp(int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
-    }
-
-    private TextView findTextContaining(View root, String needle) {
-        if (needle == null || needle.isEmpty()) return null;
-        for (TextView text : all(root, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) {
-                return text;
-            }
-        }
-        return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

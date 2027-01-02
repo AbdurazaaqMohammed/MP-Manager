@@ -73,6 +73,7 @@ import io.github.abdu.ui.system.LogcatActivity;
 import io.github.abdu.ui.editor.EditorTasks;
 import io.github.abdu.util.misc.LogcatReader;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Exercises LogcatActivity's page chrome: toolbar/banner/search/level-select/
@@ -342,21 +343,6 @@ public class LogcatPageInstrumentedTest {
         assertTrue("Control meets the 48dp target height: " + role, button.getHeight() >= dp(48));
         assertTrue("Control minimum height is 48dp: " + role, button.getMinimumHeight() >= dp(48));
         assertFont(button, role, customFont, selectedFont, defaultStyles);
-    }
-
-    private void assertFont(TextView text, String role, boolean customFont,
-                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
-        assertNotNull("Typeface present: " + role, text.getTypeface());
-        if (customFont) {
-            Integer originalStyle = defaultStyles.get(role);
-            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
-            assertEquals("Bundled font preserves original emphasis: " + role,
-                    originalStyle.intValue(), text.getTypeface().getStyle());
-            assertEquals("Chrome uses bundled app font: " + role,
-                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
-        } else {
-            defaultStyles.put(role, text.getTypeface().getStyle());
-        }
     }
 
     // ---------- synthetic row + popup ----------

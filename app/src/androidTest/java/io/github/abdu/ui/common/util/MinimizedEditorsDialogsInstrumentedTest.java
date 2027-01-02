@@ -7,7 +7,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -21,9 +20,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.io.InputStream;
 import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +31,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.common.util.MinimizedEditors;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * MinimizedEditors dialog migration (Wave A): the remaining raw
@@ -60,7 +58,7 @@ public class MinimizedEditorsDialogsInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString("working_mode", "non_root")
                 .putString("su_command", "/system/bin/false")
@@ -109,7 +107,7 @@ public class MinimizedEditorsDialogsInstrumentedTest {
         View closeAll = dialog.findViewById(android.R.id.button2);
         assertNotNull("Close-all button present", closeAll);
         instrumentation.runOnMainSync(closeAll::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Registry cleared by Close all", items().isEmpty());
         assertTrue("Activity still alive", !host.isDestroyed());
     }
@@ -145,26 +143,6 @@ public class MinimizedEditorsDialogsInstrumentedTest {
         return null;
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private TextView findText(View root, String text) {
-        for (TextView candidate : all(root, TextView.class)) {
-            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + 15_000;
@@ -177,19 +155,5 @@ public class MinimizedEditorsDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

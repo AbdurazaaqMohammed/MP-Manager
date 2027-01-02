@@ -6,8 +6,6 @@ import android.content.Context;
 import io.github.abdu.ui.files.MainFilesArrayAdapter;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
-import android.os.SystemClock;
 import android.view.View;
 import android.widget.TextView;
 
@@ -19,10 +17,8 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +29,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.files.FileMenuOrder;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * MainFilesArrayAdapter feedback routing: every former
@@ -67,14 +64,14 @@ public class MainFilesFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = (MainActivity) instrumentation.startActivitySync(
                 new Intent(context, MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        pollUntil(() -> host.getCurrentPane() != null
+        pollUntil(instrumentation, () -> host.getCurrentPane() != null
                         && host.getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter,
                 "Pane adapter available");
         adapter = (MainFilesArrayAdapter) host.getCurrentPane().getAdapter();
@@ -106,7 +103,7 @@ public class MainFilesFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
+        pollUntil(instrumentation, () -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void inZipShortcutGuardShowsFeedback() throws Exception {
@@ -128,7 +125,7 @@ public class MainFilesFeedbackInstrumentedTest {
         instrumentation.runOnMainSync(() ->
                 scheduled[0] = adapter.executeFileMenuAction(FileMenuOrder.COMPRESS));
         assertTrue("Guarded action reports handled", scheduled[0]);
-        pollUntil(() -> findTextInHost(
+        pollUntil(instrumentation, () -> findTextInHost(
                         context.getString(R.string.shortcut_action_unavailable)) != null,
                 "Shortcut-unavailable feedback shown");
     }
@@ -141,33 +138,5 @@ public class MainFilesFeedbackInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        while (SystemClock.uptimeMillis() < deadline) {
-            boolean[] ok = {false};
-            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-            if (ok[0]) return;
-            Thread.sleep(120);
-        }
-        boolean[] ok = {false};
-        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-        assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

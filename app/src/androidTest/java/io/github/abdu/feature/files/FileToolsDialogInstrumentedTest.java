@@ -13,7 +13,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
@@ -53,6 +52,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Tools sheet + encrypt/decrypt password dialogs (Wave C, #251 intake):
@@ -99,7 +99,7 @@ public class FileToolsDialogInstrumentedTest {
         }
         // MainActivity redirects to the All-files-access settings page
         // without this grant, detaching any dialog shown from it.
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
         AppFont.invalidate();
@@ -226,7 +226,7 @@ public class FileToolsDialogInstrumentedTest {
         assertButton48(encrypt, android.R.id.button2);
 
         // Empty password keeps the dialog open with a field error.
-        clickButton(encrypt, android.R.id.button1);
+        clickButton(instrumentation, encrypt, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
             assertEquals("Empty password error",
                     host.getString(R.string.encrypt_password_required),
@@ -241,7 +241,7 @@ public class FileToolsDialogInstrumentedTest {
             fieldByHint(encrypt, R.string.encrypt_password_confirm_hint).getEditText()
                     .setText("abd");
         });
-        clickButton(encrypt, android.R.id.button1);
+        clickButton(instrumentation, encrypt, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
             assertEquals("Too-short password error",
                     host.getString(R.string.encrypt_password_too_short),
@@ -257,7 +257,7 @@ public class FileToolsDialogInstrumentedTest {
             fieldByHint(encrypt, R.string.encrypt_password_confirm_hint).getEditText()
                     .setText("abcd9999");
         });
-        clickButton(encrypt, android.R.id.button1);
+        clickButton(instrumentation, encrypt, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
             assertEquals("Mismatch error",
                     host.getString(R.string.encrypt_password_mismatch),
@@ -270,7 +270,7 @@ public class FileToolsDialogInstrumentedTest {
         instrumentation.runOnMainSync(() ->
                 fieldByHint(encrypt, R.string.encrypt_password_confirm_hint).getEditText()
                         .setText(PASSWORD));
-        clickButton(encrypt, android.R.id.button1);
+        clickButton(instrumentation, encrypt, android.R.id.button1);
         awaitDetached(encrypt);
         File encrypted = FileEncryptionTool.defaultEncryptedFile(plainFile);
         pollUntil(() -> encryptFinished.get() && encrypted.isFile(),
@@ -294,7 +294,7 @@ public class FileToolsDialogInstrumentedTest {
                 fieldByHint(decrypt, R.string.encrypt_password_hint).getEditText(),
                 "decrypt password input"));
 
-        clickButton(decrypt, android.R.id.button1);
+        clickButton(instrumentation, decrypt, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
             assertEquals("Empty decrypt password error",
                     host.getString(R.string.encrypt_password_required),
@@ -306,7 +306,7 @@ public class FileToolsDialogInstrumentedTest {
         instrumentation.runOnMainSync(() ->
                 fieldByHint(decrypt, R.string.encrypt_password_hint).getEditText()
                         .setText("wrong-password"));
-        clickButton(decrypt, android.R.id.button1);
+        clickButton(instrumentation, decrypt, android.R.id.button1);
         awaitDetached(decrypt);
         pollUntil(wrongFinished::get, "Wrong-password decrypt finished");
         assertFalse("Wrong password produced no decrypted file", plainFile.exists());
@@ -321,7 +321,7 @@ public class FileToolsDialogInstrumentedTest {
         instrumentation.runOnMainSync(() ->
                 fieldByHint(decryptAgain, R.string.encrypt_password_hint).getEditText()
                         .setText(PASSWORD));
-        clickButton(decryptAgain, android.R.id.button1);
+        clickButton(instrumentation, decryptAgain, android.R.id.button1);
         awaitDetached(decryptAgain);
         pollUntil(() -> decryptFinished.get() && plainFile.isFile(),
                 "Decrypt worker restored the plaintext");
@@ -397,15 +397,6 @@ public class FileToolsDialogInstrumentedTest {
             Thread.sleep(50);
         }
         assertFalse("Dialog dismissed", attached[0]);
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private void assertButton48(View dialog, int id) throws Exception {
@@ -491,20 +482,6 @@ public class FileToolsDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

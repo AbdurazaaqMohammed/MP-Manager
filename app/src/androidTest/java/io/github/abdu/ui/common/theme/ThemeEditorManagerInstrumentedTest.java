@@ -1,13 +1,11 @@
 package io.github.abdu.ui.common.theme;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -37,6 +35,7 @@ import io.github.abdu.plugins.themes.LocalThemes;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ThemeEditorDialog manager cluster (Wave B intake #205): builder-context
@@ -72,7 +71,7 @@ public class ThemeEditorManagerInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "theme-manager-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -131,7 +130,7 @@ public class ThemeEditorManagerInstrumentedTest {
             Button negative = manager.findViewById(android.R.id.button2);
             return neutral != null && negative != null
                     && neutral.isLaidOut() && negative.isLaidOut()
-                    && neutral.getHeight() >= dp48() && negative.getHeight() >= dp48();
+                    && neutral.getHeight() >= dp48(context) && negative.getHeight() >= dp48(context);
         }, "Manager buttons at least 48dp");
 
         TextView rowTitle = findTextExact(manager, THEME_NAME);
@@ -139,7 +138,7 @@ public class ThemeEditorManagerInstrumentedTest {
         assertAppFontOnMain(rowTitle, "manager row title");
         pollUntil(() -> {
             View row = managerRow(manager);
-            return row != null && row.isLaidOut() && row.getHeight() >= dp48();
+            return row != null && row.isLaidOut() && row.getHeight() >= dp48(context);
         }, "Manager rows at least 48dp");
 
         NestedScrollView scroll = climbScroll(rowTitle);
@@ -154,7 +153,7 @@ public class ThemeEditorManagerInstrumentedTest {
                         boundedScroll.getHeight() <= cap55 + 2));
 
         // New-theme menu over the manager; cancelling it leaves the manager up.
-        clickButton(manager, android.R.id.button3);
+        clickButton(instrumentation, manager, android.R.id.button3);
         View menu = pollByTitle(context.getString(R.string.theme_editor_new), 30_000);
         assertNotNull("New-theme menu shown", menu);
         pollUntil(() -> findTextExact(menu,
@@ -166,8 +165,8 @@ public class ThemeEditorManagerInstrumentedTest {
             assertAppFont(menu.findViewById(androidx.appcompat.R.id.alertTitle), "menu title");
             assertAppFont(menu.findViewById(android.R.id.button2), "menu cancel");
         });
-        clickButton(menu, android.R.id.button2);
-        awaitDetached(menu);
+        clickButton(instrumentation, menu, android.R.id.button2);
+        awaitDetached(instrumentation, menu);
         pollUntil(() -> manager.isAttachedToWindow(), "Manager survives menu cancel");
 
         // Theme actions over the manager.
@@ -182,8 +181,8 @@ public class ThemeEditorManagerInstrumentedTest {
                     "actions title");
             assertAppFont(actions.findViewById(android.R.id.button2), "actions cancel");
         });
-        clickButton(actions, android.R.id.button2);
-        awaitDetached(actions);
+        clickButton(instrumentation, actions, android.R.id.button2);
+        awaitDetached(instrumentation, actions);
 
         // Delete confirmation; cancelling keeps the seeded theme.
         View actionsAgain = openActions(manager);
@@ -202,14 +201,14 @@ public class ThemeEditorManagerInstrumentedTest {
             assertAppFont(confirm.findViewById(android.R.id.button1), "delete confirm");
             assertAppFont(confirm.findViewById(android.R.id.button2), "delete cancel");
         });
-        clickButton(confirm, android.R.id.button2);
-        awaitDetached(confirm);
+        clickButton(instrumentation, confirm, android.R.id.button2);
+        awaitDetached(instrumentation, confirm);
         pollUntil(() -> LocalThemes.list(context).stream()
                         .anyMatch(theme -> seededId.equals(theme.id)),
                 "Seeded theme survives delete cancel");
 
-        clickButton(manager, android.R.id.button2);
-        awaitDetached(manager);
+        clickButton(instrumentation, manager, android.R.id.button2);
+        awaitDetached(instrumentation, manager);
     }
 
     @Test public void deleteConfirmReopensEmptyManager() throws Exception {
@@ -220,8 +219,8 @@ public class ThemeEditorManagerInstrumentedTest {
         View confirm = pollByTitle(context.getString(R.string.theme_editor_delete), 30_000);
         assertNotNull("Delete confirmation shown", confirm);
 
-        clickButton(confirm, android.R.id.button1);
-        awaitDetached(confirm);
+        clickButton(instrumentation, confirm, android.R.id.button1);
+        awaitDetached(instrumentation, confirm);
         // The reopen replaces the stale manager inside showManager, so a
         // title poll alone can capture the outgoing dialog; rescan until a
         // manager window actually shows the empty state without the row.
@@ -232,8 +231,8 @@ public class ThemeEditorManagerInstrumentedTest {
                         .noneMatch(theme -> seededId.equals(theme.id)),
                 "Seeded theme deleted");
 
-        clickButton(reopened, android.R.id.button2);
-        awaitDetached(reopened);
+        clickButton(instrumentation, reopened, android.R.id.button2);
+        awaitDetached(instrumentation, reopened);
     }
 
     private View showManager() throws Exception {
@@ -275,21 +274,8 @@ public class ThemeEditorManagerInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
     private void reloadThemeRegistry() {
         io.github.abdu.ui.common.theme.ThemeRegistry.reload(context);
-    }
-
-    private NestedScrollView climbScroll(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor instanceof NestedScrollView found) return found;
-            cursor = (View) cursor.getParent();
-        }
-        return null;
     }
 
     private void assertAppFontOnMain(TextView view, String role) throws Exception {
@@ -348,46 +334,6 @@ public class ThemeEditorManagerInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private TextView findTextContaining(View root, String needle) {
-        if (needle == null || needle.isEmpty()) return null;
-        for (TextView text : all(root, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) {
-                return text;
-            }
-        }
-        return null;
-    }
-
     private TextView findTextExact(View root, String text) {
         if (text == null) return null;
         for (TextView view : all(root, TextView.class)) {
@@ -396,19 +342,5 @@ public class ThemeEditorManagerInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -40,6 +40,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.domain.editor.text.PagedSearch;
 import io.github.abdu.domain.editor.text.PagedTextFile;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Exercises Search all pages through its real menu, input and result list.
@@ -90,7 +91,7 @@ public class PagedCrossSearchInstrumentedTest {
         insertPrefix(activity, "pending navigation edit \u20ac\n");
         String editedPage = editorText(activity);
 
-        PagedTextFile paged = (PagedTextFile) mainGet(activity, "paged");
+        PagedTextFile paged = (PagedTextFile) mainGet(instrumentation, activity, "paged");
         assertNotNull(paged);
         assertTrue("fixture must span several pages", paged.pageCount() > 1);
         final PagedSearch.Match target = firstMatchAfterFirstPage(paged);
@@ -98,7 +99,7 @@ public class PagedCrossSearchInstrumentedTest {
 
         View results = search(activity, "NEEDLE", true);
         assertNotNull("Actual scan shows result list", results);
-        assertTrue("Scanning keeps dirty buffer", isDirtyOnMain(activity));
+        assertTrue("Scanning keeps dirty buffer", isDirtyOnMain(instrumentation, activity));
         assertSessionBytesUnchanged(baseline);
         String targetLabel = context.getString(R.string.paged_editor_search_result,
                 target.page + 1, target.startLine + 1, target.snippet);
@@ -153,7 +154,7 @@ public class PagedCrossSearchInstrumentedTest {
         assertArrayEquals("Result navigation does not save source", baseline.source,
                 Files.readAllBytes(sourceFile.toPath()));
         assertFalse("Target page starts clean like a normal page turn",
-                isDirtyOnMain(activity));
+                isDirtyOnMain(instrumentation, activity));
         instrumentation.runOnMainSync(() -> assertTrue(
                 activity.findViewById(R.id.paged_prev).performClick()));
         waitFor(activity, () -> mainInt(activity, "currentPage") == 0
@@ -171,7 +172,7 @@ public class PagedCrossSearchInstrumentedTest {
 
         search(activity, "MISSING_QUERY_WITHOUT_MATCH", false);
 
-        assertTrue("No-match scan preserves dirty state", isDirtyOnMain(activity));
+        assertTrue("No-match scan preserves dirty state", isDirtyOnMain(instrumentation, activity));
         assertEquals("No-match scan preserves editor text", edited, editorText(activity));
         assertSessionBytesUnchanged(baseline);
         reloadAndDiscard(activity);
@@ -197,7 +198,7 @@ public class PagedCrossSearchInstrumentedTest {
         });
         clickButton(results, android.R.id.button2);
 
-        assertTrue("Cancelling results preserves dirty state", isDirtyOnMain(activity));
+        assertTrue("Cancelling results preserves dirty state", isDirtyOnMain(instrumentation, activity));
         assertEquals("Cancelling results preserves editor text", edited, editorText(activity));
         assertSessionBytesUnchanged(baseline);
         reloadAndDiscard(activity);
@@ -226,7 +227,7 @@ public class PagedCrossSearchInstrumentedTest {
         instrumentation.waitForIdleSync();
 
         assertEquals("Current-page result does not navigate", 0, mainInt(activity, "currentPage"));
-        assertTrue("Current-page selection preserves dirty state", isDirtyOnMain(activity));
+        assertTrue("Current-page selection preserves dirty state", isDirtyOnMain(instrumentation, activity));
         assertEquals("Current-page selection preserves text", edited, editorText(activity));
         assertSessionBytesUnchanged(baseline);
         reloadAndDiscard(activity);
@@ -240,7 +241,7 @@ public class PagedCrossSearchInstrumentedTest {
         pollReady(activity, 30_000);
         waitFor(activity, () -> mainInt(activity, "currentPage") == 0
                 && !mainBoolean(activity, "busy"), 30_000, "page 0 never settled");
-        sessionDir = (File) mainGet(activity, "sessionDir");
+        sessionDir = (File) mainGet(instrumentation, activity, "sessionDir");
         return activity;
     }
 
@@ -279,7 +280,7 @@ public class PagedCrossSearchInstrumentedTest {
                 findText(dialog, context.getString(R.string.paged_editor_reload_discard_message))));
         clickButton(dialog, android.R.id.button1);
         waitFor(activity, () -> !mainBoolean(activity, "busy")
-                        && !isDirtyOnMain(activity),
+                        && !isDirtyOnMain(instrumentation, activity),
                 30_000, "Reload did not discard dirty buffer");
     }
 
@@ -304,7 +305,7 @@ public class PagedCrossSearchInstrumentedTest {
                 throw new AssertionError("Editor insert failed", e);
             }
         });
-        assertTrue("Actual editor edit marks page dirty", isDirtyOnMain(activity));
+        assertTrue("Actual editor edit marks page dirty", isDirtyOnMain(instrumentation, activity));
     }
 
     private String editorText(PagedTextEditorActivity activity) {
@@ -315,7 +316,7 @@ public class PagedCrossSearchInstrumentedTest {
     }
 
     private SessionBytes snapshotSession(PagedTextEditorActivity activity) throws Exception {
-        PagedTextFile paged = (PagedTextFile) mainGet(activity, "paged");
+        PagedTextFile paged = (PagedTextFile) mainGet(instrumentation, activity, "paged");
         SessionBytes snapshot = new SessionBytes();
         snapshot.source = Files.readAllBytes(sourceFile.toPath());
         snapshot.info = Files.readAllBytes(new File(sessionDir, "session.properties").toPath());
@@ -420,7 +421,7 @@ public class PagedCrossSearchInstrumentedTest {
     }
 
     private void pollReady(PagedTextEditorActivity activity, long timeoutMs) throws Exception {
-        waitFor(activity, () -> mainGet(activity, "paged") != null, timeoutMs,
+        waitFor(activity, () -> mainGet(instrumentation, activity, "paged") != null, timeoutMs,
                 "Paged file never became ready");
     }
 
@@ -438,23 +439,11 @@ public class PagedCrossSearchInstrumentedTest {
         fail(message);
     }
 
-    private Object mainGet(Object target, String name) {
-        AtomicReference<Object> value = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> value.set(getField(target, name)));
-        return value.get();
-    }
-
     private int mainInt(Object target, String name) {
-        return ((Number) mainGet(target, name)).intValue();
+        return ((Number) mainGet(instrumentation, target, name)).intValue();
     }
 
     private boolean mainBoolean(Object target, String name) {
-        return (Boolean) mainGet(target, name);
-    }
-
-    private boolean isDirtyOnMain(Object target) {
-        final java.util.concurrent.atomic.AtomicBoolean v = new java.util.concurrent.atomic.AtomicBoolean();
-        instrumentation.runOnMainSync(() -> v.set(((PagedTextEditorActivity) target).isPageDirty()));
-        return v.get();
+        return (Boolean) mainGet(instrumentation, target, name);
     }
 }

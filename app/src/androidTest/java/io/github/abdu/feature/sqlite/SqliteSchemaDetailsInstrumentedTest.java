@@ -38,6 +38,7 @@ import com.google.android.material.tabs.TabLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.AppFont;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SQLite schema details dialog (§8.165, #162 schema surface): shared
@@ -98,12 +99,12 @@ public class SqliteSchemaDetailsInstrumentedTest {
 
         View dialog = pollDialog("people", 30_000);
         assertNotNull("Table details dialog shown", dialog);
-        assertTrue("Type value shown", dialogHasText(dialog, "TABLE"));
-        assertTrue("Fields list shown", dialogHasText(dialog, "name  TEXT"));
-        assertTrue("NOT NULL marker shown", dialogHasText(dialog, "NOT NULL"));
+        assertTrue("Type value shown", dialogHasText(instrumentation, dialog, "TABLE"));
+        assertTrue("Fields list shown", dialogHasText(instrumentation, dialog, "name  TEXT"));
+        assertTrue("NOT NULL marker shown", dialogHasText(instrumentation, dialog, "NOT NULL"));
         assertTrue("Definition heading shown",
-                dialogHasText(dialog, context.getString(R.string.sqlite_table_definition)));
-        assertTrue("Definition SQL shown", dialogHasText(dialog, "CREATE TABLE"));
+                dialogHasText(instrumentation, dialog, context.getString(R.string.sqlite_table_definition)));
+        assertTrue("Definition SQL shown", dialogHasText(instrumentation, dialog, "CREATE TABLE"));
 
         // Copy SQL (neutral) → clipboard, dialog dismisses.
         clickButton(dialog, android.R.id.button3);
@@ -130,9 +131,9 @@ public class SqliteSchemaDetailsInstrumentedTest {
         View indexDialog = pollDialog("idx_people_name", 30_000);
         assertNotNull("Index details dialog shown", indexDialog);
         assertTrue("Unique label shown",
-                dialogHasText(indexDialog, context.getString(R.string.sqlite_index_unique)));
-        assertTrue("Index type shown", dialogHasText(indexDialog, "INDEX"));
-        assertTrue("Index columns shown", dialogHasText(indexDialog, "name"));
+                dialogHasText(instrumentation, indexDialog, context.getString(R.string.sqlite_index_unique)));
+        assertTrue("Index type shown", dialogHasText(instrumentation, indexDialog, "INDEX"));
+        assertTrue("Index columns shown", dialogHasText(instrumentation, indexDialog, "name"));
 
         clickButton(indexDialog, android.R.id.button1);
         assertTrue("Index dialog dismissed on Close",
@@ -206,9 +207,9 @@ public class SqliteSchemaDetailsInstrumentedTest {
                 instrumentation.waitForIdleSync();
                 View dialog = pollDialog("people", 15_000);
                 assertNotNull("Table chevron opens its details", dialog);
-                assertTrue("Table type shown", dialogHasText(dialog, "TABLE"));
-                assertTrue("Table fields shown", dialogHasText(dialog, "name  TEXT"));
-                assertTrue("Table definition shown", dialogHasText(dialog, "CREATE TABLE"));
+                assertTrue("Table type shown", dialogHasText(instrumentation, dialog, "TABLE"));
+                assertTrue("Table fields shown", dialogHasText(instrumentation, dialog, "name  TEXT"));
+                assertTrue("Table definition shown", dialogHasText(instrumentation, dialog, "CREATE TABLE"));
                 clickButton(dialog, android.R.id.button1);
 
                 com.google.android.material.textfield.TextInputLayout search = pollSearchLayout(10_000);
@@ -239,8 +240,8 @@ public class SqliteSchemaDetailsInstrumentedTest {
                 instrumentation.waitForIdleSync();
                 View indexDialog = pollDialog("idx_people_name", 15_000);
                 assertNotNull("Index row opens its details", indexDialog);
-                assertTrue("Index type shown", dialogHasText(indexDialog, "INDEX"));
-                assertTrue("Index definition shown", dialogHasText(indexDialog, "CREATE INDEX"));
+                assertTrue("Index type shown", dialogHasText(instrumentation, indexDialog, "INDEX"));
+                assertTrue("Index definition shown", dialogHasText(instrumentation, indexDialog, "CREATE INDEX"));
                 clickButton(indexDialog, android.R.id.button1);
             }
         } finally {
@@ -378,13 +379,6 @@ public class SqliteSchemaDetailsInstrumentedTest {
             Thread.sleep(250);
         }
         return null;
-    }
-
-    private boolean dialogHasText(View dialog, String needle) {
-        AtomicReference<Boolean> found = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() ->
-                found.set(findTextViewContaining(dialog, needle) != null));
-        return Boolean.TRUE.equals(found.get());
     }
 
     private void clickButton(View dialog, int id) throws Exception {

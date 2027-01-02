@@ -37,8 +37,6 @@ import java.io.FileOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Locale;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -46,6 +44,8 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGaller
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.ratul.topactivity.extensions.ActivityExtensions;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Real keyboard/inset review; run on phone and tablet-sized emulator displays. */
 @SdkSuppress(minSdkVersion = 30)
@@ -116,7 +116,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             activity = (ComponentGalleryActivity) instrumentation.startActivitySync(
                     new Intent(context, ComponentGalleryActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
             await(() -> activity.hasWindowFocus(), "Gallery window receives input focus");
             assertEquals(1.3f, activity.getResources().getConfiguration().fontScale, .01f);
             assertEquals(View.LAYOUT_DIRECTION_RTL,
@@ -174,7 +174,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             instrumentation.runOnMainSync(() -> controller().hide(WindowInsetsCompat.Type.ime()));
             waitForImeHidden(2000L);
             instrumentation.getUiAutomation().waitForIdle(500, 2000);
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
         }
         captureImeFailure(theme);
         fail(imeDiagnostics("Real IME did not open with screen area after 3 requests (" + theme + ")"));
@@ -196,7 +196,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             } else {
                 stable = 0;
             }
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
         }
         return false;
     }
@@ -215,7 +215,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             boolean[] hidden = {false};
             instrumentation.runOnMainSync(() -> hidden[0] = !imeVisible());
             if (hidden[0]) return true;
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
         }
         return false;
     }
@@ -288,7 +288,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
                 "Feedback appears");
         // Settle the entry animation before checking the actual screen positions.
         instrumentation.getUiAutomation().waitForIdle(350, 3000);
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             assertEquals("Keyboard visibility is preserved", keyboard, imeVisible());
             TextView text = feedbackText();
@@ -350,7 +350,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
         await(() -> activity.findViewById(com.google.android.material.R.id.snackbar_text) != null,
                 "Feedback without a footer still appears above the keyboard");
         instrumentation.getUiAutomation().waitForIdle(350, 3000);
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             View footer = (View) activity.findTagged("gallery_apply").getParent();
             assertEquals("Footer is not a usable anchor", View.GONE, footer.getVisibility());
@@ -410,7 +410,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             showUnanchoredFeedback(monitorMessage);
         });
         instrumentation.getUiAutomation().waitForIdle(700, 3000);
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             assertNull("Toast fallback does not add an in-app Snackbar",
                     activity.findViewById(com.google.android.material.R.id.snackbar_text));
@@ -420,7 +420,7 @@ public class ComponentGalleryFeedbackInstrumentedTest {
         // leak into the next theme's capture.
         SystemClock.sleep(2200);
         instrumentation.runOnMainSync(() -> activity.scaffold().actions().setVisibility(View.VISIBLE));
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
     }
 
     private TextView feedbackText() {
@@ -469,17 +469,9 @@ public class ComponentGalleryFeedbackInstrumentedTest {
             boolean[] met = {false};
             instrumentation.runOnMainSync(() -> met[0] = condition.getAsBoolean());
             if (met[0]) return;
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
         }
         fail(message);
-    }
-
-    private void awaitFrame() throws Exception {
-        CountDownLatch drawn = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> activity.getWindow().getDecorView()
-                .postOnAnimation(() -> activity.getWindow().getDecorView().postOnAnimation(drawn::countDown)));
-        assertTrue("Frame completed", drawn.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
     }
 
     private void close() {

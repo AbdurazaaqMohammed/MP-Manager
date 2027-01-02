@@ -8,7 +8,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -24,7 +23,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,6 +34,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * EntryDialogs feedback routing: the activity-level former
@@ -71,7 +70,7 @@ public class EntryDialogsFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fixtureBak = new File(context.getCacheDir(), "probe.bak");
         Files.writeString(fixtureBak.toPath(), "probe backup", StandardCharsets.UTF_8);
         instrumentation.runOnMainSync(AppFont::invalidate);
@@ -109,7 +108,7 @@ public class EntryDialogsFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
+        pollUntil(instrumentation, () -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void restoreNameGuardShowsFeedbackAndStaysOpen() throws Exception {
@@ -126,14 +125,14 @@ public class EntryDialogsFeedbackInstrumentedTest {
             assertNotNull("Restore button present", restore);
             assertTrue("Restore button click handled", restore.performClick());
         });
-        pollUntil(() -> findTextInHost(
+        pollUntil(instrumentation, () -> findTextInHost(
                         context.getString(R.string.restore_invalid_name)) != null,
                 "Invalid-name feedback shown");
         assertTrue("Guard keeps the restore dialog open",
                 pollByTitle(context.getString(R.string.restore_backup), 5000) != null);
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     private TextView findTextInHost(String text) {
@@ -160,53 +159,5 @@ public class EntryDialogsFeedbackInstrumentedTest {
             Thread.sleep(150);
         }
         return null;
-    }
-
-    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        while (SystemClock.uptimeMillis() < deadline) {
-            boolean[] ok = {false};
-            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-            if (ok[0]) return;
-            Thread.sleep(120);
-        }
-        boolean[] ok = {false};
-        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-        assertTrue(what, ok[0]);
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

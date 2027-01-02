@@ -11,7 +11,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -49,6 +48,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Search-within-results refine dialog (Wave F #221): shared builder context,
@@ -101,7 +101,7 @@ public class FileSearchRefineDialogInstrumentedTest {
         }
         // MainActivity redirects to the All-files-access settings page
         // without this grant, detaching any dialog shown from it.
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
         AppFont.invalidate();
@@ -169,7 +169,7 @@ public class FileSearchRefineDialogInstrumentedTest {
             assertButton48(refine, android.R.id.button3);
             assertFixtureUnchanged(before);
 
-            clickButton(refine, android.R.id.button1);
+            clickButton(instrumentation, refine, android.R.id.button1);
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Empty query keeps refine open with field error",
                         host.getString(R.string.refine_empty_query),
@@ -210,7 +210,7 @@ public class FileSearchRefineDialogInstrumentedTest {
                 selectMode(refine, 2);
                 fieldByHint(refine, R.string.refine_query_size).getEditText().setText("banana");
             });
-            clickButton(refine, android.R.id.button1);
+            clickButton(instrumentation, refine, android.R.id.button1);
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Invalid size keeps refine open with field error",
                         host.getString(R.string.refine_invalid_size),
@@ -223,7 +223,7 @@ public class FileSearchRefineDialogInstrumentedTest {
                 selectMode(refine, 1);
                 fieldByHint(refine, R.string.refine_query_name).getEditText().setText("alpha");
             });
-            clickButton(refine, android.R.id.button1);
+            clickButton(instrumentation, refine, android.R.id.button1);
             awaitDetached(refine);
             View narrowed = pollByText("search results (1)", 30_000);
             assertNotNull("Results narrowed to one row", narrowed);
@@ -237,7 +237,7 @@ public class FileSearchRefineDialogInstrumentedTest {
             assertFixtureUnchanged(before);
 
             View refineAgain = openRefine(narrowed, 1);
-            clickButton(refineAgain, android.R.id.button3);
+            clickButton(instrumentation, refineAgain, android.R.id.button3);
             awaitDetached(refineAgain);
             View restored = pollByText("search results (3)", 30_000);
             assertNotNull("Reset restores the full result set", restored);
@@ -256,7 +256,7 @@ public class FileSearchRefineDialogInstrumentedTest {
         View refine = openRefine(results, 3);
         instrumentation.runOnMainSync(() -> fieldByHint(refine, R.string.refine_query_content)
                 .getEditText().setText("hello"));
-        clickButton(refine, android.R.id.button1);
+        clickButton(instrumentation, refine, android.R.id.button1);
         View narrowed = pollByText("search results (2)", 30_000);
         assertNotNull("Content refine narrows to the two matching files", narrowed);
         assertSubtitleContainsHello(narrowed);
@@ -368,15 +368,6 @@ public class FileSearchRefineDialogInstrumentedTest {
             Thread.sleep(200);
         }
         return null;
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private void assertButton48(View dialog, int id) throws Exception {
@@ -561,20 +552,6 @@ public class FileSearchRefineDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

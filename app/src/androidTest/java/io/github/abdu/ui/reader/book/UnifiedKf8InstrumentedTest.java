@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.os.SystemClock;
 
 import androidx.test.filters.SdkSuppress;
@@ -27,6 +26,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdu.domain.reader.core.ReaderEngine;
 import io.github.abdu.domain.reader.core.ReaderFormat;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 
 /**
@@ -59,7 +60,7 @@ public class UnifiedKf8InstrumentedTest {
     @Test
     public void kf8Az3OpensInUnifiedReader() throws Exception {
         File mobi = copyFixture();
-        UnifiedReaderActivity activity = launch(mobi);
+        UnifiedReaderActivity activity = launch(activities, context, instrumentation, mobi);
 
         await(() -> onMain(() -> field(activity, "engine")) != null, "KF8 engine open", 60_000);
         ReaderEngine engine = onMain(() -> field(activity, "engine"));
@@ -93,17 +94,6 @@ public class UnifiedKf8InstrumentedTest {
         }
         assertEquals("fixture size", 255_536L, out.length());
         return out;
-    }
-
-    private UnifiedReaderActivity launch(File file) {
-        UnifiedReaderActivity activity = (UnifiedReaderActivity) instrumentation.startActivitySync(
-                new Intent(context, UnifiedReaderActivity.class)
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_PATH, file.getAbsolutePath())
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_NAME, file.getName())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
-        activities.add(activity);
-        assertNotNull("Unified reader launched", activity);
-        return activity;
     }
 
     private <T> T onMain(Value<T> value) {

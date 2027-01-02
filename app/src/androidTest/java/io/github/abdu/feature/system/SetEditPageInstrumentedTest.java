@@ -63,6 +63,7 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Exercises SetEditActivity's page chrome only, with synthetic entries installed
@@ -605,21 +606,6 @@ public class SetEditPageInstrumentedTest {
             if (text.contentEquals(candidate.getText())) return candidate;
         }
         return null;
-    }
-
-    private void assertFont(TextView text, String role, boolean customFont,
-                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
-        assertNotNull("Typeface present: " + role, text.getTypeface());
-        if (customFont) {
-            Integer originalStyle = defaultStyles.get(role);
-            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
-            assertEquals("Bundled font preserves original emphasis: " + role,
-                    originalStyle.intValue(), text.getTypeface().getStyle());
-            assertEquals("Chrome uses bundled app font: " + role,
-                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
-        } else {
-            defaultStyles.put(role, text.getTypeface().getStyle());
-        }
     }
 
     private int dp(int value) {

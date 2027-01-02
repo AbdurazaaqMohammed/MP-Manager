@@ -11,7 +11,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,7 +27,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -43,6 +41,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Wave C runtime review: Open With grid + customizer at a 240dp-wide
@@ -75,7 +74,7 @@ public class OpenWithSmallWidthInstrumentedTest {
         openWithPrefs = context.getSharedPreferences("open_with_prefs", Context.MODE_PRIVATE);
         defaultBefore = new HashMap<>(defaultPrefs.getAll());
         openWithBefore = new HashMap<>(openWithPrefs.getAll());
-        displaySizeBefore = shellRead("wm size");
+        displaySizeBefore = shellRead(instrumentation, "wm size");
 
         fixture = new File(context.getCacheDir(), FILE_NAME);
         Files.write(fixture.toPath(), "hello".getBytes(StandardCharsets.UTF_8));
@@ -99,7 +98,7 @@ public class OpenWithSmallWidthInstrumentedTest {
             if (displaySizeBefore != null) {
                 Matcher override = Pattern.compile("Override size: (\\d+x\\d+)")
                         .matcher(displaySizeBefore);
-                shellRead("wm size " + (override.find() ? override.group(1) : "reset"));
+                shellRead(instrumentation, "wm size " + (override.find() ? override.group(1) : "reset"));
             }
         } finally {
             try {
@@ -191,17 +190,17 @@ public class OpenWithSmallWidthInstrumentedTest {
     }
 
     private void setSmallWidth() throws Exception {
-        String size = shellRead("wm size");
+        String size = shellRead(instrumentation, "wm size");
         Matcher physical = Pattern.compile("(?:Physical|Override) size: (\\d+)x(\\d+)")
                 .matcher(size);
         assertTrue("Current display size parsed: " + size, physical.find());
         int heightPx = Integer.parseInt(physical.group(2));
         float density = context.getResources().getDisplayMetrics().density;
         int widthPx = Math.round(240 * density);
-        shellRead("wm size " + widthPx + "x" + heightPx);
+        shellRead(instrumentation, "wm size " + widthPx + "x" + heightPx);
         long deadline = SystemClock.uptimeMillis() + 5_000;
         while (SystemClock.uptimeMillis() < deadline) {
-            if (shellRead("wm size").contains("Override size: " + widthPx + "x")) break;
+            if (shellRead(instrumentation, "wm size").contains("Override size: " + widthPx + "x")) break;
             Thread.sleep(100);
         }
         Thread.sleep(500);
@@ -278,10 +277,6 @@ public class OpenWithSmallWidthInstrumentedTest {
         return false;
     }
 
-    private RecyclerView findRecycler(View root) {
-        return find(root, RecyclerView.class);
-    }
-
     private static View findByContentDescription(View view, String description) {
         if (view.getContentDescription() != null
                 && description.contentEquals(view.getContentDescription())) return view;
@@ -314,20 +309,6 @@ public class OpenWithSmallWidthInstrumentedTest {
             c = wrapper.getBaseContext();
         }
         return c instanceof Activity activity ? activity : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences prefs, Map<String, ?> snapshot) {

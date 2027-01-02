@@ -82,7 +82,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import io.github.abdu.re.api.ManifestPermissionCommenter;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Runs against real Android task routing and the shipped Sora AAR, not mocks. */
 public class EditorRegressionTest {
@@ -210,18 +211,12 @@ public class EditorRegressionTest {
         return field.get(target);
     }
 
-    private void nibble(Activity activity, int digit) throws Exception {
-        Method method = HexEditorActivity.class.getDeclaredMethod("inputNibble", int.class);
-        method.setAccessible(true);
-        instrumentation.runOnMainSync(() -> { try { method.invoke(activity, digit); } catch (Exception e) { throw new AssertionError(e); } });
-    }
-
     @Test public void twoHexEditorsRestoreTheirOwnEditsInEitherOrder() throws Exception {
         Activity a = open(HexEditorActivity.class, file(".bin", new byte[]{0x12, 0x34}));
-        nibble(a, 10);
+        nibble(instrumentation, a, 10);
         minimize(a);
         Activity b = open(HexEditorActivity.class, file(".bin", new byte[]{0x56, 0x78}));
-        nibble(b, 11);
+        nibble(instrumentation, b, 11);
         minimize(b);
         assertNotEquals(a.getIntent().getStringExtra("path"), b.getIntent().getStringExtra("path"));
         a = restore(a);
@@ -476,7 +471,7 @@ public class EditorRegressionTest {
         try (RandomAccessFile output = new RandomAccessFile(file, "rw")) { output.setLength(40L * 1024 * 1024); }
         Activity activity = open(HexEditorActivity.class, file);
         assertEquals(true, field(activity, "readOnly"));
-        nibble(activity, 15);
+        nibble(instrumentation, activity, 15);
         assertTrue(((Map<?, ?>) field(activity, "mods")).isEmpty());
         assertEquals(View.GONE, activity.findViewById(R.id.hexKeypad).getVisibility());
     }

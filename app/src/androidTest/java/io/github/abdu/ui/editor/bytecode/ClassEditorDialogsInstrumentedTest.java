@@ -12,7 +12,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
@@ -54,6 +53,8 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.bytecode.ClassAccessEditActivity;
 import io.github.abdu.ui.editor.bytecode.ClassAnnotationEditActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Wave E #234/#237: access-flag and annotation dialogs use shared Material
@@ -99,7 +100,7 @@ public class ClassEditorDialogsInstrumentedTest {
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(() -> {
             assertTrue(prefs.edit().putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit());
             AppFont.invalidate();
@@ -468,20 +469,6 @@ public class ClassEditorDialogsInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

@@ -21,7 +21,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -30,6 +29,7 @@ import io.github.abdu.ui.files.BookmarksController;
 import io.github.abdu.ui.files.NavigationHistoryEntry;
 import io.github.abdu.ui.files.PaneNavigationController;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Checks the history item long-press menu and the history batch delete flow. */
 public class HistoryMenuInstrumentedTest {
@@ -135,14 +135,6 @@ public class HistoryMenuInstrumentedTest {
         } catch (Exception e) {
             throw new AssertionError(e);
         }
-    }
-
-    private List<String> popupTexts(View popup) {
-        List<String> texts = new ArrayList<>();
-        for (TextView text : all(popup, TextView.class)) {
-            if (text.getText() != null) texts.add(text.getText().toString());
-        }
-        return texts;
     }
 
     private View pollPopupText(String text, long timeoutMs) throws InterruptedException {

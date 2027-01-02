@@ -11,7 +11,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,8 +41,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -56,6 +53,8 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.files.MainFilesArrayAdapter;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Bulk AXML replace dialog (Wave C #224): shared builder context, exposed
@@ -95,7 +94,7 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
             Files.copy(input, fontFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
         // Without this grant MainActivity redirects to All-files-access settings.
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
         AppFont.invalidate();
@@ -157,7 +156,7 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
             assertButton48(form, android.R.id.button1);
             assertButton48(form, android.R.id.button2);
 
-            clickButton(form, android.R.id.button1);
+            clickButton(instrumentation, form, android.R.id.button1);
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Empty find keeps form open with field error",
                         host.getString(R.string.axml_replace_empty_find),
@@ -167,8 +166,8 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
 
             fillForm(form, "([", "x");
             instrumentation.runOnMainSync(() -> checkByText(form, R.string.regex).setChecked(true));
-            clickButton(form, android.R.id.button1);
-            final String expectedRegexError = expectedInvalidRegexError("([");
+            clickButton(instrumentation, form, android.R.id.button1);
+            final String expectedRegexError = expectedInvalidRegexError(host, "([");
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Invalid regex keeps form open with field error",
                         expectedRegexError,
@@ -177,7 +176,7 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
             });
             View regexError = pollByTitle(host.getString(R.string.invalid_regex), 30_000);
             assertNotNull("Invalid regex details dialog shown", regexError);
-            clickButton(regexError, android.R.id.button1);
+            clickButton(instrumentation, regexError, android.R.id.button1);
             assertArrayEquals("Validation never touches the fixture", before,
                     Files.readAllBytes(fixtureZip.toPath()));
 
@@ -207,7 +206,7 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
                         checkByText(form, R.string.match_case).getVisibility());
             });
 
-            clickButton(form, android.R.id.button2);
+            clickButton(instrumentation, form, android.R.id.button2);
             awaitDetached(form);
             assertArrayEquals("Cancel leaves the fixture unchanged", before,
                     Files.readAllBytes(fixtureZip.toPath()));
@@ -221,7 +220,7 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
         byte[] untouched = readEntry(UNTOUCHED_ENTRY);
         View form = showForm();
         fillForm(form, "hello", "hi there");
-        clickButton(form, android.R.id.button1);
+        clickButton(instrumentation, form, android.R.id.button1);
 
         View confirmation = pollByTitle(
                 host.getString(R.string.axml_replace_confirm_title), 30_000);
@@ -242,7 +241,7 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
         assertArrayEquals("Scan alone does not modify the fixture", before,
                 Files.readAllBytes(fixtureZip.toPath()));
 
-        clickButton(confirmation, android.R.id.button2);
+        clickButton(instrumentation, confirmation, android.R.id.button2);
         awaitDetached(confirmation);
         instrumentation.runOnMainSync(() -> {
             assertTrue("Form survives confirmation cancel", form.isShown());
@@ -254,11 +253,11 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
         assertArrayEquals("Confirmation cancel leaves the fixture unchanged", before,
                 Files.readAllBytes(fixtureZip.toPath()));
 
-        clickButton(form, android.R.id.button1);
+        clickButton(instrumentation, form, android.R.id.button1);
         View reconfirmation = pollByTitle(
                 host.getString(R.string.axml_replace_confirm_title), 30_000);
         assertNotNull("Second scan shows the confirmation again", reconfirmation);
-        clickButton(reconfirmation, android.R.id.button1);
+        clickButton(instrumentation, reconfirmation, android.R.id.button1);
         awaitDetached(form);
         pollRewritten(before, 30_000);
         assertFalse("Apply changes the ZIP bytes",
@@ -330,17 +329,6 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
                 input.getAdapter().getItemId(position));
     }
 
-    private String expectedInvalidRegexError(String pattern) {
-        try {
-            Pattern.compile(pattern, Pattern.CASE_INSENSITIVE);
-            return host.getString(R.string.invalid_regex);
-        } catch (PatternSyntaxException e) {
-            return e.getIndex() >= 0
-                    ? host.getString(R.string.invalid_regex_at_index, e.getIndex())
-                    : host.getString(R.string.invalid_regex);
-        }
-    }
-
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -353,15 +341,6 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
             Thread.sleep(200);
         }
         return null;
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private void assertButton48(View dialog, int id) throws Exception {
@@ -552,20 +531,6 @@ public class AxmlBulkReplaceDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

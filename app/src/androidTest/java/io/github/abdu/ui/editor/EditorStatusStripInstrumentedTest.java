@@ -70,6 +70,7 @@ import io.github.abdu.util.misc.TextFileEncoding;
 import io.github.rosemoe.sora.text.LineSeparator;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Editor status strip + Dex search dialog rows (§8.64/§8.95): strip buttons
@@ -189,7 +190,7 @@ public class EditorStatusStripInstrumentedTest {
         pollEditorReady(20_000);
         View cursor = pollView(R.id.status_cursor_btn, 20_000);
         assertNotNull("Cursor status button present", cursor);
-        clickView(cursor);
+        clickView(instrumentation, cursor);
 
         View dialog = pollDialogByTitle(context.getString(R.string.jump_to_line), 20_000);
         assertNotNull("Jump-to-line dialog shown", dialog);
@@ -199,7 +200,7 @@ public class EditorStatusStripInstrumentedTest {
         assertNotNull("Jump field has an edit text", input);
         instrumentation.runOnMainSync(() -> input.setText("2"));
         assertEquals(context.getString(R.string.go),
-                buttonText(dialog, android.R.id.button1));
+                buttonText(instrumentation, dialog, android.R.id.button1));
         clickButton(dialog, android.R.id.button1);
 
         long deadline = SystemClock.uptimeMillis() + 10_000;
@@ -218,12 +219,12 @@ public class EditorStatusStripInstrumentedTest {
         try {
             assertEquals("LF", statusText(eol));
             assertEquals(LineSeparator.LF, lineSeparatorOnMain());
-            clickView(eol);
+            clickView(instrumentation, eol);
             instrumentation.waitForIdleSync();
             assertEquals("CRLF", statusText(eol));
             assertEquals(LineSeparator.CRLF, lineSeparatorOnMain());
 
-            clickView(eol);
+            clickView(instrumentation, eol);
             instrumentation.waitForIdleSync();
             assertEquals("LF", statusText(eol));
             assertEquals(LineSeparator.LF, lineSeparatorOnMain());
@@ -242,7 +243,7 @@ public class EditorStatusStripInstrumentedTest {
             String setEncodingTitle = context.getString(R.string.set_encoding);
             View charset = pollView(R.id.status_charset_btn, 20_000);
             assertNotNull("Charset status button present", charset);
-            clickView(charset);
+            clickView(instrumentation, charset);
             View dialog = pollDialogByTitle(setEncodingTitle, 20_000);
             assertNotNull("Charset dialog shown", dialog);
 
@@ -265,7 +266,7 @@ public class EditorStatusStripInstrumentedTest {
                     count.get() == null ? -999 : count.get().intValue());
 
             assertEquals(context.getString(R.string.info),
-                    buttonText(dialog, android.R.id.button3));
+                    buttonText(instrumentation, dialog, android.R.id.button3));
             clickButton(dialog, android.R.id.button3);
             String hint = context.getString(R.string.editor_encoding_detection_hint);
             View infoDialog = pollDialogByText(hint, 20_000);
@@ -276,14 +277,14 @@ public class EditorStatusStripInstrumentedTest {
             assertNull("Charset dialog dismissed via Info flow",
                     pollDialogByTitle(setEncodingTitle, 0));
 
-            clickView(charset);
+            clickView(instrumentation, charset);
             dialog = pollDialogByTitle(setEncodingTitle, 20_000);
             assertNotNull("Charset dialog re-shown", dialog);
             list = findByType(dialog, ListView.class);
             assertNotNull("Charset dialog list present on re-open", list);
             int targetPos = expectedChecked == 0 ? 1 : 0;
             TextFileEncoding target = encodings.get(targetPos);
-            selectListRow(list, targetPos);
+            selectListRow(instrumentation, list, targetPos);
 
             long deadline = SystemClock.uptimeMillis() + 10_000;
             while (SystemClock.uptimeMillis() < deadline) {
@@ -429,7 +430,7 @@ public class EditorStatusStripInstrumentedTest {
         assertEquals("Stop search button labeled",
                 context.getString(R.string.close),
                 String.valueOf(stopSearchBtn.getContentDescription()));
-        clickView(searchMenuBtn);
+        clickView(instrumentation, searchMenuBtn);
         String regexText = context.getString(R.string.regex);
         String wholeWordsText = context.getString(R.string.whole_words);
         String matchCaseText = context.getString(R.string.match_case);
@@ -469,7 +470,7 @@ public class EditorStatusStripInstrumentedTest {
         assertTrue("Match-case flag untouched by Regex click",
                 flippedFlags != null && flippedFlags[2] == initialFlags[2]);
 
-        clickView(searchMenuBtn);
+        clickView(instrumentation, searchMenuBtn);
         View searchPopupAgain = pollPopupWithTexts(20_000, regexText, wholeWordsText, matchCaseText);
         assertNotNull("Search menu popup re-shown", searchPopupAgain);
         assertTrue("Regex item now checked on reopen",
@@ -692,7 +693,7 @@ public class EditorStatusStripInstrumentedTest {
                 long modifiedDeadline = SystemClock.uptimeMillis() + 10_000;
                 boolean modified = false;
                 while (SystemClock.uptimeMillis() < modifiedDeadline) {
-                    if (Boolean.TRUE.equals(objectFieldOnMain(tab, "modified"))) {
+                    if (Boolean.TRUE.equals(objectFieldOnMain(instrumentation, tab, "modified"))) {
                         modified = true;
                         break;
                     }
@@ -832,7 +833,7 @@ public class EditorStatusStripInstrumentedTest {
                 long modifiedDeadline = SystemClock.uptimeMillis() + 10_000;
                 boolean modified = false;
                 while (SystemClock.uptimeMillis() < modifiedDeadline) {
-                    if (Boolean.TRUE.equals(objectFieldOnMain(tab, "modified"))) {
+                    if (Boolean.TRUE.equals(objectFieldOnMain(instrumentation, tab, "modified"))) {
                         modified = true;
                         break;
                     }
@@ -880,7 +881,7 @@ public class EditorStatusStripInstrumentedTest {
                 View dialog = pollDialogByTitle(changesMade, 20_000);
                 assertNotNull("Exported close-tab dialog shown", dialog);
                 assertEquals(context.getString(R.string.save_to_original),
-                        buttonText(dialog, android.R.id.button1));
+                        buttonText(instrumentation, dialog, android.R.id.button1));
                 awaitButtonsAtLeast48(dialog, android.R.id.button1);
                 instrumentation.runOnMainSync(() -> {
                     Typeface appFont = AppFont.typeface(activity);
@@ -923,7 +924,7 @@ public class EditorStatusStripInstrumentedTest {
                 View dialog = pollDialogByTitle(changesMade, 20_000);
                 assertNotNull("Terminal close dialog shown", dialog);
                 assertEquals(context.getString(R.string.dont_save),
-                        buttonText(dialog, android.R.id.button2));
+                        buttonText(instrumentation, dialog, android.R.id.button2));
                 String capturedBefore = new String(
                         Files.readAllBytes(fixture.toPath()), StandardCharsets.UTF_8);
                 clickButton(dialog, android.R.id.button2);
@@ -1109,7 +1110,7 @@ public class EditorStatusStripInstrumentedTest {
                 assertAppFont(message, "delete confirmation message", appFont);
             });
             assertEquals(context.getString(R.string.cancel),
-                    buttonText(confirm, android.R.id.button2));
+                    buttonText(instrumentation, confirm, android.R.id.button2));
             clickButton(confirm, android.R.id.button2);
             instrumentation.waitForIdleSync();
             assertNull("Delete confirmation dismissed via Cancel",
@@ -1122,7 +1123,7 @@ public class EditorStatusStripInstrumentedTest {
             clickSyntaxRowButton(deleteRowAgain, 2);
             View confirmAgain = pollDialogByTitle(deleteTitle, 20_000);
             assertNotNull("Delete confirmation re-shown", confirmAgain);
-            assertEquals(deleteTitle, buttonText(confirmAgain, android.R.id.button1));
+            assertEquals(deleteTitle, buttonText(instrumentation, confirmAgain, android.R.id.button1));
             clickButton(confirmAgain, android.R.id.button1);
             instrumentation.waitForIdleSync();
             assertNull("Delete confirmation dismissed via Delete",
@@ -1135,12 +1136,12 @@ public class EditorStatusStripInstrumentedTest {
             // Close leg: retained host dismisses and clears the import
             // refresh callback (setOnDismissListener contract).
             assertEquals(context.getString(R.string.close),
-                    buttonText(host, android.R.id.button2));
+                    buttonText(instrumentation, host, android.R.id.button2));
             clickButton(host, android.R.id.button2);
             instrumentation.waitForIdleSync();
             awaitDialogTextGone(chooseSyntax, 10_000);
             assertNull("pendingSyntaxImportRefresh cleared on host dismiss",
-                    objectFieldOnMain(fragment, "pendingSyntaxImportRefresh"));
+                    objectFieldOnMain(instrumentation, fragment, "pendingSyntaxImportRefresh"));
         } finally {
             instrumentation.runOnMainSync(() -> {
                 AppFont.invalidate();
@@ -1432,7 +1433,7 @@ public class EditorStatusStripInstrumentedTest {
 
             // Single-choice click records the selection only: the dialog
             // stays up with row 1 checked.
-            selectListRow(list, 1);
+            selectListRow(instrumentation, list, 1);
             View stillShown = pollDialogByTitle(pickerTitle, 2_000);
             assertNotNull("Translation picker stays after row selection "
                     + "(records only, no dismiss)", stillShown);
@@ -1629,32 +1630,6 @@ public class EditorStatusStripInstrumentedTest {
             }
         });
         instrumentation.waitForIdleSync();
-    }
-
-    private void clickView(View view) {
-        instrumentation.runOnMainSync(() -> {
-            assertNotNull("Clickable view present", view);
-            view.performClick();
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void selectListRow(ListView list, int position) {
-        AtomicReference<Boolean> clicked = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() -> {
-            View row = null;
-            int childIndex = position - list.getFirstVisiblePosition();
-            if (childIndex >= 0 && childIndex < list.getChildCount()) {
-                row = list.getChildAt(childIndex);
-            }
-            View viewForClick = row != null && row.isShown() ? row
-                    : list.getAdapter().getView(position, null, list);
-            clicked.set(list.performItemClick(viewForClick, position,
-                    list.getAdapter().getItemId(position)));
-        });
-        instrumentation.waitForIdleSync();
-        assertTrue("Row selection performed for position " + position,
-                Boolean.TRUE.equals(clicked.get()));
     }
 
     private View pollPopupWithTexts(long timeoutMs, String... texts) throws InterruptedException {
@@ -2086,15 +2061,6 @@ public class EditorStatusStripInstrumentedTest {
         return null;
     }
 
-    private String buttonText(View dialog, int buttonId) {
-        AtomicReference<String> text = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(buttonId);
-            text.set(button instanceof TextView textView ? textView.getText().toString() : null);
-        });
-        return text.get();
-    }
-
     private void clickButton(View dialog, int buttonId) {
         instrumentation.runOnMainSync(() -> {
             View button = dialog.findViewById(buttonId);
@@ -2381,31 +2347,6 @@ public class EditorStatusStripInstrumentedTest {
             Thread.sleep(200);
         }
         fail("Dialog containing '" + text + "' did not dismiss");
-    }
-
-    private Object objectFieldOnMain(Object target, String name) {
-        AtomicReference<Object> value = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            try {
-                for (Class<?> type = target.getClass(); type != null;
-                     type = type.getSuperclass()) {
-                    try {
-                        Field field = type.getDeclaredField(name);
-                        field.setAccessible(true);
-                        value.set(field.get(target));
-                        return;
-                    } catch (NoSuchFieldException ignored) {
-                        // walk up to the superclass
-                    }
-                }
-                fail("No field named " + name);
-            } catch (AssertionError e) {
-                throw e;
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            }
-        });
-        return value.get();
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

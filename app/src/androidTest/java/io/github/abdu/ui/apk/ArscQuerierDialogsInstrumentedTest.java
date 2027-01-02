@@ -8,7 +8,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -24,20 +23,15 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.apk.ArscEditorPlusActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ArscQuerier dialog migration (Wave E): both raw
@@ -77,8 +71,8 @@ public class ArscQuerierDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
-        probeArsc = extractRealArsc();
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        probeArsc = extractRealArsc(context);
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = (ArscEditorPlusActivity) instrumentation.startActivitySync(
                 new Intent(context, ArscEditorPlusActivity.class)
@@ -120,7 +114,7 @@ public class ArscQuerierDialogsInstrumentedTest {
         View close = dialog.findViewById(android.R.id.button2);
         assertNotNull("Close button present", close);
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -137,11 +131,11 @@ public class ArscQuerierDialogsInstrumentedTest {
         View ok = settingsDialog.findViewById(android.R.id.button1);
         assertNotNull("Settings OK button present", ok);
         instrumentation.runOnMainSync(ok::performClick);
-        awaitDetached(settingsDialog);
+        awaitDetached(instrumentation, settingsDialog);
         View close = dialog.findViewById(android.R.id.button2);
         assertNotNull("Querier Close still present", close);
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -192,17 +186,6 @@ public class ArscQuerierDialogsInstrumentedTest {
         return null;
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
     private TextView findTextInHost(String text) {
         View decor = host.getWindow().getDecorView();
         for (TextView candidate : all(decor, TextView.class)) {
@@ -225,37 +208,5 @@ public class ArscQuerierDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private File extractRealArsc() throws Exception {
-        File out = new File(context.getCacheDir(), "probe-resources.arsc");
-        try (ZipFile zip = new ZipFile(new File(context.getApplicationInfo().sourceDir))) {
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if ("resources.arsc".equals(entry.getName())) {
-                    try (InputStream in = zip.getInputStream(entry)) {
-                        Files.copy(in, out.toPath(),
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    }
-                    return out;
-                }
-            }
-        }
-        throw new AssertionError("resources.arsc not found in the test APK");
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

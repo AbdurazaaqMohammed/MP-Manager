@@ -25,7 +25,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.lang.reflect.Field;
-import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.util.io.ProgressManager;
@@ -33,8 +32,9 @@ import io.github.abdu.util.io.ProgressManager;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 import io.github.abdu.ui.viewer.compare.CompareHexActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Destroying the comparator while a large comparison is still running must
@@ -138,16 +138,16 @@ public class CompareHexLifecycleInstrumentedTest {
                 .putExtra("file2", right.getAbsolutePath())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 
-        awaitOnMain("comparison was not installed", 30000,
+        awaitOnMain(instrumentation, "comparison was not installed", 30000,
                 () -> adapterItemCount() == 512 && fieldValue("result") != null);
 
         dispatchMenuAction(R.id.action_hex_diff_only);
-        awaitOnMain("differences-only filter was not applied", 30000,
+        awaitOnMain(instrumentation, "differences-only filter was not applied", 30000,
                 () -> adapterItemCount() == 200);
 
         instrumentation.runOnMainSync(
                 () -> layoutManager().scrollToPositionWithOffset(150, -20));
-        awaitOnMain("scroll did not reach filtered row 150", 30000,
+        awaitOnMain(instrumentation, "scroll did not reach filtered row 150", 30000,
                 () -> layoutManager().findFirstVisibleItemPosition() == 150);
 
         // Capture the expected pixel offset in the same main-thread block
@@ -171,9 +171,9 @@ public class CompareHexLifecycleInstrumentedTest {
 
         recreateActivity();
 
-        awaitOnMain("recreated activity did not reinstall the filtered list", 30000,
+        awaitOnMain(instrumentation, "recreated activity did not reinstall the filtered list", 30000,
                 () -> adapterItemCount() == 200);
-        awaitOnMain("recreated activity did not restore scroll row 150", 10000,
+        awaitOnMain(instrumentation, "recreated activity did not restore scroll row 150", 10000,
                 () -> layoutManager().findFirstVisibleItemPosition() == 150);
 
         boolean[] restored = new boolean[1];
@@ -189,7 +189,7 @@ public class CompareHexLifecycleInstrumentedTest {
                 View.GONE, progressVisibility[0]);
 
         dispatchMenuAction(R.id.action_hex_diff_only);
-        awaitOnMain("filter did not clear after recreation", 30000,
+        awaitOnMain(instrumentation, "filter did not clear after recreation", 30000,
                 () -> adapterItemCount() == 512);
     }
 
@@ -218,9 +218,9 @@ public class CompareHexLifecycleInstrumentedTest {
                 .putExtra("file2", right.getAbsolutePath())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 
-        awaitOnMain("comparison was not installed", 30000,
+        awaitOnMain(instrumentation, "comparison was not installed", 30000,
                 () -> adapterItemCount() > 0 && fieldValue("result") != null);
-        awaitOnMain("first comparison row was not visible", 15000,
+        awaitOnMain(instrumentation, "first comparison row was not visible", 15000,
                 () -> layoutManager().findFirstVisibleItemPosition() == 0
                         && firstRowCellBackground(R.id.hex_diff_lcell0) != Integer.MIN_VALUE
                         && firstRowCellBackground(R.id.hex_diff_rcell0) != Integer.MIN_VALUE);
@@ -291,18 +291,6 @@ public class CompareHexLifecycleInstrumentedTest {
     private int adapterItemCount() {
         Object adapter = fieldValue("adapter");
         return adapter == null ? -1 : ((RecyclerView.Adapter<?>) adapter).getItemCount();
-    }
-
-    private void awaitOnMain(String message, long timeoutMs, Supplier<Boolean> condition)
-            throws Exception {
-        long deadline = System.currentTimeMillis() + timeoutMs;
-        while (true) {
-            boolean[] result = {false};
-            instrumentation.runOnMainSync(() -> result[0] = condition.get());
-            if (result[0]) return;
-            if (System.currentTimeMillis() >= deadline) fail(message);
-            Thread.sleep(100);
-        }
     }
 
     // Must run on the main thread.

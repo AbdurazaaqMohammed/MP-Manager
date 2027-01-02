@@ -9,7 +9,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -37,7 +36,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -54,6 +52,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.fragment.SearchFragment;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SearchFragment tail (Wave E): unsaved-changes warning dialog and the
@@ -92,7 +91,7 @@ public class SearchFragmentDialogInstrumentedTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).commit();
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         searchPrefs = context.getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
         searchPrefs.edit().clear().commit();
 
@@ -221,7 +220,7 @@ public class SearchFragmentDialogInstrumentedTest {
         });
         assertButton48(exclude, android.R.id.button1);
         assertButton48(exclude, android.R.id.button2);
-        clickButton(exclude, android.R.id.button1);
+        clickButton(instrumentation, exclude, android.R.id.button1);
         awaitDetached(exclude);
         pollUntil(() -> "com/example/\n".equals(
                 searchPrefs.getString("exclude_list", "")), "Exclude list persisted");
@@ -236,9 +235,9 @@ public class SearchFragmentDialogInstrumentedTest {
             TextInputLayout field = all(exclude2, TextInputLayout.class).get(0);
             return "com/example/\n".contentEquals(field.getEditText().getText());
         }, "Exclude field preset from persisted value");
-        clickButton(exclude2, android.R.id.button2);
+        clickButton(instrumentation, exclude2, android.R.id.button2);
         awaitDetached(exclude2);
-        clickButton(search, android.R.id.button2);
+        clickButton(instrumentation, search, android.R.id.button2);
         awaitDetached(search);
     }
 
@@ -278,7 +277,7 @@ public class SearchFragmentDialogInstrumentedTest {
         });
         assertButton48(warning, android.R.id.button1);
         assertButton48(warning, android.R.id.button3);
-        clickButton(warning, android.R.id.button3);
+        clickButton(instrumentation, warning, android.R.id.button3);
         awaitDetached(warning);
         assertEquals("Search dialog did not open after cancel", null,
                 pollByTitle(activity.getString(android.R.string.search_go), 2_000));
@@ -388,38 +387,11 @@ public class SearchFragmentDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {
@@ -433,19 +405,5 @@ public class SearchFragmentDialogInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

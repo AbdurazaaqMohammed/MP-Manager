@@ -28,7 +28,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -68,6 +67,7 @@ import io.github.abdu.ui.files.MainFilesArrayAdapter;
 import io.github.abdu.ui.main.SortDirectionToggle;
 import io.github.abdu.ui.files.BottomBarButtonCatalog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Real sort/hidden-file dialogs and preference results on the cache directory; no file operations. */
 @SdkSuppress(minSdkVersion = 30)
@@ -86,8 +86,8 @@ public class SortDialogThemeInstrumentedTest {
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package", context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
         hostPath = context.getCacheDir().getAbsolutePath();
         try (ParcelFileDescriptor.AutoCloseInputStream stream = new ParcelFileDescriptor.AutoCloseInputStream(
                 instrumentation.getUiAutomation().executeShellCommand("appops set "
@@ -102,7 +102,7 @@ public class SortDialogThemeInstrumentedTest {
         String fontPath = (serif.isFile() ? serif : fonts.get(0)).getAbsolutePath();
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).putString(AppFont.PREF_KEY, fontPath)
                     .putString("working_mode", "non_root").putString("su_command", "")
                     .putString("home1", hostPath).putString("home2", hostPath).commit());
@@ -116,8 +116,8 @@ public class SortDialogThemeInstrumentedTest {
             closeHost();
         } finally {
             if (defaultsBefore != null) {
-                restore(defaults(), defaultsBefore);
-                restore(packPrefs(), packsBefore);
+                restore(defaults(context), defaultsBefore);
+                restore(packPrefs(context), packsBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 instrumentation.runOnMainSync(() -> {
                     AppFont.invalidate();
@@ -130,7 +130,7 @@ public class SortDialogThemeInstrumentedTest {
     @Test public void displayedIndicesSaveFolderOverridesAndGlobalApplyRemovesOnlyCurrentOverride() throws Exception {
         seed(false);
         String otherPath = hostPath + "/sort_dialog_other"; // Preference identity only; never created.
-        assertTrue(defaults().edit().putInt("sort_by_" + otherPath, 3)
+        assertTrue(defaults(context).edit().putInt("sort_by_" + otherPath, 3)
                 .putBoolean("sort_reverse_" + otherPath, true).commit());
         openHost(BuiltInThemes.LIGHT_ID);
         int previousIndex = 1;
@@ -147,10 +147,10 @@ public class SortDialogThemeInstrumentedTest {
             setReverse(reverse);
             assertEquals("Editing controls stages the draft", before, sortPreferences());
             apply();
-            assertEquals(index, defaults().getInt("sort_by_" + hostPath, -1));
-            assertEquals(reverse, defaults().getBoolean("sort_reverse_" + hostPath, !reverse));
-            assertEquals("Folder apply preserves global index", 1, defaults().getInt("sort_by", -1));
-            assertTrue("Folder apply preserves global direction", defaults().getBoolean("sort_reverse", false));
+            assertEquals(index, defaults(context).getInt("sort_by_" + hostPath, -1));
+            assertEquals(reverse, defaults(context).getBoolean("sort_reverse_" + hostPath, !reverse));
+            assertEquals("Folder apply preserves global index", 1, defaults(context).getInt("sort_by", -1));
+            assertTrue("Folder apply preserves global direction", defaults(context).getBoolean("sort_reverse", false));
             previousIndex = index;
             previousReverse = reverse;
         }
@@ -160,13 +160,13 @@ public class SortDialogThemeInstrumentedTest {
         setReverse(false);
         setFolderOnly(false);
         apply();
-        assertFalse(defaults().contains("sort_by_" + hostPath));
-        assertFalse(defaults().contains("sort_reverse_" + hostPath));
-        assertEquals(0, defaults().getInt("sort_by", -1));
-        assertFalse(defaults().getBoolean("sort_reverse", true));
+        assertFalse(defaults(context).contains("sort_by_" + hostPath));
+        assertFalse(defaults(context).contains("sort_reverse_" + hostPath));
+        assertEquals(0, defaults(context).getInt("sort_by", -1));
+        assertFalse(defaults(context).getBoolean("sort_reverse", true));
         assertEquals("Other folder override survives global apply", 3,
-                defaults().getInt("sort_by_" + otherPath, -1));
-        assertTrue(defaults().getBoolean("sort_reverse_" + otherPath, false));
+                defaults(context).getInt("sort_by_" + otherPath, -1));
+        assertTrue(defaults(context).getBoolean("sort_reverse_" + otherPath, false));
         show(0, false, false);
         cancel(false);
     }
@@ -216,7 +216,7 @@ public class SortDialogThemeInstrumentedTest {
         String secondPath = hostPath + "/a longer hidden item path for row wrapping";
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID, BuiltInThemes.BLACK_ID}) {
             seed(false);
-            assertTrue(defaults().edit().putStringSet("manually_hidden_files",
+            assertTrue(defaults(context).edit().putStringSet("manually_hidden_files",
                     new HashSet<>(java.util.Arrays.asList(firstPath, secondPath))).commit());
             openHost(theme);
 
@@ -224,10 +224,10 @@ public class SortDialogThemeInstrumentedTest {
             assertHiddenRows(Set.of(firstPath, secondPath));
             String clickedPath = clickFirstHiddenRow();
             await(() -> hiddenList().getCount() == 1
-                            && !defaults().getStringSet("manually_hidden_files", new HashSet<>()).contains(clickedPath),
+                            && !defaults(context).getStringSet("manually_hidden_files", new HashSet<>()).contains(clickedPath),
                     "Unhide takes effect immediately and removes the row");
             assertEquals("Immediate unhide remains persisted after Back", 1,
-                    defaults().getStringSet("manually_hidden_files", new HashSet<>()).size());
+                    defaults(context).getStringSet("manually_hidden_files", new HashSet<>()).size());
             cancel(true);
 
             showHiddenFiles();
@@ -238,13 +238,13 @@ public class SortDialogThemeInstrumentedTest {
             click(dialogRoot.findViewById(android.R.id.button1));
             await(() -> !closing.isAttachedToWindow() && activity.getCurrentPane().getAdapter() != beforeDone,
                     "Done dismisses the editor and reloads the current folder");
-            assertEquals(Set.of(remainingPath), defaults().getStringSet("manually_hidden_files", new HashSet<>()));
+            assertEquals(Set.of(remainingPath), defaults(context).getStringSet("manually_hidden_files", new HashSet<>()));
             closeHost();
         }
     }
 
     private void seed(boolean folderOverride) {
-        SharedPreferences.Editor editor = defaults().edit().putInt("sort_by", 1).putBoolean("sort_reverse", true)
+        SharedPreferences.Editor editor = defaults(context).edit().putInt("sort_by", 1).putBoolean("sort_reverse", true)
                 .remove("sort_by_" + hostPath).remove("sort_reverse_" + hostPath);
         if (folderOverride) editor.putInt("sort_by_" + hostPath, 2).putBoolean("sort_reverse_" + hostPath, false);
         assertTrue(editor.commit());
@@ -512,8 +512,6 @@ public class SortDialogThemeInstrumentedTest {
         return null;
     }
     private int dp(int value) { return Math.round(value * context.getResources().getDisplayMetrics().density); }
-    private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
 
     private RecyclerView.Adapter<?> currentAdapter() {
         AtomicReference<RecyclerView.Adapter<?>> adapter = new AtomicReference<>();
@@ -523,7 +521,7 @@ public class SortDialogThemeInstrumentedTest {
 
     private Map<String, Object> sortPreferences() {
         Map<String, Object> values = new HashMap<>();
-        for (Map.Entry<String, ?> entry : defaults().getAll().entrySet()) {
+        for (Map.Entry<String, ?> entry : defaults(context).getAll().entrySet()) {
             if (entry.getKey().startsWith("sort_by") || entry.getKey().startsWith("sort_reverse"))
                 values.put(entry.getKey(), entry.getValue());
         }

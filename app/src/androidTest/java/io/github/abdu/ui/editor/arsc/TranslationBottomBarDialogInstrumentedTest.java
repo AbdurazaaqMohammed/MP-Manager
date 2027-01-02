@@ -38,8 +38,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
@@ -48,6 +46,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode bottom-bar customize dialogs (Wave E, guarded modder
@@ -173,7 +172,7 @@ public class TranslationBottomBarDialogInstrumentedTest {
                 BuiltInThemes.BLACK_ID}) {
             clearBottomBarPrefs();
             openHost(theme);
-            pollLoaded();
+            pollLoaded(host, instrumentation);
 
             View dialog = openSlots();
             String[] row0Text = {null};
@@ -217,7 +216,7 @@ public class TranslationBottomBarDialogInstrumentedTest {
             assertButton48(dialog, android.R.id.button3);
             assertButton48(dialog, android.R.id.button1);
 
-            clickButton(dialog, android.R.id.button1);
+            clickButton(instrumentation, dialog, android.R.id.button1);
             awaitDetached(dialog);
 
             closeHost();
@@ -232,7 +231,7 @@ public class TranslationBottomBarDialogInstrumentedTest {
         byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
         clearBottomBarPrefs();
         openHost(BuiltInThemes.DARK_ID);
-        pollLoaded();
+        pollLoaded(host, instrumentation);
 
         String slot0 = TranslationBottomBarShortcuts.allSlots().get(0);
         String defaultAction = getActionOnMain(slot0);
@@ -291,7 +290,7 @@ public class TranslationBottomBarDialogInstrumentedTest {
         clickListItem(slotsAfterPick, 0);
         View pickCancel = pollPickDialog(15_000);
         assertNotNull("Pick dialog shown again", pickCancel);
-        clickButton(pickCancel, android.R.id.button2);
+        clickButton(instrumentation, pickCancel, android.R.id.button2);
         awaitDetached(pickCancel);
         View slotsAfterCancel = pollByTitle(
                 host.getString(R.string.translation_customize_long_press), 15_000);
@@ -299,7 +298,7 @@ public class TranslationBottomBarDialogInstrumentedTest {
         pollActionEquals(slot0, target, 5_000);
 
         // Reset: resetAll + toast + reopen a fresh slots dialog.
-        clickButton(slotsAfterCancel, android.R.id.button3);
+        clickButton(instrumentation, slotsAfterCancel, android.R.id.button3);
         awaitDetached(slotsAfterCancel);
         View slotsAfterReset = pollByTitle(
                 host.getString(R.string.translation_customize_long_press), 15_000);
@@ -333,7 +332,7 @@ public class TranslationBottomBarDialogInstrumentedTest {
         assertNotNull("Slots dialog reopened after second pick", slotsFinal);
         pollActionEquals(slot0, target2, 5_000);
 
-        clickButton(slotsFinal, android.R.id.button1);
+        clickButton(instrumentation, slotsFinal, android.R.id.button1);
         awaitDetached(slotsFinal);
 
         // The picked action is prefs-backed and survives recreation.
@@ -351,7 +350,7 @@ public class TranslationBottomBarDialogInstrumentedTest {
             instrumentation.removeMonitor(monitor);
         }
         instrumentation.waitForIdleSync();
-        pollLoaded();
+        pollLoaded(host, instrumentation);
         pollActionEquals(slot0, target2, 5_000);
 
         closeHost();
@@ -391,31 +390,6 @@ public class TranslationBottomBarDialogInstrumentedTest {
                 host.getString(R.string.translation_customize_long_press), 30_000);
         assertNotNull("Bottom-bar customize dialog shown", dialog);
         return dialog;
-    }
-
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
@@ -467,15 +441,6 @@ public class TranslationBottomBarDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] tall = {false};
@@ -491,21 +456,9 @@ public class TranslationBottomBarDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertFalse("Dialog dismissed", root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private void pollRowAppFont(View dialog, int position) throws Exception {
@@ -589,12 +542,6 @@ public class TranslationBottomBarDialogInstrumentedTest {
         List<ListView> lists = all(root, ListView.class);
         assertEquals("One list in dialog", 1, lists.size());
         return lists.get(0);
-    }
-
-    private View rowView(ListView list, int position) {
-        View row = list.getChildAt(position - list.getFirstVisiblePosition());
-        assertNotNull("Rendered row " + position, row);
-        return row;
     }
 
     private void resetFixture() throws Exception {

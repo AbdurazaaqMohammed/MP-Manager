@@ -27,9 +27,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
-import java.util.concurrent.Callable;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -38,6 +35,8 @@ import io.github.abdu.ui.common.SigningProfilesDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.util.security.Credential;
 import io.github.abdu.util.security.SigningKeyStore;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Signing-profile manager (§8.71 residue, §8.99): vault reads run off the UI
@@ -143,13 +142,6 @@ public class SigningProfilesManagerInstrumentedTest {
         assertNull("Manager dismissed by OK",
                 pollDialog(context.getString(R.string.signing_profiles_title), 10_000));
         assertTrue("OnClosed fired on second close", closed.get());
-    }
-
-    private <T> T callOffMain(Callable<T> task) throws Exception {
-        FutureTask<T> future = new FutureTask<>(task);
-        Thread thread = new Thread(future, "vault-test-io");
-        thread.start();
-        return future.get(30, TimeUnit.SECONDS);
     }
 
     private View pollDialog(String title, long timeoutMs) throws InterruptedException {

@@ -10,7 +10,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -36,7 +35,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +47,7 @@ import io.github.abdu.util.net.DnsManager;
 import io.github.abdu.util.net.WifiPasswordUtil;
 import io.github.abdu.ui.system.WifiManagerActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * WifiManagerActivity dialog/feedback tail: add-profile, tile-help and QR
@@ -83,7 +82,7 @@ public class WifiManagerDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "wifi-dialogs-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -141,7 +140,7 @@ public class WifiManagerDialogsInstrumentedTest {
             Button save = dialog.findViewById(android.R.id.button1);
             Button cancel = dialog.findViewById(android.R.id.button2);
             return save != null && cancel != null && save.isLaidOut() && cancel.isLaidOut()
-                    && save.getHeight() >= dp48() && cancel.getHeight() >= dp48();
+                    && save.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context);
         }, "Add-profile buttons at least 48dp");
 
         NestedScrollView scroll = climbScroll(fields.get(0));
@@ -153,8 +152,8 @@ public class WifiManagerDialogsInstrumentedTest {
                 scroll.getHeight() <= cap55 + 2));
 
         // Empty fields: nothing saved (existing dismiss-on-save behavior kept).
-        clickButton(dialog, android.R.id.button1);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button1);
+        awaitDetached(instrumentation, dialog);
         Thread.sleep(400);
         assertEquals("Empty save adds no profile", profilesBefore,
                 DnsManager.getProfiles(host).size());
@@ -167,8 +166,8 @@ public class WifiManagerDialogsInstrumentedTest {
             againFields.get(0).setText("ProbeProfile");
             againFields.get(1).setText("dns.probe.example");
         });
-        clickButton(again, android.R.id.button1);
-        awaitDetached(again);
+        clickButton(instrumentation, again, android.R.id.button1);
+        awaitDetached(instrumentation, again);
         pollUntil(() -> DnsManager.getProfiles(host).stream()
                         .anyMatch(p -> "ProbeProfile".equals(p.name)),
                 "Saved profile persisted");
@@ -199,13 +198,13 @@ public class WifiManagerDialogsInstrumentedTest {
             assertNotNull("Shortcut icon present", shortcut);
             assertTrue("Shortcut target >= 48dp: " + shortcut.getWidth() + "x"
                             + shortcut.getHeight(),
-                    shortcut.getWidth() >= dp48() && shortcut.getHeight() >= dp48());
+                    shortcut.getWidth() >= dp48(context) && shortcut.getHeight() >= dp48(context));
             View delete = findByContentDescription(
                     host.getWindow().getDecorView(), deleteLabel);
             assertNotNull("Delete icon present", delete);
             assertTrue("Delete target >= 48dp: " + delete.getWidth() + "x"
                             + delete.getHeight(),
-                    delete.getWidth() >= dp48() && delete.getHeight() >= dp48());
+                    delete.getWidth() >= dp48(context) && delete.getHeight() >= dp48(context));
         });
     }
 
@@ -236,11 +235,11 @@ public class WifiManagerDialogsInstrumentedTest {
         });
         pollUntil(() -> {
             Button ok = dialog.findViewById(android.R.id.button1);
-            return ok != null && ok.isLaidOut() && ok.getHeight() >= dp48();
+            return ok != null && ok.isLaidOut() && ok.getHeight() >= dp48(context);
         }, "Tile-help OK at least 48dp");
 
-        clickButton(dialog, android.R.id.button1);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button1);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void qrDialogChromeAndCopyContract() throws Exception {
@@ -266,8 +265,8 @@ public class WifiManagerDialogsInstrumentedTest {
             Button cancel = dialog.findViewById(android.R.id.button2);
             return share != null && save != null && cancel != null
                     && share.isLaidOut() && save.isLaidOut() && cancel.isLaidOut()
-                    && share.getHeight() >= dp48() && save.getHeight() >= dp48()
-                    && cancel.getHeight() >= dp48();
+                    && share.getHeight() >= dp48(context) && save.getHeight() >= dp48(context)
+                    && cancel.getHeight() >= dp48(context);
         }, "QR buttons at least 48dp");
 
         NestedScrollView scroll = climbScroll(ssid);
@@ -278,8 +277,8 @@ public class WifiManagerDialogsInstrumentedTest {
                         + scroll.getHeight() + ", cap=" + cap55 + ")",
                 scroll.getHeight() <= cap55 + 2));
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
 
         invokeHost("copyPlain", new Class<?>[]{String.class, String.class}, "wifi", "probe-value");
         pollUntil(() -> {
@@ -338,8 +337,8 @@ public class WifiManagerDialogsInstrumentedTest {
         clickListItem(sharePopup, 0);
         View qr = pollByTitle(context.getString(R.string.wifi_share_wifi), 30_000);
         assertNotNull("QR dialog opened from the share menu", qr);
-        clickButton(qr, android.R.id.button2);
-        awaitDetached(qr);
+        clickButton(instrumentation, qr, android.R.id.button2);
+        awaitDetached(instrumentation, qr);
     }
 
     private View pollPopup(String itemText) throws Exception {
@@ -407,10 +406,6 @@ public class WifiManagerDialogsInstrumentedTest {
         invokeHost(name, new Class<?>[]{});
     }
 
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
     private NestedScrollView climbScroll(View from) {
         View cursor = from;
         while (cursor != null) {
@@ -450,45 +445,6 @@ public class WifiManagerDialogsInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private TextView findTextExact(View root, String text) {
-        for (TextView candidate : all(root, TextView.class)) {
-            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
     private TextView findTextContaining(View root, String needle) {
         for (TextView candidate : all(root, TextView.class)) {
             if (candidate.getText() != null
@@ -497,19 +453,5 @@ public class WifiManagerDialogsInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -77,6 +77,8 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.adapter.TreeAdapter;
 import io.github.abdu.ui.editor.dex.model.TreeNode;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * DexEditorActivity jump-to-line dialog (Wave E): shared
@@ -287,13 +289,13 @@ public class DexJumpDialogInstrumentedTest {
         // Empty input: keep-open inline error.
         clickButton(dialog, android.R.id.button1);
         assertNotNull("Dialog stays open on empty input", pollDialog(title, 2_000));
-        assertEquals(context.getString(R.string.enter_line_to_jump_to), fieldError(field));
+        assertEquals(context.getString(R.string.enter_line_to_jump_to), fieldError(instrumentation, field));
 
         // Out-of-range input: keep-open inline error.
         instrumentation.runOnMainSync(() -> input.setText("999999"));
         clickButton(dialog, android.R.id.button1);
         assertNotNull("Dialog stays open on out-of-range input", pollDialog(title, 2_000));
-        assertEquals(context.getString(R.string.value_is_out_of_range), fieldError(field));
+        assertEquals(context.getString(R.string.value_is_out_of_range), fieldError(instrumentation, field));
 
         // Valid line: dismisses and moves the cursor to line index 2.
         instrumentation.runOnMainSync(() -> input.setText("3"));
@@ -1627,13 +1629,6 @@ public class DexJumpDialogInstrumentedTest {
                 Collections.emptySet(), Collections.emptySet(),
                 new ImmutableMethodImplementation(1,
                         List.of(new ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null));
-    }
-
-    private String fieldError(TextInputLayout field) {
-        AtomicReference<String> error = new AtomicReference<>();
-        instrumentation.runOnMainSync(() ->
-                error.set(field.getError() == null ? null : field.getError().toString()));
-        return error.get();
     }
 
     private View pollDialog(String title, long timeoutMs) throws InterruptedException {

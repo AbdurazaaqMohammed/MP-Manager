@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -28,7 +27,6 @@ import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -42,6 +40,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.system.appops.AppOpsDetailActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * AppOpsDetailActivity dialog tail: activate/disable, clear-data and
@@ -80,7 +79,7 @@ public class AppOpsDetailDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "appops-detail-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -217,8 +216,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
         pollUntil(() -> findTextExact(dialog, "Active (10)") != null, "Bucket options rendered");
         assertChoiceDialogChrome(dialog, "standby picker");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void opModeAndKernelPickersChrome() throws Exception {
@@ -231,8 +230,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
                         context.getString(R.string.app_ops_mode_allow)) != null,
                 "Op-mode options rendered");
         assertChoiceDialogChrome(opDialog, "op-mode picker");
-        clickButton(opDialog, android.R.id.button2);
-        awaitDetached(opDialog);
+        clickButton(instrumentation, opDialog, android.R.id.button2);
+        awaitDetached(instrumentation, opDialog);
 
         io.github.abdu.domain.tools.appops.AppOpsPermissionInfo perm = new io.github.abdu.domain.tools.appops.AppOpsPermissionInfo(
                 "probe_perm", "ProbePerm", "Probe description", false, false,
@@ -246,8 +245,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
                         context.getString(R.string.app_ops_mode_deny_hard)) != null,
                 "Kernel options rendered");
         assertChoiceDialogChrome(kernel, "kernel op picker");
-        clickButton(kernel, android.R.id.button2);
-        awaitDetached(kernel);
+        clickButton(instrumentation, kernel, android.R.id.button2);
+        awaitDetached(instrumentation, kernel);
     }
 
     @Test public void disableAndClearConfirmsChrome() throws Exception {
@@ -258,8 +257,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
         View disable = pollByTitle(context.getString(R.string.app_ops_action_disable), 30_000);
         assertNotNull("Disable confirmation shown", disable);
         assertConfirmChrome(disable, "disable confirm");
-        clickButton(disable, android.R.id.button2);
-        awaitDetached(disable);
+        clickButton(instrumentation, disable, android.R.id.button2);
+        awaitDetached(instrumentation, disable);
 
         View clearBtn = host.findViewById(R.id.btn_action_clear_data);
         assertNotNull("Clear-data button present", clearBtn);
@@ -268,8 +267,8 @@ public class AppOpsDetailDialogsInstrumentedTest {
         View clear = pollByTitle(context.getString(R.string.app_ops_action_clear_data), 30_000);
         assertNotNull("Clear-data confirmation shown", clear);
         assertConfirmChrome(clear, "clear-data confirm");
-        clickButton(clear, android.R.id.button2);
-        awaitDetached(clear);
+        clickButton(instrumentation, clear, android.R.id.button2);
+        awaitDetached(instrumentation, clear);
     }
 
     @Test public void refreshKeepsActivityAlive() throws Exception {
@@ -294,7 +293,7 @@ public class AppOpsDetailDialogsInstrumentedTest {
             Button ok = dialog.findViewById(android.R.id.button1);
             Button cancel = dialog.findViewById(android.R.id.button2);
             return ok != null && cancel != null && ok.isLaidOut() && cancel.isLaidOut()
-                    && ok.getHeight() >= dp48() && cancel.getHeight() >= dp48();
+                    && ok.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context);
         }, role + " buttons at least 48dp");
     }
 
@@ -313,7 +312,7 @@ public class AppOpsDetailDialogsInstrumentedTest {
             Button ok = dialog.findViewById(android.R.id.button1);
             Button cancel = dialog.findViewById(android.R.id.button2);
             return ok != null && cancel != null && ok.isLaidOut() && cancel.isLaidOut()
-                    && ok.getHeight() >= dp48() && cancel.getHeight() >= dp48();
+                    && ok.getHeight() >= dp48(context) && cancel.getHeight() >= dp48(context);
         }, role + " buttons at least 48dp");
     }
 
@@ -392,19 +391,6 @@ public class AppOpsDetailDialogsInstrumentedTest {
         }
     }
 
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
-    private TextView findTextExact(View root, String text) {
-        for (TextView candidate : all(root, TextView.class)) {
-            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -433,49 +419,5 @@ public class AppOpsDetailDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -35,6 +35,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.feature.database.DatabaseRuntimeLibs;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * H2 SQL console dialogs (§8.170, #162 H2 remainder): shared BaseDialog
@@ -113,8 +114,8 @@ public class H2SqlConsoleInstrumentedTest {
 
         View result = pollDialog(context.getString(R.string.database_query_result), 30_000);
         assertNotNull("Query result dialog shown", result);
-        assertTrue("Result grid shows ada", dialogHasText(result, "ada"));
-        assertTrue("Result header shows NAME", dialogHasText(result, "NAME"));
+        assertTrue("Result grid shows ada", dialogHasText(instrumentation, result, "ada"));
+        assertTrue("Result header shows NAME", dialogHasText(instrumentation, result, "NAME"));
         clickButton(result, android.R.id.button1);
         assertTrue("Result dialog dismissed on OK",
                 pollDialog(context.getString(R.string.database_query_result), 5_000) == null);
@@ -315,13 +316,6 @@ public class H2SqlConsoleInstrumentedTest {
         View dialog = pollDialog(context.getString(R.string.sqlite_sql), 30_000);
         assertNotNull("SQL console dialog shown", dialog);
         return dialog;
-    }
-
-    private boolean dialogHasText(View dialog, String needle) {
-        AtomicReference<Boolean> found = new AtomicReference<>(false);
-        instrumentation.runOnMainSync(() ->
-                found.set(findTextViewContaining(dialog, needle) != null));
-        return Boolean.TRUE.equals(found.get());
     }
 
     private void clickButton(View dialog, int id) throws Exception {

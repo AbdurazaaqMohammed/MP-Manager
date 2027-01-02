@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -23,7 +22,6 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
-import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
@@ -63,6 +61,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.main.CommandHelperSettingsDialog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Profile manager forms, preferences, token copying and rendered built-in themes. */
 @SdkSuppress(minSdkVersion = 30)
@@ -87,9 +86,9 @@ public class CommandHelperSettingsThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        defaultsBefore = new HashMap<>(defaults().getAll());
-        packsBefore = new HashMap<>(packPrefs().getAll());
-        profilesBefore = new HashMap<>(profilePrefs().getAll());
+        defaultsBefore = new HashMap<>(defaults(context).getAll());
+        packsBefore = new HashMap<>(packPrefs(context).getAll());
+        profilesBefore = new HashMap<>(profilePrefs(context).getAll());
         hostDirectory = new File(context.getCacheDir(), "command_profiles_host");
         assertTrue(hostDirectory.isDirectory() || hostDirectory.mkdirs());
         try (ParcelFileDescriptor.AutoCloseInputStream stream = new ParcelFileDescriptor.AutoCloseInputStream(
@@ -100,7 +99,7 @@ public class CommandHelperSettingsThemeInstrumentedTest {
         }
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
-            assertTrue(defaults().edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
+            assertTrue(defaults(context).edit().remove(ThemeRegistry.ACCENT_PREF_KEY)
                     .remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY).remove(AppFont.PREF_KEY)
                     .putString("working_mode", "non_root").putString("su_command", "")
                     .putString("home1", hostDirectory.getAbsolutePath())
@@ -117,16 +116,16 @@ public class CommandHelperSettingsThemeInstrumentedTest {
             closeHost();
         } finally {
             if (defaultsBefore != null) {
-                restore(defaults(), defaultsBefore);
-                restore(packPrefs(), packsBefore);
-                restore(profilePrefs(), profilesBefore);
+                restore(defaults(context), defaultsBefore);
+                restore(packPrefs(context), packsBefore);
+                restore(profilePrefs(context), profilesBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 instrumentation.runOnMainSync(() -> {
                     AppFont.invalidate();
                     ThemeRegistry.reload(context);
                     if (clipboardCaptured) {
-                        if (clipboardBefore != null) clipboard().setPrimaryClip(clipboardBefore);
-                        else clipboard().clearPrimaryClip();
+                        if (clipboardBefore != null) clipboard(context).setPrimaryClip(clipboardBefore);
+                        else clipboard(context).clearPrimaryClip();
                     }
                 });
             }
@@ -147,9 +146,9 @@ public class CommandHelperSettingsThemeInstrumentedTest {
             autoCopy.performClick();
             autoCopyAfter.set(autoCopy.isChecked());
         });
-        settle();
+        settle(activity, instrumentation);
         assertEquals("Auto-copy control changes state when tapped", !autoCopyBefore.get(), autoCopyAfter.get());
-        assertTrue("Auto-copy is stored under its existing preference key", defaults().getBoolean("auto_copy", false));
+        assertTrue("Auto-copy is stored under its existing preference key", defaults(context).getBoolean("auto_copy", false));
         click(button(managerRoot(), context.getString(R.string.add_profile)));
         fillProfile(window(R.string.add_profile), "Cancelled", "cancelled %FILE%", android.R.id.button2);
         assertProfiles(STARTING_PROFILES);
@@ -244,10 +243,10 @@ public class CommandHelperSettingsThemeInstrumentedTest {
         activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .putExtra("locatePath", hostDirectory.getAbsolutePath())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             if (!clipboardCaptured) {
-                clipboardBefore = clipboard().getPrimaryClip();
+                clipboardBefore = clipboard(context).getPrimaryClip();
                 clipboardCaptured = true;
             }
         });
@@ -260,7 +259,7 @@ public class CommandHelperSettingsThemeInstrumentedTest {
             manager.onProfilesChanged = onDismiss;
             manager.show(activity.getSupportFragmentManager(), "CommandHelperSettings");
         });
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> assertNotNull(managerRoot()));
     }
 
@@ -269,13 +268,13 @@ public class CommandHelperSettingsThemeInstrumentedTest {
         instrumentation.runOnMainSync(() -> listRef.set(all(managerRoot(), ListView.class).get(0)));
         ListView list = listRef.get();
         instrumentation.runOnMainSync(() -> list.setSelection(index));
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> {
             View row = list.getChildAt(index - list.getFirstVisiblePosition());
             assertNotNull("Profile row is visible", row);
             assertTrue(list.performItemClick(row, index, list.getAdapter().getItemId(index)));
         });
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> assertNotNull(window(R.string.edit_profile)));
     }
 
@@ -333,7 +332,7 @@ public class CommandHelperSettingsThemeInstrumentedTest {
     }
 
     private Bitmap capture(String name) throws Exception {
-        settle();
+        settle(activity, instrumentation);
         Bitmap image = instrumentation.getUiAutomation().takeScreenshot();
         assertNotNull(image);
         File directory = new File(context.getExternalFilesDir(null), "command_profiles");
@@ -357,7 +356,7 @@ public class CommandHelperSettingsThemeInstrumentedTest {
                 assertTrue("Displayed action can be clicked: " + describe(target), target.performClick());
             }
         });
-        settle();
+        settle(activity, instrumentation);
     }
 
     private void scrollIntoView(View target) throws Exception {
@@ -365,7 +364,7 @@ public class CommandHelperSettingsThemeInstrumentedTest {
             assertTrue("Control is shown: " + describe(target), target.isShown());
             target.requestRectangleOnScreen(new Rect(0, 0, target.getWidth(), target.getHeight()), true);
         });
-        settle();
+        settle(activity, instrumentation);
         instrumentation.runOnMainSync(() -> assertFullyVisible(target));
     }
 
@@ -435,24 +434,14 @@ public class CommandHelperSettingsThemeInstrumentedTest {
     }
 
     private void seedClipboard() {
-        instrumentation.runOnMainSync(() -> clipboard().setPrimaryClip(ClipData.newPlainText("test", SENTINEL)));
+        instrumentation.runOnMainSync(() -> clipboard(context).setPrimaryClip(ClipData.newPlainText("test", SENTINEL)));
     }
 
     private void assertClipboard(String expected) {
         instrumentation.runOnMainSync(() -> {
-            assertNotNull(clipboard().getPrimaryClip());
-            assertEquals(expected, clipboard().getPrimaryClip().getItemAt(0).coerceToText(context).toString());
+            assertNotNull(clipboard(context).getPrimaryClip());
+            assertEquals(expected, clipboard(context).getPrimaryClip().getItemAt(0).coerceToText(context).toString());
         });
-    }
-
-    private void settle() throws Exception {
-        instrumentation.waitForIdleSync();
-        if (activity == null) return;
-        CountDownLatch frames = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> activity.getWindow().getDecorView()
-                .postOnAnimation(() -> activity.getWindow().getDecorView().postOnAnimation(frames::countDown)));
-        assertTrue("Host frames settle", frames.await(5, TimeUnit.SECONDS));
-        instrumentation.getUiAutomation().waitForIdle(300, 5000);
     }
 
     private void closeHost() throws Exception {
@@ -491,11 +480,6 @@ public class CommandHelperSettingsThemeInstrumentedTest {
     private int dp(int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
-
-    private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
-    private SharedPreferences profilePrefs() { return context.getSharedPreferences("command_helper", Context.MODE_PRIVATE); }
-    private ClipboardManager clipboard() { return (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE); }
 
     private static <T extends View> List<T> all(View view, Class<T> type) {
         List<T> matches = new ArrayList<>();

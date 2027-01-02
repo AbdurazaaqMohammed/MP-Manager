@@ -1,6 +1,5 @@
 package io.github.abdu.ui.editor.dex.activity;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -9,7 +8,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -18,7 +16,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.widget.SwitchCompat;
-import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SdkSuppress;
@@ -39,7 +36,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,6 +52,7 @@ import io.github.abdu.ui.editor.dex.fragment.GraphFragment;
 import io.github.abdu.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * GraphFragment popup (Wave E): the flowchart tab's long-press copy/Locate
@@ -91,7 +88,7 @@ public class GraphFragmentPopupInstrumentedTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).commit();
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         navPrefs = context.getSharedPreferences("smali_nav_menu_prefs", Context.MODE_PRIVATE);
         navPrefs.edit().clear().commit();
 
@@ -178,7 +175,7 @@ public class GraphFragmentPopupInstrumentedTest {
         // Method popup -> View flowchart opens the GraphFragment tab.
         View popup = longPressFooRowAndPollPopup(fragment);
         assertNotNull("Method popup shown", popup);
-        clickPopupItem(popup, hostString(R.string.view_flowchart));
+        clickPopupItem(popup, hostString(activity, R.string.view_flowchart));
 
         AtomicReference<GraphFragment> graphRef = new AtomicReference<>();
         pollUntil(() -> {
@@ -273,14 +270,6 @@ public class GraphFragmentPopupInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private List<String> popupTexts(View popup) {
-        List<String> texts = new ArrayList<>();
-        for (TextView text : all(popup, TextView.class)) {
-            if (text.getText() != null) texts.add(text.getText().toString());
-        }
-        return texts;
-    }
-
     private View pollPopupText(String text, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -351,12 +340,6 @@ public class GraphFragmentPopupInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private Toolbar fragmentToolbar(SmaliMethodFieldListFragment fragment) {
-        List<Toolbar> toolbars = all(fragment.getView(), Toolbar.class);
-        assertFalse("Fragment toolbar present", toolbars.isEmpty());
-        return toolbars.get(0);
-    }
-
     private void pollNavRows(View dialog) throws Exception {
         pollUntil(() -> !all(dialog, SwitchCompat.class).isEmpty()
                 && firstSwitchRowQuiet(dialog) != null
@@ -366,7 +349,7 @@ public class GraphFragmentPopupInstrumentedTest {
 
     private void toggleFirstFindUsagesRow(View dialog) throws Exception {
         instrumentation.runOnMainSync(() -> {
-            View row = firstSwitchRow(dialog, hostString(R.string.find_usages));
+            View row = firstSwitchRow(dialog, hostString(activity, R.string.find_usages));
             assertTrue("Row click handled", row.performClick());
         });
         instrumentation.waitForIdleSync();
@@ -374,7 +357,7 @@ public class GraphFragmentPopupInstrumentedTest {
 
     private View firstSwitchRowQuiet(View dialog) {
         try {
-            return firstSwitchRow(dialog, hostString(R.string.find_usages));
+            return firstSwitchRow(dialog, hostString(activity, R.string.find_usages));
         } catch (AssertionError e) {
             return null;
         }
@@ -393,25 +376,6 @@ public class GraphFragmentPopupInstrumentedTest {
             }
         }
         throw new AssertionError("Label not found: " + label);
-    }
-
-    private boolean hasSwitch(View row) {
-        return !all(row, SwitchCompat.class).isEmpty();
-    }
-
-    private boolean rowTextContains(View row, String needle) {
-        for (TextView text : all(row, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) return true;
-        }
-        return false;
-    }
-
-    private List<RecyclerView> recyclerViews(View root) {
-        return all(root, RecyclerView.class);
-    }
-
-    private String hostString(int res) {
-        return activity.getString(res);
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
@@ -435,7 +399,7 @@ public class GraphFragmentPopupInstrumentedTest {
                 if (ownerActivity(root) != activity || !root.isShown() || !root.isLaidOut()
                         || root == activity.getWindow().peekDecorView()) continue;
                 for (TextView text : all(root, TextView.class)) {
-                    if (text.getText() != null && hostString(R.string.copy_method_signature)
+                    if (text.getText() != null && hostString(activity, R.string.copy_method_signature)
                             .contentEquals(text.getText())) return root;
                 }
             }
@@ -469,38 +433,11 @@ public class GraphFragmentPopupInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {
@@ -514,19 +451,5 @@ public class GraphFragmentPopupInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
@@ -46,6 +45,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.network.lan.QuickTransferDialog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Quick-transfer dialogs (Wave F, #251 intake): builder-context
@@ -94,7 +94,7 @@ public class QuickTransferDialogInstrumentedTest {
         }
         // MainActivity redirects to the All-files-access settings page
         // without this grant, detaching any dialog shown from it.
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
         AppFont.invalidate();
@@ -163,7 +163,7 @@ public class QuickTransferDialogInstrumentedTest {
             });
             assertButton48(sheet, android.R.id.button2);
 
-            clickButton(sheet, android.R.id.button2);
+            clickButton(instrumentation, sheet, android.R.id.button2);
             awaitDetached(sheet);
             closeHost();
         }
@@ -218,7 +218,7 @@ public class QuickTransferDialogInstrumentedTest {
         assertButton48(manual, android.R.id.button2);
 
         // Empty host keeps the stacked dialog open with a field error.
-        clickButton(manual, android.R.id.button1);
+        clickButton(instrumentation, manual, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
             assertEquals("Empty host error",
                     host.getString(R.string.quick_transfer_invalid_host),
@@ -231,7 +231,7 @@ public class QuickTransferDialogInstrumentedTest {
         instrumentation.runOnMainSync(() ->
                 fieldByHint(manual, R.string.quick_transfer_host_hint).getEditText()
                         .setText("127.0.0.1"));
-        clickButton(manual, android.R.id.button1);
+        clickButton(instrumentation, manual, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
             assertEquals("Empty PIN error",
                     host.getString(R.string.quick_transfer_invalid_pin),
@@ -247,7 +247,7 @@ public class QuickTransferDialogInstrumentedTest {
         instrumentation.runOnMainSync(() ->
                 fieldByHint(manual, R.string.quick_transfer_pin_hint).getEditText()
                         .setText("123456"));
-        clickButton(manual, android.R.id.button1);
+        clickButton(instrumentation, manual, android.R.id.button1);
         awaitDetached(manual);
         awaitDetached(sheet);
         closeHost();
@@ -324,15 +324,6 @@ public class QuickTransferDialogInstrumentedTest {
             Thread.sleep(50);
         }
         assertFalse("Dialog dismissed", attached[0]);
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private void assertButton48(View dialog, int id) throws Exception {
@@ -431,20 +422,6 @@ public class QuickTransferDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

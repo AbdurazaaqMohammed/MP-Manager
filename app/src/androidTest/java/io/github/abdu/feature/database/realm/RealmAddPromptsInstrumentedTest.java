@@ -38,6 +38,7 @@ import io.github.abdu.feature.database.realm.RealmEditor.ClassInfo;
 import io.realm.DynamicRealm;
 import io.realm.RealmConfiguration;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Realm add-class/add-field prompts (§8.174, #162 Realm surface): shared
@@ -357,7 +358,7 @@ public class RealmAddPromptsInstrumentedTest {
         MaterialCheckBox scoreNullBox = findNullBoxAfter(dialog, scoreField);
         assertNotNull("Score null checkbox present", scoreNullBox);
         int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
-        pollHeightAtLeast(scoreNullBox, min48, 10_000);
+        pollHeightAtLeast(instrumentation, scoreNullBox, min48, 10_000);
 
         instrumentation.runOnMainSync(() -> {
             idField.getEditText().setText("2");
@@ -428,20 +429,6 @@ public class RealmAddPromptsInstrumentedTest {
         throw new AssertionError("Row not found in DB: " + name + " / " + score);
     }
 
-    private void pollHeightAtLeast(View view, int minPx, long timeoutMs)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        int seen = 0;
-        while (SystemClock.uptimeMillis() < deadline) {
-            AtomicReference<Integer> current = new AtomicReference<>(0);
-            instrumentation.runOnMainSync(() -> current.set(view.getHeight()));
-            seen = current.get();
-            if (seen >= minPx) return;
-            Thread.sleep(200);
-        }
-        throw new AssertionError("Height " + seen + " < " + minPx);
-    }
-
     private static String collectHints(View view) {
         java.util.List<String> hints = new java.util.ArrayList<>();
         collectHints(view, hints);
@@ -505,7 +492,7 @@ public class RealmAddPromptsInstrumentedTest {
                         context.getString(R.string.database_edit_row),
                         context.getString(R.string.database_delete_row)),
                 items);
-        clickListItem(menuList, 0);
+        clickListItem(instrumentation, menuList, 0);
         View editDialog = pollDialog(context.getString(R.string.database_edit_row), 30_000);
         assertNotNull("Edit-row form opened via menu dispatch", editDialog);
         clickButton(editDialog, android.R.id.button2);
@@ -543,7 +530,7 @@ public class RealmAddPromptsInstrumentedTest {
         View menu = openRowMenu("ada");
         ListView list = find(menu, ListView.class);
         assertNotNull("Row menu list present", list);
-        clickListItem(list, 1);
+        clickListItem(instrumentation, list, 1);
         View confirm = pollDialog(
                 context.getString(R.string.database_delete_row_title), 30_000);
         assertNotNull("Delete confirmation shown", confirm);
@@ -568,13 +555,6 @@ public class RealmAddPromptsInstrumentedTest {
         View menu = pollDialog(context.getString(R.string.database_row_actions), 30_000);
         assertNotNull("Row menu shown", menu);
         return menu;
-    }
-
-    private void clickListItem(ListView list, int position) throws Exception {
-        instrumentation.runOnMainSync(() -> list.performItemClick(
-                list.getAdapter().getView(position, null, list), position,
-                list.getAdapter().getItemId(position)));
-        instrumentation.waitForIdleSync();
     }
 
 

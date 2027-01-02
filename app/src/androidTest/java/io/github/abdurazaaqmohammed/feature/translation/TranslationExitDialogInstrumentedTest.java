@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import android.app.Instrumentation;
 import android.content.Context;
@@ -39,8 +38,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
@@ -49,6 +46,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode exit-confirm and save-warning dialogs (Wave E, guarded
@@ -179,7 +177,7 @@ public class TranslationExitDialogInstrumentedTest {
             byte[] stringsBefore = Files.readAllBytes(stringsFile.toPath());
             byte[] checkBefore = Files.readAllBytes(checkFile.toPath());
             openHost(theme, stringsFile);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertEquals("Plain-words fixture entry count", 30, n);
             applyFirstRowTranslation("Hola", n);
 
@@ -227,7 +225,7 @@ public class TranslationExitDialogInstrumentedTest {
             assertButton48(dialog, android.R.id.button3);
 
             // Cancel dismisses only: the host survives with its translation.
-            clickButton(dialog, android.R.id.button3);
+            clickButton(instrumentation, dialog, android.R.id.button3);
             awaitDetached(dialog);
             instrumentation.runOnMainSync(() -> {
                 assertFalse("Host survives Cancel", host.isDestroyed());
@@ -240,7 +238,7 @@ public class TranslationExitDialogInstrumentedTest {
             triggerExit();
             View again = pollByTitle(host.getString(R.string.unsaved_changes), 30_000);
             assertNotNull("Exit-confirm dialog reshown", again);
-            clickButton(again, android.R.id.button2);
+            clickButton(instrumentation, again, android.R.id.button2);
             assertTrue("Discard finishes the host", pollDestroyed(10_000));
             assertTrue("Plain fixture bytes unchanged for " + theme,
                     Arrays.equals(stringsBefore, Files.readAllBytes(stringsFile.toPath())));
@@ -255,7 +253,7 @@ public class TranslationExitDialogInstrumentedTest {
         clearSkipFormatCheckPrompt();
         byte[] stringsBefore = Files.readAllBytes(stringsFile.toPath());
         openHost(BuiltInThemes.DARK_ID, checkFile);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
         assertEquals("Check fixture entry count", 12, n);
         String capturedOriginal = applyFirstRowTranslation("Hello", n);
         assertEquals("First row must be the greeting in fixture order; "
@@ -265,7 +263,7 @@ public class TranslationExitDialogInstrumentedTest {
         triggerExit();
         View confirm = pollByTitle(host.getString(R.string.unsaved_changes), 30_000);
         assertNotNull("Exit-confirm dialog shown", confirm);
-        clickButton(confirm, android.R.id.button1);
+        clickButton(instrumentation, confirm, android.R.id.button1);
         awaitDetached(confirm);
 
         View warning = pollByTitle(host.getString(R.string.translation_check), 30_000);
@@ -309,7 +307,7 @@ public class TranslationExitDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
         assertButton48(warning, android.R.id.button2);
 
-        clickButton(warning, android.R.id.button2);
+        clickButton(instrumentation, warning, android.R.id.button2);
         awaitDetached(warning);
         assertTrue("Save-anyway writes and finishes the host", pollDestroyed(20_000));
         String saved = new String(Files.readAllBytes(checkFile.toPath()),
@@ -330,7 +328,7 @@ public class TranslationExitDialogInstrumentedTest {
         byte[] stringsBefore = Files.readAllBytes(stringsFile.toPath());
         byte[] checkBefore = Files.readAllBytes(checkFile.toPath());
         openHost(BuiltInThemes.DARK_ID, stringsFile);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
         assertEquals("Plain-words fixture entry count", 30, n);
         triggerExit();
         assertTrue("Clean exit finishes without a dialog", pollDestroyed(10_000));
@@ -346,13 +344,13 @@ public class TranslationExitDialogInstrumentedTest {
         resetFixture();
         clearSkipFormatCheckPrompt();
         openHost(BuiltInThemes.DARK_ID, stringsFile);
-        n = pollLoaded();
+        n = pollLoaded(host, instrumentation);
         assertEquals("Plain-words fixture entry count", 30, n);
         applyFirstRowTranslation("Hola", n);
         triggerExit();
         View confirm = pollByTitle(host.getString(R.string.unsaved_changes), 30_000);
         assertNotNull("Exit-confirm dialog shown", confirm);
-        clickButton(confirm, android.R.id.button1);
+        clickButton(instrumentation, confirm, android.R.id.button1);
         assertTrue("Clean save finishes the host with no warning",
                 pollDestroyed(20_000));
         String saved = new String(Files.readAllBytes(stringsFile.toPath()),
@@ -420,9 +418,9 @@ public class TranslationExitDialogInstrumentedTest {
         View edit = openedEditDialog;
         assertNotNull("Edit dialog opened from first row", edit);
         setFieldText(edit, R.string.translation_hint, value);
-        clickButton(edit, android.R.id.button1);
+        clickButton(instrumentation, edit, android.R.id.button1);
         awaitDetached(edit);
-        pollSubtitleExact("1/" + total, 15_000);
+        pollSubtitleExact(host, instrumentation, "1/" + total, 15_000);
         return capturedOriginal;
     }
 
@@ -481,48 +479,6 @@ public class TranslationExitDialogInstrumentedTest {
         return captured[0];
     }
 
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
-    }
-
-    private void pollSubtitleExact(String expected, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-            });
-            if (expected.equals(last[0])) return;
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for subtitle " + expected + "; last=" + last[0]);
-    }
-
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -544,15 +500,6 @@ public class TranslationExitDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] tall = {false};
@@ -568,21 +515,9 @@ public class TranslationExitDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertFalse("Dialog dismissed", root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private TextInputLayout fieldByHint(View root, int hintRes) {

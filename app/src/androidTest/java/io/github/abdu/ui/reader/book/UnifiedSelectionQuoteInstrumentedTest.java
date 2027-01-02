@@ -1,6 +1,5 @@
 package io.github.abdu.ui.reader.book;
 
-import io.github.abdu.domain.reader.library.Bookmark;
 import io.github.abdu.domain.reader.library.Quote;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -9,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,6 +40,8 @@ import io.github.abdu.feature.reader.EpubEngine;
 import io.github.abdu.feature.reader.ReaderStore;
 import io.github.abdu.domain.reader.core.ReaderEngine;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Real text selection -> quote: long-press+drag on the first line selects
@@ -84,7 +84,7 @@ public class UnifiedSelectionQuoteInstrumentedTest {
 
     @Test
     public void selectionQuoteStoresSelectedTextAndHighlights() throws Exception {
-        UnifiedReaderActivity activity = launch(epubFile);
+        UnifiedReaderActivity activity = launch(activities, context, instrumentation, epubFile);
         await(() -> onMain(() -> field(activity, "engine")) != null, "engine open", 30_000);
         await(() -> onMain(() -> {
             WebView webView = field(activity, "webView");
@@ -295,14 +295,6 @@ public class UnifiedSelectionQuoteInstrumentedTest {
         return null;
     }
 
-    private View findDialogButton() {
-        for (View root : WindowInspector.getGlobalWindowViews()) {
-            View button = root.findViewById(android.R.id.button1);
-            if (button != null && button.isShown()) return button;
-        }
-        return null;
-    }
-
     private File writeEpub() throws Exception {
         File epub = File.createTempFile("selection-quote-", ".epub", context.getCacheDir());
         String chapter = "<html><head><title>Chapter One</title></head><body>"
@@ -328,17 +320,6 @@ public class UnifiedSelectionQuoteInstrumentedTest {
             zip.closeEntry();
         }
         return epub;
-    }
-
-    private UnifiedReaderActivity launch(File file) {
-        UnifiedReaderActivity activity = (UnifiedReaderActivity) instrumentation.startActivitySync(
-                new Intent(context, UnifiedReaderActivity.class)
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_PATH, file.getAbsolutePath())
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_NAME, file.getName())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
-        activities.add(activity);
-        assertNotNull("Unified reader launched", activity);
-        return activity;
     }
 
     private <T> T onMain(Value<T> value) {

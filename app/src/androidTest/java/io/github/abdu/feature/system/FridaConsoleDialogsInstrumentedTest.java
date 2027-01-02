@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -37,7 +36,6 @@ import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +46,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.system.FridaConsoleActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * FridaConsoleActivity dialog tail: the app-picker and sort dialogs on
@@ -86,7 +85,7 @@ public class FridaConsoleDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "frida-console-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -247,7 +246,7 @@ public class FridaConsoleDialogsInstrumentedTest {
         });
         pollUntil(() -> {
             Button cancel = picker.findViewById(android.R.id.button2);
-            return cancel != null && cancel.isLaidOut() && cancel.getHeight() >= dp48();
+            return cancel != null && cancel.isLaidOut() && cancel.getHeight() >= dp48(context);
         }, "Picker cancel at least 48dp");
 
         TextView alpha = findTextExact(picker, "Alpha");
@@ -258,11 +257,11 @@ public class FridaConsoleDialogsInstrumentedTest {
             for (int i = 0; i < 2 && row.getParent() instanceof View; i++) {
                 row = (View) row.getParent();
             }
-            return row.isLaidOut() && row.getHeight() >= dp48();
+            return row.isLaidOut() && row.getHeight() >= dp48(context);
         }, "App rows at least 48dp");
 
         clickListItem(picker, 0);
-        awaitDetached(picker);
+        awaitDetached(instrumentation, picker);
         pollUntil(() -> {
             MaterialAutoCompleteTextView packageView = fieldValue("packageView");
             return packageView != null && "com.probe.alpha".contentEquals(packageView.getText());
@@ -288,15 +287,15 @@ public class FridaConsoleDialogsInstrumentedTest {
         });
 
         clickListItem(sort, 1);
-        awaitDetached(sort);
+        awaitDetached(instrumentation, sort);
         pollUntil(() -> host.getPreferences(Context.MODE_PRIVATE)
                         .getInt("frida_console_app_sort", -1) == 1,
                 "Sort choice persisted");
         pollUntil(() -> picker.isAttachedToWindow() && picker.isShown(),
                 "Picker survives the sort dialog");
 
-        clickButton(picker, android.R.id.button2);
-        awaitDetached(picker);
+        clickButton(instrumentation, picker, android.R.id.button2);
+        awaitDetached(instrumentation, picker);
     }
 
     @Test public void invalidPackageDoesNotStartInjection() throws Exception {
@@ -385,22 +384,9 @@ public class FridaConsoleDialogsInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
     private TextView findTextInHost(String text) {
         View decor = host.getWindow().getDecorView();
         for (TextView candidate : all(decor, TextView.class)) {
-            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
-    private TextView findTextExact(View root, String text) {
-        for (TextView candidate : all(root, TextView.class)) {
             if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
                 return candidate;
             }
@@ -440,49 +426,5 @@ public class FridaConsoleDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

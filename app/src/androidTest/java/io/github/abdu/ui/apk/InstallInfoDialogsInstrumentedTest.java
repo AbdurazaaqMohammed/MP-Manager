@@ -68,6 +68,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.apk.ApkInstallAnalysis;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * InstallInfoDialog pre-install comparison sheet on synthetic analyses:
@@ -598,21 +599,6 @@ public class InstallInfoDialogsInstrumentedTest {
             assertNull("Default app font has no custom override", selectedFont);
         }
         return selectedFont;
-    }
-
-    private void assertFont(TextView text, String role, boolean customFont,
-                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
-        assertNotNull("Typeface present: " + role, text.getTypeface());
-        if (customFont) {
-            Integer originalStyle = defaultStyles.get(role);
-            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
-            assertEquals("Bundled font preserves original emphasis: " + role,
-                    originalStyle.intValue(), text.getTypeface().getStyle());
-            assertEquals("Chrome uses bundled app font: " + role,
-                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
-        } else {
-            defaultStyles.put(role, text.getTypeface().getStyle());
-        }
     }
 
     private void assertHorizontalActions(TextView first, TextView second) {

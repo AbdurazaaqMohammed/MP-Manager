@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.SystemClock;
 import android.view.View;
@@ -34,6 +33,8 @@ import io.github.abdu.feature.reader.DjvuPack;
 import io.github.abdu.domain.reader.core.ReaderEngine;
 import io.github.abdu.domain.reader.core.ReaderFormat;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Real DJVU end-to-end: consent dialog, verified DjVuLibre pack download,
@@ -75,7 +76,7 @@ public class UnifiedDjvuInstrumentedTest {
         }
         File djvu = copyFixture();
 
-        UnifiedReaderActivity activity = launch(djvu);
+        UnifiedReaderActivity activity = launch(activities, context, instrumentation, djvu);
         clickConsentDownload(activity);
 
         await(() -> onMain(() -> field(activity, "engine")) != null,
@@ -105,17 +106,6 @@ public class UnifiedDjvuInstrumentedTest {
         }
         assertEquals("fixture size", 212_046L, out.length());
         return out;
-    }
-
-    private UnifiedReaderActivity launch(File file) {
-        UnifiedReaderActivity activity = (UnifiedReaderActivity) instrumentation.startActivitySync(
-                new Intent(context, UnifiedReaderActivity.class)
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_PATH, file.getAbsolutePath())
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_NAME, file.getName())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
-        activities.add(activity);
-        assertNotNull("Unified reader launched", activity);
-        return activity;
     }
 
     private void clickConsentDownload(UnifiedReaderActivity activity) throws Exception {

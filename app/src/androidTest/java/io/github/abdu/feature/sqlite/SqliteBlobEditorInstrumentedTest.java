@@ -36,6 +36,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SQLite BLOB editor (§8.159, #162 blob residue): shared BaseDialog
@@ -123,7 +124,7 @@ public class SqliteBlobEditorInstrumentedTest {
         // Invalid hex: keep-open with field error.
         instrumentation.runOnMainSync(() -> input.setText("zz"));
         clickButton(dialog, android.R.id.button1);
-        pollError(layout, context.getString(R.string.sqlite_invalid_hex), 15_000);
+        pollError(instrumentation, layout, context.getString(R.string.sqlite_invalid_hex), 15_000);
         assertNotNull("Dialog stays open on invalid hex",
                 pollDialog(expectedTitle, 3_000));
 
@@ -243,20 +244,6 @@ public class SqliteBlobEditorInstrumentedTest {
             button.performClick();
         });
         instrumentation.waitForIdleSync();
-    }
-
-    private void pollError(TextInputLayout layout, String expected, long timeoutMs)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        CharSequence seen = null;
-        while (SystemClock.uptimeMillis() < deadline) {
-            AtomicReference<CharSequence> current = new AtomicReference<>();
-            instrumentation.runOnMainSync(() -> current.set(layout.getError()));
-            seen = current.get();
-            if (expected.contentEquals(seen == null ? "" : seen)) return;
-            Thread.sleep(200);
-        }
-        throw new AssertionError("Field error not shown; seen: " + seen);
     }
 
     private TextView pollTextView(String text, long timeoutMs) throws Exception {

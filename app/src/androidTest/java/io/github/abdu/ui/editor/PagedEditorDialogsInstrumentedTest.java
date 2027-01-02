@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import android.app.Activity;
 import android.app.Instrumentation;
@@ -29,10 +28,10 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Paged-editor dialogs (§8.78 residue, §8.89): the UTF-8 open-failure dialog
@@ -84,7 +83,7 @@ public class PagedEditorDialogsInstrumentedTest {
 
     @Test public void unsavedBackDialogCancelKeepsDiscardFinishes() throws Exception {
         PagedTextEditorActivity activity = launch(validFile);
-        pollPagedReady(activity, 30_000);
+        pollPagedReady(instrumentation, activity, 30_000);
 
         // Deterministic dirty state (the dialog, not dirty detection, is the
         // surface under test; reflection mirrors NavigationRegressionTest).
@@ -104,11 +103,11 @@ public class PagedEditorDialogsInstrumentedTest {
                 30_000);
         assertNotNull("Unsaved-changes dialog shown", dialog);
         assertEquals(context.getString(R.string.save),
-                buttonText(dialog, android.R.id.button1));
+                buttonText(instrumentation, dialog, android.R.id.button1));
         assertEquals(context.getString(R.string.paged_editor_discard),
-                buttonText(dialog, android.R.id.button3));
+                buttonText(instrumentation, dialog, android.R.id.button3));
         assertEquals(context.getString(android.R.string.cancel),
-                buttonText(dialog, android.R.id.button2));
+                buttonText(instrumentation, dialog, android.R.id.button2));
 
         clickButton(dialog, android.R.id.button2);
         instrumentation.waitForIdleSync();
@@ -132,18 +131,6 @@ public class PagedEditorDialogsInstrumentedTest {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         launched.add(activity);
         return activity;
-    }
-
-    private void pollPagedReady(PagedTextEditorActivity activity, long timeoutMs)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        while (SystemClock.uptimeMillis() < deadline) {
-            AtomicReference<Object> paged = new AtomicReference<>();
-            instrumentation.runOnMainSync(() -> paged.set(getField(activity, "paged")));
-            if (paged.get() != null) return;
-            Thread.sleep(200);
-        }
-        fail("Paged file never became ready");
     }
 
     private boolean pollDestroyed(PagedTextEditorActivity activity, long timeoutMs)
@@ -170,15 +157,6 @@ public class PagedEditorDialogsInstrumentedTest {
             if (timeoutMs <= 0 || SystemClock.uptimeMillis() >= deadline) return null;
             Thread.sleep(200);
         }
-    }
-
-    private String buttonText(View dialog, int buttonId) {
-        AtomicReference<String> text = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(buttonId);
-            text.set(button instanceof TextView textView ? textView.getText().toString() : null);
-        });
-        return text.get();
     }
 
     private void clickButton(View dialog, int buttonId) {

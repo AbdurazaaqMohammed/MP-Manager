@@ -70,6 +70,7 @@ import io.github.abdu.privilege.api.PrivilegeManager;
 import io.github.abdu.util.text.FileSize;
 import io.github.abdu.ui.system.StorageManagerActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Exercises StorageManager's page/cache chrome only: programmatic text font and
@@ -309,21 +310,6 @@ public class StorageManagerPageInstrumentedTest {
                 }
             });
             finishHost();
-        }
-    }
-
-    private void assertFont(TextView text, String role, boolean customFont,
-                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
-        assertNotNull("Typeface present: " + role, text.getTypeface());
-        if (customFont) {
-            Integer originalStyle = defaultStyles.get(role);
-            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
-            assertEquals("Bundled font preserves original emphasis: " + role,
-                    originalStyle.intValue(), text.getTypeface().getStyle());
-            assertEquals("Chrome uses bundled app font: " + role,
-                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
-        } else {
-            defaultStyles.put(role, text.getTypeface().getStyle());
         }
     }
 

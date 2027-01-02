@@ -36,6 +36,8 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.system.shell.CommandShellActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Command shell dialogs (§8.65/§8.96): the deduped stop-confirm back-press
@@ -207,7 +209,7 @@ public class CommandShellDialogsInstrumentedTest {
         View cancel = dialog.findViewById(R.id.cancel);
         assertNotNull("Examples cancel present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !activity.isDestroyed());
     }
 
@@ -230,7 +232,7 @@ public class CommandShellDialogsInstrumentedTest {
         View cancel = dialog.findViewById(R.id.cancel);
         assertNotNull("List cancel present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !activity.isDestroyed());
     }
 
@@ -263,17 +265,6 @@ public class CommandShellDialogsInstrumentedTest {
             Thread.sleep(150);
         }
         return null;
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
     }
 
     private View pollDialog(String title, long timeoutMs) throws InterruptedException {

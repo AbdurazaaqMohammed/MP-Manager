@@ -1,14 +1,12 @@
 package io.github.abdu.feature.system;
 import io.github.abdu.ui.system.SystemImageMountManager;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -35,6 +33,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SystemImageMountManager dialog tail: the image-options dialog on
@@ -67,7 +66,7 @@ public class SystemImageMountDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "system-image-mount-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -130,12 +129,12 @@ public class SystemImageMountDialogsInstrumentedTest {
             Button cancel = dialog.findViewById(android.R.id.button2);
             return browse != null && openWith != null && cancel != null
                     && browse.isLaidOut() && openWith.isLaidOut() && cancel.isLaidOut()
-                    && browse.getHeight() >= dp48() && openWith.getHeight() >= dp48()
-                    && cancel.getHeight() >= dp48();
+                    && browse.getHeight() >= dp48(context) && openWith.getHeight() >= dp48(context)
+                    && cancel.getHeight() >= dp48(context);
         }, "Image options buttons at least 48dp");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void invalidFilesystemShowsFeedback() throws Exception {
@@ -150,10 +149,6 @@ public class SystemImageMountDialogsInstrumentedTest {
                 "Invalid-filesystem feedback shown");
         assertTrue("No options dialog for an invalid filesystem",
                 pollByTitle(context.getString(R.string.image_explorer_title), 1) == null);
-    }
-
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
     }
 
     private TextView findTextInHost(String text) {
@@ -196,36 +191,6 @@ public class SystemImageMountDialogsInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private static void deleteTree(File file) {
         if (file == null || !file.exists()) return;
         File[] children = file.isDirectory() ? file.listFiles() : null;
@@ -233,19 +198,5 @@ public class SystemImageMountDialogsInstrumentedTest {
             for (File child : children) deleteTree(child);
         }
         file.delete();
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

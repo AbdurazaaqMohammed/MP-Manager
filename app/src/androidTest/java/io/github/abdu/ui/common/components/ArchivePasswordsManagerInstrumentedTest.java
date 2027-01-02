@@ -27,9 +27,6 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -37,6 +34,8 @@ import io.github.abdu.ui.common.ArchivePasswordsDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.util.archive.ArchivePasswordStore;
 import io.github.abdu.util.security.Credential;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Archive-password manager (§8.74/§8.97): vault reads run off the UI thread;
@@ -128,13 +127,6 @@ public class ArchivePasswordsManagerInstrumentedTest {
         clickButton(manager, android.R.id.button2);
         assertNull("Manager dismissed by OK",
                 pollDialog(context.getString(R.string.archive_saved_passwords), 10_000));
-    }
-
-    private <T> T callOffMain(Callable<T> task) throws Exception {
-        FutureTask<T> future = new FutureTask<>(task);
-        Thread thread = new Thread(future, "vault-test-io");
-        thread.start();
-        return future.get(30, TimeUnit.SECONDS);
     }
 
     private View pollDialog(String title, long timeoutMs) throws InterruptedException {

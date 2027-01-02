@@ -46,6 +46,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.mcp.McpServerActivity;
 import io.github.abdu.mcp.McpPathPolicy;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * MCP server panel (Wave F): BaseDialog construction with builder-context
@@ -163,7 +164,7 @@ public class McpServerDialogInstrumentedTest {
         });
         assertButton48(dialog, android.R.id.button1);
         assertButton48(dialog, android.R.id.button2);
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
 
         View modeDialog = pollByTitle(host.getString(R.string.mcp_rule_mode_title), 30_000);
         assertNotNull("Mode chooser shown", modeDialog);
@@ -215,7 +216,7 @@ public class McpServerDialogInstrumentedTest {
             EditText input = all(dialog, TextInputLayout.class).get(0).getEditText();
             input.setText("/sdcard/second");
         });
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         View modeDialog = pollByTitle(host.getString(R.string.mcp_rule_mode_title), 30_000);
         assertNotNull("Mode chooser shown", modeDialog);
         pollUntil(() -> firstList(modeDialog) != null
@@ -251,7 +252,7 @@ public class McpServerDialogInstrumentedTest {
         assertButton48(confirm, android.R.id.button1);
         assertButton48(confirm, android.R.id.button2);
 
-        clickButton(confirm, android.R.id.button2); // Cancel
+        clickButton(instrumentation, confirm, android.R.id.button2); // Cancel
         awaitDetached(confirm);
         instrumentation.runOnMainSync(() -> assertTrue("Cancel keeps the rule",
                 McpPrefs.getRulesJson(context).contains("/sdcard/seeded")));
@@ -259,7 +260,7 @@ public class McpServerDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue(seededRow[0].performClick()));
         View confirm2 = pollByTitle(host.getString(R.string.mcp_delete_rule), 30_000);
         assertNotNull("Delete confirmation reshown", confirm2);
-        clickButton(confirm2, android.R.id.button1); // OK
+        clickButton(instrumentation, confirm2, android.R.id.button1); // OK
         instrumentation.waitForIdleSync();
         pollUntil(() -> !McpPrefs.getRulesJson(context).contains("/sdcard/seeded")
                 && McpPrefs.getRulesJson(context).contains("/sdcard/second"),
@@ -429,15 +430,6 @@ public class McpServerDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
@@ -455,24 +447,6 @@ public class McpServerDialogInstrumentedTest {
             if (text.contentEquals(view.getText())) return view;
         }
         throw new AssertionError("Text missing: " + text);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {

@@ -1,7 +1,6 @@
 package io.github.abdu.feature.system.shell;
 import io.github.abdu.ui.system.shell.ShellSafetyGateDialog;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -9,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -27,7 +25,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -39,6 +36,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ShellSafetyGateDialog countdown gate (Wave B): builder-context body with
@@ -65,7 +63,7 @@ public class ShellSafetyGateDialogInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "shell-gate-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -135,8 +133,8 @@ public class ShellSafetyGateDialogInstrumentedTest {
                     && context.getString(R.string.shell_guard_run_anyway)
                             .contentEquals(positive.getText());
         }, "Positive enables with the run-anyway label after the countdown");
-        clickButton(dialog, android.R.id.button1);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button1);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Countdown completion proceeds", proceeded.get());
         assertFalse("Proceed does not cancel", cancelled.get());
     }
@@ -152,8 +150,8 @@ public class ShellSafetyGateDialogInstrumentedTest {
             Button positive = dialog.findViewById(android.R.id.button1);
             return positive != null && !positive.isEnabled();
         }, "Positive disabled during countdown");
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Cancel routes to the cancellation callback", cancelled.get());
         assertFalse("Cancel does not proceed", proceeded.get());
     }
@@ -174,15 +172,6 @@ public class ShellSafetyGateDialogInstrumentedTest {
                 .putBoolean(DeadManProtectionManager.PREF_DEAD_MAN_ENABLED, active)
                 .putBoolean(DeadManProtectionManager.PREF_DEAD_MAN_SCRIPT_AUDIT, active)
                 .commit()));
-    }
-
-    private NestedScrollView climbScroll(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor instanceof NestedScrollView found) return found;
-            cursor = (View) cursor.getParent();
-        }
-        return null;
     }
 
     private void assertAppFontOnMain(TextView view, String role) throws Exception {
@@ -217,59 +206,5 @@ public class ShellSafetyGateDialogInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private TextView findTextContaining(View root, String needle) {
-        if (needle == null || needle.isEmpty()) return null;
-        for (TextView text : all(root, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) {
-                return text;
-            }
-        }
-        return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

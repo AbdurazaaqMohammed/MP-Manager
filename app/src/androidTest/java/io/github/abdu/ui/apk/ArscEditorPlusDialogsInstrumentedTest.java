@@ -7,7 +7,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -26,7 +25,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -41,6 +39,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdu.domain.editor.arsc.ArscDataPort;
 import io.github.abdu.ui.apk.ArscEditorPlusActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ArscEditorPlusActivity dialog cluster migration (Wave E): every raw
@@ -86,7 +85,7 @@ public class ArscEditorPlusDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         probeArsc = extractRealArsc();
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = (ArscEditorPlusActivity) instrumentation.startActivitySync(
@@ -152,7 +151,7 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         View clear = dialog.findViewById(android.R.id.button2);
         assertNotNull("Clear button present", clear);
         instrumentation.runOnMainSync(clear::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -176,14 +175,14 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         View editButton = dialog.findViewById(android.R.id.button1);
         assertNotNull("Edit button present", editButton);
         instrumentation.runOnMainSync(editButton::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         View editDialog = pollByTitle(
                 context.getString(R.string.edit_X, re.getName()), 15_000);
         assertNotNull("Edit dialog shown", editDialog);
         View cancel = editDialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(editDialog);
+        awaitDetached(instrumentation, editDialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -207,7 +206,7 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         View stageCancel = stageDialog.findViewById(android.R.id.button2);
         assertNotNull("Stage cancel present", stageCancel);
         instrumentation.runOnMainSync(stageCancel::performClick);
-        awaitDetached(stageDialog);
+        awaitDetached(instrumentation, stageDialog);
 
         Method add = ArscEditorPlusActivity.class.getDeclaredMethod(
                 "promptAddEntry", String.class, String.class);
@@ -224,7 +223,7 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         View addCancel = addDialog.findViewById(android.R.id.button2);
         assertNotNull("Add cancel present", addCancel);
         instrumentation.runOnMainSync(addCancel::performClick);
-        awaitDetached(addDialog);
+        awaitDetached(instrumentation, addDialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -244,7 +243,7 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         View cancel = dialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -282,8 +281,8 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         });
         String backup = context.getString(R.string.backup);
         View popup = pollWindows(() -> findPopupRoot(backup), "Main menu popup shown");
-        clickPopupItem(popup, backup);
-        awaitDetached(popup);
+        clickPopupItem(instrumentation, popup, backup);
+        awaitDetached(instrumentation, popup);
         assertTrue("Activity still alive after backupNow", !host.isDestroyed());
     }
 
@@ -305,15 +304,15 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         });
         String add = context.getString(R.string.add);
         View popup = pollWindows(() -> findPopupRoot(add), "Folder menu popup shown");
-        clickPopupItem(popup, add);
-        awaitDetached(popup);
+        clickPopupItem(instrumentation, popup, add);
+        awaitDetached(instrumentation, popup);
         String type = typeNode.key.split("/")[1];
         View dialog = pollByTitle(context.getString(R.string.add_to_x, type), 15_000);
         assertNotNull("Add-entry dialog routed from folder popup", dialog);
         View cancel = dialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -338,15 +337,15 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         });
         String copy = context.getString(R.string.copy_config);
         View popup = pollWindows(() -> findPopupRoot(copy), "Config menu popup shown");
-        clickPopupItem(popup, copy);
-        awaitDetached(popup);
+        clickPopupItem(instrumentation, popup, copy);
+        awaitDetached(instrumentation, popup);
         View dialog = pollByTitle(copy + ": "
                 + ServiceLocator.get().arscDataLoader().configLabel(tb), 15_000);
         assertNotNull("Copy-config prompt routed from config popup", dialog);
         View cancel = dialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -394,28 +393,6 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         return null;
     }
 
-    private void clickPopupItem(View popup, String text) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            for (TextView candidate : all(popup, TextView.class)) {
-                if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                    View row = candidate;
-                    while (row.getParent() instanceof View parent
-                            && !(parent instanceof android.widget.ListView)) {
-                        row = parent;
-                    }
-                    android.widget.ListView list = (android.widget.ListView) row.getParent();
-                    int index = list.indexOfChild(row);
-                    assertTrue("Popup item click handled: " + text,
-                            list.performItemClick(row, index,
-                                    list.getAdapter().getItemId(index)));
-                    return;
-                }
-            }
-            throw new AssertionError("Popup item not found: " + text);
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private Object[] firstStringEntry() {
         for (com.reandroid.arsc.model.ResourceEntry re : host.data.stringEntries("")) {
             com.reandroid.arsc.value.Entry e = host.data.defaultEntry(re);
@@ -436,18 +413,6 @@ public class ArscEditorPlusDialogsInstrumentedTest {
     private void assertButton48(View button) throws Exception {
         int min = Math.round(48 * host.getResources().getDisplayMetrics().density);
         pollUntil(() -> button.getHeight() >= min, "Button keeps 48dp target");
-    }
-
-    private View pollWindows(java.util.function.Supplier<View> finder, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        View found = finder.get();
-        while (found == null && SystemClock.uptimeMillis() < deadline) {
-            Thread.sleep(200);
-            found = finder.get();
-        }
-        assertNotNull(what, found);
-        return found;
     }
 
     private View findWindowWithButton(String label) {
@@ -474,17 +439,6 @@ public class ArscEditorPlusDialogsInstrumentedTest {
             Thread.sleep(150);
         }
         return null;
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
     }
 
     private TextView findTextInHost(String text) {
@@ -527,19 +481,5 @@ public class ArscEditorPlusDialogsInstrumentedTest {
             }
         }
         throw new AssertionError("resources.arsc not found in the test APK");
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

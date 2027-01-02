@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -26,7 +25,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -40,6 +38,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.dex.DexBrowserActivity;
 import io.github.abdu.re.dex.DexBrowserDecompiler;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * DexBrowserActivity dialog cluster migration (Wave E): all four raw
@@ -82,7 +81,7 @@ public class DexBrowserDialogsInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(AppFont::invalidate);
         // Launch against the app APK itself: DexBrowserActivity may live in
         // any of its dex files, and describe/analyze extract across all of
@@ -133,7 +132,7 @@ public class DexBrowserDialogsInstrumentedTest {
         View close = dialog.findViewById(android.R.id.button1);
         assertNotNull("Close button present", close);
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -158,7 +157,7 @@ public class DexBrowserDialogsInstrumentedTest {
         View close = dialog.findViewById(android.R.id.button2);
         assertNotNull("Close button present", close);
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -212,7 +211,7 @@ public class DexBrowserDialogsInstrumentedTest {
         View cancel = dialog.findViewById(R.id.cancelButton);
         assertNotNull("Cancel button present", cancel);
         instrumentation.runOnMainSync(cancel::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Cancel interrupts the worker", cancelled.await(15, java.util.concurrent.TimeUnit.SECONDS));
         assertTrue("Activity still alive after cancel", !host.isDestroyed());
         } finally {
@@ -239,7 +238,7 @@ public class DexBrowserDialogsInstrumentedTest {
         View close = dialog.findViewById(android.R.id.button1);
         assertNotNull("Close button present", close);
         instrumentation.runOnMainSync(close::performClick);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
@@ -301,17 +300,6 @@ public class DexBrowserDialogsInstrumentedTest {
         return null;
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + 30_000;
@@ -333,19 +321,5 @@ public class DexBrowserDialogsInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

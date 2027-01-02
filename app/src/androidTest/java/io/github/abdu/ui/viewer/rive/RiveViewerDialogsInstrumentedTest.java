@@ -42,6 +42,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.viewer.rive.RiveViewerActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Rive viewer dialogs (Wave F #236): the download-consent dialog, the MIT
@@ -179,7 +180,7 @@ public class RiveViewerDialogsInstrumentedTest {
             assertButton48(consent, android.R.id.button2);
             assertButton48(consent, android.R.id.button1);
 
-            clickButton(consent, android.R.id.button3);
+            clickButton(instrumentation, consent, android.R.id.button3);
             awaitDetached(consent);
 
             View license = pollDialogByTitle(host.getString(R.string.rive_license), 30_000);
@@ -201,13 +202,13 @@ public class RiveViewerDialogsInstrumentedTest {
             });
             assertButton48(license, android.R.id.button1);
 
-            clickButton(license, android.R.id.button1);
+            clickButton(instrumentation, license, android.R.id.button1);
             awaitDetached(license);
 
             View consentAgain = pollDialogByTitle(
                     host.getString(R.string.rive_download_title), 15_000);
             assertNotNull("Consent re-shown after license dismissed", consentAgain);
-            clickButton(consentAgain, android.R.id.button2);
+            clickButton(instrumentation, consentAgain, android.R.id.button2);
             awaitDetached(consentAgain);
 
             pollStatusNotDownloaded(host.getString(R.string.rive_not_downloaded));
@@ -243,15 +244,6 @@ public class RiveViewerDialogsInstrumentedTest {
             Thread.sleep(200);
         }
         return null;
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private void assertDialogButton(View dialog, int id, int labelRes, String role) {

@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -27,9 +26,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdu.data.prefs.PrivilegeChannelPrefs;
 import io.github.abdu.privilege.api.PrivilegeManager;
 import io.github.abdu.ui.files.settings.MainSettingsActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * The three privilege-channel cards on the settings Root page: switch-off
@@ -58,9 +58,9 @@ public class PrivilegeChannelsInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        preferencesBefore = new HashMap<>(prefs().getAll());
+        preferencesBefore = new HashMap<>(prefs(context).getAll());
         instrumentation.runOnMainSync(() ->
-                prefs().edit()
+                prefs(context).edit()
                         .putString("working_mode", "non_root")
                         .putBoolean("privilege_channels_migrated", true)
                         .putBoolean("root_channel_enabled", false)
@@ -75,7 +75,7 @@ public class PrivilegeChannelsInstrumentedTest {
             close();
         } finally {
             instrumentation.runOnMainSync(() -> {
-                SharedPreferences.Editor e = prefs().edit();
+                SharedPreferences.Editor e = prefs(context).edit();
                 for (String key : new String[]{
                         "root_channel_enabled", "dhizuku_channel_enabled", "shizuku_channel_enabled",
                         "privilege_channels_migrated"}) {
@@ -100,10 +100,6 @@ public class PrivilegeChannelsInstrumentedTest {
                 PrivilegeManager.Root.refreshRootCache(context);
             });
         }
-    }
-
-    private SharedPreferences prefs() {
-        return PreferenceManager.getDefaultSharedPreferences(context);
     }
 
     // ---- helpers ----
@@ -193,7 +189,7 @@ public class PrivilegeChannelsInstrumentedTest {
         instrumentation.waitForIdleSync();
         if (suWorks) {
             assertEquals(View.VISIBLE, rootPageView(R.id.groupRootChannel).getVisibility());
-            assertEquals(Boolean.TRUE, prefs().getBoolean("root_channel_enabled", false));
+            assertEquals(Boolean.TRUE, prefs(context).getBoolean("root_channel_enabled", false));
             // Feature toggles present inside the expanded card.
             assertNotNull(rootPageView(R.id.suCommandEt));
             assertNotNull(rootPageView(R.id.silentInstallToggle));
@@ -210,13 +206,13 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals("Group collapsed after rollback",
                     View.GONE, rootPageView(R.id.groupRootChannel).getVisibility());
             assertEquals("Pref written off by the rollback",
-                    Boolean.FALSE, prefs().getBoolean("root_channel_enabled", true));
+                    Boolean.FALSE, prefs(context).getBoolean("root_channel_enabled", true));
         }
         // A disabled switch cannot be clicked back off programmatically via
         // performClick; setChecked bypasses that, mirroring a re-render.
         suppressOff(rootToggle);
         assertEquals(View.GONE, rootPageView(R.id.groupRootChannel).getVisibility());
-        assertEquals(Boolean.FALSE, prefs().getBoolean("root_channel_enabled", true));
+        assertEquals(Boolean.FALSE, prefs(context).getBoolean("root_channel_enabled", true));
     }
 
     @Test
@@ -232,7 +228,7 @@ public class PrivilegeChannelsInstrumentedTest {
         instrumentation.waitForIdleSync();
         if (installed) {
             assertEquals(View.VISIBLE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
-            assertEquals(Boolean.TRUE, prefs().getBoolean("dhizuku_channel_enabled", false));
+            assertEquals(Boolean.TRUE, prefs(context).getBoolean("dhizuku_channel_enabled", false));
             assertTrue(dhizukuToggle.isEnabled());
         } else {
             // Explicit toggle-on probe failure: full rollback — spring
@@ -244,11 +240,11 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals("Group collapsed after rollback",
                     View.GONE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
             assertEquals("Pref written off by the rollback",
-                    Boolean.FALSE, prefs().getBoolean("dhizuku_channel_enabled", true));
+                    Boolean.FALSE, prefs(context).getBoolean("dhizuku_channel_enabled", true));
         }
         suppressOff(dhizukuToggle);
         assertEquals(View.GONE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
-        assertEquals(Boolean.FALSE, prefs().getBoolean("dhizuku_channel_enabled", true));
+        assertEquals(Boolean.FALSE, prefs(context).getBoolean("dhizuku_channel_enabled", true));
     }
 
     @Test
@@ -263,7 +259,7 @@ public class PrivilegeChannelsInstrumentedTest {
         instrumentation.waitForIdleSync();
         if (running) {
             assertEquals(View.VISIBLE, rootPageView(R.id.groupShizukuChannel).getVisibility());
-            assertEquals(Boolean.TRUE, prefs().getBoolean("shizuku_channel_enabled", false));
+            assertEquals(Boolean.TRUE, prefs(context).getBoolean("shizuku_channel_enabled", false));
             assertTrue(shizukuToggle.isEnabled());
         } else {
             // Explicit toggle-on probe failure: full rollback — spring
@@ -275,11 +271,11 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals("Group collapsed after rollback",
                     View.GONE, rootPageView(R.id.groupShizukuChannel).getVisibility());
             assertEquals("Pref written off by the rollback",
-                    Boolean.FALSE, prefs().getBoolean("shizuku_channel_enabled", true));
+                    Boolean.FALSE, prefs(context).getBoolean("shizuku_channel_enabled", true));
         }
         suppressOff(shizukuToggle);
         assertEquals(View.GONE, rootPageView(R.id.groupShizukuChannel).getVisibility());
-        assertEquals(Boolean.FALSE, prefs().getBoolean("shizuku_channel_enabled", true));
+        assertEquals(Boolean.FALSE, prefs(context).getBoolean("shizuku_channel_enabled", true));
     }
 
     @Test
@@ -296,7 +292,7 @@ public class PrivilegeChannelsInstrumentedTest {
         // confirmed-unusable environment.
         // Use a completed negative probe instead of treating an unknown result as unavailable.
         instrumentation.runOnMainSync(() -> {
-            assertTrue(prefs().edit().putString("su_command", "/system/bin/false").commit());
+            assertTrue(prefs(context).edit().putString("su_command", "/system/bin/false").commit());
             PrivilegeManager.Root.refreshRootCache(context);
         });
         assertEquals(Boolean.FALSE, PrivilegeManager.Root.probeRootAvailable(context));
@@ -305,7 +301,7 @@ public class PrivilegeChannelsInstrumentedTest {
                 .Dhizuku.isAvailable(context);
         boolean shizukuRunning = io.github.abdu.privilege.api.PrivilegeManager
                 .Shizuku.isRunning();
-        instrumentation.runOnMainSync(() -> prefs().edit()
+        instrumentation.runOnMainSync(() -> prefs(context).edit()
                 .putBoolean("root_channel_enabled", !suWorks)
                 .putBoolean("dhizuku_channel_enabled", !dhizukuInstalled)
                 .putBoolean("shizuku_channel_enabled", !shizukuRunning)
@@ -323,7 +319,7 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals("Stale root pref: group stays expanded on render",
                     View.VISIBLE, rootPageView(R.id.groupRootChannel).getVisibility());
             assertEquals("Stale root pref NOT written off by the render",
-                    Boolean.TRUE, prefs().getBoolean("root_channel_enabled", false));
+                    Boolean.TRUE, prefs(context).getBoolean("root_channel_enabled", false));
             waitUntil(() -> textOf(R.id.rootStatusTv)
                     .contains(context.getString(R.string.channel_unavailable)));
             assertTrue("Stale root pref: status shows unavailable",
@@ -339,7 +335,7 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals("Stale Dhizuku pref: group stays expanded on render",
                     View.VISIBLE, rootPageView(R.id.groupDhizukuChannel).getVisibility());
             assertEquals("Stale Dhizuku pref NOT written off by the render",
-                    Boolean.TRUE, prefs().getBoolean("dhizuku_channel_enabled", false));
+                    Boolean.TRUE, prefs(context).getBoolean("dhizuku_channel_enabled", false));
             assertTrue("Stale Dhizuku pref: status shows not installed",
                     textOf(R.id.dhizukuStatusTv).contains(context.getString(R.string.dhizuku_not_installed)));
         }
@@ -353,7 +349,7 @@ public class PrivilegeChannelsInstrumentedTest {
             assertEquals("Stale Shizuku pref: group stays expanded on render",
                     View.VISIBLE, rootPageView(R.id.groupShizukuChannel).getVisibility());
             assertEquals("Stale Shizuku pref NOT written off by the render",
-                    Boolean.TRUE, prefs().getBoolean("shizuku_channel_enabled", false));
+                    Boolean.TRUE, prefs(context).getBoolean("shizuku_channel_enabled", false));
             assertTrue("Stale Shizuku pref: status shows unavailable",
                     textOf(R.id.shizukuStatusTv).contains(context.getString(R.string.channel_unavailable)));
         }

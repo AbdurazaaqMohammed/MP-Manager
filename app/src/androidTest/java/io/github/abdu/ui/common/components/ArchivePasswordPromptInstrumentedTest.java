@@ -39,7 +39,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Locale;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
@@ -49,6 +48,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGaller
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Real shared prompts on a controlled host; no archive I/O or credential-cache changes. */
 @SdkSuppress(minSdkVersion = 29)
@@ -94,7 +94,7 @@ public class ArchivePasswordPromptInstrumentedTest {
             instrumentation.runOnMainSync(() -> {
                 find(initial, TextInputLayout.class).getEditText().setText(password);
             });
-            settle(initial);
+            settle(instrumentation, initial);
             instrumentation.runOnMainSync(() -> {
                 EditText input = find(initial, TextInputLayout.class).getEditText();
                 assertNotNull("Entered password has a rendered text layout", input.getLayout());
@@ -173,7 +173,7 @@ public class ArchivePasswordPromptInstrumentedTest {
         }
         assertNotNull("Worker must display the password dialog", found[0]);
         dialogRoot = found[0];
-        settle(dialogRoot);
+        settle(instrumentation, dialogRoot);
         assertFalse("Prompt waits for dismissal before returning", pending.isDone());
         return dialogRoot;
     }
@@ -250,16 +250,8 @@ public class ArchivePasswordPromptInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void settle(View root) throws Exception {
-        CountDownLatch frames = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> root.postOnAnimation(() ->
-                root.postOnAnimation(frames::countDown)));
-        assertTrue("Dialog frames settle", frames.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
-    }
-
     private void capture(View root, String name) throws Exception {
-        settle(root);
+        settle(instrumentation, root);
         instrumentation.getUiAutomation().waitForIdle(250, 3000);
         Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
         assertNotNull(screenshot);

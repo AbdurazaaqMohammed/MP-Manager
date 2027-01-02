@@ -27,7 +27,6 @@ import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
@@ -62,6 +61,7 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.files.settings.MainSettingsActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Production tabbed settings chrome and controller wiring in the isolated package. */
 @SdkSuppress(minSdkVersion = 30)
@@ -82,11 +82,11 @@ public class MainSettingsThemeInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
-        preferencesBefore = new HashMap<>(prefs().getAll());
-        packPreferencesBefore = new HashMap<>(packPrefs().getAll());
+        preferencesBefore = new HashMap<>(prefs(context).getAll());
+        packPreferencesBefore = new HashMap<>(packPrefs(context).getAll());
         instrumentation.runOnMainSync(() -> {
             ThemePacks.deactivate(context);
-            assertTrue(prefs().edit().remove("main_settings_tab_v2")
+            assertTrue(prefs(context).edit().remove("main_settings_tab_v2")
                     .putBoolean("settings_unified_layout", false)
                     .remove(ThemeRegistry.ACCENT_PREF_KEY).remove(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY)
                     .putString("working_mode", "non_root").putString("su_command", "")
@@ -102,8 +102,8 @@ public class MainSettingsThemeInstrumentedTest {
         } finally {
             if (preferencesBefore != null) {
                 // Restore after destruction: onPause persists SU/date/history as well as the tab.
-                restore(prefs(), preferencesBefore);
-                restore(packPrefs(), packPreferencesBefore);
+                restore(prefs(context), preferencesBefore);
+                restore(packPrefs(context), packPreferencesBefore);
                 ThemePacks.invalidateCachedSnapshot();
                 instrumentation.runOnMainSync(() -> ThemeRegistry.reload(context));
             }
@@ -185,7 +185,7 @@ public class MainSettingsThemeInstrumentedTest {
                     backup[0] = activity.findViewById(R.id.backupSwitch);
                     assertTrue(backup[0].isChecked());
                     backup[0].performClick();
-                    assertFalse(prefs().getBoolean("gen_backup", true));
+                    assertFalse(prefs(context).getBoolean("gen_backup", true));
                 } else if (selected == 1) {
                     // The working-mode dropdown is gone; the Root page now
                     // exposes the three always-visible channel switches.
@@ -205,7 +205,7 @@ public class MainSettingsThemeInstrumentedTest {
                     CompoundButton player = activity.findViewById(R.id.playerModeToggle);
                     assertFalse(player.isChecked());
                     player.performClick();
-                    assertTrue(prefs().getBoolean("player_open_activity", false));
+                    assertTrue(prefs(context).getBoolean("player_open_activity", false));
                 } else if (selected == 4) {
                     // checkUpdateNow lives on the Other page only. Toggling the
                     // switch here flips the pref, so assert it on this tab only.
@@ -213,7 +213,7 @@ public class MainSettingsThemeInstrumentedTest {
                     View checkNow = activity.findViewById(R.id.checkUpdateNow);
                     assertEquals(View.GONE, checkNow.getVisibility());
                     updates.performClick();
-                    assertFalse(prefs().getBoolean("checkForUpdates", true));
+                    assertFalse(prefs(context).getBoolean("checkForUpdates", true));
                     assertEquals(View.VISIBLE, checkNow.getVisibility());
                     assertTrue(checkNow.hasOnClickListeners());
                 }
@@ -241,7 +241,7 @@ public class MainSettingsThemeInstrumentedTest {
         instrumentation.runOnMainSync(() -> {
             ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
             // The date-format dialog persists this pref at pick time; seed it directly.
-            prefs().edit().putString("date_format", "yyyy/MM/dd").apply();
+            prefs(context).edit().putString("date_format", "yyyy/MM/dd").apply();
             ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
             activity.findViewById(R.id.playerModeToggle).performClick();
         });
@@ -278,7 +278,7 @@ public class MainSettingsThemeInstrumentedTest {
             assertTrue(activity.isFinishing());
         });
         close();
-        assertEquals(3, prefs().getInt("main_settings_tab_v2", -1));
+        assertEquals(3, prefs(context).getInt("main_settings_tab_v2", -1));
         assertPersistedDrafts();
         open(BuiltInThemes.DARK_ID);
         instrumentation.runOnMainSync(() -> {
@@ -297,7 +297,7 @@ public class MainSettingsThemeInstrumentedTest {
      * on tabbed General with drafts intact.
      */
     @Test public void unifiedModeKeepsNewSwitchesDraftsAndScroll() throws Exception {
-        instrumentation.runOnMainSync(() -> assertTrue(prefs().edit()
+        instrumentation.runOnMainSync(() -> assertTrue(prefs(context).edit()
                 .putBoolean("settings_unified_layout", true)
                 .putBoolean("auto_settings_backup_enabled", false)
                 .putBoolean("sidebar_hide_section_headers", false)
@@ -358,13 +358,13 @@ public class MainSettingsThemeInstrumentedTest {
                 autoBackup.performClick();
                 sidebarHide.performClick();
                 rightHide.performClick();
-                assertTrue(prefs().getBoolean("auto_settings_backup_enabled", false));
-                assertTrue(prefs().getBoolean("sidebar_hide_section_headers", false));
-                assertTrue(prefs().getBoolean("right_menu_hide_section_headers", false));
+                assertTrue(prefs(context).getBoolean("auto_settings_backup_enabled", false));
+                assertTrue(prefs(context).getBoolean("sidebar_hide_section_headers", false));
+                assertTrue(prefs(context).getBoolean("right_menu_hide_section_headers", false));
 
                 ((EditText) activity.findViewById(R.id.searchHistoryLimitEt)).setText("137");
                 // The date-format dialog persists this pref at pick time; seed it directly.
-                prefs().edit().putString("date_format", "yyyy/MM/dd").apply();
+                prefs(context).edit().putString("date_format", "yyyy/MM/dd").apply();
                 ((EditText) activity.findViewById(R.id.suCommandEt)).setText("su");
                 ((CompoundButton) activity.findViewById(R.id.playerModeToggle)).performClick();
             });
@@ -418,10 +418,10 @@ public class MainSettingsThemeInstrumentedTest {
     }
 
     private void assertPersistedDrafts() {
-        assertEquals("su", prefs().getString("su_command", null));
-        assertEquals("yyyy/MM/dd", prefs().getString("date_format", null));
-        assertEquals(137, prefs().getInt("search_history_limit", -1));
-        assertTrue(prefs().getBoolean("player_open_activity", false));
+        assertEquals("su", prefs(context).getString("su_command", null));
+        assertEquals("yyyy/MM/dd", prefs(context).getString("date_format", null));
+        assertEquals(137, prefs(context).getInt("search_history_limit", -1));
+        assertTrue(prefs(context).getBoolean("player_open_activity", false));
     }
 
     private void assertSinglePageScroll(int tab) {
@@ -545,8 +545,6 @@ public class MainSettingsThemeInstrumentedTest {
     private MaterialToolbar toolbar() { return activity.findViewById(R.id.settingsToolbar); }
     private ViewPager2 pager() { return activity.findViewById(R.id.settingsPager); }
     private BottomNavigationView nav() { return activity.findViewById(R.id.settingsBottomNav); }
-    private SharedPreferences prefs() { return PreferenceManager.getDefaultSharedPreferences(context); }
-    private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
 
     private static TextView shownText(View view, CharSequence text) {
         if (view instanceof TextView label && label.isShown() && text.toString().contentEquals(label.getText())) {

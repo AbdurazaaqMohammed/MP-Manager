@@ -11,7 +11,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -43,6 +42,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.viewer.image.DrawablePreviewDialog;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * DrawablePreviewDialog (Wave E): builder-context main and XML-source
@@ -79,7 +79,7 @@ public class DrawablePreviewDialogInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "drawable-preview-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -151,9 +151,9 @@ public class DrawablePreviewDialogInstrumentedTest {
             Button share = dialog.findViewById(R.id.drawableShareBtn);
             return background != null && xml != null && share != null
                     && background.isLaidOut() && xml.isLaidOut() && share.isLaidOut()
-                    && background.getHeight() >= dp48()
-                    && xml.getHeight() >= dp48()
-                    && share.getHeight() >= dp48();
+                    && background.getHeight() >= dp48(context)
+                    && xml.getHeight() >= dp48(context)
+                    && share.getHeight() >= dp48(context);
         }, "Action buttons at least 48dp");
 
         TextView info = dialog.findViewById(R.id.drawablePreviewInfo);
@@ -180,7 +180,7 @@ public class DrawablePreviewDialogInstrumentedTest {
             assertTrue("Default chip starts selected", defaultChip.isSelected());
             assertFalse("Pressed chip starts unselected", pressedChip.isSelected());
         });
-        pollUntil(() -> defaultChip.isLaidOut() && defaultChip.getHeight() >= dp48(),
+        pollUntil(() -> defaultChip.isLaidOut() && defaultChip.getHeight() >= dp48(context),
                 "State chips at least 48dp");
 
         instrumentation.runOnMainSync(() -> assertTrue("Pressed chip click handled",
@@ -223,8 +223,8 @@ public class DrawablePreviewDialogInstrumentedTest {
                     && clip.getItemAt(0).getText().toString().contains("<shape");
         }, "XML copied to the clipboard");
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void viewSourceShortCircuitsXmlDialog() throws Exception {
@@ -248,21 +248,8 @@ public class DrawablePreviewDialogInstrumentedTest {
                 pollByTitle(context.getString(
                         R.string.drawable_preview_xml_title, FILE_NAME), 1) == null);
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
-    }
-
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
-    private NestedScrollView climbScroll(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor instanceof NestedScrollView found) return found;
-            cursor = (View) cursor.getParent();
-        }
-        return null;
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     private void assertAppFontOnMain(TextView view, String role) throws Exception {
@@ -299,46 +286,6 @@ public class DrawablePreviewDialogInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private TextView findTextContaining(View root, String needle) {
-        if (needle == null || needle.isEmpty()) return null;
-        for (TextView text : all(root, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) {
-                return text;
-            }
-        }
-        return null;
-    }
-
     private TextView findTextExact(View root, String text) {
         if (text == null) return null;
         for (TextView view : all(root, TextView.class)) {
@@ -347,19 +294,5 @@ public class DrawablePreviewDialogInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

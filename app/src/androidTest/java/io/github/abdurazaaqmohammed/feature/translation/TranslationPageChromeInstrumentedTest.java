@@ -42,8 +42,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
@@ -52,6 +50,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode page chrome (Wave E, guarded modder tree, page only):
@@ -137,7 +136,7 @@ public class TranslationPageChromeInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue(translationPrefs.edit()
                 .remove("translation_filter_non_translatable")
                 .remove("translation_last_filter").commit()));
-        resetFixture();
+        resetFixture(fixtureDir, fixtureFile, fixtureJson);
     }
 
     @After public void tearDown() throws Exception {
@@ -173,9 +172,9 @@ public class TranslationPageChromeInstrumentedTest {
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
                 BuiltInThemes.BLACK_ID}) {
             openHost(theme);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertEquals("Loaded count", 30, n);
-            pollSubtitleExact("0/30", 15_000);
+            pollSubtitleExact(host, instrumentation, "0/30", 15_000);
 
             instrumentation.runOnMainSync(() -> {
                 assertEquals("Requested theme applied", theme,
@@ -247,7 +246,7 @@ public class TranslationPageChromeInstrumentedTest {
 
     @Test public void rowStateColorsResolveThemeTokens() throws Exception {
         openHost(BuiltInThemes.DARK_ID);
-        assertEquals("Loaded count", 30, pollLoaded());
+        assertEquals("Loaded count", 30, pollLoaded(host, instrumentation));
         pollRow48(0);
         RecyclerView.ViewHolder holder = rowAt(0);
         int[] dashColor = {-1};
@@ -311,9 +310,9 @@ public class TranslationPageChromeInstrumentedTest {
         try {
             awaitFontScale(1.3f);
             openHost(BuiltInThemes.DARK_ID);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertEquals("Loaded count at large font", 30, n);
-            pollSubtitleExact("0/30", 15_000);
+            pollSubtitleExact(host, instrumentation, "0/30", 15_000);
 
             pollRow48(0);
             pollBottomButton48(R.id.btn_select_all);
@@ -364,7 +363,7 @@ public class TranslationPageChromeInstrumentedTest {
                 instrumentation.removeMonitor(monitor);
             }
             instrumentation.waitForIdleSync();
-            int restoredCount = pollLoaded();
+            int restoredCount = pollLoaded(host, instrumentation);
             assertEquals("Loaded count after recreation", 30, restoredCount);
             pollFirstVisible(settledFirst, 15_000);
             instrumentation.runOnMainSync(() -> {
@@ -423,48 +422,6 @@ public class TranslationPageChromeInstrumentedTest {
         }
         fail("Timed out waiting for row holder at " + position);
         return null;
-    }
-
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
-    }
-
-    private void pollSubtitleExact(String expected, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-            });
-            if (expected.equals(last[0])) return;
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for subtitle " + expected + "; last=" + last[0]);
     }
 
     private void pollBottomButton48(int resId) throws Exception {
@@ -614,11 +571,6 @@ public class TranslationPageChromeInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private void resetFixture() throws Exception {
-        if (!fixtureDir.isDirectory()) Files.createDirectories(fixtureDir.toPath());
-        Files.write(fixtureFile.toPath(), fixtureJson.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String buildFixtureJson() {

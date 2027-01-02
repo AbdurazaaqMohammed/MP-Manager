@@ -10,7 +10,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.graphics.Color;
 import android.view.View;
@@ -47,6 +46,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * FilePickerDialog (Wave C/E shared surface): builder-context main, typed-path
@@ -87,7 +87,7 @@ public class FilePickerDialogInstrumentedTest {
                 .putInt("custom_picker_sort", 0)
                 .putBoolean("custom_picker_reverse", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "file-picker-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -159,13 +159,13 @@ public class FilePickerDialogInstrumentedTest {
             Button cancel = dialog.findViewById(android.R.id.button2);
             return refresh != null && sort != null && cancel != null
                     && refresh.isLaidOut() && sort.isLaidOut() && cancel.isLaidOut()
-                    && refresh.getHeight() >= dp48() && sort.getHeight() >= dp48()
-                    && cancel.getHeight() >= dp48();
+                    && refresh.getHeight() >= dp48(context) && sort.getHeight() >= dp48(context)
+                    && cancel.getHeight() >= dp48(context);
         }, "Picker header buttons and cancel at least 48dp");
         pollUntil(() -> {
             TextView name = findTextExact(dialog, "a.txt");
             return name != null && name.isLaidOut() && clickableAncestor(name) != null
-                    && clickableAncestor(name).getHeight() >= dp48();
+                    && clickableAncestor(name).getHeight() >= dp48(context);
         }, "Picker rows at least 48dp");
 
         TextView aFile = findTextExact(dialog, "a.txt");
@@ -177,7 +177,7 @@ public class FilePickerDialogInstrumentedTest {
         pollUntil(() -> picked.get() != null, "Selection delivered");
         assertEquals("Picked a.txt", new File(fixtureDir, "a.txt").getAbsolutePath(),
                 picked.get()[0]);
-        awaitDetached(dialog);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void sortDialogPersistsAndReorders() throws Exception {
@@ -200,7 +200,7 @@ public class FilePickerDialogInstrumentedTest {
             assertAppFont(sort.findViewById(android.R.id.button1), "sort OK");
             assertAppFont(sort.findViewById(android.R.id.button2), "sort cancel");
         });
-        pollUntil(() -> sizeRadio.isLaidOut() && sizeRadio.getHeight() >= dp48(),
+        pollUntil(() -> sizeRadio.isLaidOut() && sizeRadio.getHeight() >= dp48(context),
                 "Sort options at least 48dp");
 
         NestedScrollView scroll = climbScroll(sizeRadio);
@@ -216,8 +216,8 @@ public class FilePickerDialogInstrumentedTest {
 
         instrumentation.runOnMainSync(() -> sizeRadio.setChecked(true));
         pollUntil(() -> sizeRadio.isChecked(), "Size option checked");
-        clickButton(sort, android.R.id.button1);
-        awaitDetached(sort);
+        clickButton(instrumentation, sort, android.R.id.button1);
+        awaitDetached(instrumentation, sort);
         pollUntil(() -> prefs.getInt("custom_picker_sort", -1) == 1,
                 "Sort choice persisted to custom_picker_sort");
         pollUntil(() -> entryOrder(dialog).indexOf("a.txt") >= 0
@@ -226,8 +226,8 @@ public class FilePickerDialogInstrumentedTest {
                 "Smaller file sorts first after choosing size");
         assertNull("No selection from the sort leg", picked.get());
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
     }
 
     @Test public void typedPathNavigatesAndRejectsInvalid() throws Exception {
@@ -250,8 +250,8 @@ public class FilePickerDialogInstrumentedTest {
             input.setText(subDir.getAbsolutePath());
             input.setSelection(input.getText().length());
         });
-        clickButton(pathDialog, android.R.id.button1);
-        awaitDetached(pathDialog);
+        clickButton(instrumentation, pathDialog, android.R.id.button1);
+        awaitDetached(instrumentation, pathDialog);
         pollUntil(() -> subDir.getAbsolutePath().contentEquals(pathView.getText()),
                 "Picker navigates to the typed directory");
 
@@ -262,15 +262,15 @@ public class FilePickerDialogInstrumentedTest {
         assertNotNull("Typed-path dialog reshown", pathDialog2);
         EditText input2 = findEditText(pathDialog2);
         instrumentation.runOnMainSync(() -> input2.setText("/definitely-not-here-picker-probe"));
-        clickButton(pathDialog2, android.R.id.button1);
+        clickButton(instrumentation, pathDialog2, android.R.id.button1);
         Thread.sleep(800);
         assertNotNull("Invalid typed path keeps the subdialog open",
                 pollByTitle(context.getString(R.string.path), 5_000));
-        clickButton(pathDialog2, android.R.id.button2);
-        awaitDetached(pathDialog2);
+        clickButton(instrumentation, pathDialog2, android.R.id.button2);
+        awaitDetached(instrumentation, pathDialog2);
 
-        clickButton(dialog, android.R.id.button2);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
         assertNull("No selection from the typed-path leg", picked.get());
     }
 
@@ -314,33 +314,6 @@ public class FilePickerDialogInstrumentedTest {
         return null;
     }
 
-    private EditText findEditText(View root) {
-        List<EditText> edits = all(root, EditText.class);
-        return edits.isEmpty() ? null : edits.get(0);
-    }
-
-    private View clickableAncestor(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor.isClickable()) return cursor;
-            cursor = cursor.getParent() instanceof View parent ? parent : null;
-        }
-        return null;
-    }
-
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
-    private NestedScrollView climbScroll(View from) {
-        View cursor = from;
-        while (cursor != null) {
-            if (cursor instanceof NestedScrollView found) return found;
-            cursor = (View) cursor.getParent();
-        }
-        return null;
-    }
-
     private void assertAppFontOnMain(TextView view, String role) throws Exception {
         instrumentation.runOnMainSync(() -> assertAppFont(view, role));
     }
@@ -375,36 +348,6 @@ public class FilePickerDialogInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private TextView findTextExact(View root, String text) {
         if (text == null) return null;
         for (TextView view : all(root, TextView.class)) {
@@ -413,19 +356,5 @@ public class FilePickerDialogInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

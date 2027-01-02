@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -38,6 +37,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * HtmlViewerActivity dialogs (Wave E): the non-cancelable security warning
@@ -71,7 +71,7 @@ public class HtmlViewerDialogInstrumentedTest {
         prefsBefore = new HashMap<>(prefs.getAll());
         SharedPreferences hintPrefs = context.getSharedPreferences(HINT_PREFS, Context.MODE_PRIVATE);
         hintBefore = hintPrefs.contains(HINT_KEY) ? hintPrefs.getBoolean(HINT_KEY, false) : null;
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "html-viewer-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -130,7 +130,7 @@ public class HtmlViewerDialogInstrumentedTest {
         });
         assertButton48(dialog, android.R.id.button1);
         assertButton48(dialog, android.R.id.button2);
-        clickButton(dialog, android.R.id.button2);
+        clickButton(instrumentation, dialog, android.R.id.button2);
         pollUntil(() -> host.isFinishing() || host.isDestroyed(), "Cancel finishes the viewer");
     }
 
@@ -138,8 +138,8 @@ public class HtmlViewerDialogInstrumentedTest {
         launch();
         View dialog = pollByTitle(context.getString(R.string.html_warning_title), 30_000);
         assertNotNull("Security warning shown", dialog);
-        clickButton(dialog, android.R.id.button1);
-        awaitDetached(dialog);
+        clickButton(instrumentation, dialog, android.R.id.button1);
+        awaitDetached(instrumentation, dialog);
         pollUntil(() -> Boolean.TRUE.equals(readField(host, "warningAccepted")),
                 "Proceed sets warningAccepted");
         pollUntil(() -> {
@@ -189,8 +189,8 @@ public class HtmlViewerDialogInstrumentedTest {
         assertTrue("Scroll body respects the 55% cap (height=" + scroll.getHeight()
                         + ", cap=" + cap55 + ")",
                 scroll.getHeight() <= cap55 + 2);
-        clickButton(source, android.R.id.button1);
-        awaitDetached(source);
+        clickButton(instrumentation, source, android.R.id.button1);
+        awaitDetached(instrumentation, source);
     }
 
     private void launch() {
@@ -242,49 +242,11 @@ public class HtmlViewerDialogInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {
@@ -298,19 +260,5 @@ public class HtmlViewerDialogInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

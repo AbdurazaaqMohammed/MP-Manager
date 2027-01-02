@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -38,6 +37,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.util.io.RecycleBin;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * MainActivity dialog tail (Wave B): the Shizuku guide prompt and the
@@ -63,7 +63,7 @@ public class MainActivityDialogTailInstrumentedTest {
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefsBefore = new HashMap<>(prefs.getAll());
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "main-dialog-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),
@@ -133,7 +133,7 @@ public class MainActivityDialogTailInstrumentedTest {
         });
         assertButton48(dialog, android.R.id.button1);
         assertButton48(dialog, android.R.id.button2);
-        clickButton(dialog, android.R.id.button2);
+        clickButton(instrumentation, dialog, android.R.id.button2);
         awaitDetached(dialog);
     }
 
@@ -159,7 +159,7 @@ public class MainActivityDialogTailInstrumentedTest {
             assertAppFont(restore, "restore action");
         });
         assertButton48(item, android.R.id.button2);
-        clickButton(item, android.R.id.button2);
+        clickButton(instrumentation, item, android.R.id.button2);
         awaitDetached(item);
         assertFalse("Bin still has the entry after cancel",
                 RecycleBin.entries(host).isEmpty());
@@ -168,7 +168,7 @@ public class MainActivityDialogTailInstrumentedTest {
         showBinDialog();
         View list2 = pollByTitlePrefix(host.getString(R.string.recycle_bin), 30_000);
         assertNotNull("Recycle list dialog reshown", list2);
-        clickButton(list2, android.R.id.button3);
+        clickButton(instrumentation, list2, android.R.id.button3);
         View confirm = pollByTitle(host.getString(R.string.empty_recycle_bin), 30_000);
         assertNotNull("Empty-bin confirmation shown", confirm);
         instrumentation.runOnMainSync(() -> {
@@ -181,17 +181,17 @@ public class MainActivityDialogTailInstrumentedTest {
         });
         assertButton48(confirm, android.R.id.button1);
         assertButton48(confirm, android.R.id.button2);
-        clickButton(confirm, android.R.id.button2);
+        clickButton(instrumentation, confirm, android.R.id.button2);
         awaitDetached(confirm);
         assertFalse("Cancel keeps the bin entry", RecycleBin.entries(host).isEmpty());
 
         showBinDialog();
         View list3 = pollByTitlePrefix(host.getString(R.string.recycle_bin), 30_000);
         assertNotNull("Recycle list dialog reshown again", list3);
-        clickButton(list3, android.R.id.button3);
+        clickButton(instrumentation, list3, android.R.id.button3);
         View confirm2 = pollByTitle(host.getString(R.string.empty_recycle_bin), 30_000);
         assertNotNull("Empty-bin confirmation reshown", confirm2);
-        clickButton(confirm2, android.R.id.button1);
+        clickButton(instrumentation, confirm2, android.R.id.button1);
         awaitDetached(confirm2);
         pollUntil(() -> RecycleBin.entries(host).isEmpty(), "Bin emptied");
 
@@ -206,7 +206,7 @@ public class MainActivityDialogTailInstrumentedTest {
                     String.valueOf(message.getText()));
             assertAppFont(message, "empty message");
         });
-        clickButton(empty, android.R.id.button1);
+        clickButton(instrumentation, empty, android.R.id.button1);
         awaitDetached(empty);
     }
 
@@ -312,38 +312,11 @@ public class MainActivityDialogTailInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {
@@ -357,19 +330,5 @@ public class MainActivityDialogTailInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

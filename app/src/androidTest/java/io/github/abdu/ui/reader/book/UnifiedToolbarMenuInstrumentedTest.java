@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -31,6 +30,8 @@ import io.github.abdu.feature.epub.EpubFixtures;
 import io.github.abdu.domain.reader.settings.ReaderPrefs;
 import io.github.abdu.domain.reader.settings.ReaderSettingsRepository;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Regression for the disappearing toolbar buttons: the menu must survive
@@ -61,7 +62,7 @@ public class UnifiedToolbarMenuInstrumentedTest {
     @Test
     public void toolbarMenuSurvivesLoadWithThemeAndSettings() throws Exception {
         File epub = EpubFixtures.nestedBook(context.getCacheDir());
-        UnifiedReaderActivity activity = launch(epub);
+        UnifiedReaderActivity activity = launch(activities, context, instrumentation, epub);
         await(() -> onMain(() -> field(activity, "engine")) != null, "engine open", 30_000);
         Thread.sleep(800);
 
@@ -96,18 +97,6 @@ public class UnifiedToolbarMenuInstrumentedTest {
                 "settings dialog shown", 15_000);
         View done = awaitView(() -> findDialogButton(), "settings done button", 10_000);
         instrumentation.runOnMainSync(done::performClick);
-    }
-
-    private UnifiedReaderActivity launch(File file) {
-        UnifiedReaderActivity activity = (UnifiedReaderActivity) instrumentation.startActivitySync(
-                new Intent(context, UnifiedReaderActivity.class)
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_PATH, file.getAbsolutePath())
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_NAME, file.getName())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                                | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
-        activities.add(activity);
-        assertNotNull("Unified reader launched", activity);
-        return activity;
     }
 
     private View findByContentDescription(Activity activity, String description) {

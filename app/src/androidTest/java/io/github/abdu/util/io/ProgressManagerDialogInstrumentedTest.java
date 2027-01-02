@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -28,7 +27,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,6 +36,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.io.ProgressManager;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * ProgressManager dialogs (shared infra): builder-context construction of
@@ -71,7 +70,7 @@ public class ProgressManagerDialogInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         fontFile = new File(context.getFilesDir(), "progress-manager-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             java.nio.file.Files.copy(input, fontFile.toPath(),
@@ -126,8 +125,8 @@ public class ProgressManagerDialogInstrumentedTest {
             View cancel = root.findViewById(R.id.cancelButton);
             return hide != null && pause != null && cancel != null
                     && hide.isLaidOut() && pause.isLaidOut() && cancel.isLaidOut()
-                    && hide.getHeight() >= dp48() && pause.getHeight() >= dp48()
-                    && cancel.getHeight() >= dp48();
+                    && hide.getHeight() >= dp48(context) && pause.getHeight() >= dp48(context)
+                    && cancel.getHeight() >= dp48(context);
         }, "Progress buttons at least 48dp");
     }
 
@@ -151,11 +150,11 @@ public class ProgressManagerDialogInstrumentedTest {
             Button negative = confirm.findViewById(android.R.id.button2);
             return positive != null && negative != null
                     && positive.isLaidOut() && negative.isLaidOut()
-                    && positive.getHeight() >= dp48() && negative.getHeight() >= dp48();
+                    && positive.getHeight() >= dp48(context) && negative.getHeight() >= dp48(context);
         }, "Confirm buttons at least 48dp");
 
-        clickButton(confirm, android.R.id.button2);
-        awaitDetached(confirm);
+        clickButton(instrumentation, confirm, android.R.id.button2);
+        awaitDetached(instrumentation, confirm);
         pollUntil(() -> !isCancelled(), "Keep-waiting leaves the operation running");
         assertTrue("Progress dialog still up after keep-waiting",
                 findProgressRoot("probe-confirm") != null);
@@ -165,8 +164,8 @@ public class ProgressManagerDialogInstrumentedTest {
         View confirmAgain = pollByTitle(
                 context.getString(R.string.progress_cancel_confirm), 30_000);
         assertNotNull("Cancel confirmation reshown", confirmAgain);
-        clickButton(confirmAgain, android.R.id.button1);
-        awaitDetached(confirmAgain);
+        clickButton(instrumentation, confirmAgain, android.R.id.button1);
+        awaitDetached(instrumentation, confirmAgain);
         pollUntil(this::isCancelled, "Confirming cancel cancels the operation");
     }
 
@@ -250,10 +249,6 @@ public class ProgressManagerDialogInstrumentedTest {
         }
     }
 
-    private int dp48() {
-        return Math.round(48 * context.getResources().getDisplayMetrics().density);
-    }
-
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -282,49 +277,5 @@ public class ProgressManagerDialogInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

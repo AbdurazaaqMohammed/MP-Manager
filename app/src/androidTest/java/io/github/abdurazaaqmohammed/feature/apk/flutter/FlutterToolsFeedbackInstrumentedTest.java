@@ -7,8 +7,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
-import android.os.SystemClock;
 import android.view.View;
 import android.widget.TextView;
 
@@ -21,7 +19,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -32,6 +29,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * FlutterToolsDialog feedback routing: every former
@@ -65,7 +63,7 @@ public class FlutterToolsFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         bogusLib = new File(context.getCacheDir(), "probe-libflutter.so");
         Files.writeString(bogusLib.toPath(), "not an elf library", StandardCharsets.UTF_8);
         instrumentation.runOnMainSync(AppFont::invalidate);
@@ -103,7 +101,7 @@ public class FlutterToolsFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
+        pollUntil(instrumentation, () -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void patchLibraryFailureShowsFeedback() throws Exception {
@@ -117,8 +115,8 @@ public class FlutterToolsFeedbackInstrumentedTest {
                 throw new RuntimeException(e);
             }
         });
-        pollUntil(() -> findTextContainingInHost("Patch failed:") != null
-                        || findTextContainingInHost("Error:") != null,
+        pollUntil(instrumentation, () -> findTextContainingInHost(host, "Patch failed:") != null
+                        || findTextContainingInHost(host, "Error:") != null,
                 "Patch failure feedback shown");
     }
 
@@ -130,44 +128,5 @@ public class FlutterToolsFeedbackInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private TextView findTextContainingInHost(String needle) {
-        View decor = host.getWindow().getDecorView();
-        for (TextView candidate : all(decor, TextView.class)) {
-            if (candidate.getText() != null
-                    && candidate.getText().toString().contains(needle)) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
-    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        while (SystemClock.uptimeMillis() < deadline) {
-            boolean[] ok = {false};
-            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-            if (ok[0]) return;
-            Thread.sleep(120);
-        }
-        boolean[] ok = {false};
-        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-        assertTrue(what, ok[0]);
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

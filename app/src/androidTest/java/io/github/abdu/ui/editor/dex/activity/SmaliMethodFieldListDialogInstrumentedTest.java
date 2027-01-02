@@ -1,6 +1,5 @@
 package io.github.abdu.ui.editor.dex.activity;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -9,7 +8,6 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -18,7 +16,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.widget.SwitchCompat;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.widget.NestedScrollView;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -40,7 +37,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,6 +51,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SmaliMethodFieldListFragment tail (Wave E): nav-menu preferences dialog
@@ -91,7 +88,7 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
                 .putString("su_command", "/system/bin/false")
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false).commit();
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         navPrefs = context.getSharedPreferences("smali_nav_menu_prefs", Context.MODE_PRIVATE);
         navPrefs.edit().clear().commit();
 
@@ -190,10 +187,10 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
             boolean sawCopySignature = false;
             boolean sawFindUsages = false;
             for (TextView text : all(popup, TextView.class)) {
-                if (hostString(R.string.copy_method_signature).contentEquals(text.getText())) {
+                if (hostString(activity, R.string.copy_method_signature).contentEquals(text.getText())) {
                     sawCopySignature = true;
                 }
-                if (hostString(R.string.find_usages).contentEquals(text.getText())) {
+                if (hostString(activity, R.string.find_usages).contentEquals(text.getText())) {
                     sawFindUsages = true;
                 }
             }
@@ -206,7 +203,7 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
 
         // Nav-menu preferences: cancel keeps prefs, OK persists the toggle.
         openNavPrefs(fragment);
-        View dialog = pollByTitle(hostString(R.string.nav_menu_title), 30_000);
+        View dialog = pollByTitle(hostString(activity, R.string.nav_menu_title), 30_000);
         assertNotNull("Nav prefs dialog shown", dialog);
         pollNavRows(dialog);
         instrumentation.runOnMainSync(() -> {
@@ -217,24 +214,24 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
                     activity.getResources().getDisplayMetrics().heightPixels * 0.55f);
             assertTrue("Nav scroll stays within the 55% cap",
                     scrolls.get(0).getHeight() <= cap55);
-            View row = firstSwitchRow(dialog, hostString(R.string.find_usages));
+            View row = firstSwitchRow(dialog, hostString(activity, R.string.find_usages));
             assertTrue("Switch row keeps 48dp", row.getHeight() >= dp(48));
         });
         toggleFirstFindUsagesRow(dialog);
-        clickButton(dialog, android.R.id.button2); // Cancel
+        clickButton(instrumentation, dialog, android.R.id.button2); // Cancel
         awaitDetached(dialog);
         assertFalse("Cancel leaves pref untouched (still default true)",
                 navPrefs.contains("nav_class_find_usages")
                         && !navPrefs.getBoolean("nav_class_find_usages", true));
 
         openNavPrefs(fragment);
-        View dialog2 = pollByTitle(hostString(R.string.nav_menu_title), 30_000);
+        View dialog2 = pollByTitle(hostString(activity, R.string.nav_menu_title), 30_000);
         assertNotNull("Nav prefs dialog reshown", dialog2);
         pollNavRows(dialog2);
         toggleFirstFindUsagesRow(dialog2);
         assertButton48(dialog2, android.R.id.button1);
         assertButton48(dialog2, android.R.id.button2);
-        clickButton(dialog2, android.R.id.button1); // OK
+        clickButton(instrumentation, dialog2, android.R.id.button1); // OK
         awaitDetached(dialog2);
         pollUntil(() -> !navPrefs.getBoolean("nav_class_find_usages", true),
                 "OK persists nav_class_find_usages=false");
@@ -294,12 +291,6 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private Toolbar fragmentToolbar(SmaliMethodFieldListFragment fragment) {
-        List<Toolbar> toolbars = all(fragment.getView(), Toolbar.class);
-        assertFalse("Fragment toolbar present", toolbars.isEmpty());
-        return toolbars.get(0);
-    }
-
     private void pollNavRows(View dialog) throws Exception {
         pollUntil(() -> !all(dialog, SwitchCompat.class).isEmpty()
                 && firstSwitchRowQuiet(dialog) != null
@@ -309,7 +300,7 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
 
     private void toggleFirstFindUsagesRow(View dialog) throws Exception {
         instrumentation.runOnMainSync(() -> {
-            View row = firstSwitchRow(dialog, hostString(R.string.find_usages));
+            View row = firstSwitchRow(dialog, hostString(activity, R.string.find_usages));
             assertTrue("Row click handled", row.performClick());
         });
         instrumentation.waitForIdleSync();
@@ -317,7 +308,7 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
 
     private View firstSwitchRowQuiet(View dialog) {
         try {
-            return firstSwitchRow(dialog, hostString(R.string.find_usages));
+            return firstSwitchRow(dialog, hostString(activity, R.string.find_usages));
         } catch (AssertionError e) {
             return null;
         }
@@ -336,25 +327,6 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
             }
         }
         throw new AssertionError("Label not found: " + label);
-    }
-
-    private boolean hasSwitch(View row) {
-        return !all(row, SwitchCompat.class).isEmpty();
-    }
-
-    private boolean rowTextContains(View row, String needle) {
-        for (TextView text : all(row, TextView.class)) {
-            if (text.getText() != null && text.getText().toString().contains(needle)) return true;
-        }
-        return false;
-    }
-
-    private List<RecyclerView> recyclerViews(View root) {
-        return all(root, RecyclerView.class);
-    }
-
-    private String hostString(int res) {
-        return activity.getString(res);
     }
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
@@ -378,7 +350,7 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
                 if (ownerActivity(root) != activity || !root.isShown() || !root.isLaidOut()
                         || root == activity.getWindow().peekDecorView()) continue;
                 for (TextView text : all(root, TextView.class)) {
-                    if (text.getText() != null && hostString(R.string.copy_method_signature)
+                    if (text.getText() != null && hostString(activity, R.string.copy_method_signature)
                             .contentEquals(text.getText())) return root;
                 }
             }
@@ -412,38 +384,11 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         pollUntil(() -> {
             View button = dialog.findViewById(id);
             return button != null && button.getHeight() >= dp(48) && isAppFont((TextView) button);
         }, "Button keeps 48dp + app font: " + id);
-    }
-
-    private boolean isAppFont(TextView view) {
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        if (font == null || view == null) return false;
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        return android.graphics.Typeface.create(font, style).equals(actual);
-    }
-
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
     }
 
     private int dp(int value) {
@@ -457,19 +402,5 @@ public class SmaliMethodFieldListDialogInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 }

@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Paint;
 import android.graphics.pdf.PdfDocument;
 import android.os.SystemClock;
@@ -41,6 +40,7 @@ import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdu.ui.reader.pdf.PdfHighlightOverlay;
 import io.github.abdu.ui.reader.pdf.PdfZoomImageView;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * PDF word selection quote: long-press on a known drawn word hit-tests via
@@ -80,7 +80,7 @@ public class PdfSelectionQuoteInstrumentedTest {
 
     @Test
     public void longPressWordSavesQuoteWithRectAndHighlights() throws Exception {
-        UnifiedReaderActivity activity = launch(pdfFile);
+        UnifiedReaderActivity activity = launch(activities, context, instrumentation, pdfFile);
         await(() -> {
             PdfPageEngine engine = pdfEngine(activity);
             return engine != null && engine.hasPageTexts();
@@ -259,25 +259,6 @@ public class PdfSelectionQuoteInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private View findDialogButton() {
-        for (View root : WindowInspector.getGlobalWindowViews()) {
-            View button = root.findViewById(android.R.id.button1);
-            if (button != null && button.isShown()) return button;
-        }
-        return null;
-    }
-
-    private UnifiedReaderActivity launch(File file) {
-        UnifiedReaderActivity activity = (UnifiedReaderActivity) instrumentation.startActivitySync(
-                new Intent(context, UnifiedReaderActivity.class)
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_PATH, file.getAbsolutePath())
-                        .putExtra(UnifiedReaderActivity.EXTRA_FILE_NAME, file.getName())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
-        activities.add(activity);
-        assertNotNull("Unified reader launched", activity);
-        return activity;
     }
 
     private <T> T onMain(Value<T> value) {

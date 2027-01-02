@@ -40,14 +40,13 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.ui.common.views.ColorWheelView;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Real color subdialogs on the gallery host, using unsaved in-memory theme drafts. */
 @SdkSuppress(minSdkVersion = 29)
@@ -197,7 +196,7 @@ public class ThemeColorEditorInstrumentedTest {
     private View openColor() throws Exception {
         instrumentation.runOnMainSync(() -> assertTrue(primaryChip.performClick()));
         colorRoot = awaitWindow(true);
-        settle(colorRoot);
+        settle(instrumentation, colorRoot);
         return colorRoot;
     }
 
@@ -260,7 +259,7 @@ public class ThemeColorEditorInstrumentedTest {
 
     private void setHex(View root, String text) throws Exception {
         instrumentation.runOnMainSync(() -> find(root, TextInputLayout.class).getEditText().setText(text));
-        settle(root);
+        settle(instrumentation, root);
     }
 
     private void clickAction(View root, int id) {
@@ -307,16 +306,8 @@ public class ThemeColorEditorInstrumentedTest {
         primaryChip = null;
     }
 
-    private void settle(View root) throws Exception {
-        CountDownLatch frames = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> root.postOnAnimation(() ->
-                root.postOnAnimation(frames::countDown)));
-        assertTrue("Dialog frames settle", frames.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
-    }
-
     private void capture(View root, String name) throws Exception {
-        settle(root);
+        settle(instrumentation, root);
         instrumentation.getUiAutomation().waitForIdle(250, 3000);
         Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
         assertNotNull(screenshot);

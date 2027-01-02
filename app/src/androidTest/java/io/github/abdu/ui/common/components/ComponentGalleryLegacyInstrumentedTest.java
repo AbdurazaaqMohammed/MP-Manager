@@ -32,12 +32,12 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Locale;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /** Minimum-SDK-safe review: no WindowInspector, LocaleList or palette-loader requirement. */
 public class ComponentGalleryLegacyInstrumentedTest {
@@ -68,7 +68,7 @@ public class ComponentGalleryLegacyInstrumentedTest {
                 activity = (ComponentGalleryActivity) instrumentation.startActivitySync(
                         new Intent(context, ComponentGalleryActivity.class)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-                awaitFrame();
+                awaitFrame(activity, instrumentation);
                 int surface = MaterialColors.getColor(activity,
                         com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
                 TextInputLayout field = (TextInputLayout) activity.findTagged("gallery_name");
@@ -135,7 +135,7 @@ public class ComponentGalleryLegacyInstrumentedTest {
             activity = (ComponentGalleryActivity) instrumentation.startActivitySync(
                     new Intent(context, ComponentGalleryActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
             assertEquals(1.3f, activity.getResources().getConfiguration().fontScale, .01f);
             assertEquals(View.LAYOUT_DIRECTION_RTL,
                     activity.getWindow().getDecorView().getLayoutDirection());
@@ -172,7 +172,7 @@ public class ComponentGalleryLegacyInstrumentedTest {
             instrumentation.runOnMainSync(() -> name.getEditText().setText("Legacy draft"));
             capturePages(theme);
             instrumentation.runOnMainSync(activity::showInputSample);
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
             AlertDialog dialog = activity.lastDialog();
             assertTrue(dialog.isShowing());
             TextInputLayout input = dialog.getWindow().getDecorView()
@@ -198,7 +198,7 @@ public class ComponentGalleryLegacyInstrumentedTest {
                 instrumentation.runOnMainSync(activity::recreate);
                 activity = (ComponentGalleryActivity) monitor.waitForActivityWithTimeout(5000);
                 assertNotNull("Recreation completes", activity);
-                awaitFrame();
+                awaitFrame(activity, instrumentation);
                 assertEquals("Legacy draft", activity.captureState().getString("name"));
                 assertEquals(1.3f, activity.getResources().getConfiguration().fontScale, .01f);
                 assertEquals(View.LAYOUT_DIRECTION_RTL,
@@ -217,7 +217,7 @@ public class ComponentGalleryLegacyInstrumentedTest {
             save(theme + "_page" + page++, false);
             int before = scroll.getScrollY();
             instrumentation.runOnMainSync(() -> scroll.scrollBy(0, Math.max(1, scroll.getHeight() * 4 / 5)));
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
             if (before == scroll.getScrollY()) break;
             assertTrue("Scrolling terminates", page < 40);
         }
@@ -228,12 +228,12 @@ public class ComponentGalleryLegacyInstrumentedTest {
         String draft = activity.captureState().getString("name");
         for (int sample : new int[]{0, 2, 3, 4}) {
             instrumentation.runOnMainSync(() -> activity.findTagged("gallery_dialogs").performClick());
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
             AlertDialog picker = activity.lastDialog();
             instrumentation.runOnMainSync(() -> picker.getListView().performItemClick(
                     picker.getListView().getChildAt(sample), sample,
                     picker.getListView().getAdapter().getItemId(sample)));
-            awaitFrame();
+            awaitFrame(activity, instrumentation);
             AlertDialog overlay = activity.lastDialog();
             assertTrue("Sample opens: " + sample, overlay.isShowing());
             save(theme + "_overlay_" + sample, true);
@@ -246,9 +246,9 @@ public class ComponentGalleryLegacyInstrumentedTest {
         View popup = activity.findTagged("gallery_popup");
         instrumentation.runOnMainSync(() -> popup.requestRectangleOnScreen(
                 new android.graphics.Rect(0, 0, popup.getWidth(), popup.getHeight()), true));
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         instrumentation.runOnMainSync(popup::performClick);
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         instrumentation.getUiAutomation().waitForIdle(200, 5000);
         AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
         assertNotNull("Popup accessibility window", root);
@@ -261,7 +261,7 @@ public class ComponentGalleryLegacyInstrumentedTest {
         assertTrue("Accessibility click selects the real popup row",
                 action.performAction(AccessibilityNodeInfo.ACTION_CLICK));
         instrumentation.waitForIdleSync();
-        awaitFrame();
+        awaitFrame(activity, instrumentation);
         assertEquals("Popup selection preserves draft", draft, activity.captureState().getString("name"));
     }
 
@@ -293,14 +293,6 @@ public class ComponentGalleryLegacyInstrumentedTest {
         } finally {
             bitmap.recycle();
         }
-    }
-
-    private void awaitFrame() throws Exception {
-        CountDownLatch drawn = new CountDownLatch(1);
-        instrumentation.runOnMainSync(() -> activity.getWindow().getDecorView()
-                .postOnAnimation(() -> activity.getWindow().getDecorView().postOnAnimation(drawn::countDown)));
-        assertTrue("Frame completed", drawn.await(5, TimeUnit.SECONDS));
-        instrumentation.waitForIdleSync();
     }
 
     private void close() {

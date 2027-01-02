@@ -33,6 +33,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * SQLite row-form editor (§8.154, #162 row-form residue): builder-context
@@ -113,7 +114,7 @@ public class SqliteRowFormInstrumentedTest {
                 context.getString(R.string.sqlite_null_checkbox),
                 noteNullBox.getText().toString());
         int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
-        pollHeightAtLeast(noteNullBox, min48, 10_000);
+        pollHeightAtLeast(instrumentation, noteNullBox, min48, 10_000);
 
         instrumentation.runOnMainSync(() -> {
             nameField.getEditText().setText("linus");
@@ -194,7 +195,7 @@ public class SqliteRowFormInstrumentedTest {
         int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
         View cancel = menu.findViewById(android.R.id.button2);
         assertNotNull("Menu Cancel button present", cancel);
-        pollHeightAtLeast(cancel, min48, 10_000);
+        pollHeightAtLeast(instrumentation, cancel, min48, 10_000);
 
         // Copy JSON dispatch: clipboard receives the row JSON, menu dismisses.
         int copyPosition = items.indexOf(context.getString(R.string.sqlite_copy_json));
@@ -265,7 +266,7 @@ public class SqliteRowFormInstrumentedTest {
                 context.getString(R.string.sqlite_delete_row_confirm),
                 message.getText().toString());
         int min48 = Math.round(48 * host.getResources().getDisplayMetrics().density);
-        pollHeightAtLeast(confirm.findViewById(android.R.id.button1), min48, 10_000);
+        pollHeightAtLeast(instrumentation, confirm.findViewById(android.R.id.button1), min48, 10_000);
         clickButton(confirm, android.R.id.button2);
         assertTrue("Confirmation dismissed on Cancel",
                 pollDialog(context.getString(R.string.sqlite_delete_row), 5_000) == null);
@@ -559,20 +560,6 @@ public class SqliteRowFormInstrumentedTest {
 
     private TextView findLabel(View dialog, String columnNamePart) {
         return findTextViewStartingWith(dialog, columnNamePart + " ·");
-    }
-
-    private void pollHeightAtLeast(View view, int minPx, long timeoutMs)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        int seen = 0;
-        while (SystemClock.uptimeMillis() < deadline) {
-            AtomicReference<Integer> current = new AtomicReference<>(0);
-            instrumentation.runOnMainSync(() -> current.set(view.getHeight()));
-            seen = current.get();
-            if (seen >= minPx) return;
-            Thread.sleep(200);
-        }
-        throw new AssertionError("Height " + seen + " < " + minPx);
     }
 
     private void pollDatabaseRow(String name, String note, long timeoutMs)

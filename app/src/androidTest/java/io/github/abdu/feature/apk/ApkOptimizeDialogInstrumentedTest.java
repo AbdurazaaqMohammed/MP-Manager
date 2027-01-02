@@ -11,7 +11,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,7 +35,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,6 +53,7 @@ import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.common.util.UIHelper;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Optimize APK dialog (Wave C/E, #257 intake): BaseDialog construction
@@ -97,7 +96,7 @@ public class ApkOptimizeDialogInstrumentedTest {
         }
         // MainActivity redirects to the All-files-access settings page
         // without this grant, detaching any dialog shown from it.
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
                 .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
         AppFont.invalidate();
@@ -220,7 +219,7 @@ public class ApkOptimizeDialogInstrumentedTest {
                 }
             });
 
-            clickButton(dialog, android.R.id.button2);
+            clickButton(instrumentation, dialog, android.R.id.button2);
             awaitDetached(dialog);
             closeHost();
         }
@@ -278,7 +277,7 @@ public class ApkOptimizeDialogInstrumentedTest {
         assertButton48(editor, android.R.id.button3);
 
         // Add leg: MpFields field, appends and sorts; duplicates ignored.
-        clickButton(editor, android.R.id.button3);
+        clickButton(instrumentation, editor, android.R.id.button3);
         View add = pollByTitle(host.getString(R.string.add), 30_000);
         assertNotNull("Add-entry dialog shown", add);
         instrumentation.runOnMainSync(() -> {
@@ -293,7 +292,7 @@ public class ApkOptimizeDialogInstrumentedTest {
             fields.get(0).getEditText().setText("  zzz_new_entry.txt  ");
         });
         assertButton48(add, android.R.id.button1);
-        clickButton(add, android.R.id.button1);
+        clickButton(instrumentation, add, android.R.id.button1);
         awaitDetached(add);
         pollUntil(() -> rowTexts(editor).contains("zzz_new_entry.txt"),
                 "Added entry appears, trimmed and sorted last");
@@ -301,13 +300,13 @@ public class ApkOptimizeDialogInstrumentedTest {
                 assertEquals("Entry count after add", 3, rowTexts(editor).size()));
 
         // Adding the same entry again is a no-op.
-        clickButton(editor, android.R.id.button3);
+        clickButton(instrumentation, editor, android.R.id.button3);
         View addAgain = pollByTitle(host.getString(R.string.add), 30_000);
         assertNotNull("Add-entry dialog shown again", addAgain);
         instrumentation.runOnMainSync(() ->
                 all(addAgain, TextInputLayout.class).get(0).getEditText()
                         .setText("zzz_new_entry.txt"));
-        clickButton(addAgain, android.R.id.button1);
+        clickButton(instrumentation, addAgain, android.R.id.button1);
         awaitDetached(addAgain);
         instrumentation.runOnMainSync(() -> {
             List<String> rows = rowTexts(editor);
@@ -322,7 +321,7 @@ public class ApkOptimizeDialogInstrumentedTest {
                 host.getString(R.string.files_to_delete_reset_confirm), 30_000);
         assertNotNull("Reset confirm shown", resetConfirm);
         assertConfirmChrome(resetConfirm, "reset confirm");
-        clickButton(resetConfirm, android.R.id.button2);
+        clickButton(instrumentation, resetConfirm, android.R.id.button2);
         awaitDetached(resetConfirm);
         instrumentation.runOnMainSync(() -> assertEquals(
                 "Cancel leaves entries untouched",
@@ -345,7 +344,7 @@ public class ApkOptimizeDialogInstrumentedTest {
         resetConfirm = pollByMessage(
                 host.getString(R.string.files_to_delete_reset_confirm), 30_000);
         assertNotNull("Reset confirm shown again", resetConfirm);
-        clickButton(resetConfirm, android.R.id.button1);
+        clickButton(instrumentation, resetConfirm, android.R.id.button1);
         awaitDetached(resetConfirm);
         Set<String> defaults = new HashSet<>(Arrays.asList(
                 ApkOptimizer.DEFAULT_FILES_TO_DELETE));
@@ -360,7 +359,7 @@ public class ApkOptimizeDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue(
                 "Reset list scrolls internally beyond its bounded height",
                 firstList(editor).canScrollVertically(1)));
-        clickButton(editor, android.R.id.button1);
+        clickButton(instrumentation, editor, android.R.id.button1);
         awaitDetached(editor);
         assertEquals("Save writes the reset set",
                 defaults, prefs.getStringSet("filesToDelete", Set.of()));
@@ -377,7 +376,7 @@ public class ApkOptimizeDialogInstrumentedTest {
 
         instrumentation.runOnMainSync(() ->
                 check(dialog, R.id.deep_optimize).performClick());
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         awaitDetached(dialog);
 
         View confirm = pollByTitle(host.getString(R.string.deep_optimize), 30_000);
@@ -389,7 +388,7 @@ public class ApkOptimizeDialogInstrumentedTest {
                     String.valueOf(message.getText()));
         });
         assertConfirmChrome(confirm, "deep warning");
-        clickButton(confirm, android.R.id.button2);
+        clickButton(instrumentation, confirm, android.R.id.button2);
         awaitDetached(confirm);
         assertTrue("Optimize dialog stays closed after cancel",
                 pollByTitle(host.getString(R.string.opt), 2_000) == null);
@@ -523,15 +522,6 @@ public class ApkOptimizeDialogInstrumentedTest {
         assertFalse("Dialog dismissed", attached[0]);
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] ready = {false};
@@ -621,16 +611,6 @@ public class ApkOptimizeDialogInstrumentedTest {
         return android.graphics.Typeface.create(font, style).equals(actual);
     }
 
-    private void assertAppFont(TextView view, String role) {
-        assertNotNull("View present for " + role, view);
-        android.graphics.Typeface font = AppFont.typeface(view.getContext());
-        assertNotNull("Custom app font loaded for " + role, font);
-        android.graphics.Typeface actual = view.getTypeface();
-        int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
-        assertEquals("App font applied to " + role,
-                android.graphics.Typeface.create(font, style), actual);
-    }
-
     private int dp(int value) {
         return Math.round(value * host.getResources().getDisplayMetrics().density);
     }
@@ -653,20 +633,6 @@ public class ApkOptimizeDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

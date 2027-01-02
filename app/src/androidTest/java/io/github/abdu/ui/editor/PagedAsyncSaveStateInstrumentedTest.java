@@ -4,7 +4,6 @@ import io.github.abdu.ui.editor.text.PagedTextEditorActivity;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import android.app.Activity;
 import android.app.Instrumentation;
@@ -30,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdu.domain.editor.text.PagedTextFile;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * Async dirty-page commit from {@code onSaveInstanceState} (§8.78 deferral,
@@ -66,7 +66,7 @@ public class PagedAsyncSaveStateInstrumentedTest {
     @Test public void dirtyWriteFromSaveStateLandsAsyncAndSurvivesRecreate()
             throws Exception {
         PagedTextEditorActivity activity = launch();
-        pollPagedReady(activity, 30_000);
+        pollPagedReady(instrumentation, activity, 30_000);
         sessionDir = (File) getField(activity, "sessionDir");
         assertNotNull("Session dir present", sessionDir);
 
@@ -76,7 +76,7 @@ public class PagedAsyncSaveStateInstrumentedTest {
         instrumentation.runOnMainSync(() -> editPage(first, "edited line\n"));
         instrumentation.runOnMainSync(() -> first.onContentModified(null));
         instrumentation.waitForIdleSync();
-        assertEquals("Dirty after edit", true, isDirtyOnMain(activity));
+        assertEquals("Dirty after edit", true, isDirtyOnMain(instrumentation, activity));
 
         // Save-state must not block on disk IO, but the write lands async.
         instrumentation.runOnMainSync(() -> invokeSaveInstanceState(first, new Bundle()));
@@ -106,7 +106,7 @@ public class PagedAsyncSaveStateInstrumentedTest {
             instrumentation.removeMonitor(monitor);
         }
         instrumentation.waitForIdleSync();
-        pollPagedReady(activity, 30_000);
+        pollPagedReady(instrumentation, activity, 30_000);
 
         deadline = SystemClock.uptimeMillis() + 15_000;
         String editorText = "";
@@ -169,18 +169,6 @@ public class PagedAsyncSaveStateInstrumentedTest {
         return activity;
     }
 
-    private void pollPagedReady(PagedTextEditorActivity activity, long timeoutMs)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        while (SystemClock.uptimeMillis() < deadline) {
-            AtomicReference<Object> paged = new AtomicReference<>();
-            instrumentation.runOnMainSync(() -> paged.set(getField(activity, "paged")));
-            if (paged.get() != null) return;
-            Thread.sleep(200);
-        }
-        fail("Paged file never became ready");
-    }
-
     private boolean booleanField(Object target, String name) {
         AtomicReference<Boolean> value = new AtomicReference<>(false);
         instrumentation.runOnMainSync(() -> {
@@ -193,11 +181,5 @@ public class PagedAsyncSaveStateInstrumentedTest {
             }
         });
         return value.get();
-    }
-
-    private boolean isDirtyOnMain(Object target) {
-        final java.util.concurrent.atomic.AtomicBoolean v = new java.util.concurrent.atomic.AtomicBoolean();
-        instrumentation.runOnMainSync(() -> v.set(((PagedTextEditorActivity) target).isPageDirty()));
-        return v.get();
     }
 }
