@@ -323,15 +323,19 @@ public class PaneInteractionContractInstrumentedTest {
         MainFilesArrayAdapter adapter = adapter(1);
         instrumentation.runOnMainSync(() -> adapter.handleSwipe(2));
         instrumentation.runOnMainSync(() -> adapter.handleSwipe(4));
-        await("two rows must be selected", () -> adapter.selectedPositions.size() == 2);
+        // The second swipe in multi-select mode selects the closed range 2..4.
+        await("three rows must be selected", () -> adapter.selectedPositions.size() == 3);
         await("selection bar must be visible", this::selectionExitVisible);
 
         instrumentation.runOnMainSync(() -> adapter.handleMultiSelect(4));
         assertFalse("handleMultiSelect on a selected position must remove that position from the selection",
                 adapter.selectedPositions.contains(4));
-        assertTrue("The other selected position must stay selected", adapter.selectedPositions.contains(2));
+        assertTrue("The other selected positions must stay selected",
+                adapter.selectedPositions.contains(2) && adapter.selectedPositions.contains(3));
         assertTrue("Selection must stay active while one row remains", adapter.isMultiSelectMode());
 
+        instrumentation.runOnMainSync(() -> adapter.handleMultiSelect(3));
+        assertTrue("Selection must stay active while one row remains", adapter.isMultiSelectMode());
         instrumentation.runOnMainSync(() -> adapter.handleMultiSelect(2));
         assertTrue("handleMultiSelect on the last selected position must empty the selection",
                 adapter.selectedPositions.isEmpty());
