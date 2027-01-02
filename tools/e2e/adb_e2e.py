@@ -221,11 +221,18 @@ def open_adb_settings():
     """App menu, Settings, then the built-in ADB entry."""
     launch()
     dismiss_startup()
-    if find("Settings") is None:
-        if not wait_tap("More options|More|Menu|Options", 3, scroll=False):
-            sh("input swipe 1079 1200 300 1200 200")
+    openers = (lambda: wait_tap("menu", 3), lambda: sh("input swipe 1079 1200 300 1200 200"),
+               lambda: wait_tap("More", 3))
+    for opener in openers:
+        if find("Settings") is not None:
+            break
+        opener()
         time.sleep(3)
-    show("menu")
+        show("menu")
+        shot("menu")
+        if find("Settings") is None:
+            sh("input keyevent 4")
+            time.sleep(2)
     need(wait_tap("Settings", 5), "menu: Settings")
     time.sleep(4)
     show("settings screen")
