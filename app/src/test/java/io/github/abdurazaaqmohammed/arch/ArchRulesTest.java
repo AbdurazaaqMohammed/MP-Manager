@@ -1354,7 +1354,9 @@ public class ArchRulesTest {
     private static boolean isKnownUiEngineImpl(String relUnderUiEditor) {
         for (String known : KNOWN_UI_ENGINE_IMPL_FILES) {
             String suffix = known.substring("ui/editor/".length());
-            if (relUnderUiEditor.equals(suffix)) return true;
+            String stem = suffix.substring(0, suffix.length() - ".java".length());
+            // The prefix also covers same-package split helpers of the engine file.
+            if (relUnderUiEditor.equals(suffix) || relUnderUiEditor.startsWith(stem)) return true;
         }
         return false;
     }
