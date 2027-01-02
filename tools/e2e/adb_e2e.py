@@ -107,6 +107,23 @@ def dismiss_startup():
             time.sleep(3)
 
 
+def enable_developer_options():
+    """Tap Build number seven times, as a person does."""
+    sh("am start -a android.settings.DEVICE_INFO_SETTINGS")
+    time.sleep(5)
+    for _ in range(25):
+        n = find("Build number")
+        if n is not None:
+            x, y = center(n)
+            for _ in range(8):
+                sh(f"input tap {x} {y}")
+            break
+        sh("input swipe 500 1600 500 600 300")
+    time.sleep(3)
+    show("build number")
+    sh("input keyevent 3")
+
+
 def pairing_code():
     """Open the system pairing dialog and return the six digits on it."""
     time.sleep(3)
@@ -181,6 +198,7 @@ def main():
     sh("settings put global development_settings_enabled 1; svc wifi enable; wm dismiss-keyguard")
     sh("settings put global stay_on_while_plugged_in 7")
     time.sleep(8)
+    enable_developer_options()
     sh("settings put global adb_wifi_enabled 1")
     time.sleep(4)
     wait_tap("Allow", 4)
