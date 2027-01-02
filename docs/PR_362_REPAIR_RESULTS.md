@@ -5,6 +5,50 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## Reader download error records and PiP traces
+
+PR #430 merged at `350d03936a5979ad567437cc9bb9185d88cb503b` after CI run `53327780215` passed.
+Its post-merge compliance command returned zero with six passing tests.
+Log: `build/pr430-post-merge-compliance.log`.
+
+The reader download error path now records its caught exception with the existing Android warning logger.
+The change preserves consent, pinned integrity checks, cancellation, feedback, and activity finish behavior.
+The cache lifecycle and fresh DjVu consent group passed three methods in 56.448 seconds.
+Log: `build/pr362-reader-error-ordered-api36.log`.
+The parser returned zero with complete records, no failures, no skips, and no process crash.
+This pass does not resolve the earlier intermittent provisioning failures.
+
+Three separate PiP diagnostic methods passed in 78.745, 73.263, and 72.023 seconds.
+Each method checked Light, Dark, and Black themes.
+The traces show the Android mode field changes before the entry callback arrives.
+One expansion request preceded the entry callback, and that replay still passed.
+These observations do not establish the cause of the earlier expansion failures.
+The final source removes all temporary PiP probes and retains its original assertions.
+
+The build and host gates returned zero with forty-four passing tests, including cached results.
+Log: `build/pr362-reader-error-build.log`.
+The UI audit returned zero with no violations across one Java file.
+Design review: use the existing error path and logger without adding dependencies, state, or public APIs.
+The active merged PR #427 full run retains its original APKs.
+
+The [reader and PiP evidence archive](evidence/pr362-reader-error-pip-traces.zip) contains nineteen files and a hash manifest.
+Archive integrity and every manifest hash passed verification.
+The archive SHA-256 equals 2bdeb0dce0c0fe8994bf17c0ee7b9b74be0da88bf97522b30065d158b92133e1.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain --no-problems-report
+adb -s emulator-5558 install -r -t app/build/outputs/apk/lite/debug/app-lite-debug.apk
+adb -s emulator-5558 install -r -t app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.main.PackDownloadCacheLifecycleInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.book.UnifiedDjvuInstrumentedTest build/pr362-reader-error-ordered-api36
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerPipInstrumentedTest build/pr362-pip-callback-probe-api36
+python build/pr362-pip-callback-repeats.py
+python tools/check-ui-system.py --files app/src/main/java/io/github/abdurazaaqmohammed/ui/reader/book/ReaderTtsController.java
+python build/pr362-bundle-reader-error.py
+```
+
 ## Media controls tap timing repair
 
 The clean merged PR #429 media group completed seven methods with three failures.

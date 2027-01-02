@@ -682,6 +682,21 @@ The pack download code discards its exception and shows generic failure feedback
 These observations do not establish the download error or fixture state.
 Both full runs completed with their original APKs.
 
+### Reader download error records and later PiP traces
+
+PR #430 merged the media tap fixture at `350d03936` after CI run `53327780215` passed.
+Its post-merge compliance command returned zero with six passing tests.
+The reader download error path now records its caught exception without changing consent or failure behavior.
+The cache lifecycle and fresh DjVu consent group passed three methods in 56.448 seconds.
+That pass does not resolve the earlier intermittent provisioning failures.
+
+Three separate PiP diagnostic methods passed all three themes.
+The traces show delayed entry callbacks, including one callback after the expansion request.
+That replay passed, so this timing observation does not establish the earlier failure cause.
+The final source removes all temporary PiP probes and retains its original assertions.
+Read the [reader and PiP evidence archive](evidence/pr362-reader-error-pip-traces.zip) for these separate results.
+The active merged PR #427 full run retains its original APKs.
+
 ### Completed runs and remaining acceptance
 
 The media timing diagnostic reproduced a delayed tap release after Android dispatched a long press.
