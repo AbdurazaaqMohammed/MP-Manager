@@ -115,12 +115,10 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	private ImageButton copyButton;
 	private ImageButton cutButton;
 	private final CodeEditor codeEditor;
-	private final boolean isEnabled;
 	private String extractedTextWithLAndSemiColon;
 	private ImageButton gotoButton;
 	private final EditorTouchEventHandler touchEventHandler;
 	private int lastEventCause;
-	private int lastCursorPosition;
 	private long lastScrollTime;
 	private ImageButton longSelectButton;
 	private ImageButton pasteButton;
@@ -184,7 +182,6 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	
 	public TextActionWindow(final CodeEditor codeEditor, ItemClickCallBack actionCallback) {
 		super(codeEditor);
-		this.isEnabled = true;
 		this.extractedTextWithLAndSemiColon = "";
 		this.selectedText = null;
 		this.codeEditor = codeEditor;

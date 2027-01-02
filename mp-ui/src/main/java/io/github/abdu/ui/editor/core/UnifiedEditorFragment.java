@@ -52,8 +52,6 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -82,15 +80,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import org.eclipse.tm4e.core.registry.IGrammarSource;
 import org.eclipse.tm4e.core.registry.IThemeSource;
 
-import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -1210,15 +1205,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    /**
-     * Per-editor TextMate registry when the pack ships syntax categories:
-     * built from the host-owned merged theme (base editor theme + pack
-     * selectors) so pack token colors are enforced without touching the
-     * global registry. Null = keep the plain global registry path.
-     */
-    private static ThemeRegistry createEditorThemeRegistry(Context context) {
-        return createEditorThemeRegistry(context, null);
-    }
 
     private static ThemeRegistry createEditorThemeRegistry(Context context, @Nullable String scope) {
         try {
@@ -1610,11 +1596,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     @Nullable
     Boolean lastObservedPrefWordWrap;
 
-    private boolean resolveEffectiveWordWrap() {
-        return resolveEffectiveWordWrap(
-                editor != null ? editor.getText() : null, sessionWordWrapOverride,
-                largeFileMode, hasUltraLongLine, editorPrefs, () -> resolveWordWrapEnabled(editorPrefs));
-    }
 
     private void applyWordWrapPreference() {
         applyWordWrapPreferenceFor(editor != null ? editor.getText() : null);

@@ -626,8 +626,6 @@ Layout Inspector
     <string name="color_picker_active">Renk seçici çalışıyor</string>
     <string name="color">Renk\n</string>
     <string name="coordinates">Koordinatlar</string>
-    <string name="running">Çalışıyor</string>
-    <string name="stopped">Durduruldu</string>
     <string name="color_picker">Renk Seçici</string>
     <string name="pref_magnifier_size_title">Büyüteç Boyutu</string>
     <string name="pref_capture_range_title">Yakalama Aralığı</string>

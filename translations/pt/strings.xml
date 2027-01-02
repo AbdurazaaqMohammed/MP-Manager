@@ -602,8 +602,6 @@
 <string name="color_picker_active">Seletor de cores em execução</string>
 <string name="color">Cor\n</string>
 <string name="coordinates">Coordenadas</string>
-<string name="running">Em execução</string>
-<string name="stopped">Parado</string>
 <string name="color_picker">Seletor de cores</string>
 <string name="pref_magnifier_size_title">Tamanho da lupa</string>
 <string name="pref_capture_range_title">Intervalo de captura</string>

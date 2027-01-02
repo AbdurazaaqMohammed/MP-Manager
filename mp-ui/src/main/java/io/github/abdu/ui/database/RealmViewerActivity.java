@@ -6,7 +6,6 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -35,7 +34,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -98,7 +96,6 @@ public class RealmViewerActivity extends BaseActivity {
     private int pageIndex;
     private boolean dirty;
     private boolean busy;
-    private boolean readOnly;
     private long loadToken;
 
     private MaterialToolbar toolbar;
@@ -415,7 +412,6 @@ public class RealmViewerActivity extends BaseActivity {
 
     private void renderPage(Page loaded) {
         page = loaded;
-        readOnly = false;
         infoView.setText(getString(R.string.database_objects_info, loaded.totalRows,
                 loaded.pageIndex + 1, loaded.pageCount));
         pageView.setText(getString(R.string.sqlite_page_info,

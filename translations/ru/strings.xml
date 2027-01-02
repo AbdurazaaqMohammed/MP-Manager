@@ -488,8 +488,6 @@
     <string name="color_picker_active">Выбор цвета запущен</string>
     <string name="color">Цвет\n</string>
     <string name="coordinates">Координаты</string>
-    <string name="running">Запущено</string>
-    <string name="stopped">Остановлено</string>
     <string name="color_picker">Выбор цвета</string>
     <string name="pref_magnifier_size_title">Размер увеличителя</string>
     <string name="pref_capture_range_title">Область захвата</string>

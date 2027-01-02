@@ -602,8 +602,6 @@
 <string name="color_picker_active">Selettore colori attivo</string>
 <string name="color">Colore\n</string>
 <string name="coordinates">Coordinate</string>
-<string name="running">In esecuzione</string>
-<string name="stopped">Interrotto</string>
 <string name="color_picker">Selettore colori</string>
 <string name="pref_magnifier_size_title">Dimensione lente</string>
 <string name="pref_capture_range_title">Intervallo di acquisizione</string>

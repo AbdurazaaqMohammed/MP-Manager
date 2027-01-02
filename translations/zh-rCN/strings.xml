@@ -633,8 +633,6 @@ Layout Inspector
     <string name="color_picker_active">取色器正在运行</string>
     <string name="color">颜色\n</string>
     <string name="coordinates">坐标</string>
-    <string name="running">运行中</string>
-    <string name="stopped">已停止</string>
     <string name="color_picker">取色器</string>
     <string name="pref_magnifier_size_title">放大镜大小</string>
     <string name="pref_capture_range_title">捕获范围</string>

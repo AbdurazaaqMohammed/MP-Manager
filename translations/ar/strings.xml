@@ -726,8 +726,6 @@
     <string name="color_picker_active">أداة اختيار الألوان تعمل</string>
     <string name="color">اللون\n</string>
     <string name="coordinates">الإحداثيات</string>
-    <string name="running">قيد التشغيل</string>
-    <string name="stopped">متوقف</string>
     <string name="color_picker">أداة اختيار الألوان</string>
     <string name="pref_magnifier_size_title">حجم المكبر</string>
     <string name="pref_capture_range_title">نطاق الالتقاط</string>

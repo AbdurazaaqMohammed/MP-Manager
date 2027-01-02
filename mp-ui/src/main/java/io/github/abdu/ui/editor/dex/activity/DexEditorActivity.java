@@ -44,21 +44,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Parcelable;
-import android.graphics.Typeface;
-import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
-import android.view.WindowManager;
-import android.view.inputmethod.InputMethodManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.domain.prefs.UiStorePort;
 import io.github.abdu.ui.common.util.MinimizedEditors;
@@ -92,29 +84,23 @@ import io.github.abdu.util.misc.AppExecutors;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
 
-import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.GravityCompat;
-import androidx.core.widget.NestedScrollView;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -152,10 +138,8 @@ import io.github.rosemoe.sora.text.Cursor;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow;
 import io.github.abdu.domain.editor.dex.DexVersionOption;
-import io.github.abdu.ui.editor.dex.adapter.HeaderAdapter;
 import io.github.abdu.ui.editor.dex.adapter.StringAdapter;
 import io.github.abdu.ui.editor.dex.adapter.TreeAdapter;
-import io.github.abdu.ui.editor.dex.fragment.GraphFragment;
 import io.github.abdu.ui.editor.dex.fragment.SearchFragment;
 import io.github.abdu.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdu.ui.editor.dex.model.TreeNode;
@@ -171,11 +155,9 @@ import io.github.abdu.ui.editor.dex.utils.DexBatchExporter;
 import io.github.abdu.ui.editor.dex.utils.EditorHelper;
 import io.github.abdu.ui.editor.dex.utils.EditorPositionManager;
 import io.github.abdu.ui.editor.dex.utils.Notify_MT;
-import io.github.abdu.ui.editor.dex.utils.RegexGuard;
 import io.github.abdu.util.io.ProgressManager;
 import io.github.abdu.util.io.TransferCancelledException;
 import io.github.abdu.ui.editor.dex.utils.SmaliSearchText;
-import io.github.abdu.ui.common.util.UIHelper;
 import io.github.abdu.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdu.ui.editor.dex.views.SmaliInstructionsDialog;
 import io.github.abdu.ui.editor.core.TextActionWindow;
@@ -190,7 +172,6 @@ import java.util.zip.ZipFile;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.HashSet;
 import java.util.Set;
@@ -2838,17 +2819,6 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private void deleteRecursive(File fileOrDirectory) {
-        if (fileOrDirectory.isDirectory()) {
-            File[] children = fileOrDirectory.listFiles();
-            if (children != null) {
-                for (File child : children) {
-                    deleteRecursive(child);
-                }
-            }
-        }
-        fileOrDirectory.delete();
-    }
 
     // show the progress dialog
     void showProcessingProgress(boolean show) {

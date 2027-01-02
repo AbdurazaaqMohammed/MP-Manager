@@ -602,8 +602,6 @@
 <string name="color_picker_active">Sélecteur de couleurs en cours</string>
 <string name="color">Couleur\n</string>
 <string name="coordinates">Coordonnées</string>
-<string name="running">En cours</string>
-<string name="stopped">Arrêté</string>
 <string name="color_picker">Sélecteur de couleurs</string>
 <string name="pref_magnifier_size_title">Taille de la loupe</string>
 <string name="pref_capture_range_title">Zone de capture</string>

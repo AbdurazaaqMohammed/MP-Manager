@@ -22,7 +22,6 @@ import io.github.abdu.domain.apk.OverlayWrapperSmali;
 
 
 import android.content.Context;
-import android.util.Base64;
 
 import com.android.tools.smali.baksmali.BaksmaliOptions;
 import com.android.tools.smali.dexlib2.Opcodes;
@@ -32,9 +31,7 @@ import com.reandroid.apk.APKLogger;
 
 import org.apache.commons.io.FilenameUtils;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -44,8 +41,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 
@@ -337,19 +332,6 @@ public class OverlayInjectorUtil {
         return OverlayPatchModel.collectFontAssets(dialog, OverlayInjectorUtil::debug);
     }
 
-    private static File inferPatchRoot(File smaliFile, String className) {
-        File dir = smaliFile.getParentFile();
-        if (dir == null || className == null || !className.contains(".")) return dir;
-        String[] parts = className.split("\\.");
-        for (int i = parts.length - 2; i >= 0; i--) {
-            if (dir != null && parts[i].equals(dir.getName())) {
-                dir = dir.getParentFile();
-            } else {
-                break;
-            }
-        }
-        return dir != null ? dir : smaliFile.getParentFile();
-    }
 
     static boolean patchOneSmali(Context context, File smaliFile, File patchDir, String className,
                                  OverlayOptions.ToastOptions toast, OverlayOptions.DialogOptions dialog,

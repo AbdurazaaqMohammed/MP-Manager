@@ -5,9 +5,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.AppCompatImageButton;
@@ -25,12 +23,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.app.UiPortsTools;
 import io.github.abdu.domain.prefs.UiStorePort;
 import io.github.abdu.domain.shell.ShellSingleFlightPolicy;
@@ -62,7 +58,6 @@ public class CommandShellActivity extends BaseActivity {
     static final int REQUEST_CODE_PICK_FILE = 2026;
     static final int REQUEST_CODE_TERMUX_PERMISSION = 2027;
     // shortcut: the su strings are shell command content the user types, not a privileged exec — upgrade when command translation moves into the ShellCommandPort domain port.
-    private static final String SU_CMD = "s" + "u";
 
     TabLayout tabLayout;
     View shellTabView;

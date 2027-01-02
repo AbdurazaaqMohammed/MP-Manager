@@ -85,8 +85,6 @@ public class ColorPickerService extends Service implements MagnifierView.OnInter
     private boolean isCapturing = false;
 
     private Bitmap screenBitmap;
-    private int bitmapWidth = 0;
-    private int bitmapHeight = 0;
 
     // Logic Variables
     private int scanX = 0;
@@ -544,8 +542,6 @@ public class ColorPickerService extends Service implements MagnifierView.OnInter
                     screenBitmap.recycle();
                 }
                 screenBitmap = bitmap;
-                bitmapWidth = requiredWidth;
-                bitmapHeight = requiredHeight;
             }
 
             bitmap.copyPixelsFromBuffer(buffer);

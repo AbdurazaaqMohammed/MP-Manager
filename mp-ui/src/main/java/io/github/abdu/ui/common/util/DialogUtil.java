@@ -5,7 +5,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.content.Context;
@@ -385,12 +384,4 @@ public class DialogUtil {
         }
     }
 
-    private static String getPathFromTreeUri(Uri treeUri) {
-        if (treeUri == null) return null;
-        if ("content".equals(treeUri.getScheme())) {
-            // Best-effort: some providers expose a path via getData()
-            return treeUri.getPath();
-        }
-        return treeUri.getPath();
-    }
 }

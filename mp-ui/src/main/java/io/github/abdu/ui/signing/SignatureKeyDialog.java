@@ -1091,9 +1091,6 @@ public class SignatureKeyDialog {
         });
     }
 
-    private static boolean verifyKeystorePassword(File keyFile, String password) {
-        return ReGatewayHolder.gateway().apkSigningApi().verifyKeyPassword(keyFile, password);
-    }
 
     private static UiPrefsPort uiPrefs() {
         return UiPortsPrefs.uiPrefs();

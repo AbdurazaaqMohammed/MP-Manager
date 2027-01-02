@@ -7,7 +7,6 @@ package io.github.abdu.re.arm64.decoder;
 @SuppressWarnings("ConstantConditions")
 public class ArmDisasmDecoder {
     private boolean verbose;
-    private boolean showMatching;
     private final ArmDisasmHelper helper;
 
     public ArmDisasmDecoder() {

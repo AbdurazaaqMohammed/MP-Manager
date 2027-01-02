@@ -508,8 +508,6 @@ Layout Inspector
     <string name="color_picker_active">Selector de color en ejecución</string>
     <string name="color">Color\n</string>
     <string name="coordinates">Coordenadas</string>
-    <string name="running">En ejecución</string>
-    <string name="stopped">Detenido</string>
     <string name="color_picker">Selector de color</string>
     <string name="pref_magnifier_size_title">Tamaño de la lupa</string>
     <string name="pref_capture_range_title">Rango de captura</string>

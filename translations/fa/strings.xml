@@ -3195,8 +3195,6 @@
     <string name="checking_for_update">در حال بررسی برای به روز رسانی</string>
     <string name="inspect_unavailable">بازرس چیدمان در دسترس نیست. سرویس دسترس‌پذیری را فعال کنید، سپس دوباره امتحان کنید.</string>
     <string name="restart_required">راه اندازی مجدد لازم است</string>
-    <string name="running">در حال اجرا</string>
-    <string name="stopped">متوقف</string>
     <string name="apk_compare_sha256">SHA-256 %1$s</string>
     <string name="apk_compare_signer_subject">امضا شده توسط %1$s</string>
     <string name="apk_compare_installed_signer">نسخه نصب شده با امضای %1$s</string>

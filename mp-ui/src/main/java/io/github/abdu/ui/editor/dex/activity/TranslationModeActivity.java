@@ -47,7 +47,6 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -158,20 +157,16 @@ public class TranslationModeActivity extends BaseActivity {
     private final List<String> originals = new ArrayList<>();
     private boolean filterNonTranslatable = true;
     private StringAdapter adapter;
-    private String lastTapped;
     private String language = "en";
     private boolean dirty;
     private boolean loaded;
 
     // auto-translation state
-    private Iterator<String> autoTranslateQueue;
-    private String autoTranslateCurrent;
     private int autoTranslateDone;
     private boolean autoTranslateActive;
     private volatile boolean autoTranslateCancelled;
     private ProgressManager autoTranslatePm;
     private int autoTranslateTotal;
-    private String autoTranslatePackageName;
 
     private FastScrollerRecyclerView list;
     private MaterialToolbar toolbar;
@@ -1014,7 +1009,6 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void onStringTapped(String original) {
-        lastTapped = original;
         if (adapter.isSelectionMode()) {
             adapter.toggleSelected(original);
         } else {
@@ -1024,7 +1018,6 @@ public class TranslationModeActivity extends BaseActivity {
 
     private String selectionAnchor;
     private boolean onStringLongTapped(String original) {
-        lastTapped = original;
         if (!adapter.isSelectionMode()) {
             adapter.enterSelectionMode(original);
         } else if (selectionAnchor == null || !adapter.selectRange(selectionAnchor, original)) {

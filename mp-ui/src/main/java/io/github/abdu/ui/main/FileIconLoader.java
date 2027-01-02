@@ -123,7 +123,6 @@ public class FileIconLoader {
     float dateTextSize;
     int dateTextSizePx;
     String datePattern;
-    private final boolean elevatedFileOps;
     /** Render Unix permissions instead of dates for non-user-storage rows. */
     boolean showPerms;
     /** always: recursive sizes everywhere; archive: zip metadata only; never: no sizes. */
@@ -205,7 +204,6 @@ public class FileIconLoader {
                     && PrivilegeManager.Files.fileBackendCached(context) != PrivilegeManager.Backend.NONE;
         } catch (Exception ignored) {
         }
-        this.elevatedFileOps = elevated;
         // Ready checks are peek-only so adapter creation on the UI thread never
         // blocks on synchronous Binder IPC or su spawns.
         this.elevatedStatsAvailable = elevated

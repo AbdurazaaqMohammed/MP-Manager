@@ -324,8 +324,6 @@ public class SqliteViewerActivity extends BaseActivity {
     /** Bytes the hex editor accepts in one dialog; keeps DEX/heap pressure bounded. */
     static final int MAX_BLOB_EDIT = 256 * 1024;
     private static final int EXPORT_CSV = 0;
-    private static final int EXPORT_JSON = 1;
-    private static final int EXPORT_SQL = 2;
 
     private void openBlobEditor(RowKeyRef reference, SqliteEditor.Column column) { SqliteViewerCellOps.openBlobEditor(this, reference, column); }
 

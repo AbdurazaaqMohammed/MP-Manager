@@ -932,7 +932,6 @@
     <string name="root_uninstall">ถอนการติดตั้งด้วย Root</string>
     <string name="rss_root_dir">ชื่อไดเรกทอรีหลักของไฟล์ทรัพยากร</string>
     <string name="run_all_in_termux">รันทั้งหมดใน Termux</string>
-    <string name="running">กำลังทำงาน</string>
     <string name="save">บันทึก</string>
     <string name="save_and_continue">บันทึกและดำเนินการต่อ</string>
     <string name="save_and_exit">บันทึกและออก</string>
@@ -1070,7 +1069,6 @@ androidx/
 บรรทัด: %4$d</string>
     <string name="sticky">ปักหมุด</string>
     <string name="stop">หยุด</string>
-    <string name="stopped">หยุดแล้ว</string>
     <string name="storage">พื้นที่จัดเก็บ</string>
     <string name="storage_app_caches">แคชแอป</string>
     <string name="storage_apps_cache">%1$d แอป, แคช %2$s แตะเพื่อเลือก กดค้างเพื่อดูข้อมูลแอป</string>

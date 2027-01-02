@@ -602,8 +602,6 @@
 <string name="color_picker_active">カラーピッカー実行中</string>
 <string name="color">色\n</string>
 <string name="coordinates">座標</string>
-<string name="running">実行中</string>
-<string name="stopped">停止中</string>
 <string name="color_picker">カラーピッカー</string>
 <string name="pref_magnifier_size_title">拡大鏡のサイズ</string>
 <string name="pref_capture_range_title">キャプチャ範囲</string>

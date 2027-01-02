@@ -599,8 +599,6 @@
     <string name="color_picker_active">Bộ chọn màu đang chạy</string>
     <string name="color">Màu\n</string>
     <string name="coordinates">Tọa độ</string>
-    <string name="running">Đang chạy</string>
-    <string name="stopped">Đã dừng</string>
     <string name="color_picker">Bộ chọn màu</string>
     <string name="pref_magnifier_size_title">Kích thước kính lúp</string>
     <string name="pref_capture_range_title">Phạm vi lấy màu</string>

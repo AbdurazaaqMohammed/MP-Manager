@@ -18,7 +18,6 @@ import io.github.abdu.domain.editor.text.TextCharsetRules;
 import io.github.abdu.domain.editor.text.TextLineRules;
 import io.github.abdu.privilege.api.PrivilegeManager;
 import io.github.abdu.ui.common.base.BaseDialog;
-import io.github.abdu.ui.common.util.DeadManWarningDialog;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.util.io.FileUtils;
 import io.github.abdu.util.io.ProgressManager;
@@ -350,9 +349,6 @@ final class TextEditorWriteOps {
         }
     }
 
-    private static void saveTabTextRoot(TextEditorActivity act, TextEditorActivity.EditorTab tab, String text) {
-        saveTabTextRoot(act, tab, text, null);
-    }
 
     static void saveTabTextRoot(TextEditorActivity act, TextEditorActivity.EditorTab tab, String text, Runnable onDone) {
         if (requiresBackgroundWrite(tab, text)) {
@@ -377,9 +373,6 @@ final class TextEditorWriteOps {
         saveTabTextRootInline(act, tab, text, onDone, null);
     }
 
-    private static void saveTabTextRootInline(TextEditorActivity act, TextEditorActivity.EditorTab tab, String text, Runnable onDone) {
-        saveTabTextRootInline(act, tab, text, onDone, null);
-    }
 
     private static void saveTabTextRootInline(TextEditorActivity act, TextEditorActivity.EditorTab tab, String text, Runnable onDone, @Nullable ProgressManager pm) {
         if (!canEncode(act, tab, text)) return;
@@ -454,9 +447,6 @@ final class TextEditorWriteOps {
         }
     }
 
-    private static void doRootWriteBack(TextEditorActivity act, TextEditorActivity.EditorTab tab, String text) {
-        doRootWriteBack(act, tab, text, null);
-    }
 
     private static void doRootWriteBack(TextEditorActivity act, TextEditorActivity.EditorTab tab, String text, Runnable onDone) {
         try {

@@ -70,7 +70,6 @@ import org.apache.commons.io.FilenameUtils;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -940,20 +939,6 @@ public class FileOperationsHelper implements FileOpsPort {
         dirListingCache.clear();
     }
 
-    private void syncDirTimes(File srcDir, File dstDir) {
-        try {
-            PrivilegeManager.Files.preserveTime(context, srcDir.getAbsolutePath(), dstDir.getAbsolutePath());
-            File[] kids = srcDir.listFiles();
-            if (kids == null) return;
-            for (File k : kids) {
-                File d = new File(dstDir, k.getName());
-                if (!d.exists()) continue;
-                if (k.isDirectory()) syncDirTimes(k, d);
-                else PrivilegeManager.Files.preserveTime(context, k.getAbsolutePath(), d.getAbsolutePath());
-            }
-        } catch (Exception ignored) {
-        }
-    }
 
     boolean copyToDestination(List<Object> items) throws IOException {
         return copyToDestination(items, context.paneFolder(!adapter.pane1));
@@ -1371,13 +1356,6 @@ public class FileOperationsHelper implements FileOpsPort {
         }
     }
 
-    private static long bytesOf(List<?> items) {
-        long total = 0L;
-        for (Object item : items) {
-            if (item instanceof File f) total += sizeOf(f);
-        }
-        return total;
-    }
 
     /**
      * Works out where every item should land before anything is written, so all
@@ -1558,9 +1536,6 @@ public class FileOperationsHelper implements FileOpsPort {
         }
     }
 
-    private String getDuplicateName(String fileName, File destinationFolder) {
-        return getDuplicateName(fileName, destinationFolder, PrivilegeManager.Files.fileOpsOn(context));
-    }
 
     private String getDuplicateName(String fileName, File destinationFolder, boolean useElevated) {
         String unique = FileUtils.getUnusedName(fileName, conflictStyle(), candidate -> {

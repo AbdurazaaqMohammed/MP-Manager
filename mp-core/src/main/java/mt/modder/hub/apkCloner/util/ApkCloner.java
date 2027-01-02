@@ -65,9 +65,7 @@ public class ApkCloner {
 	private String outApk; // Path for the output APK
 	private String srcApk; // Path for the source APK
 	private final ApkClonerCallBack mCallBack; // Callback interface for progress and messages
-	private String OldPackageName;
 	private String newPackageName;
-	private final Context mContext;
 
     public static String changeEndCharacter(final String text) {
         if (!(TextUtils.isEmpty(text))) {
@@ -94,13 +92,11 @@ public class ApkCloner {
     }
     public ApkCloner(Context context, ApkClonerCallBack callback) {
 		mCallBack = callback; 
-		mContext = context;
 	}
 
 	// Method to set paths for source APK, output APK, and temporary directory
 	public void setPath(String input, String oldpkg, String newPkg) {
 		srcApk = input;
-		OldPackageName = oldpkg;
 		newPackageName = newPkg;
 		String out = input.replaceFirst("(?i)\\.apk$", "_clone.apk");
 		if (out.equals(input)) out = input + "_clone.apk";

@@ -261,12 +261,6 @@ public final class JiaguUnpackEngine {
         return len + " B";
     }
 
-    /** Class prefixes that only ever belong to the protection stub / injected payloads. */
-    private static final String[] PACKER_PREFIXES = {
-            "Lcom/stub/", "Lcom/qihoo/", "Lcom/tianyu/", "Lcom/jg/",
-            "Ldalvik/annotation/Signature;", "Ldalvik/annotation/EnclosingClass;",
-            "Lcom/google/android/ads/z__", // repackager-injected ad-fraud SDK
-    };
 
 
     private static void classify(LoadedDex ld) {

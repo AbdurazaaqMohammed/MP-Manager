@@ -220,10 +220,6 @@ public class ApkManifestEditor {
         return true;
     }
 
-    /** Deletes {@code name="..."} (with its leading space) from an inlined element line. */
-    private static void removeInlineAttr(XMLEntry e, String attrName) {
-        if (e.getTag() != null) e.setTag(UiPortsEditor.manifestRules().withoutInlineAttr(e.getTag(), attrName));
-    }
 
     private ManifestData decodeManifestWithRes(File apkFile) {
         ManifestData data = new ManifestData();
@@ -1879,9 +1875,6 @@ public class ApkManifestEditor {
         pm.bindFuture(future);
     }
 
-    private void writeManifestEntries(File apkFile, List<XMLEntry> entries) throws Exception {
-        writeManifestEntries(apkFile, entries, null);
-    }
 
     private void writeManifestEntries(File apkFile, List<XMLEntry> entries, List<ResEntry> resEntries) throws Exception {
         // The same resource table used at decode time must be supplied at encode time:

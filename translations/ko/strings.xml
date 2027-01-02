@@ -602,8 +602,6 @@
 <string name="color_picker_active">색상 선택기 실행 중</string>
 <string name="color">색상\n</string>
 <string name="coordinates">좌표</string>
-<string name="running">실행 중</string>
-<string name="stopped">중지됨</string>
 <string name="color_picker">색상 선택기</string>
 <string name="pref_magnifier_size_title">돋보기 크기</string>
 <string name="pref_capture_range_title">캡처 범위</string>

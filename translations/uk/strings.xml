@@ -957,8 +957,6 @@
     <string name="color_picker_active">Вибір кольору активний</string>
     <string name="color">Колір\n</string>
     <string name="coordinates">Координати</string>
-    <string name="running">Працює</string>
-    <string name="stopped">Зупинено</string>
     <string name="color_picker">Вибір кольору</string>
     <string name="pref_magnifier_size_title">Розмір лупи</string>
     <string name="pref_capture_range_title">Діапазон захоплення</string>

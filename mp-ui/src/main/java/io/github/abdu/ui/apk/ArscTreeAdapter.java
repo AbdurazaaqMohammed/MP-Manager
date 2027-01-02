@@ -133,12 +133,6 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
     }
 
 
-    private void collectChecked(List<ArscDataPort.Node> nodes, List<ArscDataPort.Node> out) {
-        for (ArscDataPort.Node n : nodes) {
-            if (n.checked && !n.dir) out.add(n);
-            collectChecked(n.children, out);
-        }
-    }
 
 
     public List<ArscDataPort.Node> getCheckedNodes() {
@@ -154,12 +148,6 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         }
     }
 
-    private void collectCheckedDirs(List<ArscDataPort.Node> nodes, List<ArscDataPort.Node> out) {
-        for (ArscDataPort.Node n : nodes) {
-            if (n.checked && n.dir) out.add(n);
-            collectCheckedDirs(n.children, out);
-        }
-    }
 
     public void refresh() {
         visible.clear();

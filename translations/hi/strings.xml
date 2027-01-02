@@ -602,8 +602,6 @@
 <string name="color_picker_active">रंग चयनकर्ता चल रहा है</string>
 <string name="color">रंग\n</string>
 <string name="coordinates">निर्देशांक</string>
-<string name="running">चल रहा है</string>
-<string name="stopped">रुका हुआ</string>
 <string name="color_picker">रंग चयनकर्ता</string>
 <string name="pref_magnifier_size_title">मैग्निफ़ायर आकार</string>
 <string name="pref_capture_range_title">कैप्चर दायरा</string>

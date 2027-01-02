@@ -39,7 +39,6 @@ final class MtHexGridView extends View {
 
     private long[] searchStarts = new long[0];
     private int searchPatternLen;
-    private long currentSearchStart = -1L;
     private boolean[] matchMask = new boolean[0];
     private boolean[] currentMask = new boolean[0];
 
@@ -88,7 +87,6 @@ final class MtHexGridView extends View {
     void setSearchHighlights(long[] starts, int patternLength, long currentStart) {
         this.searchStarts = starts == null ? new long[0] : starts;
         this.searchPatternLen = Math.max(0, patternLength);
-        this.currentSearchStart = currentStart;
         this.matchMask = new boolean[length];
         this.currentMask = new boolean[length];
         if (searchPatternLen > 0) {

@@ -49,7 +49,6 @@ public final class SettingsAutoBackupManager {
     // Keep strong references to SharedPreferences instances because Android backs listeners with WeakHashMap.
     private static final Map<String, SharedPreferences> registeredPrefs = new HashMap<>();
     private static SharedPreferences.OnSharedPreferenceChangeListener prefListener;
-    private static FileObserver sharedPrefsObserver;
 
     private static final Handler mainHandler = AppExecutors.mainHandler();
     private static final Runnable debouncedWrite = () -> AppExecutors.io().execute(SettingsAutoBackupManager::performWriteInternal);
@@ -373,7 +372,6 @@ public final class SettingsAutoBackupManager {
                 };
             }
             observer.startWatching();
-            sharedPrefsObserver = observer;
         } catch (Exception e) {
             Log.w(TAG, "Failed to watch shared_prefs directory", e);
         }

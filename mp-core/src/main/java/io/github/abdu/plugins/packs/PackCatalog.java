@@ -1,28 +1,17 @@
 package io.github.abdu.plugins.packs;
 
 import android.content.Context;
-import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileWriter;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.security.KeyFactory;
-import java.security.PublicKey;
-import java.security.Signature;
-import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import io.github.abdu.util.misc.AppExecutors;
-import io.github.abdu.util.io.FileUtils;
 import io.github.abdu.util.misc.AddonsDir;
 
 /**
@@ -40,13 +29,6 @@ public final class PackCatalog {
     /** Detached base64 signature of the remote catalog (same release). */
     public static final String REMOTE_SIG_URL = REMOTE_URL + ".sig";
 
-    /**
-     * Pinned X.509 (base64) catalog signing public key. The private key lives
-     * with the maintainer only (tools/SignCatalog.java); rotate by shipping
-     * a new key in an app update, never over the wire.
-     */
-    private static final String CATALOG_PUBLIC_KEY_B64 =
-            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1Pn0LrDvw7GAo9Rfulmw4cxAcv4hVPWyPYF/ZBFYVFUJP1jlgLnVx4E1+nz4dMyogz9awEI7pvFi5C63XMBEAxqJ1H4fA/tw+DrGKu/02ZU9ww85AItsbNOE8sVIKOPyEMujuarNbJx0VVV8yRBDYKA5oWBfHEqzZwFRzF/ni+s3HAVg8En0St3lry0gZsvQjDMmLFGm9ogyKcg6X/+B5rwVaVdi27XTz7EB/GfSs0zQOGWVkGllt1h0VJ+NmR8kvDDPs3sjbUum4QsODD6Llg5PkdmsjIs2hyQMUpJCfThh+0zyJD9Yr2k8FjLkQcCyh9fk9nMe4KnjBA6k9cxXlQIDAQAB";
 
     private PackCatalog() {
     }
@@ -76,30 +58,6 @@ public final class PackCatalog {
 
     /** Best-effort refresh on a worker thread; callback runs on that thread. */
 
-    private static byte[] fetch(String url) {
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(15000);
-            conn.connect();
-            if (conn.getResponseCode() != 200) return null;
-            try (InputStream is = conn.getInputStream();
-                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                FileUtils.copyFile(is, out);
-                return out.toByteArray();
-            }
-        } catch (Exception ignored) {
-            return null;
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.disconnect();
-                } catch (Exception ignored) {
-                }
-            }
-        }
-    }
 
     /** RSA/SHA-256 verification of the catalog bytes. Fail closed. */
 
@@ -161,10 +119,4 @@ public final class PackCatalog {
         return sb.toString();
     }
 
-    private static void writeFile(File f, String body) {
-        try (FileWriter w = new FileWriter(f)) {
-            w.write(body);
-        } catch (Exception ignored) {
-        }
-    }
 }

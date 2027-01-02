@@ -598,8 +598,6 @@
     <string name="color_picker_active">Pengambil warna sedang berjalan</string>
     <string name="color">Warna\n</string>
     <string name="coordinates">Koordinat</string>
-    <string name="running">Berjalan</string>
-    <string name="stopped">Dihentikan</string>
     <string name="color_picker">Pengambil Warna</string>
     <string name="pref_magnifier_size_title">Ukuran Kaca Pembesar</string>
     <string name="pref_capture_range_title">Rentang Tangkapan</string>

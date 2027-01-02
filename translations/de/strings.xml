@@ -602,8 +602,6 @@
 <string name="color_picker_active">Farbauswahl läuft</string>
 <string name="color">Farbe\n</string>
 <string name="coordinates">Koordinaten</string>
-<string name="running">Läuft</string>
-<string name="stopped">Gestoppt</string>
 <string name="color_picker">Farbauswahl</string>
 <string name="pref_magnifier_size_title">Lupengröße</string>
 <string name="pref_capture_range_title">Aufnahmebereich</string>

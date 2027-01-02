@@ -1024,8 +1024,6 @@ Layout Inspector
     <string name="color_picker_active">Color picker running</string>
     <string name="color">Color\n</string>
     <string name="coordinates">Coordinates</string>
-    <string name="running">Running</string>
-    <string name="stopped">Stopped</string>
     <string name="color_picker">Color Picker</string>
     <string name="pref_magnifier_size_title">Magnifier Size</string>
     <string name="pref_capture_range_title">Capture Range</string>
