@@ -1,0 +1,143 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileIconThumbnailOps.java",
+ "lines": 412,
+ "members": [
+  {
+   "name": "FileIconThumbnailOps",
+   "mods": "",
+   "type": "private",
+   "start": 40,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "loadApkIconAsync",
+   "mods": "public",
+   "type": "static void",
+   "start": 43,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "loadThumbnailAsync",
+   "mods": "public",
+   "type": "static void",
+   "start": 68,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "applyLoadedThumbnail",
+   "mods": "public",
+   "type": "static void",
+   "start": 97,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "loadRiveThumbnailAsync",
+   "mods": "public",
+   "type": "static void",
+   "start": 111,
+   "end": 145,
+   "doc": "Rive rows keep the branded type icon until a real frame exists. The"
+  },
+  {
+   "name": "isZipFileFormat",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 146,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "ensureCachedIcons",
+   "mods": "public",
+   "type": "static void",
+   "start": 162,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "resolveAccessiblePath",
+   "mods": "public",
+   "type": "static String",
+   "start": 225,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "loadImageThumbnail",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 228,
+   "end": 265,
+   "doc": ""
+  },
+  {
+   "name": "loadImageThumbnailElevated",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 266,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "decodeBitmapFromFile",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 284,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "decodeBitmapViaRootStream",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 313,
+   "end": 326,
+   "doc": ""
+  },
+  {
+   "name": "decodeBitmapViaShizukuStream",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 332,
+   "end": 343,
+   "doc": "Mirrors {@link #decodeBitmapViaRootStream} for the Shizuku backend, so"
+  },
+  {
+   "name": "decodeBitmapFromBytes",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 344,
+   "end": 366,
+   "doc": ""
+  },
+  {
+   "name": "loadVideoThumbnailElevated",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 373,
+   "end": 396,
+   "doc": "MP4 metadata usually sits at the file tail, so streaming the head yields no"
+  },
+  {
+   "name": "loadVideoThumbnail",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 397,
+   "end": 408,
+   "doc": ""
+  },
+  {
+   "name": "uiPrefs",
+   "mods": "public",
+   "type": "static UiPrefsPort",
+   "start": 409,
+   "end": 411,
+   "doc": ""
+  }
+ ],
+ "sha": "5b884a6df422"
+}

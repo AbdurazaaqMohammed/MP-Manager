@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileIconStatsOps.java",
+ "lines": 203,
+ "members": [
+  {
+   "name": "releasePending",
+   "mods": "static",
+   "type": "void",
+   "start": 14,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "showFileStatsAsync",
+   "mods": "static",
+   "type": "void",
+   "start": 20,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "showFolderDate",
+   "mods": "static",
+   "type": "void",
+   "start": 97,
+   "end": 202,
+   "doc": ""
+  }
+ ],
+ "sha": "07de980aae71"
+}

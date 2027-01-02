@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileIconSizeOps.java",
+ "lines": 414,
+ "members": [
+  {
+   "name": "treatAsFolder",
+   "mods": "static",
+   "type": "boolean",
+   "start": 25,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "isGhostFile",
+   "mods": "static",
+   "type": "boolean",
+   "start": 36,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "isUserStorage",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 45,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "shouldMeasureFolder",
+   "mods": "static",
+   "type": "boolean",
+   "start": 55,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "prefetchListingSizes",
+   "mods": "static",
+   "type": "void",
+   "start": 74,
+   "end": 92,
+   "doc": "Upfront batch prefetcher called when an adapter binds a folder listing."
+  },
+  {
+   "name": "runBatchPrefetch",
+   "mods": "static",
+   "type": "void",
+   "start": 94,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "enqueueScrollFolder",
+   "mods": "static",
+   "type": "void",
+   "start": 121,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "drainScrollBatch",
+   "mods": "static",
+   "type": "void",
+   "start": 135,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "measureDirectoryBatch",
+   "mods": "static",
+   "type": "void",
+   "start": 162,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "postApplyFolderSizes",
+   "mods": "static",
+   "type": "void",
+   "start": 314,
+   "end": 336,
+   "doc": ""
+  },
+  {
+   "name": "showFolderSizeAndDate",
+   "mods": "static",
+   "type": "void",
+   "start": 338,
+   "end": 375,
+   "doc": ""
+  },
+  {
+   "name": "calculateLocalFolderSize",
+   "mods": "static",
+   "type": "long",
+   "start": 377,
+   "end": 413,
+   "doc": ""
+  }
+ ],
+ "sha": "a56daa8f9a3f"
+}

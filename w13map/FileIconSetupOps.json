@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileIconSetupOps.java",
+ "lines": 254,
+ "members": [
+  {
+   "name": "setupUpView",
+   "mods": "public",
+   "type": "static void",
+   "start": 32,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "setupMetadataView",
+   "mods": "public",
+   "type": "static void",
+   "start": 44,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "setupZipEntryView",
+   "mods": "public",
+   "type": "static void",
+   "start": 64,
+   "end": 97,
+   "doc": ""
+  },
+  {
+   "name": "isZipThumbnailCandidate",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 100,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "setupZipThumbnailAsync",
+   "mods": "public",
+   "type": "static void",
+   "start": 116,
+   "end": 149,
+   "doc": "Loads a real thumbnail for an archive entry: images are decoded straight"
+  },
+  {
+   "name": "loadZipEntryDrawable",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 151,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "readZipEntry",
+   "mods": "public",
+   "type": "static byte[]",
+   "start": 175,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "decodeZipBitmap",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 190,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "setupFileView",
+   "mods": "public",
+   "type": "static void",
+   "start": 217,
+   "end": 253,
+   "doc": ""
+  }
+ ],
+ "sha": "70494d04219b"
+}
