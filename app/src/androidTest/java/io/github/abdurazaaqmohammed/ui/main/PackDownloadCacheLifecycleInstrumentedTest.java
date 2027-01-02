@@ -92,7 +92,7 @@ public class PackDownloadCacheLifecycleInstrumentedTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         assertTrue("MainActivity launch did not resume", launchResumed.await(30, TimeUnit.SECONDS));
         assertHostRunning();
-        for (String name : new String[]{"pack-downloads", "cortex-download"}) {
+        for (String name : new String[]{"pack-downloads", "cortex-download", "reader-packs"}) {
             File directory = new File(context.getCacheDir(), name);
             assertTrue("Cannot create " + directory, directory.isDirectory() || directory.mkdirs());
             File sentinel = File.createTempFile("lifecycle-regression-", ".part", directory);
@@ -162,7 +162,7 @@ public class PackDownloadCacheLifecycleInstrumentedTest {
     }
 
     private void assertSentinelsIntact() throws Exception {
-        assertEquals(2, sentinels.size());
+        assertEquals(3, sentinels.size());
         for (File sentinel : sentinels) {
             assertTrue("Lifecycle cleanup removed " + sentinel, sentinel.isFile());
             byte[] actual = new byte[SENTINEL.length];
