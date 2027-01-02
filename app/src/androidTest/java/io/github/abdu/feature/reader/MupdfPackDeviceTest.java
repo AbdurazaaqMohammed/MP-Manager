@@ -44,7 +44,6 @@ public class MupdfPackDeviceTest {
 
         MupdfPack.ensureInstalled(context, null);
         assertTrue("MuPDF library installed", MupdfPack.isInstalled(context));
-        assertTrue("DjvuEngine sees the pack", DjvuEngine.isInstalled(context));
 
         String[] texts = MupdfPack.extractPageTexts(context, pdf);
         assertEquals(1, texts.length);

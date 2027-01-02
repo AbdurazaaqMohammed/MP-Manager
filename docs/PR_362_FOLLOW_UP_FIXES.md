@@ -381,6 +381,47 @@ The API 36 framework and network replay passed fourteen tests with Samba and wor
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.
 The API 37 storage replay passed both tests after a disposable virtual volume became available.
+PR #401 merged the media control fixture repair at `570c383a3` after CI passed.
+The earlier API 36 full run completed 1,207 methods with thirteen failures and ten assumption skips.
+The latest selected replay passed thirty-three methods and skipped one by assumption.
+It covers the owning classes for all thirteen failures.
+A new complete API 36 run includes the merged repairs and sample packages.
+Keep the full-run failures, selected passes, and active run separate.
+The new full run exposed a boot fixture loss during CPIO creation.
+The fixture now uses private file storage; the ordered API 36 boot group passed six tests.
+The active full run retains its original APK and boot failure.
+PR #403 merged the boot fixture repair at `1ddbe92da` after CI passed.
+The earlier API 37 run completed 1,207 methods: 883 passed, 312 failed, and twelve skipped by assumption.
+That run retained its earlier source, Ukrainian locale leak, and missing prerequisites.
+The Black settings body failed again in the active API 36 full run.
+A diagnostic selected replay passed 207 methods and skipped four by assumption.
+Its method order matches the first 211 full-run methods exactly.
+Eight separate rendered-chrome repetitions passed, but the full-run failure remains unresolved.
+Keep these selected passes separate from complete acceptance.
+PR #404 merged the settings diagnostics and completed API 37 evidence at `cc710697f` after CI passed.
+The spare full-discovery run passed all four settings methods.
+It later exposed independent MuPDF and stale-root-preference fixture defects.
+The MuPDF fixture now checks its own pack without requiring DjVu.
+The root fixture now confirms unavailability through a completed negative probe.
+The ordered settings, privilege-channel, and MuPDF group passed all ten methods on API 36.
+The main complete run retains its original APK and repeated gray-body failure.
+PR #405 merged the independent runtime fixtures at `b73b6b87b` after CI passed.
+The later API 36 full run exposed another metadata fixture loss beneath application cache.
+The metadata fixture now uses private files and retains its existing cleanup.
+All five metadata methods passed on API 24.
+PR #406 merged the metadata fixture repair at `f6cd2f4c9` after CI run `53222371161` passed.
+Its post-merge compliance command passed six tests.
+Three ordered API 36 replays each passed all ten settings, Open With, and metadata methods.
+The main API 36 runner finished 1,207 tests with fourteen failures.
+Its protocol capture stopped after 1,050 complete methods.
+Same-process runner logs recover 1,184 passes, fourteen failures, and nine assumption skips.
+Keep recovered counts separate from complete protocol evidence.
+The Black settings failure reproduces with keyboard focus on the pager outside touch mode.
+A touch-mode screenshot records the expected black surface on the same device.
+The screenshot fixture now sets touch mode and restores the previous mode afterward.
+The Open With fixture now waits for popup detachment and dialog focus before sending Back.
+All original color, preference, and Back-dismissal assertions remain.
+The second full API 36 run retains its original APK and failure evidence.
 
 ## 3. Repair order
 

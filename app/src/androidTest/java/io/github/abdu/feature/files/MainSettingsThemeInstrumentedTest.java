@@ -522,14 +522,23 @@ public class MainSettingsThemeInstrumentedTest {
     }
 
     private Bitmap capture(String theme) throws Exception {
-        Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
-        assertNotNull(bitmap);
-        File directory = new File(context.getExternalFilesDir(null), "main_settings");
-        assertTrue(directory.isDirectory() || directory.mkdirs());
-        try (FileOutputStream output = new FileOutputStream(new File(directory, theme + ".png"))) {
-            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
+        boolean[] previousTouchMode = {true};
+        instrumentation.runOnMainSync(() -> previousTouchMode[0] = activity.getWindow().getDecorView().isInTouchMode());
+        try {
+            // Capture the touch baseline without a keyboard focus highlight.
+            instrumentation.setInTouchMode(true);
+            settle();
+            Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
+            assertNotNull(bitmap);
+            File directory = new File(context.getExternalFilesDir(null), "main_settings");
+            assertTrue(directory.isDirectory() || directory.mkdirs());
+            try (FileOutputStream output = new FileOutputStream(new File(directory, theme + ".png"))) {
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
+            }
+            return bitmap;
+        } finally {
+            instrumentation.setInTouchMode(previousTouchMode[0]);
         }
-        return bitmap;
     }
 
     private MaterialToolbar toolbar() { return activity.findViewById(R.id.settingsToolbar); }
