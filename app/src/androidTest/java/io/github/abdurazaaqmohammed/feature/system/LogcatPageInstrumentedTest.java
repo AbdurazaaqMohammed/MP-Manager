@@ -207,9 +207,12 @@ public class LogcatPageInstrumentedTest {
         configureAppearance(BuiltInThemes.LIGHT_ID, false);
         launch();
 
+        MaterialButton pause = (MaterialButton) activityField("pauseBtn").get(host);
+        instrumentation.runOnMainSync(() -> assertTrue("Pause capture updates", pause.performClick()));
         Object synthetic = installSyntheticRow();
         assertSyntheticRow(synthetic);
         assertEntryPopup(synthetic);
+        instrumentation.runOnMainSync(() -> assertTrue("Resume capture updates", pause.performClick()));
 
         // Level exposed select: Info (index 3) -> minLevel 2, real dropdown.
         MaterialAutoCompleteTextView levelInput = levelInput();
