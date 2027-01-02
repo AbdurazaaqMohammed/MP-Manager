@@ -564,6 +564,21 @@ Its translation feedback case also failed; the separate unchanged class replay p
 The complete device matrix remains open.
 
 
+
+### Translation feedback queue readiness
+
+PR #415 merged the port observer at `1fbad1dcd` after CI run `53267635009` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The full run missed invalid-path feedback after observing the resource-loading message.
+A controlled queue diagnostic displayed invalid-path feedback after 7.895 seconds.
+The diagnostic establishes a possible queue delay, not the original failure's confirmed cause.
+The fixture now allows twelve seconds for the same feedback assertion.
+
+The repaired API 36 class passed three methods; the ordered predecessor group passed nine methods.
+The active full run predates this repair and both LAN observation repairs.
+The complete device matrix remains open.
+
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
