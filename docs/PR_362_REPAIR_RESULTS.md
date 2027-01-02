@@ -5,6 +5,42 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## Settings capture retained focus repair
+
+The API 36 controlled focus transition reproduced the exact Black surface failure at `#1F1F1F`.
+The pager RecyclerView retained focus after the toolbar touch while touch mode reported true.
+Log: `build/pr362-settings-controlled36.log`.
+Focus record: `build/pr362-settings-controlled36-focus.txt`.
+This diagnostic explains a reproducible highlight mechanism; the original full failure lacks simultaneous focus evidence.
+
+The fixture now clears the current focus after the toolbar touch and before settling the rendered frames.
+The controlled diagnostic then passed one method in 49.669 seconds with a `#000000` Black surface.
+The final class passed four methods in 125.87 seconds without injected focus changes or diagnostic logging.
+Logs: `build/pr362-settings-clear-focus-proof36.log` and `build/pr362-settings-clear-final-api36.log`.
+Both parsers returned zero with complete records, no failures, and no skips.
+The exact pixel, contrast, geometry, navigation, recreation, and preference assertions remain unchanged.
+
+The build and host gates returned zero with forty-four passing tests, including cached results.
+Log: `build/pr362-settings-clear-final-build.log`.
+The UI audit returned zero with no violations across one Java file.
+The test file contains 600 lines.
+Design review: reuse the existing capture helper and focus-clearing pattern without changing production behavior, dependencies, or public APIs.
+The active merged PR #427 full run predates this fixture change and remains separate.
+
+The [focus evidence archive](evidence/pr362-settings-focus-evidence.zip) contains twelve files and a hash manifest.
+Archive integrity and every manifest hash passed verification.
+The archive SHA-256 equals 210a1878a7e59506768256671bd23116572bfb3430ba658113288520b0bfe9d6.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.feature.files.MainSettingsThemeInstrumentedTest build/pr362-settings-clear-final-api36
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/MainSettingsThemeInstrumentedTest.java
+python build/pr362-bundle-settings-focus.py
+```
+
 ## Completed PR #419 and PR #421 runs
 
 PR #427 merged at `24abb7dbef8671a3ae2427b3c0ed33c26fc60198` after CI run `53318590772` passed.

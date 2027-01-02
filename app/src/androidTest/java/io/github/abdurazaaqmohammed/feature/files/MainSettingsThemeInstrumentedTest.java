@@ -534,6 +534,9 @@ public class MainSettingsThemeInstrumentedTest {
             } finally {
                 event.recycle();
             }
+            instrumentation.runOnMainSync(() -> {
+                if (activity.getCurrentFocus() != null) activity.getCurrentFocus().clearFocus();
+            });
             settle();
             instrumentation.runOnMainSync(() -> assertTrue("Capture uses touch mode", pager() == null
                     ? activity.getWindow().getDecorView().isInTouchMode() : pager().isInTouchMode()));
@@ -549,7 +552,6 @@ public class MainSettingsThemeInstrumentedTest {
             instrumentation.setInTouchMode(previousTouchMode[0]);
         }
     }
-
     private MaterialToolbar toolbar() { return activity.findViewById(R.id.settingsToolbar); }
     private ViewPager2 pager() { return activity.findViewById(R.id.settingsPager); }
     private BottomNavigationView nav() { return activity.findViewById(R.id.settingsBottomNav); }
