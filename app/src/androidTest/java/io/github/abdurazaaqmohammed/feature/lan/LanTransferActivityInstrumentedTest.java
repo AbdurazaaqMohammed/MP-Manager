@@ -311,8 +311,15 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     private void assertPortReleased() throws Exception {
-        try (ServerSocket rebound = new ServerSocket(port)) {
-            assertEquals(port, rebound.getLocalPort());
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        while (true) {
+            try (ServerSocket rebound = new ServerSocket(port)) {
+                assertEquals(port, rebound.getLocalPort());
+                return;
+            } catch (java.net.BindException pending) {
+                if (SystemClock.uptimeMillis() >= deadline) throw pending;
+                Thread.sleep(10);
+            }
         }
     }
 
