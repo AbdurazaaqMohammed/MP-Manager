@@ -6,9 +6,9 @@ revertible commit with tests. See AGENTS.md section 4.
 Related documents:
 
 - `docs/THREE_LAYER_ARCHITECTURE.md` — layer ownership rules.
-- `docs/MODULE_SPLIT_PLAN.md` — module boundaries and target form.
+- `docs/COMPLETED_PLANS.md` — module boundaries and target form (record).
 - `docs/PUBLIC_APIS.md` — registry for every cross-domain api.
-- `docs/DOMAIN_BOUNDARIES_PLAN.md` — the `re/` boundary rules.
+- `ArchRulesTest` — the `re/` boundary rules.
 
 ## 1. Goal
 

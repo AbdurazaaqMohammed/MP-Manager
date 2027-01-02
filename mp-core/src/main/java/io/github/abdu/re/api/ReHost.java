@@ -15,7 +15,7 @@ import io.github.abdu.re.api.CfgGraph;
  * The slice of host capability the reverse-engineering domain needs from the
  * file-manager shell. Declared here so domain classes depend on this
  * interface instead of {@code ui.main.MainActivity} — the dependency direction
- * the domain-boundary rules require (see {@code docs/DOMAIN_BOUNDARIES_PLAN.md}).
+ * the domain-boundary rules require. {@code ArchRulesTest} enforces them.
  *
  * <p>Composes instead of extending: {@link #context()} exposes the platform
  * surface (resources, cache dir), the remaining methods cover the

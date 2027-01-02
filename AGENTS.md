@@ -9,7 +9,6 @@ Read the documents in this table before you change code.
 | Document | Authority |
 | --- | --- |
 | `docs/UI_STANDARD.md` | Mandatory standard for new screens and new dialogs. |
-| `docs/UI_THEME_CONSISTENCY_PLAN.md` | Archived UI plan. Historical record only. Do not add work to it. |
 | `docs/THREE_LAYER_ARCHITECTURE.md` | Mandatory standard for three-layer ownership, interfaces, and dependencies. |
 
 On conflict, obey the document in the higher row. Report the conflict to the user in the same message. Do not resolve a conflict silently.
@@ -44,7 +43,7 @@ Keep these unenforced rules:
 4. Do not infer colors from theme identifiers.
 5. Give every icon button a content description.
 6. Keep monospace text only for data text and pager text.
-7. Do not add speculative facade APIs. See the archived plan §1.
+7. Do not add speculative facade APIs.
 
 ## 4. Work Rules
 

@@ -80,8 +80,8 @@ import io.github.abdu.ui.viewer.elf.SOEditorActivity;
 import io.github.abdu.ui.viewer.image.NinePatchEditorDialog;
 
 /**
- * Import-boundary gate for the domain rules recorded in
- * {@code docs/DOMAIN_BOUNDARIES_PLAN.md}. Plain source scan — no Android, no
+ * Import-boundary gate for the domain rules. This test is the rule source.
+ * Plain source scan — no Android, no
  * new dependencies — so it runs in the existing PR CI as a plain unit test.
  *
  * <p>Rule 1 (outside → re/): code outside the reverse-engineering domain may
@@ -272,7 +272,7 @@ public class ArchRulesTest {
         report("Files outside the re/ domain reference re internals"
                         + " (only re.api.* is allowed):\n  " + String.join("\n  ", violations)
                         + "\nEither route through io.github.abdu.re.api"
-                        + " (see docs/DOMAIN_BOUNDARIES_PLAN.md) or shrink, never grow, RULE1 store.",
+                        + " (this test is the rule source) or shrink, never grow, RULE1 store.",
                 violations,
                 "RULE1 store prune:",
                 pruneStale("RULE1", allowList, live));
@@ -318,7 +318,7 @@ public class ArchRulesTest {
                         + " (Activity / Fragment / Dialog and subclasses):\n  "
                         + String.join("\n  ", violations)
                         + "\nMove the screen under ui/ or compose it from ui/common."
-                        + " See docs/UI_STANDARD.md and docs/DOMAIN_BOUNDARIES_PLAN.md.",
+                        + " See docs/UI_STANDARD.md §17.",
                 violations,
                 "RULE_A store prune:",
                 pruneStale("RULE_A", allowList, live));

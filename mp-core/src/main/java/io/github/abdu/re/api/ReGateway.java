@@ -17,7 +17,7 @@ import androidx.annotation.Nullable;
 /**
  * The seam between the host application (file manager shell) and the
  * reverse-engineering domain (`re/`). This is the only symbol host code may
- * import from the domain — see {@code docs/DOMAIN_BOUNDARIES_PLAN.md} and
+ * import from the domain — see {@code ArchRulesTest} and
  * {@code ArchRulesTest}.
  *
  * <p>Intent-returning methods (or {@code null} when the domain does not

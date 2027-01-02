@@ -189,7 +189,7 @@ Never touch the files/PRs of T1–T3 while working T6.
   analysis reports and a unified hub.
 - Feature packages live under `feature/`. File action menu constants live in
   `ui/main/FileMenuOrder.java`. Dispatch lives in `ui/main/MainFilesArrayAdapter.java`.
-  The design system is Material 3 (see `docs/UI_THEME_CONSISTENCY_PLAN.md`).
+  The design system is Material 3 (see `docs/UI_STANDARD.md`).
 - Storage: scoped storage + SAF; all-files access path exists in `MainActivity`.
 - Must stay uncommitted: `CONTRIBUTORS_CHANGELOG.txt`,
   `app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/database/`,
@@ -271,9 +271,8 @@ Scope: architecture rules and gate only. No screens moved. No code changed.
 
 - **Rule.** `ui/` owns all main UI. `feature/`, `re/` and `mcp/` supply
   capability through public APIs. Pages compose standard `ui/common`
-  components. See `docs/UI_STANDARD.md` §17. See also the amendment in
-  `docs/DOMAIN_BOUNDARIES_PLAN.md` and the superseded notes in
-  `docs/MODULE_SPLIT_PLAN.md`.
+  components. See `docs/UI_STANDARD.md` §17. See `docs/COMPLETED_PLANS.md` for
+  the deleted plan records.
 - **Catalog.** New `docs/PUBLIC_APIS.md` lists the existing public
   entry points and the PLANNED surface. New public APIs register there.
 - **Gate.** `ArchRulesTest` gained three ratchets seeded at `a60e679ea`.
