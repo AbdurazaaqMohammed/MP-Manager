@@ -173,6 +173,7 @@ public final class ReaderTtsController {
                 }
                 ok = true;
             } catch (Exception e) {
+                android.util.Log.w("ReaderPack", pdfText ? "MuPDF download failed" : "DjVu download failed", e);
                 ok = false;
             }
             boolean cancelled = pm.isCancelling() || Thread.currentThread().isInterrupted();
