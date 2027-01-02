@@ -178,6 +178,7 @@ public class DualDiffCanvasView extends View {
                 activeTouchLeftPane = e.getX() <= centerX;
                 return true;
             }
+            @Override public boolean onSingleTapUp(@NonNull MotionEvent e) { DualDiffCanvasSelectionOverlay.onCanvasSingleTap(DualDiffCanvasView.this, e); return false; }
 
             @Override
             public boolean onScroll(@Nullable MotionEvent e1, @NonNull MotionEvent e2, float distanceX, float distanceY) {
@@ -335,7 +336,7 @@ public class DualDiffCanvasView extends View {
         updateFontMetrics();
         rebuildLayoutTables();
         scrollY = Math.max(0f, Math.min(maxScrollY, anchorRow * rowHeight));
-        invalidate();
+        invalidate(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
     private void updateFontMetrics() {
@@ -466,20 +467,19 @@ public class DualDiffCanvasView extends View {
     private void setScrollYClamped(float y) {
         scroller.forceFinished(true);
         scrollY = Math.max(0f, Math.min(maxScrollY, y));
-        invalidate();
+        invalidate(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
     void scrollByY(float dy) {
         scrollY = Math.max(0f, Math.min(maxScrollY, scrollY + dy));
-        postInvalidateOnAnimation();
+        postInvalidateOnAnimation(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
-    private void scrollPaneX(boolean isLeft, float dx) {
+    void scrollPaneX(boolean isLeft, float dx) {
         leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, leftScrollX + dx));
         rightScrollX = Math.max(0f, Math.min(maxRightScrollX, rightScrollX + dx));
-        postInvalidateOnAnimation();
+        postInvalidateOnAnimation(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
-
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
@@ -622,7 +622,7 @@ public class DualDiffCanvasView extends View {
                 leftScrollX = Math.max(0f, Math.min(maxLeftScrollX, scroller.getCurrX()));
                 rightScrollX = Math.max(0f, Math.min(maxRightScrollX, scroller.getCurrX()));
             }
-            postInvalidateOnAnimation();
+            postInvalidateOnAnimation(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
         }
     }
 
@@ -679,7 +679,7 @@ public class DualDiffCanvasView extends View {
         int h = Math.max(1, getHeight());
         float frac = Math.max(0f, Math.min(1f, touchY / h));
         scrollY = frac * maxScrollY;
-        invalidate();
+        invalidate(); DualDiffCanvasSelectionOverlay.invalidateFor(this);
     }
 
     @Override

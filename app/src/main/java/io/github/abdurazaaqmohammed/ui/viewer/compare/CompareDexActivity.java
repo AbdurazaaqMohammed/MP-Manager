@@ -1196,7 +1196,7 @@ public class CompareDexActivity extends BaseActivity {
                 selectionOverlay.clearSelection();
                 return;
             }
-            diffScreen = false;
+            diffScreen = false; io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay.clearSelectionFor(findViewById(R.id.dex_diff_canvas));
             closeSearchBar();
             diffContainer.setVisibility(View.GONE);
             listContainer.setVisibility(View.VISIBLE);
