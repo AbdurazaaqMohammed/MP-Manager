@@ -237,7 +237,8 @@ def main():
     time.sleep(3)
     shot("permission")
     # The permission request covers the setup window, so answer it first.
-    need(wait_tap("Allow", 5), "notification permission is requested")
+    if int(sh("getprop ro.build.version.sdk")) >= 33:
+        need(wait_tap("Allow", 5), "notification permission is requested")
     shot("setup-window")
     need(find("Wireless debugging access") is not None, "setup window opens")
 
@@ -248,6 +249,7 @@ def main():
     enter_code(pairing_code())
     launch()
     show("back in app")
+    need(find("Wireless debugging") is None, "the app, not Settings, is in front")
     shot("back-in-app")
     wait_tap("Close", 2)
 

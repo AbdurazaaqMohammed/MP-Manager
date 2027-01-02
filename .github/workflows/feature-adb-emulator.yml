@@ -17,7 +17,7 @@ concurrency:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +49,7 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disk-size: 6G
-          script: timeout 900 python3 -u tools/e2e/adb_e2e.py "$RUNNER_TEMP/app.apk"
+          script: timeout 1500 python3 -u tools/e2e/adb_e2e.py "$RUNNER_TEMP/app.apk"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

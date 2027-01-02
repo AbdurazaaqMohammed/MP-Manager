@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.privilege.adb;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
@@ -39,6 +40,7 @@ import io.github.muntashirakon.adb.android.AdbMdns;
 public final class LibAdbClient implements AdbClient {
 
     private static final long DISCOVERY_MILLIS = 8000;
+    private static final String PORT = "port";
 
     private final Context context;
     private final ExecutorService io = AppExecutors.dedicatedWorker();
@@ -85,16 +87,45 @@ public final class LibAdbClient implements AdbClient {
     @Override
     public synchronized void connect() throws IOException {
         Manager m = manager();
+        // The port stays the same while Wireless debugging stays on, and discovery
+        // sometimes finds nothing after an app restart, so try the last one first.
+        int last = ports().getInt(PORT, 0);
+        if (last > 0) {
+            try {
+                connectTo(m, last);
+                return;
+            } catch (PairingRequired e) {
+                throw e;
+            } catch (IOException stale) {
+                disconnect();
+            }
+        }
+        int port;
         try {
-            if (!m.connectTls(context, DISCOVERY_MILLIS) && !m.isConnected()) {
+            port = discover(AdbMdns.SERVICE_TYPE_TLS_CONNECT);
+        } catch (ServiceNotFound first) {
+            // The first search can start the system discovery service too late.
+            port = discover(AdbMdns.SERVICE_TYPE_TLS_CONNECT);
+        }
+        connectTo(m, port);
+        ports().edit().putInt(PORT, port).apply();
+    }
+
+    private static void connectTo(Manager m, int port) throws IOException {
+        try {
+            if (!m.connect("127.0.0.1", port) && !m.isConnected()) {
                 throw new IOException("Connection refused");
             }
         } catch (AdbPairingRequiredException | AdbAuthenticationFailedException e) {
             throw new PairingRequired(e);
         } catch (InterruptedException e) {
-            // libadb reports a discovery timeout this way.
-            throw new ServiceNotFound(e);
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted", e);
         }
+    }
+
+    private SharedPreferences ports() {
+        return context.getSharedPreferences("adb_port", Context.MODE_PRIVATE);
     }
 
     @Override
@@ -159,6 +190,7 @@ public final class LibAdbClient implements AdbClient {
     public synchronized void forgetIdentity() {
         disconnect();
         manager = null;
+        ports().edit().clear().apply();
         File dir = identityDir();
         new File(dir, "key").delete();
         new File(dir, "cert").delete();

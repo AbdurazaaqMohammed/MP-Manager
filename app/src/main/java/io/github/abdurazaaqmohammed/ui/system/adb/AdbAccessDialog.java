@@ -296,10 +296,13 @@ public final class AdbAccessDialog {
     }
 
     private static void openDeveloperOptions(Activity activity) {
+        // Its own task, so reopening the app does not land on a Settings page.
         try {
-            activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+            activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception unavailable) {
-            activity.startActivity(new Intent(Settings.ACTION_SETTINGS));
+            activity.startActivity(new Intent(Settings.ACTION_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
     }
 }
