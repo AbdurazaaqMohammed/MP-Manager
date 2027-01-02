@@ -5,6 +5,54 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## PiP callback synchronization
+
+PR #431 merged at `be356505599a259327b16ea215426013dbace408` after CI run `53330851333` passed.
+Its post-merge compliance command returned zero with six passing tests.
+Log: `build/pr431-post-merge-compliance.log`.
+
+A controlled experiment requested expansion in the same main-thread callback as PiP entry.
+Android reported its mode field as true but delivered neither mode callback before the unchanged expansion assertion failed.
+Log: `build/pr362-pip-immediate-api36.log`.
+This experiment establishes a possible timing mechanism, not the confirmed cause of every historical failure.
+
+The fixture now requires the Android mode field and the corresponding callback before proceeding.
+It retains the fifteen-second limit, theme checks, screenshots, hidden chrome, and restored chrome assertions.
+The final focused method passed all three themes in 78.618 seconds.
+Immediate expansion after callback synchronization also passed all three themes without the intervening screenshot delay.
+Logs: `build/pr362-pip-callback-sync-final-api36.log` and `build/pr362-pip-sync-immediate-proof-api36.log`.
+Both parsers returned zero with complete records and no skips or process crashes.
+
+The final ordered media group completed seven methods in 294.639 seconds.
+Six passed, including PiP; the settings chrome method failed its settings-button visibility check.
+Log: `build/pr362-pip-sync-final-ordered-api36.log`.
+The parser returned one with complete records and no skips or process crash.
+The settings-button failure remains open despite the earlier tap repair and passing group.
+The active merged PR #427 full run retains its original APKs.
+
+The build and host gates returned zero with forty-four passing tests, including cached results.
+Logs: `build/pr362-pip-callback-sync-build.log` and `build/pr362-pip-sync-final-build.log`.
+The UI audit returned zero with no violations across one Java file.
+Design review: extend the existing polling helper through the existing activity callback API.
+The change adds no production code, dependencies, or public APIs.
+
+The [PiP synchronization archive](evidence/pr362-pip-sync-evidence.zip) contains twenty files and a hash manifest.
+Archive integrity and every manifest hash passed verification.
+The archive SHA-256 equals a54aba0a0507542f1d5570684e2e7502ec0a28c2131ac23e5f43e181d1db2ead.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+.\gradlew.bat :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 install -r -t app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerPipInstrumentedTest build/pr362-pip-callback-sync-final-api36
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerPipInstrumentedTest build/pr362-pip-sync-immediate-proof-api36
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerNavigationInstrumentedTest,io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerPipInstrumentedTest,io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialogInstrumentedTest build/pr362-pip-sync-final-ordered-api36
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/player/media/MediaPlayerPipInstrumentedTest.java
+python build/pr362-bundle-pip-sync.py
+```
+
 ## Reader download error records and PiP traces
 
 PR #430 merged at `350d03936a5979ad567437cc9bb9185d88cb503b` after CI run `53327780215` passed.

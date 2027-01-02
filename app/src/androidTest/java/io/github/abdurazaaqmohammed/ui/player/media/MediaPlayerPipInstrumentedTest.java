@@ -55,6 +55,7 @@ public class MediaPlayerPipInstrumentedTest {
     private String savedTheme;
     private int min48Px;
     private MediaPlayerActivity current;
+    private final AtomicReference<Boolean> reportedPip = new AtomicReference<>();
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -117,6 +118,9 @@ public class MediaPlayerPipInstrumentedTest {
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
 
+        reportedPip.set(null);
+        instrumentation.runOnMainSync(() -> current.addOnPictureInPictureModeChangedListener(
+                info -> reportedPip.set(info.isInPictureInPictureMode())));
         View pipButton = pollPipButtonVisible(20_000);
         assertNotNull("PiP button visible for video item in " + theme, pipButton);
         assertTrue("PiP button width >= 48dp in " + theme + ": " + pipButton.getWidth(),
@@ -225,7 +229,7 @@ public class MediaPlayerPipInstrumentedTest {
         while (SystemClock.uptimeMillis() < deadline) {
             AtomicBoolean inPip = new AtomicBoolean();
             instrumentation.runOnMainSync(() -> inPip.set(current.isInPictureInPictureMode()));
-            if (inPip.get() == expected) return true;
+            if (inPip.get() == expected && Boolean.valueOf(expected).equals(reportedPip.get())) return true;
             Thread.sleep(200);
         }
         return false;
