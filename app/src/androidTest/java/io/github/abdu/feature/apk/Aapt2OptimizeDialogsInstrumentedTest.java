@@ -47,6 +47,8 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.common.util.UIHelper;
+import io.github.abdu.util.misc.SettingsAutoBackupManager;
+import io.github.abdu.util.misc.SettingsBackupHelper;
 import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
@@ -86,6 +88,12 @@ public class Aapt2OptimizeDialogsInstrumentedTest {
                 .putBoolean("root_file_ops", false)
                 .commit()));
         shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        // A residue backup file opens the restore prompt at startup and covers the dialog under test.
+        File autoBackup = SettingsAutoBackupManager.getDefaultAutoBackupFile();
+        File autoBackupPrev = new File(autoBackup.getParentFile(),
+                SettingsBackupHelper.AUTO_BACKUP_PREV_FILENAME);
+        assertTrue("Auto-backup residue removed", !autoBackupPrev.exists() || autoBackupPrev.delete());
+        assertTrue("Auto-backup residue removed", !autoBackup.exists() || autoBackup.delete());
         fontFile = new File(context.getFilesDir(), "aapt2-dialogs-font.ttf");
         try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
             Files.copy(input, fontFile.toPath(),

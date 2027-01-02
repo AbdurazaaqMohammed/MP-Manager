@@ -1,5 +1,6 @@
 package io.github.abdu.feature.files;
 import io.github.abdu.ui.files.FileSearchController;
+import io.github.abdu.ui.files.MainFilesArrayAdapter;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -8,6 +9,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Environment;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -21,9 +23,12 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.File;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
@@ -55,6 +60,7 @@ public class FileSearchDialogsInstrumentedTest {
     private Map<String, ?> prefsBefore;
     private MainActivity host;
     private FileSearchController controller;
+    private File searchFixture;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -92,6 +98,10 @@ public class FileSearchDialogsInstrumentedTest {
                 ThemeRegistry.reload(context);
             });
         }
+        if (searchFixture != null) {
+            deleteRecursively(searchFixture);
+            searchFixture = null;
+        }
     }
 
     @Test public void xmlSearchDialogShowsAndCancels() throws Exception {
@@ -110,6 +120,25 @@ public class FileSearchDialogsInstrumentedTest {
                 "executeSearch", String.class, boolean.class, boolean.class, boolean.class,
                 String.class, long.class, long.class);
         execute.setAccessible(true);
+        // A small pane folder ends the scan before the first poll.
+        // The filler names do not match the query, so the scan visits each file.
+        searchFixture = new File(Environment.getExternalStorageDirectory(),
+                "Android/media/" + context.getPackageName() + "/search-progress-fixture");
+        deleteRecursively(searchFixture);
+        assertTrue("Fixture directory created", searchFixture.mkdirs());
+        for (int d = 0; d < 30; d++) {
+            File dir = new File(searchFixture, "d" + d);
+            assertTrue("Fixture subdirectory created", dir.mkdirs());
+            for (int n = 0; n < 100; n++) {
+                assertTrue("Fixture file created", new File(dir, "item_" + n + ".txt").createNewFile());
+            }
+        }
+        CountDownLatch bound = new CountDownLatch(1);
+        instrumentation.runOnMainSync(() ->
+                host.loadFolderInPaneAsync(searchFixture, true, true, bound::countDown));
+        assertTrue("Fixture listing was not bound", bound.await(30, TimeUnit.SECONDS));
+        pollUntil(instrumentation, () -> host.getCurrentPane().getAdapter() instanceof MainFilesArrayAdapter,
+                "List bound");
         instrumentation.runOnMainSync(() -> {
             try {
                 execute.invoke(controller, "probe", true, false, false, "", 0L, 0L);
