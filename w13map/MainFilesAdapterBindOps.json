@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterBindOps.java",
+ "lines": 284,
+ "members": [
+  {
+   "name": "MainFilesAdapterBindOps",
+   "mods": "",
+   "type": "private",
+   "start": 35,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "static MainFilesArrayAdapter.ViewHolder",
+   "start": 37,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "static void",
+   "start": 62,
+   "end": 207,
+   "doc": ""
+  },
+  {
+   "name": "runExternalFileAction",
+   "mods": "public",
+   "type": "static void",
+   "start": 220,
+   "end": 276,
+   "doc": "Shared runner for external (out-of-process) file actions, used by the"
+  },
+  {
+   "name": "runExternalFileAction",
+   "mods": "public",
+   "type": "static void",
+   "start": 279,
+   "end": 283,
+   "doc": ""
+  }
+ ],
+ "sha": "f5b17542d401"
+}

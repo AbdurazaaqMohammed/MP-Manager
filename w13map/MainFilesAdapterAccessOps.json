@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterAccessOps.java",
+ "lines": 27,
+ "members": [
+  {
+   "name": "MainFilesAdapterAccessOps",
+   "mods": "",
+   "type": "private",
+   "start": 9,
+   "end": 9,
+   "doc": ""
+  },
+  {
+   "name": "folderPins",
+   "mods": "public",
+   "type": "static FolderPinsPort",
+   "start": 12,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "getFileOperations",
+   "mods": "public",
+   "type": "static FileOperationsHelper",
+   "start": 16,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "getFileOpener",
+   "mods": "public",
+   "type": "static FileOpener",
+   "start": 20,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "getItem",
+   "mods": "public",
+   "type": "static Object",
+   "start": 24,
+   "end": 26,
+   "doc": ""
+  }
+ ],
+ "sha": "3fa3483a98e2"
+}

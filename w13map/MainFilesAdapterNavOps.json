@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterNavOps.java",
+ "lines": 188,
+ "members": [
+  {
+   "name": "MainFilesAdapterNavOps",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "getUpZipFile",
+   "mods": "public",
+   "type": "static File",
+   "start": 22,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "isParentDisplayedOnScreen",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 26,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "goUpOnBack",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 64,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "goUp",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 69,
+   "end": 155,
+   "doc": ""
+  },
+  {
+   "name": "isUpRow",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 158,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "findPositionByName",
+   "mods": "public",
+   "type": "static int",
+   "start": 162,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "getNewValues",
+   "mods": "public",
+   "type": "static Object[]",
+   "start": 175,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "getOldValues",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 182,
+   "end": 187,
+   "doc": ""
+  }
+ ],
+ "sha": "82e7a11ff14f"
+}

@@ -260,7 +260,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/files/crypto/FileCryptoActivity.java", 1236);
         FROZEN_CAPS.put("io/github/abdu/ui/files/settings/MainSettingsActivity.java", 949);
         FROZEN_CAPS.put("io/github/abdu/ui/main/FileIconLoader.java", 2271);
-        FROZEN_CAPS.put("io/github/abdu/ui/files/MainFilesArrayAdapter.java", 2768);
         FROZEN_CAPS.put("io/github/abdu/ui/main/FilePropertiesDialog.java", 1540);
         FROZEN_CAPS.put("io/github/abdu/ui/network/NetworkConnectionsDialog.java", 777);
         FROZEN_CAPS.put("io/github/abdu/ui/network/lan/LanTransferActivity.java", 814);

@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesFileMenuOps.java",
+ "lines": 187,
+ "members": [
+  {
+   "name": "MainFilesFileMenuOps",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "executeFileMenuAction",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 30,
+   "end": 105,
+   "doc": "Runs a file long-press menu action against the current selection. Used by"
+  },
+  {
+   "name": "isCurrentPaneAdapter",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 107,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "selectedTargetPaths",
+   "mods": "public",
+   "type": "static Set<String>",
+   "start": 113,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "isVisibleFileMenuAction",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 125,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "showRowMenu",
+   "mods": "public",
+   "type": "static void",
+   "start": 140,
+   "end": 186,
+   "doc": "Builds and shows a row's long-press menu on demand. Previously this ran"
+  }
+ ],
+ "sha": "bc533a5e8a17"
+}

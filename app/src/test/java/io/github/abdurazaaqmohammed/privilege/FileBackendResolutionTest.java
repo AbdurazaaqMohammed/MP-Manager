@@ -77,13 +77,13 @@ public class FileBackendResolutionTest {
     public void scannerWorksAndFileBackendIsInUse() throws IOException {
         // Mutation check: a planted offender must be caught (scanner is live).
         Path adapter = repoRoot().resolve(
-                "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesArrayAdapter.java");
-        assertTrue("scanner broken — MainFilesArrayAdapter.java missing",
+                "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterNavOps.java");
+        assertTrue("scanner broken — MainFilesAdapterNavOps.java missing",
                 Files.exists(adapter));
 
         // The navigation guard itself must resolve per capability...
         String src = read(adapter);
-        assertTrue("MainFilesArrayAdapter must use Files.fileBackend() for the "
+        assertTrue("MainFilesAdapterNavOps must use Files.fileBackend() for the "
                         + "folder-up privilege guard",
                 FILE_BACKEND.matcher(src).find());
 

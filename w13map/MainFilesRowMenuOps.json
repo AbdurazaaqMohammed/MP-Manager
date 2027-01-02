@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesRowMenuOps.java",
+ "lines": 465,
+ "members": [
+  {
+   "name": "MainFilesRowMenuOps",
+   "mods": "",
+   "type": "private",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "isTargetOnlyFolder",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 38,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "buildRowMenuState",
+   "mods": "static",
+   "type": "MainFilesArrayAdapter.RowMenuState",
+   "start": 69,
+   "end": 450,
+   "doc": ""
+  },
+  {
+   "name": "batchInstall",
+   "mods": "static",
+   "type": "void",
+   "start": 451,
+   "end": 464,
+   "doc": ""
+  }
+ ],
+ "sha": "74c026fc09d8"
+}
