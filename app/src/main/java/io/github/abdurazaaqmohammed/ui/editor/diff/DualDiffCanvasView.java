@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.editor.diff;
-
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -14,12 +13,9 @@ import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.widget.OverScroller;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
 import com.github.difflib.text.DiffRow;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -141,6 +137,7 @@ public class DualDiffCanvasView extends View {
     private final GestureDetector gestureDetector;
     final ScaleGestureDetector scaleDetector;
     private float zoomScale = 1f;
+    private DiffSyntaxPainter leftSyntax, rightSyntax;
     boolean pinchInProgress;
     boolean waitForFreshDown;
     int currentPointerCount;
@@ -409,6 +406,8 @@ public class DualDiffCanvasView extends View {
         this.maxLeftLineChars = maxLineLength(this.leftLines);
         this.maxRightLineChars = maxLineLength(this.rightLines);
         inlineDiffCache.evictAll();
+        leftSyntax = DiffSyntaxPainter.create(getContext(), this.leftLines);
+        rightSyntax = DiffSyntaxPainter.create(getContext(), this.rightLines);
         scroller.forceFinished(true);
         rebuildLayoutTables();
         invalidate();
@@ -721,7 +720,7 @@ public class DualDiffCanvasView extends View {
                 leftScrollY, leftScrollX, panePaddingH, paneWidth, h, true, rowHeight,
                 textBaselineOffset, charsPerLine, wordWrap, panePaddingH,
                 MAX_RENDERED_CHARS_PER_LINE, searchQuery, searchMatchCase, textPaint,
-                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
+                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider, leftSyntax);
         canvas.restore();
         drawPaneNumbers(canvas, leftLines, leftLineStartRow,
                 leftScrollY, leftPaneEnd + numColWidth - panePaddingH * 0.5f, h, true,
@@ -734,7 +733,7 @@ public class DualDiffCanvasView extends View {
                 rightScrollY, rightScrollX, rightPaneStart + panePaddingH, paneWidth, h, false,
                 rowHeight, textBaselineOffset, charsPerLine, wordWrap, panePaddingH,
                 MAX_RENDERED_CHARS_PER_LINE, searchQuery, searchMatchCase, textPaint,
-                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
+                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider, rightSyntax);
         canvas.restore();
         drawPaneNumbers(canvas, rightLines, rightLineStartRow,
                 rightScrollY, rightPaneStart - numColWidth + panePaddingH * 0.5f, h, false,
@@ -1004,7 +1003,8 @@ public class DualDiffCanvasView extends View {
                                      String searchQuery, boolean searchMatchCase,
                                      Paint textPaint, Paint inlineDiffPaint,
                                      Paint searchHighlightPaint,
-                                     InlineRangesProvider inlineRangesProvider) {
+                                     InlineRangesProvider inlineRangesProvider,
+                                     DiffSyntaxPainter syntaxPainter) {
         if (lines.isEmpty()) return;
         int totalRows = startRows[lines.size()];
         int firstRow = Math.max(0, (int) Math.floor(paneScrollY / rowHeight));
@@ -1076,7 +1076,7 @@ public class DualDiffCanvasView extends View {
                     idx = hay.indexOf(queryLower, idx + queryLower.length());
                 }
             }
-            canvas.drawText(line.text, sliceStart, sliceEnd, drawX, y + textBaselineOffset, textPaint);
+            if (syntaxPainter != null) syntaxPainter.drawText(canvas, line.text, sliceStart, sliceEnd, drawX, y + textBaselineOffset, textPaint, charW, lineIdx); else canvas.drawText(line.text, sliceStart, sliceEnd, drawX, y + textBaselineOffset, textPaint);
         }
     }
 

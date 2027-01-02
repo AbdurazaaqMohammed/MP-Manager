@@ -97,7 +97,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
         return 0;
     }
 
-    private static int defaultColorId(int styleId) {
+    public static int defaultColorId(int styleId) {
         switch (styleId) {
             case FastSyntaxStyle.STRING:
             case FastSyntaxStyle.PROP_VAL:
