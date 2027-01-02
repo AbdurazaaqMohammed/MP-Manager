@@ -18,10 +18,10 @@ public class FileOpenerAppReadableTest {
 
     @Test
     public void appReadableChecksActualReadabilityForPlainFiles() throws Exception {
-        assertFalse(FileOpener.appReadable(null));
-        assertFalse(FileOpener.appReadable(new File("/data/local/tmp/nonexistent_video_12345.mp4")));
+        assertFalse(FileOpenerClickDispatch.appReadable(null));
+        assertFalse(FileOpenerClickDispatch.appReadable(new File("/data/local/tmp/nonexistent_video_12345.mp4")));
 
         File readable = tempFolder.newFile("sample.mp4");
-        assertTrue(FileOpener.appReadable(readable));
+        assertTrue(FileOpenerClickDispatch.appReadable(readable));
     }
 }

@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchZipOps.java",
+ "lines": 462,
+ "members": [
+  {
+   "name": "FileSearchZipOps",
+   "mods": "",
+   "type": "private",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "executeZipSearch",
+   "mods": "public",
+   "type": "static void",
+   "start": 56,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "showZipSearchResultsDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 199,
+   "end": 430,
+   "doc": ""
+  },
+  {
+   "name": "showZipResultRowActions",
+   "mods": "private",
+   "type": "static void",
+   "start": 431,
+   "end": 461,
+   "doc": ""
+  }
+ ],
+ "sha": "93bd935412ed"
+}

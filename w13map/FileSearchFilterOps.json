@@ -1,0 +1,127 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchFilterOps.java",
+ "lines": 376,
+ "members": [
+  {
+   "name": "FileSearchFilterOps",
+   "mods": "",
+   "type": "private",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "onSelected",
+   "mods": "",
+   "type": "void",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "onSelected",
+   "mods": "",
+   "type": "void",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "formatSizeSummary",
+   "mods": "public",
+   "type": "static String",
+   "start": 52,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "showSizeFilterSelector",
+   "mods": "public",
+   "type": "static void",
+   "start": 61,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "showCustomSizeDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 94,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "buildSizeBoundRow",
+   "mods": "private",
+   "type": "static LinearLayout",
+   "start": 182,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "formatForUnit",
+   "mods": "private",
+   "type": "static String",
+   "start": 200,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "parseUnitSize",
+   "mods": "static",
+   "type": "long",
+   "start": 205,
+   "end": 207,
+   "doc": ""
+  },
+  {
+   "name": "formatTimeSummary",
+   "mods": "public",
+   "type": "static String",
+   "start": 209,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "formatCustomTimeRange",
+   "mods": "private",
+   "type": "static String",
+   "start": 224,
+   "end": 230,
+   "doc": ""
+  },
+  {
+   "name": "showTimeFilterSelector",
+   "mods": "public",
+   "type": "static void",
+   "start": 232,
+   "end": 261,
+   "doc": ""
+  },
+  {
+   "name": "showCustomTimeDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 263,
+   "end": 316,
+   "doc": ""
+  },
+  {
+   "name": "addTimeBoundRow",
+   "mods": "private",
+   "type": "static void",
+   "start": 318,
+   "end": 352,
+   "doc": ""
+  },
+  {
+   "name": "pickDateTime",
+   "mods": "private",
+   "type": "static void",
+   "start": 354,
+   "end": 375,
+   "doc": ""
+  }
+ ],
+ "sha": "c812d85638cb"
+}

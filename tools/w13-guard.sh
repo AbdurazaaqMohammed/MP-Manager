@@ -26,7 +26,7 @@ done < /app/MP-Manager/tools/w13-baselines.txt
 grep -q 'record ZipRead\|class ZipRead' mp-ui/src/main/java/io/github/abdu/ui/main/ZipListingOps.java || { echo "FAIL pin ZipRead"; rc=1; }
 grep -q 'class EditorTab' mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java || { echo "FAIL pin DexEd EditorTab nested"; rc=1; }
 grep -q 'class EditorTab' mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin TextEd EditorTab nested"; rc=1; }
-grep -q 'MAX_TEXT_OPEN_BYTES' mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java || { echo "FAIL pin MAX_TEXT_OPEN_BYTES"; rc=1; }
+grep -q 'MAX_TEXT_OPEN_BYTES' mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorLoadOps.java || { echo "FAIL pin MAX_TEXT_OPEN_BYTES"; rc=1; }
 grep -q 'showBlobDialog' mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java || { echo "FAIL pin showBlobDialog"; rc=1; }
 grep -q 'RowKeyRef' mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerActivity.java || { echo "FAIL pin RowKeyRef"; rc=1; }
 grep -q 'StringEntry' mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorActivity.java || { echo "FAIL pin StringEntry"; rc=1; }

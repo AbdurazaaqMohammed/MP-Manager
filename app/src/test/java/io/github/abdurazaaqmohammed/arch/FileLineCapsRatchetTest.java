@@ -193,10 +193,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java", 5440);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java", 791);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/fragment/SearchFragment.java", 3113);
-        FROZEN_CAPS.put("io/github/abdu/ui/editor/text/TextEditorActivity.java", 2916);
         FROZEN_CAPS.put("io/github/abdu/ui/files/BookmarksController.java", 1416);
-        FROZEN_CAPS.put("io/github/abdu/ui/files/FileOpener.java", 3181);
-        FROZEN_CAPS.put("io/github/abdu/ui/files/FileSearchController.java", 3024);
         FROZEN_CAPS.put("io/github/abdu/ui/files/SidebarController.java", 1794);
         FROZEN_CAPS.put("io/github/abdu/feature/sqlite/SqliteEditor.java", 1666);
         FROZEN_CAPS.put("io/github/abdu/feature/system/appops/AppOpsEngine.java", 1026);

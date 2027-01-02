@@ -1,0 +1,119 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorSaveOps.java",
+ "lines": 389,
+ "members": [
+  {
+   "name": "TextEditorSaveOps",
+   "mods": "",
+   "type": "private",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "saveTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 48,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "saveTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 52,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "guardTabWrite",
+   "mods": "static",
+   "type": "boolean",
+   "start": 65,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "saveTabTextAuthorized",
+   "mods": "private",
+   "type": "static void",
+   "start": 74,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "isXmlFile",
+   "mods": "static",
+   "type": "boolean",
+   "start": 104,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "backupForSave",
+   "mods": "static",
+   "type": "void",
+   "start": 116,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 135,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 139,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 143,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
+   "mods": "static",
+   "type": "void",
+   "start": 147,
+   "end": 238,
+   "doc": ""
+  },
+  {
+   "name": "saveFile",
+   "mods": "static",
+   "type": "void",
+   "start": 240,
+   "end": 263,
+   "doc": ""
+  },
+  {
+   "name": "savePlainDocument",
+   "mods": "private",
+   "type": "static void",
+   "start": 266,
+   "end": 270,
+   "doc": ""
+  },
+  {
+   "name": "savePlainDocumentAuthorized",
+   "mods": "private",
+   "type": "static void",
+   "start": 272,
+   "end": 388,
+   "doc": ""
+  }
+ ],
+ "sha": "0ba5eb198083"
+}

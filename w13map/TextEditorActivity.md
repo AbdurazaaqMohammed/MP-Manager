@@ -1,194 +1,130 @@
-# TextEditorActivity — 2863L  (sha 3c8b58c87518)
+# TextEditorActivity — 580L  (sha 40f0e3e116cf)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java` · 成员 188 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java` · 成员 124 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
-| 128-128 | private | `static final AtomicLong NEXT_TAB_ID(...)` |  |
-| 131-131 | package | `final long id(...)` |  |
-| 132-132 | package | `String title(...)` |  |
-| 133-133 | package | `Uri fileUri(...)` |  |
-| 134-134 | package | `File file(...)` |  |
-| 135-135 | package | `String pendingSearch(...)` |  |
-| 136-136 | package | `boolean pendingSearchRegex(...)` |  |
-| 137-137 | package | `boolean pendingSearchMatchCase(...)` |  |
-| 138-138 | package | `String rootOriginalPath(...)` |  |
-| 139-139 | package | `String zipFilePath(...)` |  |
-| 140-140 | package | `String zipEntryPath(...)` |  |
-| 141-141 | package | `boolean axml(...)` |  |
-| 142-142 | package | `boolean abx(...)` |  |
-| 143-143 | package | `String charset(...)` |  |
-| 144-144 | package | `List<ResEntry> resEntries(...)` |  |
-| 145-145 | package | `StringPoolChunk.Encoding poolEncoding(...)` |  |
-| 146-146 | package | `String pendingDecoded(...)` |  |
-| 147-147 | package | `String content(...)` |  |
-| 148-148 | package | `Content document(...)` |  |
-| 149-149 | package | `volatile TextFileEncoding textEncoding(...)` |  |
-| 150-150 | package | `volatile TextFileEncoding readEncoding(...)` |  |
-| 151-151 | package | `boolean allowLargeText(...)` |  |
-| 152-152 | package | `boolean readOnly(...)` |  |
-| 153-153 | package | `boolean preserveReadOnlyOnRestore(...)` |  |
-| 154-154 | package | `boolean lightweight(...)` |  |
-| 155-155 | package | `boolean hasLongLine(...)` |  |
-| 156-156 | package | `long fileSize(...)` |  |
-| 158-158 | package | `volatile boolean loaded(...)` |  |
-| 159-159 | package | `volatile boolean loading(...)` |  |
-| 160-160 | package | `volatile boolean loadFailed(...)` |  |
-| 161-161 | package | `volatile boolean tailLoading(...)` |  |
-| 162-162 | package | `volatile boolean tailIncomplete(...)` |  |
-| 163-163 | package | `boolean modified(...)` |  |
-| 165-165 | package | `volatile boolean dirtyHold(...)` |  |
-| 166-166 | package | `boolean pendingArchiveUpdate(...)` |  |
-| 167-167 | package | `String exportedCopyPath(...)` |  |
-| 173-173 | package | `volatile int loadToken(...)` | Bumped whenever a load is started or superseded. A background read from |
-| 176-176 | package | `DrawerLayout drawerLayout(...)` |  |
-| 177-177 | package | `FastScrollerRecyclerView tabsRecyclerView(...)` |  |
-| 178-178 | package | `TextTabAdapter tabAdapter(...)` |  |
-| 179-179 | package | `ImageButton btnUndo, btnRedo, btnSave, btnWebPreview, btnEdit, btnFile(...)` |  |
-| 180-180 | package | `int previewCheckToken(...)` |  |
-| 182-182 | package | `Uri currentFileUri(...)` |  |
-| 183-183 | package | `File currentFile(...)` |  |
-| 184-184 | package | `boolean axml(...)` |  |
-| 185-185 | package | `boolean abx(...)` |  |
-| 186-186 | package | `boolean manualFinish(...)` |  |
-| 187-187 | package | `List<ResEntry> resEntries(...)` |  |
-| 189-189 | package | `List<EditorTab> tabs(...)` |  |
-| 190-190 | package | `int currentIndex(...)` |  |
-| 192-195 | public | `boolean isCurrentTabTailPending(...)` |  |
-| 197-200 | public | `boolean isCurrentTabTailIncomplete(...)` |  |
-| 202-207 | package | `void syncCurrentBinaryFlags(...)` |  |
-| 209-211 | package | `String annotateManifestXml(...)` |  |
-| 214-219 | public | `File getCurrentTabFile(...)` |  |
-| 222-227 | public | `String getCurrentTabRootOriginalPath(...)` |  |
-| 230-230 | package | `Set<String> siblingScannedFolders(...)` |  |
-| 231-231 | package | `final int MAX_AUTO_SIBLINGS(...)` |  |
-| 233-233 | package | `UnifiedEditorFragment editorFragment(...)` |  |
-| 235-235 | private | `final ExecutorService sessionWriter(...)` |  |
-| 236-236 | package | `TextSessionController.TextSessionsHolder textSessionsHolder(...)` |  |
-| 238-244 | package | `TextSessionController.TextSessionsHolder textSessions(...)` |  |
-| 246-248 | package | `boolean wasMinimizedFinishForOps(...)` |  |
-| 250-262 | package | `EditorSession sessionFor(...)` |  |
-| 264-275 | package | `void alignSessionText(...)` |  |
-| 277-283 | private | `EditorSession existingSessionFor(...)` |  |
-| 285-290 | package | `void syncTabDirty(...)` |  |
-| 292-294 | private | `void syncAllTabDirty(...)` |  |
-| 297-325 | protected | `void onCreate(...)` |  |
-| 328-342 | protected | `void onNewIntent(...)` |  |
-| 346-352 | protected | `void onThemeChanged(...)` |  |
-| 355-357 | protected | `String getMinimizeTitle(...)` |  |
-| 360-400 | public | `MinimizedEditors.ParkedState createParkedStateForMinimize(...)` |  |
-| 403-409 | protected | `void onResume(...)` |  |
-| 412-422 | protected | `void onStop(...)` |  |
-| 424-430 | private | `String sessionSource(...)` |  |
-| 432-435 | private | `String sessionSourceKey(...)` |  |
-| 437-441 | package | `File sessionFile(...)` |  |
-| 443-445 | private | `TextSessionRepository sessionStore(...)` |  |
-| 447-515 | package | `void persistSession(...)` |  |
-| 517-522 | private | `static TextSessionRecord.Tab withContent(...)` |  |
-| 524-536 | private | `void restoreSession(...)` |  |
-| 538-576 | private | `TextSessionRecord readLegacySession(...)` |  |
-| 578-621 | private | `void applySessionRecord(...)` |  |
-| 623-643 | private | `void initViews(...)` |  |
-| 645-656 | private | `void initEditorFragment(...)` |  |
-| 658-664 | package | `UnifiedEditorFragment getFragment(...)` |  |
-| 666-669 | package | `EditorTab getCurrentTab(...)` |  |
-| 671-725 | private | `void setupListeners(...)` |  |
-| 727-743 | private | `String getTabMinimizeTitle(...)` |  |
-| 745-748 | package | `void updateTabsList(...)` |  |
-| 750-752 | private | `String getTabLabel(...)` |  |
-| 754-758 | private | `void updateTitleBar(...)` |  |
-| 760-811 | package | `void selectTab(...)` |  |
-| 813-818 | package | `void addTabAndOpen(...)` |  |
-| 826-910 | package | `void maybeAutoOpenSiblings(...)` | Opens the other text files in the same folder as silent tabs in the |
-| 912-1067 | private | `void handleIntent(...)` |  |
-| 1069-1080 | private | `String resolveTitle(...)` |  |
-| 1082-1088 | package | `EditorTab findExistingTab(...)` |  |
-| 1090-1096 | package | `EditorTab findExistingRootTab(...)` |  |
-| 1098-1202 | package | `void offerLargeFileWarning(...)` |  |
-| 1204-1288 | package | `void loadTabContent(...)` |  |
-| 1299-1299 | package | `final long MAX_TEXT_OPEN_BYTES(...)` |  |
-| 1301-1316 | package | `long tabSize(...)` |  |
-| 1318-1321 | package | `void feedback(...)` |  |
-| 1323-1325 | package | `void feedback(...)` |  |
-| 1327-1329 | package | `void applyDialogChrome(...)` |  |
-| 1331-1342 | package | `boolean ensureReadableFile(...)` |  |
-| 1344-1354 | package | `boolean restage(...)` |  |
-| 1356-1362 | package | `long originalSize(...)` |  |
-| 1369-1371 | package | `Content readTabText(...)` | never becomes an empty-but-loaded tab, which is what left the |
-| 1373-1437 | package | `Content readTabText(...)` |  |
-| 1439-1454 | private | `Content readStreamAsContent(...)` |  |
-| 1461-1480 | package | `void markLoadFailed(...)` | Records a failed load without marking the tab loaded, so selecting it again |
-| 1482-1484 | package | `void applyLoadedText(...)` |  |
-| 1486-1489 | package | `void applyLoadedText(...)` |  |
-| 1491-1520 | private | `void closeTab(...)` |  |
-| 1522-1524 | private | `void saveTabText(...)` |  |
-| 1526-1537 | package | `void saveTabText(...)` |  |
-| 1539-1545 | private | `boolean guardTabWrite(...)` |  |
-| 1548-1576 | private | `void saveTabTextAuthorized(...)` |  |
-| 1578-1587 | private | `void writeTabText(...)` |  |
-| 1589-1592 | private | `boolean requiresBackgroundWrite(...)` |  |
-| 1594-1594 | private | `static final int BACKGROUND_WRITE_CHARS(...)` |  |
-| 1596-1613 | private | `void runWriteAsync(...)` |  |
-| 1615-1617 | private | `void doWriteTabText(...)` |  |
-| 1619-1697 | private | `void doWriteTabText(...)` |  |
-| 1699-1742 | private | `void runPlainRepoSave(...)` |  |
-| 1744-1754 | private | `void applyPlainRepoSaveResultUi(...)` |  |
-| 1756-1766 | private | `void markSessionSavedForText(...)` |  |
-| 1776-1805 | private | `boolean handleSaveFailureElevated(...)` | The direct write failed (read-only grant from a sharing app, or a |
-| 1813-1845 | private | `void showSaveFallbackDialog(...)` | Explains why a direct save is impossible and offers ways out: save a |
-| 1848-1850 | package | `void pickSaveCopyDir(...)` |  |
-| 1852-1854 | package | `void pickSaveCopyDir(...)` |  |
-| 1856-1858 | package | `void pickSaveCopyDir(...)` |  |
-| 1860-1951 | package | `void pickSaveCopyDir(...)` |  |
-| 1953-1958 | private | `static Charset resolveTabCharset(...)` |  |
-| 1960-1966 | private | `byte[] encodeTabPayload(...)` |  |
-| 1968-1970 | package | `String tabText(...)` |  |
-| 1972-1974 | private | `void writeTabPayload(...)` |  |
-| 1976-1979 | private | `void writeTabPayload(...)` |  |
-| 1981-1984 | private | `boolean canEncode(...)` |  |
-| 1986-1995 | private | `boolean canEncode(...)` |  |
-| 1997-1999 | private | `void saveTabTextRoot(...)` |  |
-| 2001-2022 | private | `void saveTabTextRoot(...)` |  |
-| 2024-2026 | private | `void saveTabTextRootInline(...)` |  |
-| 2028-2087 | private | `void saveTabTextRootInline(...)` |  |
-| 2089-2099 | private | `boolean originalKnownNonEmpty(...)` |  |
-| 2101-2103 | private | `void doRootWriteBack(...)` |  |
-| 2105-2122 | private | `void doRootWriteBack(...)` |  |
-| 2124-2127 | private | `void removeTabRef(...)` |  |
-| 2134-2146 | private | `void discardTabChanges(...)` | The user chose "don't save": drop the unsaved snapshot, otherwise |
-| 2148-2178 | private | `void removeTab(...)` |  |
-| 2180-2183 | public | `void updateUndoRedo(...)` |  |
-| 2186-2200 | public | `void onContentModified(...)` |  |
-| 2203-2215 | public | `void onUndoRedoChanged(...)` |  |
-| 2218-2221 | public | `boolean isAxmlMode(...)` |  |
-| 2224-2239 | public | `void onToggleAxmlMode(...)` |  |
-| 2241-2251 | package | `boolean isXmlFile(...)` |  |
-| 2253-2256 | public | `boolean supportsCharset(...)` |  |
-| 2259-2262 | public | `void onCharsetChanged(...)` |  |
-| 2265-2268 | public | `boolean supportsReload(...)` |  |
-| 2271-2274 | public | `boolean supportsAxmlMode(...)` |  |
-| 2277-2283 | private | `static TextFileEncoding findEncoding(...)` |  |
-| 2286-2290 | public | `void onReloadWithCharset(...)` |  |
-| 2293-2295 | public | `void onReloadRequested(...)` |  |
-| 2297-2321 | private | `void reloadCurrentTab(...)` |  |
-| 2323-2338 | private | `void completeSaveAndExitResult(...)` |  |
-| 2341-2344 | public | `TextFileEncoding getTextFileEncoding(...)` |  |
-| 2346-2373 | public | `void changeTextFileEncoding(...)` |  |
-| 2375-2419 | private | `void reloadWithEncoding(...)` |  |
-| 2422-2456 | public | `void onCloseRequested(...)` |  |
-| 2458-2474 | private | `boolean consumePendingArchiveUpdate(...)` |  |
-| 2477-2479 | public | `void onPreferencesRequested(...)` |  |
-| 2482-2521 | protected | `void onDestroy(...)` |  |
-| 2524-2530 | public | `void onBackPressed(...)` |  |
-| 2532-2548 | private | `void backupForSave(...)` |  |
-| 2550-2556 | package | `void saveFile(...)` |  |
-| 2558-2572 | package | `void saveButtonFlow(...)` |  |
-| 2574-2589 | package | `void finishWithArchiveResult(...)` |  |
-| 2591-2614 | package | `void saveFile(...)` |  |
-| 2617-2621 | private | `void savePlainDocument(...)` |  |
-| 2623-2739 | private | `void savePlainDocumentAuthorized(...)` |  |
-| 2741-2753 | private | `String resolveTabEffectiveName(...)` |  |
-| 2755-2759 | private | `CharSequence resolveTabSample(...)` |  |
-| 2761-2803 | package | `void updateWebPreviewButtonVisibility(...)` |  |
-| 2805-2828 | private | `void previewCurrentHtmlTab(...)` |  |
-| 2830-2862 | private | `void launchWebPreviewForTab(...)` |  |
+| 57-57 | private | `static final AtomicLong NEXT_TAB_ID(...)` |  |
+| 60-60 | package | `final long id(...)` |  |
+| 61-61 | package | `String title(...)` |  |
+| 62-62 | package | `Uri fileUri(...)` |  |
+| 63-63 | package | `File file(...)` |  |
+| 64-64 | package | `String pendingSearch(...)` |  |
+| 65-65 | package | `boolean pendingSearchRegex(...)` |  |
+| 66-66 | package | `boolean pendingSearchMatchCase(...)` |  |
+| 67-67 | package | `String rootOriginalPath(...)` |  |
+| 68-68 | package | `String zipFilePath(...)` |  |
+| 69-69 | package | `String zipEntryPath(...)` |  |
+| 70-70 | package | `boolean axml(...)` |  |
+| 71-71 | package | `boolean abx(...)` |  |
+| 72-72 | package | `String charset(...)` |  |
+| 73-73 | package | `List<ResEntry> resEntries(...)` |  |
+| 74-74 | package | `StringPoolChunk.Encoding poolEncoding(...)` |  |
+| 75-75 | package | `String pendingDecoded(...)` |  |
+| 76-76 | package | `String content(...)` |  |
+| 77-77 | package | `Content document(...)` |  |
+| 78-78 | package | `volatile TextFileEncoding textEncoding(...)` |  |
+| 79-79 | package | `volatile TextFileEncoding readEncoding(...)` |  |
+| 80-80 | package | `boolean allowLargeText(...)` |  |
+| 81-81 | package | `boolean readOnly(...)` |  |
+| 82-82 | package | `boolean preserveReadOnlyOnRestore(...)` |  |
+| 83-83 | package | `boolean lightweight(...)` |  |
+| 84-84 | package | `boolean hasLongLine(...)` |  |
+| 85-85 | package | `long fileSize(...)` |  |
+| 87-87 | package | `volatile boolean loaded(...)` |  |
+| 88-88 | package | `volatile boolean loading(...)` |  |
+| 89-89 | package | `volatile boolean loadFailed(...)` |  |
+| 90-90 | package | `volatile boolean tailLoading(...)` |  |
+| 91-91 | package | `volatile boolean tailIncomplete(...)` |  |
+| 92-92 | package | `boolean modified(...)` |  |
+| 94-94 | package | `volatile boolean dirtyHold(...)` |  |
+| 95-95 | package | `boolean pendingArchiveUpdate(...)` |  |
+| 96-96 | package | `String exportedCopyPath(...)` |  |
+| 102-102 | package | `volatile int loadToken(...)` | Bumped whenever a load is started or superseded. A background read from |
+| 105-105 | package | `DrawerLayout drawerLayout(...)` |  |
+| 106-106 | package | `FastScrollerRecyclerView tabsRecyclerView(...)` |  |
+| 107-107 | package | `TextTabAdapter tabAdapter(...)` |  |
+| 108-108 | package | `ImageButton btnUndo, btnRedo, btnSave, btnWebPreview, btnEdit, btnFile(...)` |  |
+| 109-109 | package | `int previewCheckToken(...)` |  |
+| 111-111 | package | `Uri currentFileUri(...)` |  |
+| 112-112 | package | `File currentFile(...)` |  |
+| 113-113 | package | `boolean axml(...)` |  |
+| 114-114 | package | `boolean abx(...)` |  |
+| 115-115 | package | `boolean manualFinish(...)` |  |
+| 116-116 | package | `List<ResEntry> resEntries(...)` |  |
+| 118-118 | package | `List<EditorTab> tabs(...)` |  |
+| 119-119 | package | `int currentIndex(...)` |  |
+| 121-124 | public | `boolean isCurrentTabTailPending(...)` |  |
+| 126-129 | public | `boolean isCurrentTabTailIncomplete(...)` |  |
+| 131-136 | package | `void syncCurrentBinaryFlags(...)` |  |
+| 138-140 | package | `String annotateManifestXml(...)` |  |
+| 143-148 | public | `File getCurrentTabFile(...)` |  |
+| 151-156 | public | `String getCurrentTabRootOriginalPath(...)` |  |
+| 159-159 | package | `Set<String> siblingScannedFolders(...)` |  |
+| 160-160 | package | `final int MAX_AUTO_SIBLINGS(...)` |  |
+| 162-162 | package | `UnifiedEditorFragment editorFragment(...)` |  |
+| 164-164 | package | `ExecutorService sessionWriter(...)` |  |
+| 165-165 | package | `TextSessionController.TextSessionsHolder textSessionsHolder(...)` |  |
+| 167-173 | package | `TextSessionController.TextSessionsHolder textSessions(...)` |  |
+| 175-177 | package | `boolean wasMinimizedFinishForOps(...)` |  |
+| 179-191 | package | `EditorSession sessionFor(...)` |  |
+| 193-204 | package | `void alignSessionText(...)` |  |
+| 206-212 | package | `EditorSession existingSessionFor(...)` |  |
+| 214-219 | package | `void syncTabDirty(...)` |  |
+| 221-223 | package | `void syncAllTabDirty(...)` |  |
+| 226-254 | protected | `void onCreate(...)` |  |
+| 257-271 | protected | `void onNewIntent(...)` |  |
+| 275-281 | protected | `void onThemeChanged(...)` |  |
+| 284-286 | protected | `String getMinimizeTitle(...)` |  |
+| 289-291 | public | `MinimizedEditors.ParkedState createParkedStateForMinimize(...)` |  |
+| 294-300 | protected | `void onResume(...)` |  |
+| 303-313 | protected | `void onStop(...)` |  |
+| 315-317 | package | `File sessionFile(...)` |  |
+| 319-321 | package | `void persistSession(...)` |  |
+| 323-325 | private | `void restoreSession(...)` |  |
+| 327-329 | private | `void initViews(...)` |  |
+| 331-333 | private | `void initEditorFragment(...)` |  |
+| 335-341 | package | `UnifiedEditorFragment getFragment(...)` |  |
+| 343-346 | package | `EditorTab getCurrentTab(...)` |  |
+| 348-350 | private | `void setupListeners(...)` |  |
+| 352-354 | private | `String getTabMinimizeTitle(...)` |  |
+| 356-359 | package | `void updateTabsList(...)` |  |
+| 361-363 | private | `String getTabLabel(...)` |  |
+| 365-367 | package | `void updateTitleBar(...)` |  |
+| 369-371 | package | `void selectTab(...)` |  |
+| 373-375 | private | `void handleIntent(...)` |  |
+| 377-379 | package | `void loadTabContent(...)` |  |
+| 381-384 | package | `void feedback(...)` |  |
+| 386-388 | package | `void feedback(...)` |  |
+| 390-392 | package | `void applyDialogChrome(...)` |  |
+| 399-401 | package | `Content readTabText(...)` | never becomes an empty-but-loaded tab, which is what left the |
+| 403-405 | package | `void saveTabText(...)` |  |
+| 407-409 | package | `void pickSaveCopyDir(...)` |  |
+| 411-413 | package | `void pickSaveCopyDir(...)` |  |
+| 415-417 | package | `void pickSaveCopyDir(...)` |  |
+| 419-421 | package | `String tabText(...)` |  |
+| 423-426 | public | `void updateUndoRedo(...)` |  |
+| 429-443 | public | `void onContentModified(...)` |  |
+| 446-458 | public | `void onUndoRedoChanged(...)` |  |
+| 461-464 | public | `boolean isAxmlMode(...)` |  |
+| 467-469 | public | `void onToggleAxmlMode(...)` |  |
+| 471-473 | package | `boolean isXmlFile(...)` |  |
+| 475-478 | public | `boolean supportsCharset(...)` |  |
+| 481-484 | public | `void onCharsetChanged(...)` |  |
+| 487-490 | public | `boolean supportsReload(...)` |  |
+| 493-496 | public | `boolean supportsAxmlMode(...)` |  |
+| 499-505 | private | `static TextFileEncoding findEncoding(...)` |  |
+| 508-512 | public | `void onReloadWithCharset(...)` |  |
+| 515-517 | public | `void onReloadRequested(...)` |  |
+| 519-521 | private | `void reloadCurrentTab(...)` |  |
+| 524-526 | public | `TextFileEncoding getTextFileEncoding(...)` |  |
+| 528-530 | public | `void changeTextFileEncoding(...)` |  |
+| 533-535 | public | `void onCloseRequested(...)` |  |
+| 538-540 | public | `void onPreferencesRequested(...)` |  |
+| 543-546 | protected | `void onDestroy(...)` |  |
+| 549-555 | public | `void onBackPressed(...)` |  |
+| 557-563 | package | `void saveFile(...)` |  |
+| 565-567 | package | `void saveButtonFlow(...)` |  |
+| 569-571 | package | `void finishWithArchiveResult(...)` |  |
+| 573-575 | package | `void saveFile(...)` |  |
+| 577-579 | package | `void updateWebPreviewButtonVisibility(...)` |  |

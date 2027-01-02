@@ -418,7 +418,7 @@ final class TextTabFlowOps {
         Future<?> future = AppExecutors.io().submit(() -> {
             Content loadedText = null;
             try {
-                loadedText = host.ensureReadableFile(tab) ? host.readTabText(tab, token, encoding) : null;
+                loadedText = TextEditorLoadOps.ensureReadableFile(host, tab) ? host.readTabText(tab, token, encoding) : null;
             } finally {
                 progress.onFinished();
                 progress.dismiss();
@@ -442,7 +442,7 @@ final class TextTabFlowOps {
                 tab.modified = false;
                 tab.dirtyHold = false;
                 tab.readEncoding = encoding;
-                host.applyLoadedText(tab, text, token);
+                TextEditorLoadOps.applyLoadedText(host, tab, text, token);
                 host.persistSession();
                 host.feedback(host.getString(R.string.encoding_set_to, tab.textEncoding.displayName()));
             });

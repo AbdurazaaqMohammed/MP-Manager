@@ -1,6 +1,7 @@
 package io.github.abdu.feature.files;
 
 import io.github.abdu.ui.files.FileOpener;
+import io.github.abdu.ui.files.FileOpenerViewers;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -98,13 +99,13 @@ public class FontPreviewDialogInstrumentedTest {
 
         FileOpener opener = new FileOpener(host, new DialogUtil(host), true,
                 null, null, null);
-        Method showDialog = FileOpener.class.getDeclaredMethod(
-                "showFontPreviewDialog", File.class, String.class, Typeface.class,
+        Method showDialog = FileOpenerViewers.class.getDeclaredMethod(
+                "showFontPreviewDialog", FileOpener.class, File.class, String.class, Typeface.class,
                 FontMetricsHelper.SfntInfo.class);
         showDialog.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
-                showDialog.invoke(opener, fixture, fixtureName, typeface, sfnt);
+                showDialog.invoke(null, opener, fixture, fixtureName, typeface, sfnt);
             } catch (Exception e) {
                 throw new AssertionError("showFontPreviewDialog failed", e);
             }

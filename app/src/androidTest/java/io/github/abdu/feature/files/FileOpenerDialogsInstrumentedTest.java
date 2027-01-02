@@ -1,6 +1,8 @@
 package io.github.abdu.feature.files;
 
 import io.github.abdu.ui.files.FileOpener;
+import io.github.abdu.ui.files.FileOpenerEntryShare;
+import io.github.abdu.ui.files.FileOpenerToolDialogs;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -123,12 +125,12 @@ public class FileOpenerDialogsInstrumentedTest {
 
     @Test public void shareZipConfirmShowsAndCancels() throws Exception {
         boolean[] confirmed = {false};
-        Method show = FileOpener.class.getDeclaredMethod(
-                "showShareZipConfirmDialog", String.class, List.class, Runnable.class);
+        Method show = FileOpenerEntryShare.class.getDeclaredMethod(
+                "showShareZipConfirmDialog", FileOpener.class, String.class, List.class, Runnable.class);
         show.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
-                show.invoke(opener, "probe.zip", Collections.emptyList(),
+                show.invoke(null, opener, "probe.zip", Collections.emptyList(),
                         (Runnable) () -> confirmed[0] = true);
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -145,12 +147,12 @@ public class FileOpenerDialogsInstrumentedTest {
     }
 
     @Test public void kernelInfoDialogShowsAndOkDismisses() throws Exception {
-        Method show = FileOpener.class.getDeclaredMethod(
-                "showKernelInfoDialog", File.class, String.class);
+        Method show = FileOpenerToolDialogs.class.getDeclaredMethod(
+                "showKernelInfoDialog", FileOpener.class, File.class, String.class);
         show.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
-                show.invoke(opener, probeFile, "probe.bin");
+                show.invoke(null, opener, probeFile, "probe.bin");
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

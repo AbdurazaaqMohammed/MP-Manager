@@ -23,16 +23,18 @@ import io.github.abdu.util.misc.AppExecutors;
  */
 public class FontPreviewDialogInvariantTest {
 
-    private static final String FILE_OPENER =
-            "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpener.java";
+    private static final String FILE_VIEWERS =
+            "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpenerViewers.java";
+    private static final String FILE_TOOL_DIALOGS =
+            "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpenerToolDialogs.java";
     private static final String FONT_PREVIEW_STRINGS =
             "mp-ui/src/main/res/values/strings_font_preview.xml";
 
     @Test
     public void fontPreviewParsesTypefaceAndSfntOffUiThread() throws Exception {
-        String source = readRepoText(FILE_OPENER);
+        String source = readRepoText(FILE_VIEWERS);
         String preview = segment(source, "void showFontPreview(",
-                "private void showFontPreviewDialog(");
+                "private static void showFontPreviewDialog(");
 
         assertTrue("Typeface parsing must run on the IO executor",
                 preview.contains("AppExecutors.io().execute"));
@@ -43,14 +45,14 @@ public class FontPreviewDialogInvariantTest {
         assertTrue("Dialog must be built back on the UI thread",
                 preview.contains("AppExecutors.runOnUiIfAlive"));
         assertTrue("Dialog building must be delegated to showFontPreviewDialog",
-                preview.contains("showFontPreviewDialog(readable, fileName, tf, sfnt)"));
+                preview.contains("showFontPreviewDialog(opener, readable, fileName, tf, sfnt)"));
     }
 
     @Test
     public void fontPreviewDialogKeepsBuilderContextThemeAndSharedFields() throws Exception {
-        String source = readRepoText(FILE_OPENER);
-        String dialog = segment(source, "private void showFontPreviewDialog(",
-                "private String buildFontMetaText(");
+        String source = readRepoText(FILE_VIEWERS);
+        String dialog = segment(source, "private static void showFontPreviewDialog(",
+                "private static String buildFontMetaText(");
 
         assertTrue("Dialog views must use the builder context",
                 dialog.contains("dialogUtil.getDialogBuilder()"));
@@ -76,8 +78,8 @@ public class FontPreviewDialogInvariantTest {
 
     @Test
     public void fontPreviewUsesLocalizedMetricsStrings() throws Exception {
-        String source = readRepoText(FILE_OPENER);
-        String dialog = segment(source, "private void showFontPreviewDialog(",
+        String source = readRepoText(FILE_VIEWERS);
+        String dialog = segment(source, "private static void showFontPreviewDialog(",
                 "void showPdfViewer(");
 
         assertTrue("Hint must be localized", dialog.contains("R.string.font_preview_custom_hint"));
@@ -94,9 +96,9 @@ public class FontPreviewDialogInvariantTest {
 
     @Test
     public void shellScriptDialogKeepsWaveCTheming() throws Exception {
-        String source = readRepoText(FILE_OPENER);
+        String source = readRepoText(FILE_TOOL_DIALOGS);
         String shell = segment(source, "void showShellScriptDialog(",
-                "private void importSignature(");
+                "void importSignature(");
 
         assertTrue("Shell dialog must keep builder context", shell.contains("builder.getContext()"));
         assertTrue("Shell dialog must keep the shared Material check box",
