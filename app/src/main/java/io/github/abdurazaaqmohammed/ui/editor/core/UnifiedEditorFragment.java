@@ -1344,9 +1344,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (lang instanceof CustomAutoComplete) {
             lang = ((CustomAutoComplete) lang).getWrappedLanguage();
         }
-        if (lang instanceof TextMateLanguage) {
-            ((TextMateLanguage) lang).setTabSize(tabSize);
-        }
+        if (lang instanceof TextMateLanguage tm) tm.setTabSize(tabSize);
+        else if (lang instanceof FastSyntaxLanguage fast) fast.setTabSize(tabSize);
     }
 
     /** Use the current editor preference throughout initialization; retain the legacy fallback. */
