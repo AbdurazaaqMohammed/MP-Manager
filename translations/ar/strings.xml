@@ -726,8 +726,6 @@
     <string name="color_picker_active">أداة اختيار الألوان تعمل</string>
     <string name="color">اللون\n</string>
     <string name="coordinates">الإحداثيات</string>
-    <string name="running">قيد التشغيل</string>
-    <string name="stopped">متوقف</string>
     <string name="color_picker">أداة اختيار الألوان</string>
     <string name="pref_magnifier_size_title">حجم المكبر</string>
     <string name="pref_capture_range_title">نطاق الالتقاط</string>
@@ -1175,8 +1173,6 @@
     <string name="storage_clear_mode">وضع المسح</string>
     <string name="storage_auto_selected">المسح التلقائي للمحدد</string>
     <string name="storage_auto_all">المسح التلقائي للكل</string>
-    <string name="storage_testing_rw">اختبار قراءة+كتابة للروت</string>
-    <string name="storage_roundtrip_done">تم اختبار الذهاب والإياب</string>
     <string name="storage_nothing_selected">لم يتم تحديد شيء، اضغط على تحميل أولاً</string>
     <string name="storage_enable_autoclear">تمكين خدمة المسح التلقائي</string>
     <string name="storage_autoclear_need">المسح التلقائي يحتاج إلى خدمة إمكانية الوصول الخاصة بمنظف ذاكرة التخزين المؤقت لـ MP Manager. قم بتمكينها في إعدادات النظام، ثم ابدأ مرة أخرى.</string>
@@ -1253,7 +1249,6 @@
     <string name="arsc_update_failed">فشل التحديث</string>
     <string name="arsc_search_value">البحث عن قيمة المورد</string>
     <string name="arsc_enter_search">أدخل نص البحث</string>
-    <string name="arsc_hex_hint">مثال: 7f0b0015</string>
     <string name="arsc_search_id">البحث بواسطة المعرف (ID)</string>
     <string name="arsc_not_found">لم يتم العثور عليه</string>
     <string name="arsc_no_value">لا توجد قيمة</string>
@@ -1872,7 +1867,6 @@
     <string name="donate">تبرع</string>
     <string name="recycle_bin_reason_overwrite">مستبدل</string>
     <string name="recycle_bin_reason_delete">محذوف</string>
-    <string name="recycle_bin_options">خيارات سلة المحذوفات</string>
     <string name="sort_by_deletion_time">تاريخ الحذف</string>
     <string name="sort_by_modified_time">تاريخ آخر تعديل</string>
     <string name="sort_by_name">اسم الملف</string>
@@ -1880,7 +1874,6 @@
     <string name="restore_all">استعادة المحدد</string>
     <string name="delete_all">حذف المحدد</string>
     <string name="item_deleted">تم حذف العنصر</string>
-    <string name="renamed">تمت إعادة التسمية</string>
     <string name="restored">تمت الاستعادة</string>
     <string name="failed">فشلت العملية</string>
     <string name="apk_compare_different_file">ملف مختلف</string>
@@ -3063,7 +3056,6 @@
     <string name="enter">إدخال</string>
     <string name="password_saved_for_session">تم حفظ كلمة المرور لهذه الجلسة</string>
     <string name="open_in_pane">فتح في اللوحة</string>
-    <string name="recycle_bin_purge_expired">تنظيف المنتهية الآن</string>
     <string name="shortcut_expand_right_menu">توسيع القائمة اليمين</string>
     <string name="shortcut_expand_left_menu">توسيع القائمة الشمال</string>
     <string name="bottom_bar_cat_right">القائمة اليمين</string>

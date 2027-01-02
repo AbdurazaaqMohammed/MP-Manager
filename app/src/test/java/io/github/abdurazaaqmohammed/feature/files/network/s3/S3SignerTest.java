@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files.network.s3;
 
+import io.github.abdu.data.network.s3.S3Signer;
+
 import org.junit.Test;
 
 import java.util.LinkedHashMap;

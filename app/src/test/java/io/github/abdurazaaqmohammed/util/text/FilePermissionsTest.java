@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
+import io.github.abdu.util.text.FilePermissions;
 
 /** Pure formatting rules behind the "show file permissions" file-list option. */
 public class FilePermissionsTest {

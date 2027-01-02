@@ -35,18 +35,31 @@ Do not introduce a new dependency-injection framework.
 ## 3. Package ownership
 
 ```text
-ui/                 Java Activities, Fragments, Adapters, and UI bindings
-res/layout/         XML page, row, and dialog layouts
-domain/             Business models, use cases, and repository interfaces
-data/               Repository implementations and storage adapters
-app/                Composition root and object wiring
-feature/ and re/    Business engines without screens
+ui/                 Java Activities, Fragments, Adapters, and UI bindings. Maps to :mp-ui.
+res/layout/         XML page, row, and dialog layouts. They live under mp-ui/src/main/res/layout.
+domain/             Business models, use cases, and repository interfaces. Maps to :mp-core.
+data/               Repository implementations and storage adapters. Maps to :mp-data.
+app/                Composition root and object wiring. Stays in :app.
+feature/ re/ mcp/ privilege/ plugins/ and pure util/
+                    Business engines and services without screens. They map to :mp-core.
+ui/viewer/elf/      SO editor screens, CFG views, and function detail screens. Maps to :mp-ui.
+re/api/             Re-family gateway services, contracts, and shared data classes.
+re/cfg/             Adapter for legacy CFG models used by the gateway.
+                    It now lives in :mp-core at re/api/CfgLegacyAdapter.java.
+ui/apk/             APK tool screens, including ARSC editor and query screens. Maps to :mp-ui.
+mcp/                Business services exposed through ports; keep them screen-free. Maps to :mp-core.
+util/               Pure helpers live in :mp-core. UI-bound helpers live in :mp-ui.
+                    Example: RenameUtil lives in :mp-ui.
 ```
 
 Put every Activity, Fragment, Dialog, and screen interaction under `ui/`.
 Keep business engines in their owning domain.
 Expose domain capabilities through public APIs.
 Do not let feature modules own screens.
+
+Serve `ui/viewer/elf/` screens from `re.api` gateway services only.
+Do not import `re.elf` internals into UI code.
+Keep the ARSC editor, querier, config UI, and tree adapter under `ui/apk/`.
 
 ## 4. Dependency rules
 
@@ -65,12 +78,6 @@ Enforce these rules in `ArchRulesTest`.
 Do not add allow-list entries for new violations.
 
 ## 5. UI rules
-
-Declare static page structure in XML.
-Declare list rows and dialog content in XML.
-Use Java to inflate layouts, bind state, and forward events.
-Do not construct static page hierarchies with Java view constructors.
-Keep styles, dimensions, and colors in resources and the applied theme.
 
 Convert business results into UI text at the UI boundary.
 Keep business error codes out of resource files.
@@ -253,38 +260,6 @@ Use fake repositories for business tests.
 Run instrumented tests for the real editor binding.
 Run the architecture gate with every change.
 
-## 15. Migration order
-
-Stabilize the current editor move before starting this work.
-Establish a compiling baseline first.
-Introduce the document model and fake repository next.
-Move the existing method-block algorithm into the business use case.
-Connect the DEX page to one editor session.
-Replace the legacy clear-method flow.
-Move navigation reads to the current document snapshot.
-Route explicit save through the repository.
-Run all acceptance tests and delete the legacy path.
-
-Use the same pattern for rename, search replace, reload, and translation.
-Convert Java-built screens to XML in separate screen-sized changes.
-Do not mix an undo behavior fix with a broad XML rewrite.
-Do not keep old and new state owners active after a slice finishes.
-
-## 16. Contributor checklist
-
-Before each change, answer these questions:
-
-1. Which layer owns this rule?
-2. Which object owns this state?
-3. Does this change create another document copy?
-4. Does this change bypass `EditorSession`?
-5. Does this operation write data without an explicit save?
-6. Can business tests run without Android?
-7. Does the dependency direction remain legal?
-8. Which executed tests prove the behavior?
-
-Stop and redesign the slice when any answer conflicts with this standard.
-
 ## 17. Editor-family rollout
 
 Apply this standard to every editor.
@@ -338,40 +313,12 @@ Record the exact instrumented command and test count.
 Do not claim that PR CI executed emulator coverage.
 The current PR workflow runs JVM tests only.
 
-## 19. XML migration rules
 
-Reuse an existing XML layout before creating another one.
-Move only static view hierarchy into XML.
-Keep dynamic data binding and event handling in Java.
-Use item XML for repeated row structures.
-Keep runtime-generated content out of static page XML.
-Preserve view identifiers, preference keys, callbacks, and result codes.
+## 21. Gradle module ownership
 
-Do not mix XML conversion with document behavior fixes.
-Convert one screen or one dialog family per change.
-Give each shared layout or row template exactly one owner.
-Review custom rendering separately from layer migration.
-Do not let a rendering view own document, undo, or save state.
-Run the existing screen tests after relocation and again after XML conversion.
+The module split is complete.
+Verify every change with the gate scan.
 
-## 20. AGENTS.md integration
-
-Add the architecture standard to the mandatory reading table in `AGENTS.md`.
-Keep the full rules in `docs/THREE_LAYER_ARCHITECTURE.md`.
-Keep only the entry point and hard constraints in `AGENTS.md`.
-Do not maintain two competing copies of the full standard.
-
-Add these placement rules to `AGENTS.md`:
-
-- Put editor UI controllers under `ui/editor/<family>/`.
-- Put editor business rules under `domain/editor/<family>/`.
-- Put editor storage adapters under `data/editor/<family>/`.
-- Put editor page layouts under `res/layout/` with an `editor_` prefix.
-- Mirror editor tests under the same family and layer.
-- Do not add editor sessions, undo logic, or document rules to `util/`.
-- Do not add editor screens to `feature/` or `re/`.
-- Keep generic DEX, ELF, and parser engines in their owning business domains.
-
-Require every contributor to read the standard before editing.
-Require every delegated editor task to name the standard as its first input.
-Reject code that places editor responsibilities outside these homes.
+Keep dependencies one-way: `:mp-ui -> :mp-core <- :mp-data`.
+Do not add a direct `:mp-ui -> :mp-data` edge.
+Make `ServiceLocator` in `:app` the single meeting point for composition.

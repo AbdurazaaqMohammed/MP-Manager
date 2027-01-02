@@ -957,8 +957,6 @@
     <string name="color_picker_active">Вибір кольору активний</string>
     <string name="color">Колір\n</string>
     <string name="coordinates">Координати</string>
-    <string name="running">Працює</string>
-    <string name="stopped">Зупинено</string>
     <string name="color_picker">Вибір кольору</string>
     <string name="pref_magnifier_size_title">Розмір лупи</string>
     <string name="pref_capture_range_title">Діапазон захоплення</string>
@@ -1706,8 +1704,6 @@
     <string name="storage_clear_mode">Режим очищення</string>
     <string name="storage_auto_selected">Автоочистити вибране</string>
     <string name="storage_auto_all">Автоочистити все</string>
-    <string name="storage_testing_rw">Перевірка читання+запису з root</string>
-    <string name="storage_roundtrip_done">Круговий тест завершено</string>
     <string name="storage_nothing_selected">Нічого не вибрано, спершу торкніться «Завантажити»</string>
     <string name="storage_enable_autoclear">Увімкнути службу автоочищення</string>
     <string name="storage_autoclear_need">Автоочищення потребує служби доступності MP Manager Cache Cleaner. Увімкніть її в системних налаштуваннях, а потім спробуйте знову.</string>
@@ -2629,7 +2625,6 @@
     <string name="save_elevated">Зберегти з підвищеним доступом</string>
     <string name="recycle_bin_reason_overwrite">Перезаписано</string>
     <string name="recycle_bin_reason_delete">Видалено</string>
-    <string name="recycle_bin_options">Параметри кошика</string>
     <string name="sort_by_deletion_time">Час видалення</string>
     <string name="sort_by_modified_time">Час останньої зміни</string>
     <string name="sort_by_name">Назва файлу</string>
@@ -2637,7 +2632,6 @@
     <string name="restore_all">Відновити все</string>
     <string name="delete_all">Видалити все</string>
     <string name="item_deleted">Елемент видалено</string>
-    <string name="renamed">Перейменовано</string>
     <string name="restored">Відновлено</string>
     <string name="failed">Не вдалося</string>
     <string name="npatch_integrated">LSPatch</string>
@@ -3787,7 +3781,6 @@
     <string name="enter">Ввести</string>
     <string name="password_saved_for_session">Пароль збережено для цієї сесії</string>
     <string name="open_in_pane">Відкрити в панелі</string>
-    <string name="recycle_bin_purge_expired">Очистити прострочене зараз</string>
     <string name="shortcut_expand_right_menu">Розгорнути праве меню</string>
     <string name="shortcut_expand_left_menu">Розгорнути ліве меню</string>
     <string name="bottom_bar_cat_right">Праве меню</string>
@@ -4433,7 +4426,6 @@
     <string name="subtitles_off_short">Вимк.</string>
     <string name="merge_split_files">Обʼєднати</string>
     <string name="split_dialog_title">Розділити файл</string>
-    <string name="arsc_hex_hint">напр. 7f0b0015</string>
     <string name="native_re_go">Перейти</string>
     <string name="native_re_cfg_find_go">Перейти</string>
     <string name="jasm_annotations_note">Лише скалярні значення. Для String використовуйте лапки, для літералів класів — type(descriptor), для char — \'x\' або \'\\uxxxx\'. Масиви, перелічення та вкладені анотації лишаються лише для читання.</string>

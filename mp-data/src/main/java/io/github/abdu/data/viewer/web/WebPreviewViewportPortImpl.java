@@ -1,0 +1,81 @@
+package io.github.abdu.data.viewer.web;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import io.github.abdu.domain.viewer.web.ResponsiveInspector;
+import io.github.abdu.domain.viewer.web.ViewportProfile;
+import io.github.abdu.domain.viewer.web.WebPreviewViewportPort;
+
+/** Viewport state adapter delegating to the existing ResponsiveInspector state machine. */
+public final class WebPreviewViewportPortImpl implements WebPreviewViewportPort {
+
+    private final ResponsiveInspector inspector = new ResponsiveInspector();
+
+    public WebPreviewViewportPortImpl() {}
+
+    @Override
+    public List<ViewportProfile> getPresets() {
+        return new ArrayList<>(ResponsiveInspector.PRESETS);
+    }
+
+    @Override
+    public void selectPreset(ViewportProfile profile) {
+        inspector.selectPreset(profile);
+    }
+
+    @Override
+    public void setCustomDimensions(int width, int height) {
+        inspector.setCustomDimensions(width, height);
+    }
+
+    @Override
+    public void toggleOrientation() {
+        inspector.toggleOrientation();
+    }
+
+    @Override
+    public void setDpr(float dpr) {
+        inspector.setDpr(dpr);
+    }
+
+    @Override
+    public void setZoomPercent(int zoomPercent) {
+        inspector.setZoomPercent(zoomPercent);
+    }
+
+    @Override
+    public int computeFitZoom(int availableWidthPx, int availableHeightPx, float density) {
+        return inspector.computeFitZoom(availableWidthPx, availableHeightPx, density);
+    }
+
+    @Override
+    public String getProfileId() {
+        return inspector.getProfileId();
+    }
+
+    @Override
+    public int getWidthPx() {
+        return inspector.getWidthPx();
+    }
+
+    @Override
+    public int getHeightPx() {
+        return inspector.getHeightPx();
+    }
+
+    @Override
+    public float getDpr() {
+        return inspector.getDpr();
+    }
+
+    @Override
+    public int getZoomPercent() {
+        return inspector.getZoomPercent();
+    }
+
+    @Override
+    public boolean isLandscape() {
+        return inspector.isLandscape();
+    }
+}

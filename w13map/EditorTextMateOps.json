@@ -1,0 +1,159 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/EditorTextMateOps.java",
+ "lines": 303,
+ "members": [
+  {
+   "name": "EditorTextMateOps",
+   "mods": "",
+   "type": "private",
+   "start": 136,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "tmRegistered",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 139,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "cachedInstructions",
+   "mods": "private",
+   "type": "static volatile String[]",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "cachedThemeName",
+   "mods": "private",
+   "type": "static String",
+   "start": 141,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "createEditorThemeRegistry",
+   "mods": "static",
+   "type": "ThemeRegistry",
+   "start": 149,
+   "end": 151,
+   "doc": "Per-editor TextMate registry when the pack ships syntax categories:"
+  },
+  {
+   "name": "createEditorThemeRegistry",
+   "mods": "static",
+   "type": "ThemeRegistry",
+   "start": 153,
+   "end": 176,
+   "doc": ""
+  },
+  {
+   "name": "createEditorColorScheme",
+   "mods": "static",
+   "type": "EditorColorScheme",
+   "start": 184,
+   "end": 196,
+   "doc": "Fresh per-editor scheme from the given registry (global when null), so"
+  },
+  {
+   "name": "detectScope",
+   "mods": "static",
+   "type": "String",
+   "start": 198,
+   "end": 201,
+   "doc": ""
+  },
+  {
+   "name": "language",
+   "mods": "",
+   "type": "final TextMateLanguage",
+   "start": 205,
+   "end": 205,
+   "doc": ""
+  },
+  {
+   "name": "registry",
+   "mods": "",
+   "type": "final ThemeRegistry",
+   "start": 206,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "LoadedSyntax",
+   "mods": "",
+   "type": "",
+   "start": 207,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "loadSyntaxLanguage",
+   "mods": "static",
+   "type": "synchronized LoadedSyntax",
+   "start": 213,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "destroyUnused",
+   "mods": "static",
+   "type": "void",
+   "start": 232,
+   "end": 239,
+   "doc": ""
+  },
+  {
+   "name": "clearCache",
+   "mods": "public",
+   "type": "static void",
+   "start": 241,
+   "end": 244,
+   "doc": ""
+  },
+  {
+   "name": "getSmaliInstructions",
+   "mods": "static",
+   "type": "synchronized String[]",
+   "start": 246,
+   "end": 251,
+   "doc": ""
+  },
+  {
+   "name": "ensureLanguageInitialized",
+   "mods": "public",
+   "type": "static synchronized void",
+   "start": 253,
+   "end": 271,
+   "doc": ""
+  },
+  {
+   "name": "currentEditorThemeName",
+   "mods": "private",
+   "type": "static String",
+   "start": 273,
+   "end": 286,
+   "doc": ""
+  },
+  {
+   "name": "initTMStatic",
+   "mods": "private",
+   "type": "static void",
+   "start": 288,
+   "end": 294,
+   "doc": ""
+  },
+  {
+   "name": "dismissEditorWindow",
+   "mods": "public",
+   "type": "static void",
+   "start": 296,
+   "end": 301,
+   "doc": ""
+  }
+ ],
+ "sha": "316a43fe84cc"
+}

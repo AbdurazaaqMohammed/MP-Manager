@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexTabNavigationController.java",
+ "lines": 18,
+ "members": [
+  {
+   "name": "className",
+   "mods": "",
+   "type": "final String",
+   "start": 6,
+   "end": 6,
+   "doc": ""
+  },
+  {
+   "name": "type",
+   "mods": "",
+   "type": "final int",
+   "start": 7,
+   "end": 7,
+   "doc": ""
+  },
+  {
+   "name": "line",
+   "mods": "",
+   "type": "final int",
+   "start": 8,
+   "end": 8,
+   "doc": ""
+  },
+  {
+   "name": "column",
+   "mods": "",
+   "type": "final int",
+   "start": 9,
+   "end": 9,
+   "doc": ""
+  },
+  {
+   "name": "SearchOrigin",
+   "mods": "",
+   "type": "",
+   "start": 11,
+   "end": 16,
+   "doc": ""
+  }
+ ],
+ "sha": "f0212d3ddea6"
+}

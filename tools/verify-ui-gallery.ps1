@@ -30,7 +30,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or "$boot".Trim() -ne '1') { throw "$Serial has not completed boot" }
     $selected = ($Classes | ForEach-Object {
         if ($_ -notmatch '^\w+(#\w+)?$') { throw "Expected a component test class or Class#method: $_" }
-        "io.github.abdurazaaqmohammed.ui.common.components.$_"
+        "io.github.abdu.ui.common.components.$_"
     }) -join ','
     @(
         "Commit: $(git rev-parse HEAD)"

@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.main;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.main.PropertiesFormatRules;
 
 /**
  * JUnit 4 tests for PropertiesFormatRules.

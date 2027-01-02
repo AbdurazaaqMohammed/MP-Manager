@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterFeedbackOps.java",
+ "lines": 32,
+ "members": [
+  {
+   "name": "MainFilesAdapterFeedbackOps",
+   "mods": "",
+   "type": "private",
+   "start": 8,
+   "end": 8,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "public",
+   "type": "static void",
+   "start": 10,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "public",
+   "type": "static void",
+   "start": 15,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "reloadDisplayPrefs",
+   "mods": "public",
+   "type": "static void",
+   "start": 20,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "cancelIconLoader",
+   "mods": "public",
+   "type": "static void",
+   "start": 27,
+   "end": 31,
+   "doc": ""
+  }
+ ],
+ "sha": "25923f01a214"
+}

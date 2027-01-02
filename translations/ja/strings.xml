@@ -602,8 +602,6 @@
 <string name="color_picker_active">カラーピッカー実行中</string>
 <string name="color">色\n</string>
 <string name="coordinates">座標</string>
-<string name="running">実行中</string>
-<string name="stopped">停止中</string>
 <string name="color_picker">カラーピッカー</string>
 <string name="pref_magnifier_size_title">拡大鏡のサイズ</string>
 <string name="pref_capture_range_title">キャプチャ範囲</string>
@@ -1187,8 +1185,6 @@
 <string name="storage_clear_mode">削除モード</string>
 <string name="storage_auto_selected">選択した項目を自動削除</string>
 <string name="storage_auto_all">すべて自動削除</string>
-<string name="storage_testing_rw">rootの読み書きをテスト中</string>
-<string name="storage_roundtrip_done">読み書きテスト完了</string>
 <string name="storage_nothing_selected">何も選択されていません。先に「読み込む」をタップしてください</string>
 <string name="storage_enable_autoclear">自動削除サービスを有効にする</string>
 <string name="storage_autoclear_need">自動削除にはMP Manager Cache Cleanerのユーザー補助サービスが必要です。システム設定で有効にしてから、再度開始してください。</string>
@@ -1265,7 +1261,6 @@
 <string name="arsc_update_failed">更新に失敗しました</string>
 <string name="arsc_search_value">リソース値を検索</string>
 <string name="arsc_enter_search">検索テキストを入力してください</string>
-<string name="arsc_hex_hint">例: 7f0b0015</string>
 <string name="arsc_search_id">IDで検索</string>
 <string name="arsc_not_found">見つかりません</string>
 <string name="arsc_no_value">値なし</string>
@@ -1881,7 +1876,6 @@
 <string name="save_elevated">昇格アクセスで保存</string>
 <string name="recycle_bin_reason_overwrite">上書き</string>
 <string name="recycle_bin_reason_delete">削除</string>
-<string name="recycle_bin_options">ごみ箱の設定</string>
 <string name="sort_by_deletion_time">削除日時</string>
 <string name="sort_by_modified_time">最終更新日時</string>
 <string name="sort_by_name">ファイル名</string>
@@ -1889,7 +1883,6 @@
 <string name="restore_all">すべて復元</string>
 <string name="delete_all">すべて削除</string>
 <string name="item_deleted">アイテムを削除しました</string>
-<string name="renamed">名前を変更しました</string>
 <string name="restored">復元しました</string>
 <string name="failed">失敗</string>
 <string name="npatch_integrated">LSPatch</string>
@@ -3741,7 +3734,6 @@
     <string name="enter">入力</string>
     <string name="password_saved_for_session">このセッション用に保存されたパスワード</string>
     <string name="open_in_pane">ペインで開く</string>
-    <string name="recycle_bin_purge_expired">パージの有効期限が切れました</string>
     <string name="shortcut_expand_right_menu">右のメニューを展開</string>
     <string name="shortcut_expand_left_menu">左側のメニューを展開します</string>
     <string name="bottom_bar_cat_right">右メニュー</string>

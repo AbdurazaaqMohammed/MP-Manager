@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerStructureOps.java",
+ "lines": 176,
+ "members": [
+  {
+   "name": "SqliteViewerStructureOps",
+   "mods": "",
+   "type": "private",
+   "start": 28,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "renderStructure",
+   "mods": "static",
+   "type": "void",
+   "start": 31,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "emptyNote",
+   "mods": "static",
+   "type": "TextView",
+   "start": 112,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "cellHeader",
+   "mods": "static",
+   "type": "TextView",
+   "start": 122,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "cellValue",
+   "mods": "static",
+   "type": "TextView",
+   "start": 134,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "highlightSql",
+   "mods": "static",
+   "type": "CharSequence",
+   "start": 146,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "copySql",
+   "mods": "static",
+   "type": "void",
+   "start": 172,
+   "end": 175,
+   "doc": ""
+  }
+ ],
+ "sha": "608b80fa07a4"
+}

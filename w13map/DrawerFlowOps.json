@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/DrawerFlowOps.java",
+ "lines": 101,
+ "members": [
+  {
+   "name": "DrawerFlowOps",
+   "mods": "",
+   "type": "private",
+   "start": 21,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "runFromDrawer",
+   "mods": "static",
+   "type": "void",
+   "start": 30,
+   "end": 49,
+   "doc": "Runs a drawer item action immediately. If it launches another Activity,"
+  },
+  {
+   "name": "closeDrawerByGravity",
+   "mods": "static",
+   "type": "void",
+   "start": 51,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "openSidebarDrawer",
+   "mods": "static",
+   "type": "void",
+   "start": 78,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "closeSidebarDrawer",
+   "mods": "public",
+   "type": "static void",
+   "start": 88,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "checkStoragePerm",
+   "mods": "static",
+   "type": "void",
+   "start": 93,
+   "end": 100,
+   "doc": ""
+  }
+ ],
+ "sha": "6b81bd514f89"
+}

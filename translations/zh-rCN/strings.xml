@@ -633,8 +633,6 @@ Layout Inspector
     <string name="color_picker_active">取色器正在运行</string>
     <string name="color">颜色\n</string>
     <string name="coordinates">坐标</string>
-    <string name="running">运行中</string>
-    <string name="stopped">已停止</string>
     <string name="color_picker">取色器</string>
     <string name="pref_magnifier_size_title">放大镜大小</string>
     <string name="pref_capture_range_title">捕获范围</string>
@@ -963,8 +961,6 @@ Layout Inspector
     <string name="storage_clear_all">全部清除</string>
     <string name="storage_auto_selected">自动清除所选</string>
     <string name="storage_auto_all">全部自动清除</string>
-    <string name="storage_testing_rw">正在测试 root 读+写</string>
-    <string name="storage_roundtrip_done">往返完成</string>
     <string name="storage_nothing_selected">未选择任何内容，请先点击加载</string>
     <string name="storage_enable_autoclear">启用自动清除服务</string>
     <string name="storage_autoclear_need">自动清除需要 MP Manager 缓存清理器无障碍服务。请在系统设置中启用它，然后再次启动。</string>
@@ -1037,7 +1033,6 @@ Layout Inspector
     <string name="arsc_update_failed">更新失败</string>
     <string name="arsc_search_value">搜索资源值</string>
     <string name="arsc_enter_search">输入搜索文本</string>
-    <string name="arsc_hex_hint">例如 7f0b0015</string>
     <string name="arsc_search_id">按 ID 搜索</string>
     <string name="arsc_not_found">未找到</string>
     <string name="arsc_no_value">无值</string>
@@ -1988,7 +1983,6 @@ Layout Inspector
     <string name="save_elevated">以提升权限保存</string>
     <string name="recycle_bin_reason_overwrite">已覆盖</string>
     <string name="recycle_bin_reason_delete">已删除</string>
-    <string name="recycle_bin_options">回收站选项</string>
     <string name="sort_by_deletion_time">删除时间</string>
     <string name="sort_by_modified_time">修改时间</string>
     <string name="sort_by_name">文件名</string>
@@ -1996,7 +1990,6 @@ Layout Inspector
     <string name="restore_all">全部恢复</string>
     <string name="delete_all">全部删除</string>
     <string name="item_deleted">项目已删除</string>
-    <string name="renamed">已重命名</string>
     <string name="restored">已恢复</string>
     <string name="failed">失败</string>
     <string name="npatch_integrated">Xposed 修补器</string>
@@ -3462,7 +3455,6 @@ Layout Inspector
     <string name="enter">确定</string>
     <string name="password_saved_for_session">本次会话已保存密码</string>
     <string name="open_in_pane">在窗格中打开</string>
-    <string name="recycle_bin_purge_expired">立即清理过期项</string>
     <string name="shortcut_expand_right_menu">展开右侧菜单</string>
     <string name="shortcut_expand_left_menu">展开左侧菜单</string>
     <string name="bottom_bar_cat_right">右侧菜单</string>

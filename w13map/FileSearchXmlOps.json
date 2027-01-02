@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchXmlOps.java",
+ "lines": 273,
+ "members": [
+  {
+   "name": "FileSearchXmlOps",
+   "mods": "",
+   "type": "private",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "showXmlSearchDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 47,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "runXmlSearch",
+   "mods": "static",
+   "type": "void",
+   "start": 198,
+   "end": 272,
+   "doc": ""
+  }
+ ],
+ "sha": "dcfb4361c259"
+}

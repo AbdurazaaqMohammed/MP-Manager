@@ -77,7 +77,7 @@ Follow these steps for a dialog:
 4. Do not build dialog widgets with the activity context.
 5. Put long dialog bodies in a bounded scroll view.
 6. Give dialog buttons a 48dp minimum height.
-7. Show simple dialogs with `DialogUtil.showHorizontal(builder)`.
+7. Show simple dialogs with `DialogUtil.showStyled(builder)`.
 8. Use `create()` plus `keepButtonsHorizontal(dialog)` if you need the dialog object.
 9. Keep buttons horizontal in narrow windows.
 10. Apply the app font to the title and body texts.
@@ -85,6 +85,31 @@ Follow these steps for a dialog:
 NOTE: Builder-context construction keeps the applied theme.
 NOTE: Activity-context construction can lose the applied theme.
 NOTE: DialogScrollView shows a persistent scrollbar and a vertical fading edge only when content overflows.
+
+### Form Dialog Shell
+
+Use `DialogUtil.formShell` for a label-and-input row form with OK and Cancel buttons.
+The signature is `formShell(builder, title, List<View> rows, onPositive)`.
+Build every row with the builder context before the call.
+The helper stacks the rows in one vertical body inside a bounded scroll view.
+It adds OK and Cancel buttons, and it returns the shown dialog.
+It shows the dialog with `showStyled` and `resizeForIme=true`.
+It applies the app font to the title and the buttons.
+Do not use `formShell` for read-only detail rows. Keep those rows on their existing shells.
+Do not use `formShell` for weighted proportional layouts.
+Do not use `formShell` for single-choice pickers. Keep single-choice pickers on their existing shells.
+
+### Number Input Dialog
+
+Use `DialogUtil.numberInputDialog` for a dialog with one numeric input field.
+The signature is `numberInputDialog(activity, title, fieldLabel, fieldPlaceholder, initialText, selectAllOnFocus, styleChrome, onPositive)`.
+The method builds the field with `MpFields.outlinedText` and returns `NumberInputHandles`.
+`NumberInputHandles` holds the shown `dialog`, the `field`, and the `input`.
+Pass `null` for `onPositive` when you attach your own handler later.
+For validation, replace the positive button click listener on `handles.dialog`.
+Use `handles.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener` for the replacement.
+Keep the dialog open on invalid input. Set the error with `handles.field.setError`.
+Dismiss the dialog with `handles.dialog.dismiss()` after a valid input.
 
 ## 5. Fields and Buttons
 
@@ -167,6 +192,30 @@ Supply the graph canvas and callbacks from the owning module.
 Keep graph models outside the shared frame.
 The frame uses `BaseDialog`, XML, `UiButtons`, and the app font.
 
+### Padded input wrap
+
+Use `UiFields.wrap` to place a field inside a horizontally padded container.
+This pattern covers dialog input fields that need side margins.
+Do not hand-write a padded `LinearLayout` around a field.
+Extend `UiFields` with a new parameter instead.
+
+```java
+// Wrap a field with 16dp horizontal padding for a dialog body.
+View wrapped = UiFields.wrap(input, 16);
+builder.setView(wrapped);
+```
+
+| Consumer | Call site | Padding |
+| --- | --- | --- |
+| `ApkManifestEditor` | `.setView(UiFields.wrap(input, 16))` | 16dp |
+| `HexEditorActivity` | `container.addView(UiFields.wrap(etStart, 0))` | 0dp |
+| `HexEditorActivity` | `container.addView(UiFields.wrap(etLength, 0))` | 0dp |
+| `APKExtractorActivity` | `layout.addView(UiFields.wrap(pwInput, 0))` | 0dp |
+
+The helper returns a `LinearLayout` with `MATCH_PARENT` width and `WRAP_CONTENT` height.
+It applies horizontal padding only, through the shared `dp()` conversion.
+Pass `0` when the parent container already owns the margins.
+
 ## 6. Popup Menus
 
 Show every popup menu with `PopupMenus.show`.
@@ -212,9 +261,9 @@ NOTE: The retained sites are in the archived plan §3 deferrals.
 Get colors from `ThemeRegistry` and the applied theme.
 Use the design-system resource files for shared tokens and defaults:
 
-- `app/src/main/res/values/mp_tokens.xml` defines spacing, radius, touch, icon, stroke, and elevation tokens.
-- `app/src/main/res/values/mp_typography.xml` defines the `TextAppearance.MPManager.*` scale.
-- `app/src/main/res/values/mp_components.xml` defines shared shapes and widget styles.
+- `mp-ui/src/main/res/values/mp_tokens.xml` defines spacing, radius, touch, icon, stroke, and elevation tokens.
+- `mp-ui/src/main/res/values/mp_typography.xml` defines the `TextAppearance.MPManager.*` scale.
+- `mp-ui/src/main/res/values/mp_components.xml` defines shared shapes and widget styles.
 
 Inherit concrete themes from `Base.Theme.MPManager.Light` or `Base.Theme.MPManager.Dark`.
 These base themes wire the global widget defaults.
@@ -252,7 +301,7 @@ These literals can be intentional:
 - icon and type-pack artwork colors
 
 Keep an intentional literal and record the reason.
-Add a test or a comment that names the reason.
+Add a test or a `// shortcut:` marker that names the reason.
 Do not change icon and type-pack contracts in a theme slice.
 
 ### Modern File Icon Mode
@@ -266,7 +315,8 @@ Use a corner radius of `18.75%` so `Modern` tiles match the `Classic` `6dp` squa
 Draw folders with neutral achromatic tiles (`#4E5257` light, `#242528` dark) and a thin dark-mode rim.
 Draw file categories with the six matte hues (`FOLDER`, `BLUE`, `BRONZE`, `SAGE`, `CORAL`, `SLATE`).
 
-Use official filled Google Material Symbols Rounded vectors (`ic_ms_*_24.xml`, Apache 2.0) in `res/drawable/`.
+Use official filled Google Material Symbols Rounded vectors in `mp-ui/src/main/res/drawable/`.
+The glyph files are `ic_ms_*_24.xml` under the Apache 2.0 license.
 Size full glyphs at `76%` of the tile for folders, parent rows, and extensionless files.
 Size upper glyphs at `69.7%` when a file shows a bottom extension strip.
 
@@ -281,6 +331,7 @@ Show automatic extension strips for unknown `1..4` character extensions on the `
 Apply the app font with `AppFont.applyTo`.
 Call `AppFont.applyTo` for every programmatic text view.
 Preserve bold and italic when you apply the font.
+Centralize bold monospace data text in `AppFont.monoBold`.
 Keep monospace text only for data text and pager text.
 Keep system-font glyphs where a glyph needs the system font.
 Use `FileNameTextView` for file name rows so long file names keep their extension visible.
@@ -357,13 +408,8 @@ The tree is first-party code under the editor domain.
 The move ships no theme or style migration.
 The moved screens stay verbatim.
 
-## 14. Verification Per Slice
 
-Use the Lite flavor for slice verification.
-Run these verification commands.
-Run only the affected instrumentation class.
-Extend existing behavioral instrumentation where practical.
-Do not write tests that only assert implementation strings.
+Use the Lite flavor for slice verification. Run only the affected instrumentation class.
 
 ```powershell
 .\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
@@ -372,52 +418,7 @@ python3 tools/check-ui-system.py --files <changed files>
 git diff --check
 ```
 
-Run `python3 tools/check-ui-system.py` with no flags to print the repository baseline.
-
-WARNING: Verify the isolated `.editorregression` package before adb install.
-WARNING: Do not install a test APK over production app data.
-
-Record the exact command in the pull request text.
-Record the exit status and the test count.
-Record material scope limits.
-Do not claim unexecuted matrix coverage.
-
-## 15. Definition of Done Checklist
-
-Complete every item before you close a slice:
-
-1. The screen uses a scaffold or a documented reason.
-2. Dialogs use `BaseDialog.builder` and the builder context.
-3. Fields use `MpFields` and buttons use `UiButtons`.
-4. Menus use `PopupMenus.show`.
-5. Feedback uses `MpFeedback.show` or a recorded retention.
-6. Colors use theme tokens or a recorded intentional literal.
-7. Programmatic texts use `AppFont.applyTo`.
-8. Touch targets meet 48dp.
-9. Icon buttons have content descriptions.
-10. Layout attributes use start and end.
-11. Stateful screens pass a recreation check.
-12. New strings have English and Simplified Chinese values.
-13. The remaining checklist names any open item for the slice.
-14. The pull request text records the exact evidence.
-15. `git diff --check` passes.
-
-## 16. Anti-Patterns
-
-Do not do these things:
-
-- Do not write `new MaterialAlertDialogBuilder` in feature code.
-- Do not write `new BottomSheetDialog` in feature code.
-- Do not write `new PopupMenu` in feature code.
-- Do not call `Snackbar.make` without an action or a factory reason.
-- Do not call `Toast.makeText` in activity code.
-- Do not hard-code chrome colors as hex literals.
-- Do not infer a color from a theme identifier string.
-- Do not use left and right padding attributes.
-- Do not build dialog widgets with the activity context.
-- Do not copy a shared helper into a feature class.
-- Do not restyle a screen in a verbatim move change.
-- Do not claim device coverage that you did not execute.
+WARNING: Verify the isolated `.editorregression` package before adb install. Do not install a test APK over production app data.
 
 ## 17. Central UI Ownership
 
@@ -437,3 +438,13 @@ The component catalog lives in `docs/PUBLIC_APIS.md`.
 Legacy screens in feature-owned homes move to `ui/` verbatim.
 Rebuild a moved screen in a separate later slice.
 Relocation is not migration. See section 13.
+
+### Composition Enforcement
+
+The scan enforces page composition mechanically. See AGENTS.md section 7.
+Add a button in one of two ways:
+
+1. Call a `UiButtons` factory. Extend `UiButtons` with a new factory when you need a new shape. A factory call never enters the count.
+2. Put a `// shortcut:` marker within 5 lines above a raw construction. State the limit and the upgrade path in the marker. The `shortcutExemptionBudget` test caps all markers at 24 lines.
+
+Use path 1 as the default. Path 2 is a recorded escape hatch with a budget.

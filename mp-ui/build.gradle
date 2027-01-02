@@ -1,0 +1,45 @@
+plugins { id 'mp.android.library' }   // convention exists (build-logic AndroidLibraryPlugin: compileSdk 37, Java 17)
+android {
+    namespace 'io.github.abdurazaaqmohammed.MPManager'   // keep the frozen MPManager.R import string resolvable (android.uniquePackageNames=false allows the dup with :app)   // DECISION #3 (the ONE package-frozen deviation): namespace affects generated R/BuildConfig only; Java source packages use io.github.abdu.*. The MPManager.R namespace stays io.github.abdurazaaqmohammed.MPManager.
+    defaultConfig { minSdk 23 }
+    flavorDimensions "version"   // must match :app (flavor-aware dependency picks this module's matching variant)
+    productFlavors {
+        full { dimension "version" }
+        lite { dimension "version" }
+    }
+}
+apply from: rootProject.file('gradle/optional-codecs.gradle')   // org.videolan.libvlc bindings-only (same as :app)
+dependencies {
+    api project(':mp-core')
+    implementation project(':zero-symbol-input-view-v2')   // com.zerostudio symbol drawer API (kt)
+    implementation project(':plugin-sdk')                   // plugins.ipc.PluginContracts
+    implementation("com.google.android.material:material:1.12.0")
+    implementation 'com.google.code.gson:gson:2.14.0'
+    implementation("com.google.guava:guava:33.7.2-android")
+    implementation 'net.lingala.zip4j:zip4j:2.11.6'
+    implementation 'io.noties.markwon:core:4.6.2'
+    implementation 'com.airbnb.android:lottie:6.6.6'
+    implementation 'app.rive:rive-android:11.17.2'
+    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
+    implementation 'com.caverock:androidsvg-aar:1.4'
+    implementation platform('io.github.rosemoe:editor-bom:0.24.7')
+    implementation 'io.github.rosemoe:editor'
+    implementation 'io.github.rosemoe:language-java'
+    implementation 'io.github.rosemoe:language-textmate'
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation 'io.realm:realm-android-library:10.19.0'
+    implementation project(':sdk')
+    implementation("commons-io:commons-io:2.22.0")
+    implementation("androidx.preference:preference:1.2.1")
+    implementation 'io.github.java-diff-utils:java-diff-utils:4.17'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.0'   // web preview / net player / s3-webdav-less clients
+    implementation 'com.google.re2j:re2j:1.8'
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation "androidx.window:window:1.5.1"
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'   // ConcatAdapter + getBindingAdapterPosition
+    implementation 'org.ow2.asm:asm:9.8'   // bytecode editor opcode flags (same pin as :app)
+    fullImplementation files('../app/libs/lspatch-patcher.jar')   // variant: Xposed patcher (same jars as :app full)
+    fullImplementation files('../app/libs/patcher-common.jar')
+    fullImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.20")
+}

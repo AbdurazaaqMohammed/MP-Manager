@@ -39,15 +39,15 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.editor.core.EditorLongPressHints;
+import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode check dialog (Wave E, guarded modder tree, one dialog
@@ -167,7 +167,7 @@ public class TranslationCheckDialogInstrumentedTest {
         for (String theme : new String[]{BuiltInThemes.LIGHT_ID, BuiltInThemes.DARK_ID,
                 BuiltInThemes.BLACK_ID}) {
             openHost(theme);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
 
             View dialog = openCheck();
             instrumentation.runOnMainSync(() -> {
@@ -211,11 +211,11 @@ public class TranslationCheckDialogInstrumentedTest {
             // Jump-first: the builder listener scrolls to the first
             // untranslated string and opens its edit dialog (the check
             // dialog dismisses through the default button behavior).
-            clickButton(dialog, android.R.id.button3);
+            clickButton(instrumentation, dialog, android.R.id.button3);
             awaitDetached(dialog);
             View edit = pollSecondaryDialog(15_000);
             assertNotNull("Edit dialog opened after jump-first", edit);
-            clickButton(edit, android.R.id.button2);
+            clickButton(instrumentation, edit, android.R.id.button2);
             awaitDetached(edit);
 
             closeHost();
@@ -229,8 +229,8 @@ public class TranslationCheckDialogInstrumentedTest {
     @Test public void placeholderMismatchShowErrorsAndRecreation() throws Exception {
         byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
         openHost(BuiltInThemes.DARK_ID);
-        int n = pollLoaded();
-        pollSubtitleExact("0/" + n, 15_000);
+        int n = pollLoaded(host, instrumentation);
+        pollSubtitleExact(host, instrumentation, "0/" + n, 15_000);
 
         String capturedOriginal = openFirstRowEditCaptureOriginal();
         assertEquals("First row must be the greeting in fixture order; "
@@ -239,9 +239,9 @@ public class TranslationCheckDialogInstrumentedTest {
         View edit = openedEditDialog;
         assertNotNull("Edit dialog opened from first row", edit);
         setFieldText(edit, R.string.translation_hint, "Hello");
-        clickButton(edit, android.R.id.button1);
+        clickButton(instrumentation, edit, android.R.id.button1);
         awaitDetached(edit);
-        pollSubtitleExact("1/" + n, 15_000);
+        pollSubtitleExact(host, instrumentation, "1/" + n, 15_000);
 
         View dialog = openCheck();
         String expectedMessage = host.getString(
@@ -273,7 +273,7 @@ public class TranslationCheckDialogInstrumentedTest {
         });
         instrumentation.waitForIdleSync();
 
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         awaitDetached(dialog);
         pollAdapterCount(1, 15_000);
 
@@ -293,7 +293,7 @@ public class TranslationCheckDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
         // Retained translations and the error filter survive recreation
         // through the retained view state.
-        pollSubtitleExact("1/" + n, 30_000);
+        pollSubtitleExact(host, instrumentation, "1/" + n, 30_000);
         pollAdapterCount(1, 15_000);
 
         View reopened = openCheck();
@@ -305,7 +305,7 @@ public class TranslationCheckDialogInstrumentedTest {
                             host.getString(R.string.translation_check_placeholders, 1)));
         });
         instrumentation.waitForIdleSync();
-        clickButton(reopened, android.R.id.button2);
+        clickButton(instrumentation, reopened, android.R.id.button2);
         awaitDetached(reopened);
 
         closeHost();
@@ -324,15 +324,15 @@ public class TranslationCheckDialogInstrumentedTest {
     @Test public void formatCheckPromptChromeNeverShowAndOk() throws Exception {
         byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
         openHost(BuiltInThemes.DARK_ID);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
 
         openFirstRowEditCaptureOriginal();
         View edit = openedEditDialog;
         assertNotNull("Edit dialog opened from first row", edit);
         setFieldText(edit, R.string.translation_hint, "Hello");
-        clickButton(edit, android.R.id.button1);
+        clickButton(instrumentation, edit, android.R.id.button1);
         awaitDetached(edit);
-        pollSubtitleExact("1/" + n, 15_000);
+        pollSubtitleExact(host, instrumentation, "1/" + n, 15_000);
 
         // Private constant in the activity; literal kept in sync here.
         String skipKey = "translation_skip_format_check_prompt";
@@ -369,7 +369,7 @@ public class TranslationCheckDialogInstrumentedTest {
         assertButton48(prompt, android.R.id.button2);
         assertButton48(prompt, android.R.id.button3);
 
-        clickButton(prompt, android.R.id.button3);
+        clickButton(instrumentation, prompt, android.R.id.button3);
         awaitDetached(prompt);
         instrumentation.runOnMainSync(() -> assertTrue("Never-show persists the skip pref",
                 host.getSharedPreferences("translation_prefs", 0)
@@ -380,7 +380,7 @@ public class TranslationCheckDialogInstrumentedTest {
         invokeFormatCheckPrompt();
         View prompt2 = pollByTitle(host.getString(R.string.translation_check), 30_000);
         assertNotNull("Format-check prompt reshown", prompt2);
-        clickButton(prompt2, android.R.id.button1);
+        clickButton(instrumentation, prompt2, android.R.id.button1);
         awaitDetached(prompt2);
         View check = pollByTitle(host.getString(R.string.translation_check), 30_000);
         assertNotNull("Check dialog opened from prompt OK", check);
@@ -391,7 +391,7 @@ public class TranslationCheckDialogInstrumentedTest {
                     message.getText().toString().contains(
                             host.getString(R.string.translation_check_placeholders, 1)));
         });
-        clickButton(check, android.R.id.button2);
+        clickButton(instrumentation, check, android.R.id.button2);
         awaitDetached(check);
 
         instrumentation.runOnMainSync(() -> host.getSharedPreferences("translation_prefs", 0)
@@ -445,48 +445,6 @@ public class TranslationCheckDialogInstrumentedTest {
         View dialog = pollByTitle(host.getString(R.string.translation_check), 30_000);
         assertNotNull("Check dialog shown", dialog);
         return dialog;
-    }
-
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
-    }
-
-    private void pollSubtitleExact(String expected, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-            });
-            if (expected.equals(last[0])) return;
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for subtitle " + expected + "; last=" + last[0]);
     }
 
     private void pollAdapterCount(int expected, long timeoutMs) throws Exception {
@@ -600,15 +558,6 @@ public class TranslationCheckDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] tall = {false};
@@ -624,21 +573,9 @@ public class TranslationCheckDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertFalse("Dialog dismissed", root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private TextInputLayout fieldByHint(View root, int hintRes) {
@@ -685,15 +622,6 @@ public class TranslationCheckDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private static void deleteTree(File directory) {
-        if (directory == null || !directory.exists()) return;
-        File[] children = directory.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        directory.delete();
     }
 
     private String shellRead(String command) throws Exception {

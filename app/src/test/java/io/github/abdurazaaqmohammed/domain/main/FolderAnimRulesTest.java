@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.main;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.main.FolderAnimRules;
 
 /** Truth table of {@link FolderAnimRules#decide}, mirroring MainActivity playPaneTransition. */
 public class FolderAnimRulesTest {

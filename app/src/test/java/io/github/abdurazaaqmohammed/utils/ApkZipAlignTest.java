@@ -21,6 +21,7 @@ import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class ApkZipAlignTest {
 
@@ -112,12 +113,6 @@ public class ApkZipAlignTest {
     }
 
     // ---------- helpers ----------
-
-    private static byte[] bytes(int len, int seed) {
-        byte[] b = new byte[len];
-        for (int i = 0; i < len; i++) b[i] = (byte) ((seed * 31 + i * 7) & 0xFF);
-        return b;
-    }
 
     /**
      * Writes an apk-like zip with java.util.zip (no alignment padding, like a
@@ -325,14 +320,5 @@ public class ApkZipAlignTest {
             }
             assertTrue("non-ASCII entry should be present in rebuilt CD", checked);
         }
-    }
-
-    private static int u16(byte[] b, int o) {
-        return (b[o] & 0xFF) | ((b[o + 1] & 0xFF) << 8);
-    }
-
-    private static long u32(byte[] b, int o) {
-        return (b[o] & 0xFFL) | ((b[o + 1] & 0xFFL) << 8)
-                | ((b[o + 2] & 0xFFL) << 16) | ((b[o + 3] & 0xFFL) << 24);
     }
 }

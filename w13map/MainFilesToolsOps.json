@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesToolsOps.java",
+ "lines": 229,
+ "members": [
+  {
+   "name": "MainFilesToolsOps",
+   "mods": "",
+   "type": "private",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "showFileTools",
+   "mods": "public",
+   "type": "static void",
+   "start": 27,
+   "end": 97,
+   "doc": ""
+  },
+  {
+   "name": "dispatchToolAction",
+   "mods": "public",
+   "type": "static void",
+   "start": 99,
+   "end": 214,
+   "doc": ""
+  },
+  {
+   "name": "reloadAfterToolChange",
+   "mods": "public",
+   "type": "static void",
+   "start": 216,
+   "end": 218,
+   "doc": ""
+  },
+  {
+   "name": "sameParent",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 220,
+   "end": 228,
+   "doc": ""
+  }
+ ],
+ "sha": "08ba7392c029"
+}

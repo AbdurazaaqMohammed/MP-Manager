@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdu.domain.network.common.RemoteSpace;
 import org.junit.Assume;
 import org.junit.Test;
 
@@ -8,7 +9,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.UUID;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import io.github.abdu.feature.files.network.SmbClient;
 
 /** Opt-in integration test. Uses a unique folder; never changes existing share contents. */
 public class SmbClientIntegrationTest {

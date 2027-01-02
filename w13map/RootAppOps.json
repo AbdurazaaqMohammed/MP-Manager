@@ -1,0 +1,111 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootAppOps.java",
+ "lines": 165,
+ "members": [
+  {
+   "name": "RootAppOps",
+   "mods": "",
+   "type": "private",
+   "start": 15,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "uninstallSilent",
+   "mods": "public",
+   "type": "static void",
+   "start": 18,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "clearAppData",
+   "mods": "public",
+   "type": "static void",
+   "start": 31,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "forceStopApp",
+   "mods": "public",
+   "type": "static void",
+   "start": 42,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "enableApp",
+   "mods": "public",
+   "type": "static void",
+   "start": 53,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "disableApp",
+   "mods": "public",
+   "type": "static void",
+   "start": 61,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "getAppApkPath",
+   "mods": "public",
+   "type": "static String",
+   "start": 72,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "getAppApkPaths",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 77,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "getAppUid",
+   "mods": "public",
+   "type": "static String",
+   "start": 98,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "findUidInDump",
+   "mods": "public",
+   "type": "static String",
+   "start": 113,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "getAppDataDirs",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 117,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "getInstalledPackages",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 148,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "remountSystem",
+   "mods": "public",
+   "type": "static void",
+   "start": 160,
+   "end": 164,
+   "doc": ""
+  }
+ ],
+ "sha": "503f89dd12aa"
+}

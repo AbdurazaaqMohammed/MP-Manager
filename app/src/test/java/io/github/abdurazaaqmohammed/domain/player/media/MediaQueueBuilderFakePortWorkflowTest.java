@@ -6,9 +6,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
-import io.github.abdurazaaqmohammed.domain.files.ElevatedDirSizer;
-import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdu.domain.files.DirSizeStore;
+import io.github.abdu.domain.files.ElevatedDirSizer;
+import io.github.abdu.domain.files.FileSorting;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -22,6 +22,14 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import io.github.abdu.domain.player.media.MediaQueueBuilder;
+import io.github.abdu.domain.player.media.PlayerPlaybackState;
+import io.github.abdu.domain.player.media.PlayerQueueItem;
+import io.github.abdu.domain.player.media.PlayerRepeatMode;
+import io.github.abdu.domain.player.media.PlayerSessionListener;
+import io.github.abdu.domain.player.media.PlayerSessionPort;
+import io.github.abdu.domain.player.media.PlayerStateSnapshot;
+import io.github.abdu.domain.player.media.PlayerSubtitleTrack;
 
 /**
  * Business-workflow tests for {@link MediaQueueBuilder} using explicit in-memory

@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexRenameDialogController.java",
+ "lines": 223,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "showRenameDialog",
+   "mods": "",
+   "type": "void",
+   "start": 48,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "processRenameCandidate",
+   "mods": "",
+   "type": "void",
+   "start": 162,
+   "end": 222,
+   "doc": ""
+  }
+ ],
+ "sha": "890abad07fe8"
+}

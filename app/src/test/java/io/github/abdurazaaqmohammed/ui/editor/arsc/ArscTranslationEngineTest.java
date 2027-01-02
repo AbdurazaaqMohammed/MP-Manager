@@ -21,11 +21,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigStrings;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
+import io.github.abdu.re.apk.ArscData;
+import io.github.abdu.re.translation.ArscTranslationEngine.ConfigEntry;
+import io.github.abdu.re.translation.ArscTranslationEngine.ConfigStrings;
+import io.github.abdu.domain.translation.SavedDictionaryHelper;
+import io.github.abdu.re.translation.ArscTranslationEngine;
 
 /**
  * JVM tests for {@link ArscTranslationEngine} against real REAndroid {@link TableBlock} structures.

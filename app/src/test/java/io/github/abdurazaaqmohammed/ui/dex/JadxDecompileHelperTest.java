@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.writer.io.FileDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali2.Smali;
 
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -26,14 +27,21 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter;
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdu.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdu.re.api.ReGatewayHolder;
+import io.github.abdu.re.impl.ReBinder;
+import io.github.abdu.ui.editor.dex.utils.DexBatchExporter;
+import io.github.abdu.re.dex.JadxDecompileHelper;
 
 public class JadxDecompileHelperTest {
 
     @Rule
     public TemporaryFolder tempFolder = new TemporaryFolder();
+
+    @Before
+    public void bindGateway() {
+        ReGatewayHolder.bind(ReBinder.newGateway());
+    }
 
     private static final String SMALI_ONE =
             ".class public Lcom/sample/Alpha;\n"

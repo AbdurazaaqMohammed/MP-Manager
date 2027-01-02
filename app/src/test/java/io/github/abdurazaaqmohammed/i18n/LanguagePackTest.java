@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 import org.junit.Test;
 
 import java.util.Arrays;
+import io.github.abdu.i18n.LanguagePack;
 
 public class LanguagePackTest {
 

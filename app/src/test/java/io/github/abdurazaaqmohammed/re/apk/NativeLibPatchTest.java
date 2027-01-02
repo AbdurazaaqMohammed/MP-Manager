@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
+import io.github.abdu.re.apk.NativeLibPatcher;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;

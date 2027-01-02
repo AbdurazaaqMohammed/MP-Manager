@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.domain.reader.prefscontract;
 
 import static org.junit.Assert.assertEquals;
 
-import io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors;
+import io.github.abdu.domain.reader.settings.PaletteColors;
 
 import org.junit.Test;
 

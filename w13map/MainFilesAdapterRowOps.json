@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterRowOps.java",
+ "lines": 186,
+ "members": [
+  {
+   "name": "MainFilesAdapterRowOps",
+   "mods": "",
+   "type": "private",
+   "start": 18,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "getShownFiles",
+   "mods": "public",
+   "type": "static File[]",
+   "start": 21,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "isDir",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 33,
+   "end": 40,
+   "doc": "Directory test that also works for root-only paths. A plain"
+  },
+  {
+   "name": "isSymlink",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 47,
+   "end": 62,
+   "doc": "Symlink detection for the row badge. Shizuku listings carry the flag"
+  },
+  {
+   "name": "resolveDirViaBackend",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 70,
+   "end": 87,
+   "doc": "Last resort for a path the app cannot stat (RootFile/ShizukuFile carry the"
+  },
+  {
+   "name": "handleRowClick",
+   "mods": "public",
+   "type": "static void",
+   "start": 93,
+   "end": 147,
+   "doc": "Opens a row: navigate when it is a folder, open it otherwise. Restricted"
+  },
+  {
+   "name": "isDirCached",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 150,
+   "end": 166,
+   "doc": ""
+  },
+  {
+   "name": "openWithForFile",
+   "mods": "public",
+   "type": "static void",
+   "start": 168,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "openWithForFile",
+   "mods": "public",
+   "type": "static void",
+   "start": 173,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "isSafTarget",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 178,
+   "end": 185,
+   "doc": ""
+  }
+ ],
+ "sha": "2ffa66af2f73"
+}

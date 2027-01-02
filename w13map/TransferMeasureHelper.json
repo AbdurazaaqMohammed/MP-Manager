@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/TransferMeasureHelper.java",
+ "lines": 124,
+ "members": [
+  {
+   "name": "PROGRESS_COUNT_CAP",
+   "mods": "private",
+   "type": "static final int",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "measuredItems",
+   "mods": "private",
+   "type": "volatile List<?>",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "measuredInfo",
+   "mods": "private",
+   "type": "volatile MeasureInfo",
+   "start": 28,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "total",
+   "mods": "",
+   "type": "final FileUtils.Measure",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "byPath",
+   "mods": "",
+   "type": "final Map<String, FileUtils.Measure>",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "MeasureInfo",
+   "mods": "",
+   "type": "",
+   "start": 40,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "of",
+   "mods": "",
+   "type": "FileUtils.Measure",
+   "start": 45,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "cachedMeasure",
+   "mods": "",
+   "type": "FileUtils.Measure",
+   "start": 54,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "measureInfo",
+   "mods": "",
+   "type": "MeasureInfo",
+   "start": 70,
+   "end": 76,
+   "doc": "File and byte totals for {@code items}, computed at most once per list"
+  },
+  {
+   "name": "computeMeasure",
+   "mods": "private",
+   "type": "MeasureInfo",
+   "start": 78,
+   "end": 123,
+   "doc": ""
+  }
+ ],
+ "sha": "0e2134d7e179"
+}

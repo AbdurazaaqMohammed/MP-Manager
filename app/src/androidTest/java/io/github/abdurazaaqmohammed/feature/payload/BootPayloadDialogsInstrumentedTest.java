@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.payload;
-import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
+import io.github.abdu.ui.payload.PayloadDialog;
 
-import io.github.abdurazaaqmohammed.util.archive.payload.PayloadEntry;
-import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
+import io.github.abdu.util.archive.payload.PayloadEntry;
+import io.github.abdu.util.archive.payload.PayloadParser;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -13,8 +13,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.Instrumentation;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -49,14 +47,11 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -64,14 +59,16 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
-import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
+import io.github.abdu.ui.boot.BootInspectManager;
+import io.github.abdu.plugins.themes.ThemePacks;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import io.github.abdu.util.misc.SettingsBackupHelper;
+import io.github.abdu.util.text.FileSize;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * BootInspect repack prompt and PayloadDialog chrome over a MainActivity host.
@@ -496,21 +493,6 @@ public class BootPayloadDialogsInstrumentedTest {
         return selectedFont;
     }
 
-    private void assertFont(TextView text, String role, boolean customFont,
-                            Typeface selectedFont, Map<String, Integer> defaultStyles) {
-        assertNotNull("Typeface present: " + role, text.getTypeface());
-        if (customFont) {
-            Integer originalStyle = defaultStyles.get(role);
-            assertNotNull("Default-font emphasis captured: " + role, originalStyle);
-            assertEquals("Bundled font preserves original emphasis: " + role,
-                    originalStyle.intValue(), text.getTypeface().getStyle());
-            assertEquals("Chrome uses bundled app font: " + role,
-                    Typeface.create(selectedFont, originalStyle), text.getTypeface());
-        } else {
-            defaultStyles.put(role, text.getTypeface().getStyle());
-        }
-    }
-
     private void assertHorizontalActions(TextView first, TextView second) {
         assertTrue("Actions share a button bar", first.getParent() instanceof LinearLayout);
         assertEquals("Actions share the same button bar", first.getParent(), second.getParent());
@@ -700,30 +682,5 @@ public class BootPayloadDialogsInstrumentedTest {
         try (Stream<java.nio.file.Path> stream = Files.walk(root.toPath())) {
             stream.sorted((a, b) -> b.compareTo(a)).forEach(path -> path.toFile().delete());
         }
-    }
-
-    private static Throwable appendFailure(Throwable previous, Throwable next) {
-        if (previous == null) return next;
-        previous.addSuppressed(next);
-        return previous;
-    }
-
-    private static void restorePreferences(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            String key = entry.getKey();
-            if (value instanceof String text) edit.putString(key, text);
-            else if (value instanceof Boolean flag) edit.putBoolean(key, flag);
-            else if (value instanceof Integer number) edit.putInt(key, number);
-            else if (value instanceof Long number) edit.putLong(key, number);
-            else if (value instanceof Float number) edit.putFloat(key, number);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add((String) item);
-                edit.putStringSet(key, strings);
-            }
-        }
-        assertTrue("Original preferences restored", edit.commit());
     }
 }

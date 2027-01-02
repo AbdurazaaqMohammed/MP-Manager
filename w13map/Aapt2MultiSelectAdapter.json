@@ -1,0 +1,119 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/Aapt2MultiSelectAdapter.java",
+ "lines": 109,
+ "members": [
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Context",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "selection",
+   "mods": "private",
+   "type": "final ApkOptMultiSelection",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "visible",
+   "mods": "private",
+   "type": "final List<String>",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "Aapt2MultiSelectAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 29,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "setSelected",
+   "mods": "public",
+   "type": "void",
+   "start": 35,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "getSelected",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 40,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "getItems",
+   "mods": "public",
+   "type": "List<String>",
+   "start": 44,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "getValue",
+   "mods": "public",
+   "type": "String",
+   "start": 48,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "toggleAt",
+   "mods": "public",
+   "type": "void",
+   "start": 52,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "getCount",
+   "mods": "public",
+   "type": "int",
+   "start": 59,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "getItem",
+   "mods": "public",
+   "type": "String",
+   "start": 64,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "getItemId",
+   "mods": "public",
+   "type": "long",
+   "start": 69,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "getView",
+   "mods": "public",
+   "type": "View",
+   "start": 74,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "getFilter",
+   "mods": "public",
+   "type": "Filter",
+   "start": 89,
+   "end": 108,
+   "doc": ""
+  }
+ ],
+ "sha": "70e6a60ab496"
+}

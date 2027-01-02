@@ -602,8 +602,6 @@
 <string name="color_picker_active">색상 선택기 실행 중</string>
 <string name="color">색상\n</string>
 <string name="coordinates">좌표</string>
-<string name="running">실행 중</string>
-<string name="stopped">중지됨</string>
 <string name="color_picker">색상 선택기</string>
 <string name="pref_magnifier_size_title">돋보기 크기</string>
 <string name="pref_capture_range_title">캡처 범위</string>
@@ -1193,8 +1191,6 @@
 <string name="storage_clear_mode">지우기 모드</string>
 <string name="storage_auto_selected">선택한 항목 자동 지우기</string>
 <string name="storage_auto_all">모두 자동 지우기</string>
-<string name="storage_testing_rw">루트 읽기+쓰기 테스트 중</string>
-<string name="storage_roundtrip_done">왕복 테스트 완료</string>
 <string name="storage_nothing_selected">선택한 항목이 없습니다. 먼저 불러오기를 탭하세요</string>
 <string name="storage_enable_autoclear">자동 지우기 서비스 사용 설정</string>
 <string name="storage_autoclear_need">자동 지우기에는 MP Manager Cache Cleaner 접근성 서비스가 필요합니다. 시스템 설정에서 사용 설정한 후 다시 시작하세요.</string>
@@ -1271,7 +1267,6 @@
 <string name="arsc_update_failed">업데이트 실패</string>
 <string name="arsc_search_value">리소스 값 검색</string>
 <string name="arsc_enter_search">검색할 텍스트 입력</string>
-<string name="arsc_hex_hint">예: 7f0b0015</string>
 <string name="arsc_search_id">ID로 검색</string>
 <string name="arsc_not_found">찾을 수 없음</string>
 <string name="arsc_no_value">값 없음</string>
@@ -1893,7 +1888,6 @@
 <string name="save_elevated">상승 권한으로 저장</string>
 <string name="recycle_bin_reason_overwrite">덮어쓰기됨</string>
 <string name="recycle_bin_reason_delete">삭제됨</string>
-<string name="recycle_bin_options">휴지통 옵션</string>
 <string name="sort_by_deletion_time">삭제 시간</string>
 <string name="sort_by_modified_time">마지막 수정 시간</string>
 <string name="sort_by_name">파일 이름</string>
@@ -1901,7 +1895,6 @@
 <string name="restore_all">모두 복원</string>
 <string name="delete_all">모두 삭제</string>
 <string name="item_deleted">항목 삭제됨</string>
-<string name="renamed">이름 변경됨</string>
 <string name="restored">복원됨</string>
 <string name="failed">실패</string>
 <string name="npatch_integrated">LSPatch</string>
@@ -3753,7 +3746,6 @@
     <string name="enter">입력하다</string>
     <string name="password_saved_for_session">이 세션에 저장된 비밀번호</string>
     <string name="open_in_pane">창에서 열기</string>
-    <string name="recycle_bin_purge_expired">현재 퍼지가 만료되었습니다.</string>
     <string name="shortcut_expand_right_menu">오른쪽 메뉴 펼치기</string>
     <string name="shortcut_expand_left_menu">왼쪽 메뉴 펼치기</string>
     <string name="bottom_bar_cat_right">오른쪽 메뉴</string>

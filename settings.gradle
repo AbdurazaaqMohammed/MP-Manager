@@ -17,10 +17,17 @@ dependencyResolutionManagement {
 }
 rootProject.name = "MP Manager"
 
+// Convention plugins for the host build. The app module applies them through
+// the plugins block. This include is unconditional.
+includeBuild 'build-logic'
+
 // Explicit modules. Third-party plugin modules below are discovered
 // deterministically and never replace these entries.
 def explicitModules = [
         ':app',
+        ':mp-ui',
+        ':mp-core',
+        ':mp-data',
         ':sdk',
         ':plugin-sdk',
         ':packs:pack-math',

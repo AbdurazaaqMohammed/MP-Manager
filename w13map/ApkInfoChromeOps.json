@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoChromeOps.java",
+ "lines": 59,
+ "members": [
+  {
+   "name": "ApkInfoChromeOps",
+   "mods": "",
+   "type": "private",
+   "start": 18,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "showMultiplexDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 26,
+   "end": 28,
+   "doc": "APK data multiplexing (full flavor): redirects entries that are identical"
+  },
+  {
+   "name": "discardOutput",
+   "mods": "static",
+   "type": "void",
+   "start": 31,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "applyChrome",
+   "mods": "static",
+   "type": "void",
+   "start": 42,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "applyBodyChrome",
+   "mods": "static",
+   "type": "void",
+   "start": 51,
+   "end": 58,
+   "doc": ""
+  }
+ ],
+ "sha": "3661f76447eb"
+}

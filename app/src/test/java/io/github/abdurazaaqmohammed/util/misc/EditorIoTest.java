@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
-import io.github.abdurazaaqmohammed.util.hash.BytePatternSearch;
-import io.github.abdurazaaqmohammed.util.misc.HexPageCache;
-import io.github.abdurazaaqmohammed.util.misc.HexViewport;
+import io.github.abdu.util.hash.BytePatternSearch;
+import io.github.abdu.util.misc.HexPageCache;
+import io.github.abdu.util.misc.HexViewport;
 
 import org.junit.Test;
 import java.io.File;
@@ -10,7 +10,10 @@ import java.io.RandomAccessFile;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class EditorIoTest {
     @Test public void viewportSupportsFilesBeyondRecyclerViewIntegerRange() {

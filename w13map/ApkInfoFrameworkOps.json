@@ -1,0 +1,15 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoFrameworkOps.java",
+ "lines": 59,
+ "members": [
+  {
+   "name": "downloadFrameworksThen",
+   "mods": "public",
+   "type": "static void",
+   "start": 24,
+   "end": 58,
+   "doc": "Downloads the pinned framework archive under a controllable progress"
+  }
+ ],
+ "sha": "e785e9103058"
+}

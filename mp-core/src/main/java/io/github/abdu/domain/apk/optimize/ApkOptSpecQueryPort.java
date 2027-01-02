@@ -1,0 +1,14 @@
+package io.github.abdu.domain.apk.optimize;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+
+/** Exposes APK spec scanning, density bucketing, and filter splitting helpers. */
+public interface ApkOptSpecQueryPort {
+    ApkOptSpecs scanSpecs(File apk) throws IOException;
+
+    String densityBucket(int dpi);
+
+    List<String> split(String csv);
+}

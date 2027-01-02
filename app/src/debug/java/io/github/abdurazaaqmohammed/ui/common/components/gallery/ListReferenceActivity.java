@@ -20,10 +20,10 @@ import com.google.android.material.color.MaterialColors;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdu.ui.common.base.BaseActivity;
+import io.github.abdu.ui.common.components.ListPageScaffold;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.UiButtons;
 
 /**
  * Debug-only reference list for {@link ListPageScaffold}.

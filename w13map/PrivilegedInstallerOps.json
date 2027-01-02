@@ -1,0 +1,79 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/PrivilegedInstallerOps.java",
+ "lines": 83,
+ "members": [
+  {
+   "name": "FLAG_REPLACE_EXISTING",
+   "mods": "static",
+   "type": "final int",
+   "start": 12,
+   "end": 12,
+   "doc": ""
+  },
+  {
+   "name": "FLAG_ALLOW_TEST",
+   "mods": "static",
+   "type": "final int",
+   "start": 13,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "FLAG_REQUEST_DOWNGRADE",
+   "mods": "static",
+   "type": "final int",
+   "start": 14,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "FLAG_BYPASS_LOW_TARGET",
+   "mods": "static",
+   "type": "final int",
+   "start": 15,
+   "end": 15,
+   "doc": ""
+  },
+  {
+   "name": "PrivilegedInstallerOps",
+   "mods": "",
+   "type": "private",
+   "start": 17,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "buildCreateCommand",
+   "mods": "public",
+   "type": "static String",
+   "start": 22,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "downgradeCreateCommand",
+   "mods": "public",
+   "type": "static String",
+   "start": 54,
+   "end": 67,
+   "doc": "Some ROMs ship an older {@code pm} that rejects a switch we passed"
+  },
+  {
+   "name": "combinedOutput",
+   "mods": "public",
+   "type": "static String",
+   "start": 69,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "stripInstallerFlag",
+   "mods": "public",
+   "type": "static String",
+   "start": 75,
+   "end": 82,
+   "doc": ""
+  }
+ ],
+ "sha": "df73ad507d7e"
+}

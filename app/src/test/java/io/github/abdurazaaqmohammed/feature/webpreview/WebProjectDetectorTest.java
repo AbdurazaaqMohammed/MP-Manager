@@ -12,20 +12,18 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.DetectionCacheStore;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
+import io.github.abdu.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdu.feature.webpreview.detector.DetectionCacheStore;
+import io.github.abdu.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdu.domain.viewer.web.DetectionStatus;
+import io.github.abdu.domain.viewer.web.ProjectStructureReport;
+import io.github.abdu.domain.viewer.web.WebProjectFileFacts;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class WebProjectDetectorTest {
 
@@ -46,8 +44,8 @@ public class WebProjectDetectorTest {
         File js = temp.newFile("bundle.js");
         writeFile(js, "console.log('hi');");
 
-        assertFalse(WebProjectDetector.isQuickCandidate(css));
-        assertFalse(WebProjectDetector.isQuickCandidate(js));
+        assertFalse(WebProjectFileFacts.isQuickCandidate(css));
+        assertFalse(WebProjectFileFacts.isQuickCandidate(js));
 
         ProjectStructureReport cssReport = WebProjectDetector.detectSync(css);
         assertEquals(DetectionStatus.UNSUPPORTED, cssReport.status);
@@ -125,7 +123,7 @@ public class WebProjectDetectorTest {
         writeFile(js, "console.log(1);");
         writeFile(html, "<script src=\"app.js\"></script>");
 
-        assertTrue(WebProjectDetector.isQuickCandidate(html));
+        assertTrue(WebProjectFileFacts.isQuickCandidate(html));
         ProjectStructureReport report = WebProjectDetector.detectSync(html);
         assertEquals(DetectionStatus.SUPPORTED, report.status);
         assertEquals("demo.htm", report.selectedEntry);
@@ -219,21 +217,7 @@ public class WebProjectDetectorTest {
     }
 
     private static boolean WebPreviewCandidate(File downloadBucket) {
-        return WebProjectDetector.isQuickCandidate(downloadBucket);
-    }
-
-    private static void writeFile(File f, String content) throws Exception {
-        try (FileOutputStream fos = new FileOutputStream(f)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    private static void writeZip(File zipFile, String entryName, String content) throws Exception {
-        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
-            zos.putNextEntry(new ZipEntry(entryName));
-            zos.write(content.getBytes(StandardCharsets.UTF_8));
-            zos.closeEntry();
-        }
+        return WebProjectFileFacts.isQuickCandidate(downloadBucket);
     }
 
     private static final class InMemoryPersistentStore implements DetectionCacheStore {

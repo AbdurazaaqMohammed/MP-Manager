@@ -47,25 +47,22 @@ public final class UiFields {
         }
     }
 
+    /** Wraps a field in a horizontally padded container. Reconstructed shared helper. */
+    public static android.view.View wrap(android.view.View view, int paddingDp) {
+        int pad = dp(view.getContext(), paddingDp);
+        LinearLayout layout = new LinearLayout(view.getContext());
+        layout.setPadding(pad, 0, pad, 0);
+        layout.addView(view, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return layout;
+    }
+
     public static TextInputEditText field(TextInputLayout layout, int inputType) {
         TextInputEditText edit = new TextInputEditText(layout.getContext());
         if (inputType != 0) edit.setInputType(inputType);
         layout.addView(edit, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return edit;
-    }
-
-    public static TextInputLayout wrap(Context context, EditText edit, String hint, int padDp) {
-        if (edit.getParent() instanceof ViewGroup) {
-            ((ViewGroup) edit.getParent()).removeView(edit);
-        }
-        String useHint = hint != null ? hint : (edit.getHint() == null ? null : edit.getHint().toString());
-        edit.setHint(null);
-        TextInputLayout layout = box(context, useHint);
-        ensureInputPadding(edit);
-        layout.addView(edit, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        int p = dp(context, padDp);
-        layout.setPadding(p, p / 2, p, p / 2);
-        return layout;
     }
 
     private static int dp(Context context, int value) {

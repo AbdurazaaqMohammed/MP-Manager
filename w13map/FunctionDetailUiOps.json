@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/FunctionDetailUiOps.java",
+ "lines": 214,
+ "members": [
+  {
+   "name": "addTabButton",
+   "mods": "",
+   "type": "void",
+   "start": 27,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "switchTab",
+   "mods": "",
+   "type": "void",
+   "start": 67,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "refreshTabStrip",
+   "mods": "",
+   "type": "void",
+   "start": 76,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "bottomActionButton",
+   "mods": "",
+   "type": "TextView",
+   "start": 100,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "dividerView",
+   "mods": "",
+   "type": "View",
+   "start": 121,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "updateBottomBar",
+   "mods": "",
+   "type": "void",
+   "start": 130,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "onContextAction",
+   "mods": "",
+   "type": "void",
+   "start": 163,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "showCfgDialog",
+   "mods": "",
+   "type": "void",
+   "start": 173,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "showIndexMenu",
+   "mods": "",
+   "type": "void",
+   "start": 183,
+   "end": 213,
+   "doc": ""
+  }
+ ],
+ "sha": "1eaeb1f4c339"
+}

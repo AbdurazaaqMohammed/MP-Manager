@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexCompilationDialogHelper.java",
+ "lines": 149,
+ "members": [
+  {
+   "name": "DexCompilationDialogHelper",
+   "mods": "",
+   "type": "private",
+   "start": 25,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "showCompilationOptionsDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 28,
+   "end": 148,
+   "doc": ""
+  }
+ ],
+ "sha": "191b5b8b2a75"
+}

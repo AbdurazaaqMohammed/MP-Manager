@@ -1,0 +1,687 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkOverlayTools.java",
+ "lines": 498,
+ "members": [
+  {
+   "name": "uiAlive",
+   "mods": "",
+   "type": "boolean",
+   "start": 93,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "android.os.Handler",
+   "start": 94,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "hostContext",
+   "mods": "",
+   "type": "Context",
+   "start": 95,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "rss",
+   "mods": "",
+   "type": "android.content.res.Resources",
+   "start": 96,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 97,
+   "end": 97,
+   "doc": ""
+  },
+  {
+   "name": "refreshAllPanes",
+   "mods": "",
+   "type": "void",
+   "start": 98,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "startActivityForResult",
+   "mods": "",
+   "type": "void",
+   "start": 99,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "setImagePickCallback",
+   "mods": "",
+   "type": "void",
+   "start": 100,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "final",
+   "type": "Host",
+   "start": 103,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "dialogUtil",
+   "mods": "private",
+   "type": "final DialogUtil",
+   "start": 104,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "uiHelper",
+   "mods": "final",
+   "type": "UIHelper",
+   "start": 105,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "pane1",
+   "mods": "private",
+   "type": "final boolean",
+   "start": 106,
+   "end": 106,
+   "doc": ""
+  },
+  {
+   "name": "ApkOverlayTools",
+   "mods": "",
+   "type": "public",
+   "start": 108,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "",
+   "type": "int",
+   "start": 117,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 121,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 126,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "overlayImagePreviewView",
+   "mods": "",
+   "type": "ImageView",
+   "start": 128,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "overlayImageBase64",
+   "mods": "",
+   "type": "String",
+   "start": 129,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "overlayVideoPath",
+   "mods": "",
+   "type": "String",
+   "start": 130,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "overlayAudioPath",
+   "mods": "",
+   "type": "String",
+   "start": 131,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "activeOverlayForm",
+   "mods": "",
+   "type": "OverlayForm",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "activeAdvRender",
+   "mods": "",
+   "type": "Runnable",
+   "start": 133,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "styleClipboard",
+   "mods": "static",
+   "type": "OverlayOptions.AdvWidget",
+   "start": 134,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "fontOps",
+   "mods": "private",
+   "type": "final ApkOverlayFontOps",
+   "start": 136,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "formatOps",
+   "mods": "",
+   "type": "ApkOverlayFormatOps",
+   "start": 138,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "styleOps",
+   "mods": "private",
+   "type": "final ApkOverlayStyleOps",
+   "start": 140,
+   "end": 140,
+   "doc": ""
+  },
+  {
+   "name": "imageOps",
+   "mods": "final",
+   "type": "ApkOverlayImageOps",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "mediaOps",
+   "mods": "final",
+   "type": "ApkOverlayMediaOps",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "toastDialogOps",
+   "mods": "private",
+   "type": "final ApkOverlayToastDialogOps",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "optionsOps",
+   "mods": "private",
+   "type": "final ApkOverlayOptionsOps",
+   "start": 148,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "renderAdvSafe",
+   "mods": "",
+   "type": "void",
+   "start": 150,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "imagePlaceholderColor",
+   "mods": "static",
+   "type": "int",
+   "start": 154,
+   "end": 157,
+   "doc": ""
+  },
+  {
+   "name": "showAddToastDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 159,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "textOf",
+   "mods": "static",
+   "type": "String",
+   "start": 198,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "collectDialog",
+   "mods": "",
+   "type": "OverlayOptions.DialogOptions",
+   "start": 204,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "collectAdvanced",
+   "mods": "",
+   "type": "OverlayOptions.DialogOptions",
+   "start": 208,
+   "end": 211,
+   "doc": ""
+  },
+  {
+   "name": "isActionOpenUrl",
+   "mods": "private",
+   "type": "boolean",
+   "start": 213,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "collectToast",
+   "mods": "",
+   "type": "OverlayOptions.ToastOptions",
+   "start": 217,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "applyAdvanced",
+   "mods": "",
+   "type": "void",
+   "start": 221,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "applyToast",
+   "mods": "",
+   "type": "void",
+   "start": 226,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "applyDialog",
+   "mods": "",
+   "type": "void",
+   "start": 230,
+   "end": 232,
+   "doc": ""
+  },
+  {
+   "name": "refreshProfiles",
+   "mods": "",
+   "type": "void",
+   "start": 234,
+   "end": 236,
+   "doc": ""
+  },
+  {
+   "name": "setText",
+   "mods": "private",
+   "type": "static void",
+   "start": 238,
+   "end": 240,
+   "doc": ""
+  },
+  {
+   "name": "applyProtectionUi",
+   "mods": "static",
+   "type": "void",
+   "start": 242,
+   "end": 244,
+   "doc": ""
+  },
+  {
+   "name": "fillForm",
+   "mods": "",
+   "type": "OverlayForm",
+   "start": 246,
+   "end": 248,
+   "doc": ""
+  },
+  {
+   "name": "attachFormatMenu",
+   "mods": "",
+   "type": "void",
+   "start": 250,
+   "end": 252,
+   "doc": ""
+  },
+  {
+   "name": "syncMediaUi",
+   "mods": "",
+   "type": "void",
+   "start": 254,
+   "end": 256,
+   "doc": ""
+  },
+  {
+   "name": "syncAudioUi",
+   "mods": "",
+   "type": "void",
+   "start": 258,
+   "end": 260,
+   "doc": ""
+  },
+  {
+   "name": "stopAudioPreview",
+   "mods": "",
+   "type": "void",
+   "start": 262,
+   "end": 264,
+   "doc": ""
+  },
+  {
+   "name": "toggleAudioPreview",
+   "mods": "",
+   "type": "void",
+   "start": 266,
+   "end": 268,
+   "doc": ""
+  },
+  {
+   "name": "updatePreviewImage",
+   "mods": "",
+   "type": "void",
+   "start": 270,
+   "end": 272,
+   "doc": ""
+  },
+  {
+   "name": "setupStyleControls",
+   "mods": "",
+   "type": "void",
+   "start": 274,
+   "end": 276,
+   "doc": ""
+  },
+  {
+   "name": "refreshStyleLabels",
+   "mods": "",
+   "type": "void",
+   "start": 278,
+   "end": 280,
+   "doc": ""
+  },
+  {
+   "name": "updateStylePreview",
+   "mods": "",
+   "type": "void",
+   "start": 282,
+   "end": 284,
+   "doc": ""
+  },
+  {
+   "name": "buildButtonDrawable",
+   "mods": "",
+   "type": "GradientDrawable",
+   "start": 286,
+   "end": 289,
+   "doc": ""
+  },
+  {
+   "name": "shortHex",
+   "mods": "static",
+   "type": "String",
+   "start": 291,
+   "end": 293,
+   "doc": ""
+  },
+  {
+   "name": "parseFloatSafe",
+   "mods": "static",
+   "type": "float",
+   "start": 295,
+   "end": 297,
+   "doc": ""
+  },
+  {
+   "name": "parseIntSafe",
+   "mods": "static",
+   "type": "int",
+   "start": 299,
+   "end": 301,
+   "doc": ""
+  },
+  {
+   "name": "displayText",
+   "mods": "static",
+   "type": "CharSequence",
+   "start": 303,
+   "end": 305,
+   "doc": ""
+  },
+  {
+   "name": "snapWidget",
+   "mods": "static",
+   "type": "int[]",
+   "start": 307,
+   "end": 310,
+   "doc": ""
+  },
+  {
+   "name": "pickImage",
+   "mods": "",
+   "type": "void",
+   "start": 312,
+   "end": 314,
+   "doc": ""
+  },
+  {
+   "name": "refreshFontLabels",
+   "mods": "",
+   "type": "void",
+   "start": 316,
+   "end": 316,
+   "doc": ""
+  },
+  {
+   "name": "refreshAdvFontLabels",
+   "mods": "",
+   "type": "void",
+   "start": 318,
+   "end": 318,
+   "doc": ""
+  },
+  {
+   "name": "loadTypeface",
+   "mods": "static",
+   "type": "Typeface",
+   "start": 320,
+   "end": 320,
+   "doc": ""
+  },
+  {
+   "name": "widgetFontLabel",
+   "mods": "",
+   "type": "String",
+   "start": 322,
+   "end": 322,
+   "doc": ""
+  },
+  {
+   "name": "showFontPickerDialog",
+   "mods": "",
+   "type": "void",
+   "start": 324,
+   "end": 327,
+   "doc": ""
+  },
+  {
+   "name": "showFontPicker",
+   "mods": "",
+   "type": "void",
+   "start": 329,
+   "end": 329,
+   "doc": ""
+  },
+  {
+   "name": "pickAudioFile",
+   "mods": "",
+   "type": "void",
+   "start": 331,
+   "end": 331,
+   "doc": ""
+  },
+  {
+   "name": "pickVideoFile",
+   "mods": "",
+   "type": "void",
+   "start": 333,
+   "end": 333,
+   "doc": ""
+  },
+  {
+   "name": "applyWidgetTypeface",
+   "mods": "static",
+   "type": "void",
+   "start": 335,
+   "end": 335,
+   "doc": ""
+  },
+  {
+   "name": "showToastMessageDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 337,
+   "end": 339,
+   "doc": ""
+  },
+  {
+   "name": "syncUrlBox",
+   "mods": "private",
+   "type": "void",
+   "start": 341,
+   "end": 345,
+   "doc": ""
+  },
+  {
+   "name": "syncUrlBoxes",
+   "mods": "",
+   "type": "void",
+   "start": 347,
+   "end": 352,
+   "doc": ""
+  },
+  {
+   "name": "bindUrlVisibility",
+   "mods": "",
+   "type": "void",
+   "start": 354,
+   "end": 361,
+   "doc": ""
+  },
+  {
+   "name": "actionUrl",
+   "mods": "",
+   "type": "String",
+   "start": 363,
+   "end": 377,
+   "doc": ""
+  },
+  {
+   "name": "addFormatRow",
+   "mods": "",
+   "type": "void",
+   "start": 379,
+   "end": 381,
+   "doc": ""
+  },
+  {
+   "name": "showColorWheel",
+   "mods": "",
+   "type": "void",
+   "start": 383,
+   "end": 385,
+   "doc": ""
+  },
+  {
+   "name": "showColorWheelDialog",
+   "mods": "",
+   "type": "void",
+   "start": 387,
+   "end": 389,
+   "doc": ""
+  },
+  {
+   "name": "clampOffset",
+   "mods": "static",
+   "type": "int",
+   "start": 391,
+   "end": 393,
+   "doc": ""
+  },
+  {
+   "name": "run",
+   "mods": "",
+   "type": "File",
+   "start": 397,
+   "end": 397,
+   "doc": ""
+  },
+  {
+   "name": "runOverlayOperation",
+   "mods": "private",
+   "type": "void",
+   "start": 400,
+   "end": 449,
+   "doc": ""
+  },
+  {
+   "name": "runAddOverlay",
+   "mods": "",
+   "type": "void",
+   "start": 451,
+   "end": 458,
+   "doc": ""
+  },
+  {
+   "name": "runRemoveAllToasts",
+   "mods": "private",
+   "type": "void",
+   "start": 460,
+   "end": 463,
+   "doc": ""
+  },
+  {
+   "name": "showRemoveAllToastsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 465,
+   "end": 493,
+   "doc": ""
+  },
+  {
+   "name": "getPackageNameFromApk",
+   "mods": "public",
+   "type": "String",
+   "start": 495,
+   "end": 497,
+   "doc": ""
+  }
+ ],
+ "sha": "c3ad1807baef"
+}

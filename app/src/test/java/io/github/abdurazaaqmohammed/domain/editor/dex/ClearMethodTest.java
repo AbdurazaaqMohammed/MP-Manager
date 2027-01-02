@@ -1,13 +1,13 @@
 package io.github.abdurazaaqmohammed.domain.editor.dex;
 
-import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
-import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
-import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
-import io.github.abdurazaaqmohammed.domain.editor.EditorDocument;
-import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
-import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.DocumentRepository;
+import io.github.abdu.domain.editor.DocumentSnapshot;
+import io.github.abdu.domain.editor.EditorDocument;
+import io.github.abdu.domain.editor.EditorDocumentImpl;
+import io.github.abdu.domain.editor.EditorSession;
+import io.github.abdu.domain.editor.EditorSessionImpl;
+import io.github.abdu.domain.editor.SaveResult;
 import org.junit.Test;
 
 import java.nio.file.Path;
@@ -18,6 +18,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.domain.editor.dex.ClearMethod;
 
 /**
  * Clear-method acceptance tests per docs/THREE_LAYER_ARCHITECTURE.md section 14,

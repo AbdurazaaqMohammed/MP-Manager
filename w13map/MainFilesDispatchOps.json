@@ -1,0 +1,15 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesDispatchOps.java",
+ "lines": 591,
+ "members": [
+  {
+   "name": "dispatchRowMenuAction",
+   "mods": "public",
+   "type": "static void",
+   "start": 40,
+   "end": 590,
+   "doc": ""
+  }
+ ],
+ "sha": "318a49c12f0c"
+}

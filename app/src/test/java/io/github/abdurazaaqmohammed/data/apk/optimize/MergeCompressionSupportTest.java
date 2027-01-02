@@ -6,6 +6,7 @@ import com.reandroid.apk.ApkModule;
 import com.reandroid.archive.ByteInputSource;
 import com.reandroid.archive.ZipEntryMap;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
+import io.github.abdu.domain.apk.optimize.MergeCompressionRules;
 import java.io.ByteArrayInputStream;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipEntry;
@@ -29,7 +30,7 @@ public class MergeCompressionSupportTest {
         }
         module.getUncompressedFiles().addExtension("dex");
         module.getUncompressedFiles().addExtension("so");
-        MergeCompressionSupport.apply(module);
+        MergeCompressionRules.applyUltraMergeCompression(module, true, null);
         assertEquals(Boolean.TRUE, manifest.isExtractNativeLibs());
         module.refreshManifest();
         int count = 0;

@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterSelectionOps.java",
+ "lines": 45,
+ "members": [
+  {
+   "name": "MainFilesAdapterSelectionOps",
+   "mods": "",
+   "type": "private",
+   "start": 12,
+   "end": 12,
+   "doc": ""
+  },
+  {
+   "name": "setSearchResultsMode",
+   "mods": "public",
+   "type": "static void",
+   "start": 14,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "isSearchResultsMode",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 18,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "captureMenuSelection",
+   "mods": "public",
+   "type": "static MainFilesArrayAdapter.MenuSelectionSnapshot",
+   "start": 22,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "sanitizeSelectionPositions",
+   "mods": "public",
+   "type": "static Set<Integer>",
+   "start": 35,
+   "end": 44,
+   "doc": ""
+  }
+ ],
+ "sha": "c0d5a9cbdbe5"
+}

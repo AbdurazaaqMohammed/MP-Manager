@@ -1,6 +1,5 @@
 package io.github.ratul.topactivity.ui;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
@@ -24,8 +23,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
 
 /** Checks the recording panel text against the applied theme roles. */
 public class ActivityInfoLayoutInstrumentedTest {

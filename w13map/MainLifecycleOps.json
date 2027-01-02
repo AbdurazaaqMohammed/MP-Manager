@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/MainLifecycleOps.java",
+ "lines": 73,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "notificationPermissionLauncher",
+   "mods": "",
+   "type": "",
+   "start": 29,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "colorPickerLauncher",
+   "mods": "",
+   "type": "",
+   "start": 35,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "notificationPermissionContinuation",
+   "mods": "",
+   "type": "Runnable",
+   "start": 47,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "notificationPermissionLauncher",
+   "mods": "final",
+   "type": "ActivityResultLauncher<String>",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "isServiceBound",
+   "mods": "",
+   "type": "boolean",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "serviceConnection",
+   "mods": "final",
+   "type": "ServiceConnection",
+   "start": 53,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "colorPickerLauncher",
+   "mods": "final",
+   "type": "ActivityResultLauncher<Intent>",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "offerOuterUpdate",
+   "mods": "public",
+   "type": "void",
+   "start": 67,
+   "end": 72,
+   "doc": ""
+  }
+ ],
+ "sha": "769815fed86f"
+}

@@ -11,6 +11,12 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.DocumentSnapshot;
+import io.github.abdu.domain.editor.EditBatch;
+import io.github.abdu.domain.editor.EditorDocumentImpl;
+import io.github.abdu.domain.editor.EditorSessionImpl;
+import io.github.abdu.domain.editor.TextEdit;
 
 /**
  * Pure-data checks for EditBatch and TextEdit: ordering, non-overlap,

@@ -1,0 +1,119 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FirstRunSetupHelper.java",
+ "lines": 159,
+ "members": [
+  {
+   "name": "flowActive",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "activeActivity",
+   "mods": "private",
+   "type": "static WeakReference<MainActivity>",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "activeDialog",
+   "mods": "private",
+   "type": "static AlertDialog",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "FirstRunSetupHelper",
+   "mods": "",
+   "type": "private",
+   "start": 33,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "maybeRun",
+   "mods": "public",
+   "type": "static void",
+   "start": 36,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "isFlowActive",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 52,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "onHostDestroyed",
+   "mods": "public",
+   "type": "static void",
+   "start": 56,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "dismissActiveDialog",
+   "mods": "private",
+   "type": "static void",
+   "start": 63,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "clearState",
+   "mods": "private",
+   "type": "static void",
+   "start": 73,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "isAlive",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 79,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "isCurrentHostAlive",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 83,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "checkForBackupAndPrompt",
+   "mods": "private",
+   "type": "static void",
+   "start": 88,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "showRestoreDialog",
+   "mods": "private",
+   "type": "static void",
+   "start": 105,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "applyRestore",
+   "mods": "private",
+   "type": "static void",
+   "start": 126,
+   "end": 158,
+   "doc": ""
+  }
+ ],
+ "sha": "8daf68e26f7b"
+}

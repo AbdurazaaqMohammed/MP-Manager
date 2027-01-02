@@ -1,0 +1,63 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootRemoveOps.java",
+ "lines": 203,
+ "members": [
+  {
+   "name": "RootRemoveOps",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 36,
+   "end": 38,
+   "doc": "Removes every path in one shell process. Deleting a selection item by"
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 40,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "deleteAll",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 47,
+   "end": 98,
+   "doc": "Deletes a batch, with a pause / cancel token attached to the shell."
+  },
+  {
+   "name": "deleteSharedPaths",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 101,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "deleteTree",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 145,
+   "end": 147,
+   "doc": "Deletes each path recursively, reporting progress as it goes."
+  },
+  {
+   "name": "deleteTree",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 152,
+   "end": 202,
+   "doc": "Deletes each path recursively, with a pause / cancel token attached."
+  }
+ ],
+ "sha": "47f949b8eeff"
+}

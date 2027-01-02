@@ -8,9 +8,12 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.AsmStatement;
+import io.github.abdu.re.api.Arm64Function;
+import io.github.abdu.re.arm64.decoder.Arm32DisasmDecoder;
+import io.github.abdu.re.arm64.decoder.ArmDisasmDecoder;
+import io.github.abdu.re.arm64.decoder.AsmStatement;
+import io.github.abdu.re.arm64.Arm64Instruction;
+import io.github.abdu.re.arm64.Elf32DisasmSupport;
 
 /**
  * Unit tests for the pure-Java ARMv7 (A32 / Thumb / Thumb-2) disassembler and ELF32 patch helpers.

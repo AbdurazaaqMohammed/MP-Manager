@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
+import io.github.abdu.domain.editor.dex.SmaliMethodBlockReplacer;
 
 /**
  * Contract tests for the pure extraction of the method-block splice in

@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteCsvRows.java",
+ "lines": 126,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final SqliteViewerActivity",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "target",
+   "mods": "private",
+   "type": "final TableInfo",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "reader",
+   "mods": "private",
+   "type": "final CsvCodec.CsvReader",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "mapped",
+   "mods": "private",
+   "type": "final List<SqliteEditor.Column>",
+   "start": 28,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "indices",
+   "mods": "private",
+   "type": "final List<Integer>",
+   "start": 29,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "headerRead",
+   "mods": "private",
+   "type": "boolean",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "lineNumber",
+   "mods": "private",
+   "type": "int",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "iterator",
+   "mods": "public",
+   "type": "java.util.Iterator<Map<String, Object>>",
+   "start": 40,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "readNext",
+   "mods": "private",
+   "type": "Map<String, Object>",
+   "start": 61,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "convertImportValue",
+   "mods": "private",
+   "type": "static Object",
+   "start": 112,
+   "end": 125,
+   "doc": ""
+  }
+ ],
+ "sha": "ad125682412e"
+}

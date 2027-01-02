@@ -16,8 +16,9 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscData.ConfigOpResult;
-import io.github.abdurazaaqmohammed.re.apk.ArscData.ConfigOpStatus;
+import io.github.abdu.re.apk.ArscData.ConfigOpResult;
+import io.github.abdu.re.apk.ArscData.ConfigOpStatus;
+import io.github.abdu.re.apk.ArscData;
 
 /** JVM integration tests for ARSC config copy, rename, and delete against real {@link TableBlock}. */
 public class ArscConfigOperationsTest {

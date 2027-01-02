@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchContentHitsOps.java",
+ "lines": 380,
+ "members": [
+  {
+   "name": "FileSearchContentHitsOps",
+   "mods": "",
+   "type": "private",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "displayName",
+   "mods": "",
+   "type": "final String",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "fileName",
+   "mods": "",
+   "type": "final String",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "directoryPath",
+   "mods": "",
+   "type": "final String",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "hits",
+   "mods": "",
+   "type": "final List<ContentHit>",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "XmlFileGroup",
+   "mods": "",
+   "type": "",
+   "start": 64,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "showContentHitsDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 76,
+   "end": 280,
+   "doc": ""
+  },
+  {
+   "name": "openContentHit",
+   "mods": "public",
+   "type": "static void",
+   "start": 281,
+   "end": 379,
+   "doc": ""
+  }
+ ],
+ "sha": "c094d107d9d5"
+}

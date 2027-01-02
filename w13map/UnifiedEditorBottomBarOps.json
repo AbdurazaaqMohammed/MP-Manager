@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorBottomBarOps.java",
+ "lines": 85,
+ "members": [
+  {
+   "name": "UnifiedEditorBottomBarOps",
+   "mods": "",
+   "type": "private",
+   "start": 16,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "LEGACY_ACTION_SEARCH",
+   "mods": "static",
+   "type": "final int",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "LEGACY_ACTION_FIND_REPLACE",
+   "mods": "static",
+   "type": "final int",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "LEGACY_ACTION_REPLACE_LINE_CLIPBOARD",
+   "mods": "static",
+   "type": "final int",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "executeBottomBarCustomAction",
+   "mods": "static",
+   "type": "boolean",
+   "start": 27,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "loadBottomBarFunctions",
+   "mods": "static",
+   "type": "void",
+   "start": 76,
+   "end": 84,
+   "doc": ""
+  }
+ ],
+ "sha": "21cd4ef9448c"
+}

@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.hex;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.hex.HexFormatRules;
 
 public class HexFormatRulesTest {
     private static final HexFormatRules F = HexFormatRules.defaultInstance;

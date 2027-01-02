@@ -13,10 +13,10 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxScanner;
-import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
-import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
-import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxStyle;
+import io.github.abdu.domain.editor.fastsyntax.FastSyntaxScanner;
+import io.github.abdu.domain.editor.fastsyntax.FastSyntaxSpec;
+import io.github.abdu.domain.editor.fastsyntax.FastSyntaxSpecParser;
+import io.github.abdu.domain.editor.fastsyntax.FastSyntaxStyle;
 
 public class CppGrammarHighlightTest {
     private final FastSyntaxScanner scanner = new FastSyntaxScanner();

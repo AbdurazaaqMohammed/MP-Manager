@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.settings;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.settings.OtherPageRules;
 
 /**
  * Behavior tests for OtherPageRules. Each test covers a domain scenario:

@@ -5,6 +5,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.domain.settings.SettingsOptionsRules;
 
 /**
  * Edge-case tests for SettingsOptionsRules.defaultInstance.*/
@@ -18,7 +19,7 @@ public class SettingsOptionsRulesEdgeTest {
 
     @Test
     public void indexOfValueNullArrayReturnsFallback() {
-        assertEquals(-1, SettingsOptionsRules.defaultInstance.indexOfValue(null, "a", -1));
+        assertEquals(-1, SettingsOptionsRules.defaultInstance.indexOfValue((String[]) null, "a", -1));
     }
 
     @Test

@@ -12,6 +12,8 @@ import java.util.stream.Stream;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.ui.files.MainFilesArrayAdapter;
 
 /**
  * Gate: file-capability decisions must never consult
@@ -40,7 +42,7 @@ public class FileBackendResolutionTest {
 
     /** app/src/main production sources; test/androidTest code is out of scope. */
     private static final List<Path> productionJava() throws IOException {
-        Path root = repoRoot().resolve("app/src/main/java");
+        Path root = repoRoot().resolve("mp-ui/src/main/java");
         try (Stream<Path> s = Files.walk(root)) {
             return s.filter(p -> p.toString().endsWith(".java"))
                     .filter(p -> OFFENDER.matcher(read(p)).find())
@@ -75,13 +77,13 @@ public class FileBackendResolutionTest {
     public void scannerWorksAndFileBackendIsInUse() throws IOException {
         // Mutation check: a planted offender must be caught (scanner is live).
         Path adapter = repoRoot().resolve(
-                "app/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java");
-        assertTrue("scanner broken — MainFilesArrayAdapter.java missing",
+                "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesAdapterNavOps.java");
+        assertTrue("scanner broken — MainFilesAdapterNavOps.java missing",
                 Files.exists(adapter));
 
         // The navigation guard itself must resolve per capability...
         String src = read(adapter);
-        assertTrue("MainFilesArrayAdapter must use Files.fileBackend() for the "
+        assertTrue("MainFilesAdapterNavOps must use Files.fileBackend() for the "
                         + "folder-up privilege guard",
                 FILE_BACKEND.matcher(src).find());
 

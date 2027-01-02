@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.data.editor.dex;
 
-import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
-import io.github.abdurazaaqmohammed.domain.editor.DexImageSnapshot;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.DexImageSnapshot;
 
 /**
  * Plain data DexImageSnapshot for JVM tests and adapter wiring.

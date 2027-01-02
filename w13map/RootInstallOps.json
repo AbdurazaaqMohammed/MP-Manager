@@ -1,0 +1,63 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootInstallOps.java",
+ "lines": 115,
+ "members": [
+  {
+   "name": "RootInstallOps",
+   "mods": "",
+   "type": "private",
+   "start": 16,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "installSilent",
+   "mods": "public",
+   "type": "static void",
+   "start": 19,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "installWithInstaller",
+   "mods": "public",
+   "type": "static void",
+   "start": 29,
+   "end": 89,
+   "doc": "Session-based silent install that attributes the install to"
+  },
+  {
+   "name": "getLastInstallWarning",
+   "mods": "public",
+   "type": "static String",
+   "start": 91,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "cleanupInstallTag",
+   "mods": "private",
+   "type": "static void",
+   "start": 95,
+   "end": 106,
+   "doc": ""
+  },
+  {
+   "name": "parseSessionId",
+   "mods": "public",
+   "type": "static String",
+   "start": 108,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "installSplitSilent",
+   "mods": "public",
+   "type": "static void",
+   "start": 112,
+   "end": 114,
+   "doc": ""
+  }
+ ],
+ "sha": "f98c78351ce9"
+}

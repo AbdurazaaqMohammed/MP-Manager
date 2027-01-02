@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsThemePackDialogOps.java",
+ "lines": 110,
+ "members": [
+  {
+   "name": "SettingsThemePackDialogOps",
+   "mods": "",
+   "type": "private",
+   "start": 28,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "themeEditorLauncherIcons",
+   "mods": "static",
+   "type": "LauncherIconChoices",
+   "start": 31,
+   "end": 38,
+   "doc": "final class SettingsThemePackDialogOps {"
+  },
+  {
+   "name": "updateInstalledThemeButton",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "showInstalledThemes",
+   "mods": "static",
+   "type": "void",
+   "start": 51,
+   "end": 109,
+   "doc": ""
+  }
+ ],
+ "sha": "919f92fc5533"
+}

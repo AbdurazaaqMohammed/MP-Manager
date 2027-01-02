@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexToolbarHelper.java",
+ "lines": 60,
+ "members": [
+  {
+   "name": "DexToolbarHelper",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 11,
+   "doc": ""
+  },
+  {
+   "name": "fullToolbarTitleText",
+   "mods": "static",
+   "type": "CharSequence",
+   "start": 13,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "updateToolbar",
+   "mods": "static",
+   "type": "void",
+   "start": 35,
+   "end": 59,
+   "doc": ""
+  }
+ ],
+ "sha": "682209001900"
+}

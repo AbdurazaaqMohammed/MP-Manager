@@ -1,0 +1,255 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/BottomBarButtonCatalog.java",
+ "lines": 279,
+ "members": [
+  {
+   "name": "ButtonAction",
+   "mods": "public",
+   "type": "record",
+   "start": 34,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "BottomBarButtonCatalog",
+   "mods": "",
+   "type": "private",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "itemsPort",
+   "mods": "private",
+   "type": "static BottomBarItemsPort",
+   "start": 39,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "load",
+   "mods": "public",
+   "type": "static List<BottomBarItem>",
+   "start": 43,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "load",
+   "mods": "public",
+   "type": "static List<BottomBarItem>",
+   "start": 47,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "save",
+   "mods": "public",
+   "type": "static void",
+   "start": 54,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "save",
+   "mods": "public",
+   "type": "static void",
+   "start": 58,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "isDefault",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 63,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "reset",
+   "mods": "public",
+   "type": "static void",
+   "start": 69,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "reset",
+   "mods": "public",
+   "type": "static void",
+   "start": 73,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "loadOverflowMode",
+   "mods": "public",
+   "type": "static BottomBarOverflowMode",
+   "start": 78,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "saveOverflowMode",
+   "mods": "public",
+   "type": "static void",
+   "start": 83,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "needsLegacyResetPrompt",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 88,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "markLegacyResetPromptHandled",
+   "mods": "public",
+   "type": "static void",
+   "start": 93,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "resetLegacyAndMarkHandled",
+   "mods": "public",
+   "type": "static void",
+   "start": 98,
+   "end": 101,
+   "doc": ""
+  },
+  {
+   "name": "titleForItem",
+   "mods": "public",
+   "type": "static String",
+   "start": 103,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "summaryForItem",
+   "mods": "public",
+   "type": "static String",
+   "start": 118,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "summaryForItem",
+   "mods": "public",
+   "type": "static String",
+   "start": 123,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "iconForItem",
+   "mods": "public",
+   "type": "static int",
+   "start": 147,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "selectionActionLabelRes",
+   "mods": "public",
+   "type": "static int",
+   "start": 162,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "selectionActionIconRes",
+   "mods": "public",
+   "type": "static int",
+   "start": 174,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "quickActions",
+   "mods": "public",
+   "type": "static List<ButtonAction>",
+   "start": 187,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "quickActions",
+   "mods": "public",
+   "type": "static List<ButtonAction>",
+   "start": 193,
+   "end": 195,
+   "doc": ""
+  },
+  {
+   "name": "allActions",
+   "mods": "public",
+   "type": "static List<ButtonAction>",
+   "start": 198,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "allActions",
+   "mods": "public",
+   "type": "static List<ButtonAction>",
+   "start": 204,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "combineActions",
+   "mods": "private",
+   "type": "static List<ButtonAction>",
+   "start": 208,
+   "end": 242,
+   "doc": ""
+  },
+  {
+   "name": "findCachedAction",
+   "mods": "private",
+   "type": "static BottomBarShortcutCatalog.ActionItem",
+   "start": 244,
+   "end": 252,
+   "doc": ""
+  },
+  {
+   "name": "drawerTitle",
+   "mods": "private",
+   "type": "static String",
+   "start": 254,
+   "end": 259,
+   "doc": ""
+  },
+  {
+   "name": "drawerIcon",
+   "mods": "private",
+   "type": "static int",
+   "start": 261,
+   "end": 266,
+   "doc": ""
+  },
+  {
+   "name": "fileActionLabel",
+   "mods": "public",
+   "type": "static String",
+   "start": 268,
+   "end": 272,
+   "doc": ""
+  },
+  {
+   "name": "fileActionIcon",
+   "mods": "public",
+   "type": "static int",
+   "start": 274,
+   "end": 278,
+   "doc": ""
+  }
+ ],
+ "sha": "74d45034f443"
+}

@@ -103,7 +103,7 @@ explicit-alias selection with unknown-alias failure.
 ```bat
 gradlew.bat :app:testFullDebugUnitTest ^
   --tests "io.github.abdurazaaqmohammed.util.security.SigningKeyStoreTest" ^
-  --tests "io.github.abdurazaaqmohammed.feature.apk.KeystoreInspectorTest"
+  --tests "io.github.abdu.feature.apk.KeystoreInspectorTest"
 ```
 
 Both suites run on the JVM because they use the bundled JKS provider and

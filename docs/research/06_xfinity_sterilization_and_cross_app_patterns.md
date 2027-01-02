@@ -18,7 +18,7 @@ While prior research (Document `05_amazon_sterilization_lessons_and_debugging.md
 1. **Automated End-to-End Test Execution**:
    Created and executed `XfinityDualModeEmpiricalTest.java` via Gradle:
    ```bash
-   ./gradlew :app:testFullDebugUnitTest --tests io.github.abdurazaaqmohammed.feature.apk.privacy.XfinityDualModeEmpiricalTest
+   ./gradlew :app:testFullDebugUnitTest --tests io.github.abdu.feature.apk.privacy.XfinityDualModeEmpiricalTest
    ```
    **Outcome**: `BUILD SUCCESSFUL in 5m 23s`, with 2 passing empirical test cases validating both Standard Mode (`test1_StandardModeOnXfinity`) and Aggressive Mode (`test2_AggressiveModeOnXfinity`).
 2. **Deterministic Mode Differentiation**:
@@ -271,7 +271,7 @@ Based on the empirical findings from both Amazon Shopping (183 MB) and Xfinity D
 
 ## 8. Summary of Task 11 Completion
 
-- [x] **Step 1**: Created `app/src/test/java/io/github/abdurazaaqmohammed/feature/apk/privacy/XfinityDualModeEmpiricalTest.java` covering Standard and Aggressive modes with rigorous assertions.
+- [x] **Step 1**: Created `app/src/test/java/io/github/abdu/feature/apk/privacy/XfinityDualModeEmpiricalTest.java` covering Standard and Aggressive modes with rigorous assertions.
 - [x] **Step 2**: Ran Gradle test suite (`:app:testFullDebugUnitTest`) on real Xfinity 308MB stock binary; recorded exact metrics and output.
 - [x] **Step 3**: Decompiled and inspected key classes (`TelemetryWorker`, `DefaultXfinityAssistant`, `UserFeatureManager`, `WorkersManager`, `XaLibClientImpl`) with JADX and verified all 21 DEXes with `dexdump -c`.
 - [x] **Step 4**: Documented comprehensive empirical findings, comparative tables, and cross-app invariants in `docs/research/06_xfinity_sterilization_and_cross_app_patterns.md`.

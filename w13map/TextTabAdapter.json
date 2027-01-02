@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextTabAdapter.java",
+ "lines": 70,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final TextEditorActivity",
+   "start": 19,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "title",
+   "mods": "",
+   "type": "final TextView",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "close",
+   "mods": "",
+   "type": "final View",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "TabVH",
+   "mods": "",
+   "type": "",
+   "start": 29,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "TabVH",
+   "start": 38,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 43,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 63,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "getTabLabel",
+   "mods": "static",
+   "type": "String",
+   "start": 67,
+   "end": 69,
+   "doc": ""
+  }
+ ],
+ "sha": "8a39bd8ff6e6"
+}

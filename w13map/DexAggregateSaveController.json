@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexAggregateSaveController.java",
+ "lines": 370,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final DexEditorActivity",
+   "start": 171,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "saveAndExitClicked",
+   "mods": "",
+   "type": "void",
+   "start": 174,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "onResume",
+   "mods": "protected",
+   "type": "void",
+   "start": 176,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "onClick",
+   "mods": "",
+   "type": "public void",
+   "start": 185,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "commitImages",
+   "mods": "private",
+   "type": "void",
+   "start": 206,
+   "end": 279,
+   "doc": ""
+  },
+  {
+   "name": "observeAggregate",
+   "mods": "private",
+   "type": "void",
+   "start": 281,
+   "end": 304,
+   "doc": ""
+  },
+  {
+   "name": "finishAggregateUi",
+   "mods": "private",
+   "type": "void",
+   "start": 306,
+   "end": 369,
+   "doc": ""
+  }
+ ],
+ "sha": "8fdc4dfce091"
+}

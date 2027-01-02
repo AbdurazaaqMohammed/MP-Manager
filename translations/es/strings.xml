@@ -508,8 +508,6 @@ Layout Inspector
     <string name="color_picker_active">Selector de color en ejecución</string>
     <string name="color">Color\n</string>
     <string name="coordinates">Coordenadas</string>
-    <string name="running">En ejecución</string>
-    <string name="stopped">Detenido</string>
     <string name="color_picker">Selector de color</string>
     <string name="pref_magnifier_size_title">Tamaño de la lupa</string>
     <string name="pref_capture_range_title">Rango de captura</string>
@@ -896,8 +894,6 @@ Layout Inspector
     <string name="storage_clear_mode">Modo de borrado</string>
     <string name="storage_auto_selected">Autoborrado seleccionados</string>
     <string name="storage_auto_all">Autoborrado todo</string>
-    <string name="storage_testing_rw">Probando lectura+escritura con root</string>
-    <string name="storage_roundtrip_done">Prueba completada</string>
     <string name="storage_nothing_selected">Nada seleccionado, toca Cargar primero</string>
     <string name="storage_enable_autoclear">Habilitar servicio de autoborrado</string>
     <string name="storage_autoclear_need">El autoborrado necesita el servicio de accesibilidad MP Manager Cache Cleaner. Actívalo en ajustes del sistema y vuelve a iniciar.</string>
@@ -965,7 +961,6 @@ Layout Inspector
     <string name="arsc_update_failed">Actualización fallida</string>
     <string name="arsc_search_value">Buscar valor de recurso</string>
     <string name="arsc_enter_search">Introduce el texto de búsqueda</string>
-    <string name="arsc_hex_hint">p. ej. 7f0b0015</string>
     <string name="arsc_search_id">Buscar por ID</string>
     <string name="arsc_not_found">No encontrado</string>
     <string name="arsc_no_value">Sin valor</string>
@@ -1711,7 +1706,6 @@ Layout Inspector
     <string name="save_elevated">Guardar con acceso elevado</string>
     <string name="recycle_bin_reason_overwrite">Sobrescrito</string>
     <string name="recycle_bin_reason_delete">Eliminado</string>
-    <string name="recycle_bin_options">Opciones de la papelera</string>
     <string name="sort_by_deletion_time">Fecha de eliminación</string>
     <string name="sort_by_modified_time">Fecha de modificación</string>
     <string name="sort_by_name">Nombre de archivo</string>
@@ -1719,7 +1713,6 @@ Layout Inspector
     <string name="restore_all">Restaurar todo</string>
     <string name="delete_all">Eliminar todo</string>
     <string name="item_deleted">Elemento eliminado</string>
-    <string name="renamed">Renombrado</string>
     <string name="restored">Restaurado</string>
     <string name="failed">Error</string>
     <string name="npatch_integrated">Parcheador Xposed</string>
@@ -3768,7 +3761,6 @@ Layout Inspector
     <string name="enter">Ingresar</string>
     <string name="password_saved_for_session">Contraseña guardada para esta sesión</string>
     <string name="open_in_pane">Abrir en panel</string>
-    <string name="recycle_bin_purge_expired">La purga expiró ahora</string>
     <string name="shortcut_expand_right_menu">Expandir menú derecho</string>
     <string name="shortcut_expand_left_menu">Expandir el menú de la izquierda</string>
     <string name="bottom_bar_cat_right">Menú derecho</string>

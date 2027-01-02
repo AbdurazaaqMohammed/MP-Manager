@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorChromeOps.java",
+ "lines": 121,
+ "members": [
+  {
+   "name": "TextEditorChromeOps",
+   "mods": "",
+   "type": "private",
+   "start": 19,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "initViews",
+   "mods": "static",
+   "type": "void",
+   "start": 22,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "initEditorFragment",
+   "mods": "static",
+   "type": "void",
+   "start": 44,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "updateTitleBar",
+   "mods": "static",
+   "type": "void",
+   "start": 57,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "onToggleAxmlMode",
+   "mods": "static",
+   "type": "void",
+   "start": 63,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "reloadCurrentTab",
+   "mods": "static",
+   "type": "void",
+   "start": 80,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "saveButtonFlow",
+   "mods": "static",
+   "type": "void",
+   "start": 106,
+   "end": 120,
+   "doc": ""
+  }
+ ],
+ "sha": "c4d83a07911b"
+}

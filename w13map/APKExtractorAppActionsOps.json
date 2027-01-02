@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorAppActionsOps.java",
+ "lines": 140,
+ "members": [
+  {
+   "name": "showAppDetails",
+   "mods": "public",
+   "type": "static void",
+   "start": 10,
+   "end": 12,
+   "doc": ""
+  },
+  {
+   "name": "buildAppActions",
+   "mods": "public",
+   "type": "static APKExtractorActivity.AppActions",
+   "start": 13,
+   "end": 139,
+   "doc": ""
+  }
+ ],
+ "sha": "b48a130a2d99"
+}

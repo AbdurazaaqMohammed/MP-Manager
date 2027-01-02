@@ -1,0 +1,143 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorLoadOps.java",
+ "lines": 515,
+ "members": [
+  {
+   "name": "TextEditorLoadOps",
+   "mods": "",
+   "type": "private",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "offerLargeFileWarning",
+   "mods": "static",
+   "type": "void",
+   "start": 55,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "loadTabContent",
+   "mods": "static",
+   "type": "void",
+   "start": 161,
+   "end": 245,
+   "doc": ""
+  },
+  {
+   "name": "MAX_TEXT_OPEN_BYTES",
+   "mods": "static",
+   "type": "final long",
+   "start": 248,
+   "end": 248,
+   "doc": ""
+  },
+  {
+   "name": "tabSize",
+   "mods": "static",
+   "type": "long",
+   "start": 250,
+   "end": 265,
+   "doc": ""
+  },
+  {
+   "name": "ensureReadableFile",
+   "mods": "static",
+   "type": "boolean",
+   "start": 275,
+   "end": 286,
+   "doc": "Makes sure {@code tab.file} still points at something readable."
+  },
+  {
+   "name": "restage",
+   "mods": "static",
+   "type": "boolean",
+   "start": 288,
+   "end": 298,
+   "doc": ""
+  },
+  {
+   "name": "originalSize",
+   "mods": "static",
+   "type": "long",
+   "start": 300,
+   "end": 306,
+   "doc": ""
+  },
+  {
+   "name": "readTabText",
+   "mods": "static",
+   "type": "Content",
+   "start": 313,
+   "end": 315,
+   "doc": "never becomes an empty-but-loaded tab, which is what left the"
+  },
+  {
+   "name": "readTabText",
+   "mods": "static",
+   "type": "Content",
+   "start": 317,
+   "end": 381,
+   "doc": ""
+  },
+  {
+   "name": "readStreamAsContent",
+   "mods": "private",
+   "type": "static Content",
+   "start": 383,
+   "end": 398,
+   "doc": ""
+  },
+  {
+   "name": "markLoadFailed",
+   "mods": "static",
+   "type": "void",
+   "start": 405,
+   "end": 424,
+   "doc": "Records a failed load without marking the tab loaded, so selecting it again"
+  },
+  {
+   "name": "applyLoadedText",
+   "mods": "static",
+   "type": "void",
+   "start": 426,
+   "end": 428,
+   "doc": ""
+  },
+  {
+   "name": "applyLoadedText",
+   "mods": "static",
+   "type": "void",
+   "start": 430,
+   "end": 433,
+   "doc": ""
+  },
+  {
+   "name": "getTextFileEncoding",
+   "mods": "public",
+   "type": "static TextFileEncoding",
+   "start": 436,
+   "end": 439,
+   "doc": ""
+  },
+  {
+   "name": "changeTextFileEncoding",
+   "mods": "public",
+   "type": "static void",
+   "start": 441,
+   "end": 468,
+   "doc": ""
+  },
+  {
+   "name": "reloadWithEncoding",
+   "mods": "private",
+   "type": "static void",
+   "start": 470,
+   "end": 514,
+   "doc": ""
+  }
+ ],
+ "sha": "ce02d95204c0"
+}

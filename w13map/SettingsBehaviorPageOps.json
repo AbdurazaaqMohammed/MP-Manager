@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsBehaviorPageOps.java",
+ "lines": 457,
+ "members": [
+  {
+   "name": "SettingsBehaviorPageOps",
+   "mods": "",
+   "type": "private",
+   "start": 131,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "bindBehaviorPage",
+   "mods": "static",
+   "type": "void",
+   "start": 134,
+   "end": 230,
+   "doc": ""
+  },
+  {
+   "name": "PREF_BEHAVIOR_FOLD",
+   "mods": "private",
+   "type": "static final String",
+   "start": 237,
+   "end": 237,
+   "doc": "Fold persistence for the behavior page sections. Bit i follows the"
+  },
+  {
+   "name": "wireBehaviorRows",
+   "mods": "static",
+   "type": "void",
+   "start": 249,
+   "end": 357,
+   "doc": "Builds the behavior page on the section-container architecture. Each"
+  },
+  {
+   "name": "attachBehaviorSection",
+   "mods": "static",
+   "type": "MpFields.SettingsSection",
+   "start": 366,
+   "end": 385,
+   "doc": "Attaches one behavior-page section include and restores its stable"
+  },
+  {
+   "name": "inflateRow",
+   "mods": "static",
+   "type": "MpFields.SettingsRow",
+   "start": 393,
+   "end": 402,
+   "doc": "Inflates one settings row into a section content group and restores"
+  },
+  {
+   "name": "wireSwitchRow",
+   "mods": "static",
+   "type": "void",
+   "start": 409,
+   "end": 416,
+   "doc": "Wires one inline switch row. An infoId of 0 means the row has no"
+  },
+  {
+   "name": "wireSelectRow",
+   "mods": "static",
+   "type": "void",
+   "start": 424,
+   "end": 444,
+   "doc": "Wires one single-line select row. The value text shows the current"
+  },
+  {
+   "name": "detachFromParent",
+   "mods": "static",
+   "type": "void",
+   "start": 447,
+   "end": 451,
+   "doc": ""
+  }
+ ],
+ "sha": "21d6c9b637b4"
+}

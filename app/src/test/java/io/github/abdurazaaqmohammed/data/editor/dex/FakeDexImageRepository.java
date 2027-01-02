@@ -1,9 +1,9 @@
 package io.github.abdurazaaqmohammed.data.editor.dex;
 
-import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
-import io.github.abdurazaaqmohammed.domain.editor.DexImageSnapshot;
-import io.github.abdurazaaqmohammed.domain.editor.DexSaveResult;
-import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.DexImageRepository;
+import io.github.abdu.domain.editor.DexImageSnapshot;
+import io.github.abdu.domain.editor.DexSaveResult;
+import io.github.abdu.domain.editor.SaveResult;
 
 import java.util.ArrayList;
 import java.util.List;

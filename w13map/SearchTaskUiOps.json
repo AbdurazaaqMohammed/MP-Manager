@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/SearchTaskUiOps.java",
+ "lines": 114,
+ "members": [
+  {
+   "name": "SearchTaskUiOps",
+   "mods": "",
+   "type": "private",
+   "start": 21,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "finalizeResults",
+   "mods": "static",
+   "type": "void",
+   "start": 24,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "stopSearchWithLimit",
+   "mods": "static",
+   "type": "void",
+   "start": 46,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "updateProgress",
+   "mods": "static",
+   "type": "void",
+   "start": 60,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "showWarningDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 79,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "onPostExecute",
+   "mods": "static",
+   "type": "void",
+   "start": 102,
+   "end": 113,
+   "doc": ""
+  }
+ ],
+ "sha": "9485c9988ac7"
+}

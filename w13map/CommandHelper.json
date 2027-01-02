@@ -1,0 +1,183 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/CommandHelper.java",
+ "lines": 349,
+ "members": [
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 43,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "CommandHelper",
+   "mods": "",
+   "type": "public",
+   "start": 45,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "showCommandHelperDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 49,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "showMultiFileCommandDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 65,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "field",
+   "mods": "",
+   "type": "TextInputLayout",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "index",
+   "mods": "",
+   "type": "int",
+   "start": 84,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "ProfileSelection",
+   "mods": "",
+   "type": "",
+   "start": 86,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "card",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "fileLabel",
+   "mods": "",
+   "type": "TextView",
+   "start": 93,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "selection",
+   "mods": "",
+   "type": "ProfileSelection",
+   "start": 94,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "cmdText",
+   "mods": "",
+   "type": "TextView",
+   "start": 95,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "copyBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 96,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "termuxBtn",
+   "mods": "",
+   "type": "MaterialButton",
+   "start": 97,
+   "end": 97,
+   "doc": ""
+  },
+  {
+   "name": "filePath",
+   "mods": "",
+   "type": "String",
+   "start": 98,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "buildAndShowCommandDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 101,
+   "end": 264,
+   "doc": ""
+  },
+  {
+   "name": "createProfileSelect",
+   "mods": "private",
+   "type": "TextInputLayout",
+   "start": 266,
+   "end": 284,
+   "doc": ""
+  },
+  {
+   "name": "refreshProfileSelect",
+   "mods": "private",
+   "type": "void",
+   "start": 286,
+   "end": 298,
+   "doc": ""
+  },
+  {
+   "name": "safeProfileIndex",
+   "mods": "private",
+   "type": "static int",
+   "start": 300,
+   "end": 302,
+   "doc": ""
+  },
+  {
+   "name": "runInTermux",
+   "mods": "private",
+   "type": "void",
+   "start": 304,
+   "end": 331,
+   "doc": ""
+  },
+  {
+   "name": "spacer",
+   "mods": "private",
+   "type": "View",
+   "start": 333,
+   "end": 337,
+   "doc": ""
+  },
+  {
+   "name": "divider",
+   "mods": "private",
+   "type": "View",
+   "start": 339,
+   "end": 344,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "private",
+   "type": "int",
+   "start": 346,
+   "end": 348,
+   "doc": ""
+  }
+ ],
+ "sha": "500d14fe2ab4"
+}

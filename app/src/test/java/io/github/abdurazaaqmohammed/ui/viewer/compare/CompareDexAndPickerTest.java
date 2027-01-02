@@ -6,9 +6,14 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerSupport;
+import io.github.abdu.ui.editor.core.FilePickerSupport;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import io.github.abdu.ui.viewer.compare.CompareDexExportSupport;
 
 public class CompareDexAndPickerTest {
 

@@ -1,0 +1,495 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java",
+ "lines": 790,
+ "members": [
+  {
+   "name": "REQUEST_EXPORT_ENTRIES",
+   "mods": "static",
+   "type": "final int",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "REQUEST_IMPORT_ENTRIES",
+   "mods": "static",
+   "type": "final int",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "PREF_LAST_EXPORT_DIR",
+   "mods": "private",
+   "type": "static final String",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final AppCompatActivity",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "originalsSupplier",
+   "mods": "private",
+   "type": "final Supplier<List<String>>",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "baselineSupplier",
+   "mods": "private",
+   "type": "final Supplier<Map<String, String>>",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "modifiedSupplier",
+   "mods": "private",
+   "type": "final Supplier<Map<String, String>>",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "dictDirSupplier",
+   "mods": "private",
+   "type": "final Supplier<File>",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "baseNameSupplier",
+   "mods": "private",
+   "type": "final Supplier<String>",
+   "start": 72,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "languageSupplier",
+   "mods": "private",
+   "type": "final Supplier<String>",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "applyUpdates",
+   "mods": "private",
+   "type": "final Consumer<Map<String, String>>",
+   "start": 74,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "countEmptyAsTranslated",
+   "mods": "private",
+   "type": "final BooleanSupplier",
+   "start": 75,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "toastRes",
+   "mods": "private",
+   "type": "final IntConsumer",
+   "start": 76,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "showError",
+   "mods": "private",
+   "type": "final Consumer<String>",
+   "start": 77,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "pendingExportFormat",
+   "mods": "private",
+   "type": "TranslationEntriesCodec.Format",
+   "start": 79,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "pendingExportIncludeUntranslated",
+   "mods": "private",
+   "type": "boolean",
+   "start": 80,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "pendingExportOnlyUntranslated",
+   "mods": "private",
+   "type": "boolean",
+   "start": 81,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "pendingImportUri",
+   "mods": "private",
+   "type": "Uri",
+   "start": 82,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "pendingImportFileName",
+   "mods": "private",
+   "type": "String",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "launchingImportPicker",
+   "mods": "private",
+   "type": "boolean",
+   "start": 84,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "activeImportDialog",
+   "mods": "private",
+   "type": "AlertDialog",
+   "start": 85,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "activeImportFileNameView",
+   "mods": "private",
+   "type": "TextView",
+   "start": 86,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "activeImportFormatView",
+   "mods": "private",
+   "type": "TextView",
+   "start": 87,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "importOverwrite",
+   "mods": "private",
+   "type": "boolean",
+   "start": 88,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "importSkipEmpty",
+   "mods": "private",
+   "type": "boolean",
+   "start": 89,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "restoreImportDialog",
+   "mods": "private",
+   "type": "boolean",
+   "start": 90,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "activeExportDialog",
+   "mods": "private",
+   "type": "AlertDialog",
+   "start": 91,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "exportPicker",
+   "mods": "private",
+   "type": "FilePickerDialog",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "exportPathDraft",
+   "mods": "private",
+   "type": "String",
+   "start": 93,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "restoreExportDialog",
+   "mods": "private",
+   "type": "boolean",
+   "start": 94,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "pendingExportUri",
+   "mods": "private",
+   "type": "Uri",
+   "start": 95,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "saveState",
+   "mods": "",
+   "type": "void",
+   "start": 97,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "restoreState",
+   "mods": "",
+   "type": "void",
+   "start": 114,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "restoreDialogWhenReady",
+   "mods": "",
+   "type": "void",
+   "start": 132,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "onActivityResult",
+   "mods": "",
+   "type": "boolean",
+   "start": 180,
+   "end": 199,
+   "doc": ""
+  },
+  {
+   "name": "onDestroy",
+   "mods": "",
+   "type": "void",
+   "start": 201,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "stripNewlines",
+   "mods": "private",
+   "type": "static CharSequence",
+   "start": 212,
+   "end": 217,
+   "doc": ""
+  },
+  {
+   "name": "defaultBaseName",
+   "mods": "private",
+   "type": "String",
+   "start": 219,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "defaultExportDir",
+   "mods": "private",
+   "type": "File",
+   "start": 223,
+   "end": 234,
+   "doc": ""
+  },
+  {
+   "name": "rememberExportDir",
+   "mods": "private",
+   "type": "void",
+   "start": 236,
+   "end": 241,
+   "doc": ""
+  },
+  {
+   "name": "resolveExportPathInput",
+   "mods": "private",
+   "type": "String",
+   "start": 243,
+   "end": 253,
+   "doc": ""
+  },
+  {
+   "name": "snapshotAll",
+   "mods": "private",
+   "type": "List<TranslationEntriesCodec.Entry>",
+   "start": 255,
+   "end": 258,
+   "doc": ""
+  },
+  {
+   "name": "snapshotFiltered",
+   "mods": "private",
+   "type": "List<TranslationEntriesCodec.Entry>",
+   "start": 260,
+   "end": 262,
+   "doc": ""
+  },
+  {
+   "name": "selectedFormat",
+   "mods": "private",
+   "type": "static TranslationEntriesCodec.Format",
+   "start": 264,
+   "end": 271,
+   "doc": ""
+  },
+  {
+   "name": "showExportDialog",
+   "mods": "",
+   "type": "void",
+   "start": 273,
+   "end": 400,
+   "doc": ""
+  },
+  {
+   "name": "showFolderPicker",
+   "mods": "private",
+   "type": "void",
+   "start": 402,
+   "end": 431,
+   "doc": ""
+  },
+  {
+   "name": "confirmOrExportFile",
+   "mods": "private",
+   "type": "void",
+   "start": 433,
+   "end": 449,
+   "doc": ""
+  },
+  {
+   "name": "launchExportSystemPicker",
+   "mods": "private",
+   "type": "void",
+   "start": 451,
+   "end": 461,
+   "doc": ""
+  },
+  {
+   "name": "showImportDialog",
+   "mods": "",
+   "type": "void",
+   "start": 463,
+   "end": 538,
+   "doc": ""
+  },
+  {
+   "name": "bindControl",
+   "mods": "private",
+   "type": "static void",
+   "start": 540,
+   "end": 544,
+   "doc": ""
+  },
+  {
+   "name": "onImportFileSelected",
+   "mods": "private",
+   "type": "void",
+   "start": 546,
+   "end": 559,
+   "doc": ""
+  },
+  {
+   "name": "updateImportDialogFileUi",
+   "mods": "private",
+   "type": "void",
+   "start": 561,
+   "end": 583,
+   "doc": ""
+  },
+  {
+   "name": "startImportEntriesPicker",
+   "mods": "private",
+   "type": "void",
+   "start": 585,
+   "end": 603,
+   "doc": ""
+  },
+  {
+   "name": "snapshotAllEntries",
+   "mods": "static",
+   "type": "List<TranslationEntriesCodec.Entry>",
+   "start": 609,
+   "end": 614,
+   "doc": "Background snapshot, encode, file/SAF export, and import I/O helpers"
+  },
+  {
+   "name": "snapshotAllEntries",
+   "mods": "static",
+   "type": "List<TranslationEntriesCodec.Entry>",
+   "start": 616,
+   "end": 643,
+   "doc": ""
+  },
+  {
+   "name": "formatDisplayName",
+   "mods": "static",
+   "type": "String",
+   "start": 645,
+   "end": 647,
+   "doc": ""
+  },
+  {
+   "name": "encodeEntriesPayload",
+   "mods": "static",
+   "type": "String",
+   "start": 649,
+   "end": 666,
+   "doc": ""
+  },
+  {
+   "name": "exportToFile",
+   "mods": "static",
+   "type": "void",
+   "start": 668,
+   "end": 700,
+   "doc": ""
+  },
+  {
+   "name": "exportToUri",
+   "mods": "static",
+   "type": "void",
+   "start": 702,
+   "end": 726,
+   "doc": ""
+  },
+  {
+   "name": "importFromUri",
+   "mods": "static",
+   "type": "void",
+   "start": 728,
+   "end": 785,
+   "doc": ""
+  },
+  {
+   "name": "queryDisplayName",
+   "mods": "static",
+   "type": "String",
+   "start": 787,
+   "end": 789,
+   "doc": ""
+  }
+ ],
+ "sha": "156e14f1c4e1"
+}

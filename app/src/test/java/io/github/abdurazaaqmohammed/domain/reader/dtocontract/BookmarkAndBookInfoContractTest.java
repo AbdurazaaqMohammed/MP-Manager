@@ -9,8 +9,8 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
-import io.github.abdurazaaqmohammed.domain.reader.library.BookInfo;
-import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
+import io.github.abdu.domain.reader.library.BookInfo;
+import io.github.abdu.domain.reader.library.Bookmark;
 
 /** Pure-JVM contract tests for {@link Bookmark} and {@link BookInfo}. */
 public class BookmarkAndBookInfoContractTest {

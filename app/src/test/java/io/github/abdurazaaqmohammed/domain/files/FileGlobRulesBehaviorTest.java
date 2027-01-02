@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.files;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.files.FileGlobRules;
 
 /**
  * Behavior tests for FileGlobRules. Pure domain logic, no Android types.

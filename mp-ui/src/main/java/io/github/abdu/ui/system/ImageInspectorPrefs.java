@@ -1,0 +1,31 @@
+package io.github.abdu.ui.system;
+
+import io.github.abdu.app.UiPortsPrefs;
+
+/**
+ * Shared preference toggle for preserving symlinks during image inspection and packing.
+ */
+public final class ImageInspectorPrefs {
+
+    public static final String PREF_PRESERVE_SYMLINKS = "img_preserve_symlinks";
+
+    private ImageInspectorPrefs() {
+    }
+
+    public static boolean isPreserveSymlinks() {
+        try {
+            return UiPortsPrefs.appSettingsPrefs()
+                    .getBoolean(PREF_PRESERVE_SYMLINKS, true);
+        } catch (Exception ignored) {
+            return true;
+        }
+    }
+
+    public static void setPreserveSymlinks(boolean preserve) {
+        try {
+            UiPortsPrefs.appSettingsPrefs()
+                    .putBoolean(PREF_PRESERVE_SYMLINKS, preserve);
+        } catch (Exception ignored) {
+        }
+    }
+}

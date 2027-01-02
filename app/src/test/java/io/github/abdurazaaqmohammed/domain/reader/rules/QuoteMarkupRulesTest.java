@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdu.domain.reader.rules.QuoteMarkupRules;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /** Pure-JVM unit tests for {@link QuoteMarkupRules}; no Android or mocking framework. */
 public class QuoteMarkupRulesTest {
@@ -212,16 +214,5 @@ public class QuoteMarkupRulesTest {
         // Raw "<b>bold</b>" appears in markup and matches variant 0 verbatim (original behavior).
         assertEquals("<p>" + MARK_OPEN + "<b>bold</b>" + MARK_CLOSE + " &amp; \"x\"</p>", out);
         assertTrue(out.contains("&amp; \"x\""));
-    }
-
-    private static int countOccurrences(String text, String needle) {
-        int count = 0;
-        int from = 0;
-        while (true) {
-            int at = text.indexOf(needle, from);
-            if (at < 0) return count;
-            count++;
-            from = at + needle.length();
-        }
     }
 }

@@ -10,6 +10,8 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.domain.editor.text.TranslationEntriesCodec;
+import io.github.abdu.domain.editor.text.TranslationEntriesMatcher;
 
 /** Round-trip and matching tests for {@link TranslationEntriesCodec} and {@link TranslationEntriesMatcher}. */
 public class TranslationEntriesCodecTest {

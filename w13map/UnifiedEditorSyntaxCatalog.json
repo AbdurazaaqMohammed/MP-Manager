@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorSyntaxCatalog.java",
+ "lines": 95,
+ "members": [
+  {
+   "name": "UnifiedEditorSyntaxCatalog",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "SYNTAX_LABELS",
+   "mods": "private",
+   "type": "static final String[]",
+   "start": 24,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "SYNTAX_SCOPES",
+   "mods": "private",
+   "type": "static final String[]",
+   "start": 28,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "buildVisibleSyntaxEntries",
+   "mods": "static",
+   "type": "List<SyntaxEntry>",
+   "start": 35,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "indexOfSyntaxScope",
+   "mods": "static",
+   "type": "int",
+   "start": 50,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "hasSyntaxScope",
+   "mods": "static",
+   "type": "boolean",
+   "start": 58,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "isBuiltInScopeVisible",
+   "mods": "static",
+   "type": "boolean",
+   "start": 65,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "dpToPx",
+   "mods": "static",
+   "type": "int",
+   "start": 76,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "resolveThemeResource",
+   "mods": "static",
+   "type": "int",
+   "start": 80,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "resolveThemeColor",
+   "mods": "static",
+   "type": "int",
+   "start": 85,
+   "end": 94,
+   "doc": ""
+  }
+ ],
+ "sha": "137300a12c44"
+}

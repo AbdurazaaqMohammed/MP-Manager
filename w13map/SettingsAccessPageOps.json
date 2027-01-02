@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsAccessPageOps.java",
+ "lines": 578,
+ "members": [
+  {
+   "name": "SettingsAccessPageOps",
+   "mods": "",
+   "type": "private",
+   "start": 131,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "setupAccessSettings",
+   "mods": "static",
+   "type": "void",
+   "start": 134,
+   "end": 576,
+   "doc": ""
+  }
+ ],
+ "sha": "73ef900659fb"
+}

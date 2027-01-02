@@ -1,0 +1,167 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsDialogs.java",
+ "lines": 300,
+ "members": [
+  {
+   "name": "SettingsDialogs",
+   "mods": "",
+   "type": "private",
+   "start": 31,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "mpRow",
+   "mods": "public",
+   "type": "static MpFields.SettingsRow",
+   "start": 39,
+   "end": 49,
+   "doc": "Resolves one files-page settings-row include and attaches the"
+  },
+  {
+   "name": "mpSwitch",
+   "mods": "public",
+   "type": "static MaterialSwitch",
+   "start": 55,
+   "end": 72,
+   "doc": "Adds a trailing switch to a row tail with the Standalone switch"
+  },
+  {
+   "name": "mpButton",
+   "mods": "public",
+   "type": "static MaterialButton",
+   "start": 78,
+   "end": 81,
+   "doc": "Adds a trailing tonal button to a row tail and restores the stable"
+  },
+  {
+   "name": "mpButton",
+   "mods": "public",
+   "type": "static MaterialButton",
+   "start": 83,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "mpChevron",
+   "mods": "public",
+   "type": "static ImageView",
+   "start": 95,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "mpPathText",
+   "mods": "public",
+   "type": "static TextView",
+   "start": 109,
+   "end": 124,
+   "doc": "start with LTR direction; label values ellipsize at the end. */"
+  },
+  {
+   "name": "mpInfoBody",
+   "mods": "public",
+   "type": "static void",
+   "start": 131,
+   "end": 142,
+   "doc": "Hosts an MpInfoExpand explanation on a row: the body view moves to"
+  },
+  {
+   "name": "mpStaticBody",
+   "mods": "public",
+   "type": "static void",
+   "start": 145,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "mpStaticBody",
+   "mods": "public",
+   "type": "static void",
+   "start": 154,
+   "end": 166,
+   "doc": "Adds a static BodySmall explanation line to a row body and restores"
+  },
+  {
+   "name": "mpTailGap",
+   "mods": "public",
+   "type": "static View",
+   "start": 169,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "mpBottomActionSelect",
+   "mods": "public",
+   "type": "static MpFields.ActionSelect",
+   "start": 185,
+   "end": 190,
+   "doc": "Inflates the exposed-select template into a row bottom container"
+  },
+  {
+   "name": "newRow",
+   "mods": "public",
+   "type": "static MpFields.SettingsRow",
+   "start": 193,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "newStackedRow",
+   "mods": "public",
+   "type": "static MpFields.SettingsRow",
+   "start": 201,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "inflateFilesRow",
+   "mods": "public",
+   "type": "static MpFields.SettingsRow",
+   "start": 213,
+   "end": 223,
+   "doc": "Inflates one settings row into a section content group and attaches"
+  },
+  {
+   "name": "newSelectRow",
+   "mods": "public",
+   "type": "static MpFields.SettingsSelectRow",
+   "start": 230,
+   "end": 240,
+   "doc": "Inflates one single-line select row into a section content group and"
+  },
+  {
+   "name": "inflateRootRow",
+   "mods": "public",
+   "type": "static MpFields.SettingsRow",
+   "start": 248,
+   "end": 257,
+   "doc": "Inflates one inline settings row into a root-page group container and"
+  },
+  {
+   "name": "inflateSelectRow",
+   "mods": "public",
+   "type": "static MpFields.SettingsSelectRow",
+   "start": 264,
+   "end": 273,
+   "doc": "Inflates one single-line select row into a root-page group container"
+  },
+  {
+   "name": "rootGroup",
+   "mods": "public",
+   "type": "static LinearLayout",
+   "start": 276,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "rootStatusLine",
+   "mods": "public",
+   "type": "static TextView",
+   "start": 286,
+   "end": 299,
+   "doc": ""
+  }
+ ],
+ "sha": "4cc277f6b131"
+}

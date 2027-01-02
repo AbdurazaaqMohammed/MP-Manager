@@ -3,9 +3,12 @@ package io.github.abdurazaaqmohammed.domain.editor.arsc;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.arsc.ArscQuery;
+import io.github.abdu.domain.editor.arsc.ArscQueryParser;
+import io.github.abdu.domain.editor.arsc.ArscQueryParserImpl;
 
 public class ArscQueryTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQueryParser svc_arscQueryParser = new io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQueryParserImpl();
+    private static final io.github.abdu.domain.editor.arsc.ArscQueryParser svc_arscQueryParser = new io.github.abdu.domain.editor.arsc.ArscQueryParserImpl();
 
 
     @Test

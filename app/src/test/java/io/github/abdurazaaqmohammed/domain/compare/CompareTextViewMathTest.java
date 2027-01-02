@@ -14,7 +14,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.compare.core.LineDiff;
+import io.github.abdu.domain.compare.core.LineDiff;
+import io.github.abdu.domain.compare.CompareTextViewMath;
 
 /** Unit tests for the pure text-comparison view calculations. */
 public class CompareTextViewMathTest {

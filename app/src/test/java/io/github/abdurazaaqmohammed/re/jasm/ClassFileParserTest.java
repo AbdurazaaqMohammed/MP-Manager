@@ -12,6 +12,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import io.github.abdu.re.jasm.ClassFileInfo;
+import io.github.abdu.re.jasm.ClassFileParser;
 
 /**
  * Parses real class files produced by the build's javac, so the test covers

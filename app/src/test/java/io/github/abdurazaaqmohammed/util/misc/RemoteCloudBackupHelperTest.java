@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
-import io.github.abdurazaaqmohammed.feature.files.RemoteCloudBackupHelper;
+import io.github.abdu.ui.files.RemoteCloudBackupHelper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -21,8 +21,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteClient;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdu.domain.network.common.RemoteClient;
+import io.github.abdu.domain.network.common.RemoteEntry;
 
 public class RemoteCloudBackupHelperTest {
 

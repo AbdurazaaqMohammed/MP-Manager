@@ -2,7 +2,8 @@ package io.github.abdurazaaqmohammed.domain.settings;
 
 import org.junit.Test;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import io.github.abdu.domain.settings.LocaleTagRules;
 
 public class LocaleTagRulesTest {
 

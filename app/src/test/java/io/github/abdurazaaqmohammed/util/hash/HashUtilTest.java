@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.abdu.util.hash.HashUtil;
 
 /**
  * Pure coverage for the checksum manifest layer: hash vectors, conventional

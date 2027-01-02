@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.domain.editor.fakes;
 
-import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
-import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
-import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.DocumentRepository;
+import io.github.abdu.domain.editor.DocumentSnapshot;
+import io.github.abdu.domain.editor.SaveResult;
 
 import java.nio.file.Path;
 import java.util.ArrayList;

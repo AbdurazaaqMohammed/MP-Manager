@@ -44,12 +44,12 @@ UNIT_TESTS = [
 ]
 
 DEFAULT_DEVICE_CLASSES = [
-    'io.github.abdurazaaqmohammed.feature.apk.OperationalUiRegressionInstrumentedTest',
+    'io.github.abdu.feature.apk.OperationalUiRegressionInstrumentedTest',
 ]
 
 EXTRA_DIALOG_CLASSES = [
-    'io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest',
-    'io.github.abdurazaaqmohammed.feature.apk.ApkInfoDialogsInstrumentedTest',
+    'io.github.abdu.feature.apk.Aapt2OptimizeDialogsInstrumentedTest',
+    'io.github.abdu.feature.apk.ApkInfoDialogsInstrumentedTest',
     'io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialogsInstrumentedTest',
 ]
 

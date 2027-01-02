@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.files;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.files.PreviewOptionsRules;
 
 /**
  * Tests for PreviewOptionsRules. Each rule has at least four cases.

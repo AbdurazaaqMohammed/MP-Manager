@@ -1,6 +1,19 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
+import io.github.abdu.domain.apk.OverlayAdvancedSmali;
+import io.github.abdu.domain.apk.OverlayAnimColors;
+import io.github.abdu.domain.apk.OverlayDialogSmali;
+import io.github.abdu.domain.apk.OverlayFontWalkSmali;
+import io.github.abdu.domain.apk.OverlayListenerSmali;
+import io.github.abdu.domain.apk.OverlayMediaSmali;
+import io.github.abdu.domain.apk.OverlayOptions;
+import io.github.abdu.domain.apk.OverlayPatchModel;
+import io.github.abdu.domain.apk.OverlayProtect;
+import io.github.abdu.domain.apk.OverlaySmaliText;
+import io.github.abdu.domain.apk.OverlayToastSmali;
+import io.github.abdu.domain.apk.OverlayWaveSmali;
+import io.github.abdu.domain.apk.OverlayWrapperSmali;
+import io.github.abdu.feature.apk.OverlayInjectorUtil;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -23,6 +36,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.abdu.feature.apk.OverlayPatchRunner;
+import io.github.abdu.ui.main.MainActivity;
 
 public class OverlaySmaliAuditTest {
 
@@ -41,7 +56,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void regularDialogAnimatedBorder() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.positive = "OK";
@@ -59,7 +74,7 @@ public class OverlaySmaliAuditTest {
         o.animColorA = 0xFF0000FF;
         o.animColorB = 0xFFFF0000;
         o.animSpeedMs = 300;
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, URL, null, NOSHOW, BLINK, DISMISS, new HashMap<>(), null);
         auditMethod(smali, "regularDialogAnimatedBorder");
         assertFalse(smali, smali.contains(".catch"));
@@ -67,7 +82,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void regularDialogRainbowBorder() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.positive = "OK";
@@ -77,7 +92,7 @@ public class OverlaySmaliAuditTest {
         o.animBorder = true;
         o.rainbowAnim = true;
         o.animSpeedMs = 200;
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, BLINK, null, new HashMap<>(), null);
         auditMethod(smali, "regularDialogRainbowBorder");
         assertTrue(smali, smali.contains("0xffff0000"));
@@ -87,7 +102,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void regularDialogWithFontAndImage() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.positive = "OK";
@@ -104,7 +119,7 @@ public class OverlaySmaliAuditTest {
         o.msgColor = 0xFF00FF00;
         o.btnColor = 0xFF0000FF;
         o.html = true;
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, null, null, new HashMap<>(), null);
         auditMethod(smali, "regularDialogWithFontAndImage");
         assertFalse(smali, smali.contains("createFromFile"));
@@ -120,16 +135,16 @@ public class OverlaySmaliAuditTest {
             FileOutputStream fos = new FileOutputStream(font);
             fos.write(new byte[]{0, 1, 0, 0, 0, 10});
             fos.close();
-            OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+            OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
             o.title = "T";
             o.message = "M";
             o.positive = "OK";
             o.dlgFontPath = font.getAbsolutePath();
-            Map<String, byte[]> bytes = OverlayInjectorUtil.collectFontAssets(o);
+            Map<String, byte[]> bytes = OverlayPatchModel.collectFontAssets(o, msg -> { });
             assertTrue("font bytes collected", bytes.containsKey(font.getAbsolutePath()));
             Map<String, String> assets = new LinkedHashMap<>();
             assets.put(font.getAbsolutePath(), "mpfont_0.ttf");
-            String smali = OverlayInjectorUtil.dialogHelperSmali(
+            String smali = OverlayDialogSmali.dialogHelperSmali(
                     CLS, o, null, null, null, null, null, assets, null);
             auditMethod(smali, "regularDialogWithFontFileUsesAsset");
             assertTrue(smali, smali.contains("createFromAsset"));
@@ -142,7 +157,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void advancedDialogEverything() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.advanced = true;
         o.cancelable = true;
         o.dontShowAgain = true;
@@ -156,7 +171,7 @@ public class OverlaySmaliAuditTest {
         o.animSpeedMs = 500;
         o.dlgFont = "monospace";
         o.widgets = new ArrayList<>();
-        OverlayInjectorUtil.AdvWidget text = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget text = new OverlayOptions.AdvWidget();
         text.kind = "text";
         text.text = "<b>Hello</b>";
         text.textSizeSp = 18f;
@@ -165,13 +180,13 @@ public class OverlaySmaliAuditTest {
         text.leftDp = 8;
         text.topDp = 8;
         o.widgets.add(text);
-        OverlayInjectorUtil.AdvWidget plain = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget plain = new OverlayOptions.AdvWidget();
         plain.kind = "text";
         plain.fontStyle = 1;
         plain.leftDp = 4;
         plain.topDp = 60;
         o.widgets.add(plain);
-        OverlayInjectorUtil.AdvWidget btn = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget btn = new OverlayOptions.AdvWidget();
         btn.kind = "button";
         btn.text = "Visit";
         btn.textSizeSp = 14f;
@@ -187,19 +202,19 @@ public class OverlaySmaliAuditTest {
         btn.leftDp = 16;
         btn.topDp = 100;
         o.widgets.add(btn);
-        OverlayInjectorUtil.AdvWidget dismiss = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget dismiss = new OverlayOptions.AdvWidget();
         dismiss.kind = "button";
         dismiss.text = "Close";
         dismiss.leftDp = 16;
         dismiss.topDp = 160;
         o.widgets.add(dismiss);
-        OverlayInjectorUtil.AdvWidget img = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget img = new OverlayOptions.AdvWidget();
         img.kind = "image";
         img.imageB64 = "aGk=";
         img.leftDp = 0;
         img.topDp = 200;
         o.widgets.add(img);
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, URL, URLVIEW, NOSHOW, BLINK, DISMISS, new HashMap<>(), null);
         auditMethod(smali, "advancedDialogEverything");
         assertFalse(smali, smali.contains("fill-array-data"));
@@ -210,18 +225,18 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void advancedDialogRespectsCancelableAndDontShowAgain() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.advanced = true;
         o.cancelable = false;
         o.dontShowAgain = true;
         o.widgets = new ArrayList<>();
-        OverlayInjectorUtil.AdvWidget btn = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget btn = new OverlayOptions.AdvWidget();
         btn.kind = "button";
         btn.text = "Close";
         btn.leftDp = 16;
         btn.topDp = 16;
         o.widgets.add(btn);
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, URL, URLVIEW, NOSHOW, BLINK, DISMISS, new HashMap<>(), null);
         auditMethod(smali, "advancedDialogRespectsCancelableAndDontShowAgain");
         assertTrue(smali, smali.contains("AlertDialog$Builder;->setCancelable(Z)"));
@@ -231,7 +246,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void waveRgbBorder() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.positive = "OK";
@@ -243,7 +258,7 @@ public class OverlaySmaliAuditTest {
         o.animSpeedMs = 300;
         o.advanced = true;
         o.widgets = new ArrayList<>();
-        OverlayInjectorUtil.AdvWidget btn = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget btn = new OverlayOptions.AdvWidget();
         btn.kind = "button";
         btn.text = "Go";
         btn.textSizeSp = 14f;
@@ -254,7 +269,7 @@ public class OverlaySmaliAuditTest {
         btn.leftDp = 16;
         btn.topDp = 40;
         o.widgets.add(btn);
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, URLVIEW, null, null, DISMISS, new HashMap<>(), RGB);
         auditMethod(smali, "waveRgbBorderDialog");
         assertTrue(smali, smali.contains("$mpRgb;"));
@@ -262,13 +277,13 @@ public class OverlaySmaliAuditTest {
         assertTrue(smali, smali.contains("$mpUrlView;"));
         assertTrue(smali, smali.contains("rainbow:Z"));
         assertTrue(smali, smali.contains("move-object v2, v7"));
-        auditMethod(OverlayInjectorUtil.waveRgbSmali(RGB, TICK), "waveRgbClass");
-        assertTrue(OverlayInjectorUtil.waveRgbSmali(RGB, TICK).contains(":mp_rgb_custom"));
-        assertTrue(OverlayInjectorUtil.waveRgbSmali(RGB, TICK).contains(":mp_rgb_seven"));
-        assertTrue(OverlayInjectorUtil.waveRgbSmali(RGB, TICK).contains(":mp_rgb_grad"));
-        assertTrue(OverlayInjectorUtil.waveRgbSmali(RGB, TICK).contains("colors:[I"));
-        auditMethod(OverlayInjectorUtil.waveTickSmali(TICK, RGB), "waveTickClass");
-        auditMethod(OverlayInjectorUtil.urlViewListenerSmali(URLVIEW), "urlViewListener");
+        auditMethod(OverlayWaveSmali.waveRgbSmali(RGB, TICK), "waveRgbClass");
+        assertTrue(OverlayWaveSmali.waveRgbSmali(RGB, TICK).contains(":mp_rgb_custom"));
+        assertTrue(OverlayWaveSmali.waveRgbSmali(RGB, TICK).contains(":mp_rgb_seven"));
+        assertTrue(OverlayWaveSmali.waveRgbSmali(RGB, TICK).contains(":mp_rgb_grad"));
+        assertTrue(OverlayWaveSmali.waveRgbSmali(RGB, TICK).contains("colors:[I"));
+        auditMethod(OverlayWaveSmali.waveTickSmali(TICK, RGB), "waveTickClass");
+        auditMethod(OverlayListenerSmali.urlViewListenerSmali(URLVIEW), "urlViewListener");
         o.rainbowAnim = false;
         o.animColorA = 0xFF123456;
         o.animColorB = 0xFF654321;
@@ -276,7 +291,7 @@ public class OverlaySmaliAuditTest {
         btn.btnAnimColors = new ArrayList<>(Arrays.asList(0xFF445566, 0xFF778899));
         btn.btnAnimSpeedMs = 111;
         btn.btnAnimRainbow = false;
-        String smali2 = OverlayInjectorUtil.dialogHelperSmali(
+        String smali2 = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, URLVIEW, null, null, DISMISS, new HashMap<>(), RGB);
         auditMethod(smali2, "waveMultiColorBorderDialog");
         assertTrue(smali2, smali2.contains("0xff123456"));
@@ -292,7 +307,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void copyWidgetKeepsAllStyle() {
-        OverlayInjectorUtil.AdvWidget w = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget w = new OverlayOptions.AdvWidget();
         w.kind = "button";
         w.text = "Hi";
         w.textSizeSp = 15f;
@@ -315,7 +330,7 @@ public class OverlaySmaliAuditTest {
         w.btnAnimRainbow = true;
         w.leftDp = 9;
         w.topDp = 10;
-        OverlayInjectorUtil.AdvWidget c = OverlayInjectorUtil.copyWidget(w);
+        OverlayOptions.AdvWidget c = OverlayOptions.copyWidget(w);
         assertNotSame(c, w);
         assertEquals("button", c.kind);
         assertEquals("Hi", c.text);
@@ -337,12 +352,12 @@ public class OverlaySmaliAuditTest {
         w.btnAnimColors.add(9);
         assertEquals(2, c.btnAnimColors.size());
         assertTrue(c.leftDp == 9 && c.topDp == 10);
-        assertNull(OverlayInjectorUtil.copyWidget(null));
+        assertNull(OverlayOptions.copyWidget(null));
     }
 
     @Test
     public void rainbowColorsSane() {
-        int[] c = OverlayInjectorUtil.rainbowColors();
+        int[] c = OverlayAnimColors.rainbowColors();
         assertEquals(12, c.length);
         assertEquals(Integer.toHexString(c[0]), 0xFFFF0000, c[0]);
         assertEquals(Integer.toHexString(c[4]), 0xFF00FF00, c[4]);
@@ -351,26 +366,26 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void toastAndListeners() {
-        OverlayInjectorUtil.ToastOptions t = new OverlayInjectorUtil.ToastOptions();
+        OverlayOptions.ToastOptions t = new OverlayOptions.ToastOptions();
         t.message = "hi";
         t.longDuration = true;
         t.gravity = 17;
         t.xOffset = 5;
         t.yOffset = 10;
-        auditMethod(OverlayInjectorUtil.toastHelperSmali(t), "toast");
-        auditMethod(OverlayInjectorUtil.urlListenerSmali(URL), "urlListener");
-        auditMethod(OverlayInjectorUtil.noshowListenerSmali(NOSHOW), "noshowListener");
-        auditMethod(OverlayInjectorUtil.dismissSmali(DISMISS), "dismissListener");
-        auditMethod(OverlayInjectorUtil.blinkSmali(BLINK), "blinkListener");
-        auditMethod(OverlayInjectorUtil.fontWalkSmali(FONTWALK), "fontWalk");
-        auditMethod(OverlayInjectorUtil.dragListenerSmali(DRAG), "dragListener");
-        auditMethod(OverlayInjectorUtil.videoViewSmali(VIDEO), "videoView");
-        auditMethod(OverlayInjectorUtil.audioPlayerSmali(AUDIO), "audioPlayer");
+        auditMethod(OverlayToastSmali.toastHelperSmali(t), "toast");
+        auditMethod(OverlayListenerSmali.urlListenerSmali(URL), "urlListener");
+        auditMethod(OverlayListenerSmali.noshowListenerSmali(NOSHOW), "noshowListener");
+        auditMethod(OverlayListenerSmali.dismissSmali(DISMISS), "dismissListener");
+        auditMethod(OverlayAdvancedSmali.blinkSmali(BLINK), "blinkListener");
+        auditMethod(OverlayFontWalkSmali.fontWalkSmali(FONTWALK), "fontWalk");
+        auditMethod(OverlayMediaSmali.dragListenerSmali(DRAG), "dragListener");
+        auditMethod(OverlayMediaSmali.videoViewSmali(VIDEO), "videoView");
+        auditMethod(OverlayMediaSmali.audioPlayerSmali(AUDIO), "audioPlayer");
     }
 
     @Test
     public void videoViewSmaliGuardsErrorsAndAvoidsDoubleStart() {
-        String smali = OverlayInjectorUtil.videoViewSmali(VIDEO);
+        String smali = OverlayMediaSmali.videoViewSmali(VIDEO);
         auditMethod(smali, "videoViewSmaliGuardsErrorsAndAvoidsDoubleStart");
         assertTrue(smali, smali.contains(".catch Ljava/lang/Throwable;"));
         assertTrue(smali, smali.contains("MediaPlayer$OnErrorListener"));
@@ -381,7 +396,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void audioPlayerSmaliPassesAudit() {
-        String smali = OverlayInjectorUtil.audioPlayerSmali(AUDIO);
+        String smali = OverlayMediaSmali.audioPlayerSmali(AUDIO);
         auditMethod(smali, "audioPlayerSmaliPassesAudit");
         assertTrue(smali, smali.contains("setAudioStreamType(I)V"));
         assertTrue(smali, smali.contains("setVolume(FF)V"));
@@ -397,14 +412,14 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void regularDialogWithAudioAndPicture() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.positive = "OK";
         o.imageBase64 = "aGk=";
         o.audioPath = "/tmp/intro.mp3";
         o.audioLoop = true;
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, null, null, new HashMap<>(), null);
         auditMethod(smali, "regularDialogWithAudioAndPicture");
         assertTrue(smali, smali.contains(AUDIO));
@@ -416,12 +431,12 @@ public class OverlaySmaliAuditTest {
     @Test
     public void regularDialogAudioSupportsMultipleExtensions() {
         for (String ext : new String[]{"mp3", "m4a", "ogg", "wav", "aac"}) {
-            OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+            OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
             o.title = "T";
             o.message = "M";
             o.positive = "OK";
             o.audioPath = "/tmp/sound." + ext;
-            String smali = OverlayInjectorUtil.dialogHelperSmali(
+            String smali = OverlayDialogSmali.dialogHelperSmali(
                     CLS, o, null, null, null, null, null, new HashMap<>(), null);
             auditMethod(smali, "audioExt_" + ext);
             assertTrue(ext, smali.contains("mpaud." + ext));
@@ -430,7 +445,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void regularDialogCountdownAndBgWithAudio() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.countdown = true;
@@ -438,7 +453,7 @@ public class OverlaySmaliAuditTest {
         o.bgEnabled = true;
         o.bgColor1 = 0xFF101010;
         o.audioPath = "/tmp/s.m4a";
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, null, null, new HashMap<>(), null);
         auditMethod(smali, "regularDialogCountdownAndBgWithAudio");
         int audioIdx = smali.indexOf(AUDIO + "->start");
@@ -449,13 +464,13 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void regularDialogVideoSuppressesAudio() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.positive = "OK";
         o.videoPath = "/tmp/sample.mp4";
         o.audioPath = "/tmp/intro.mp3";
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, null, null, new HashMap<>(), null);
         auditMethod(smali, "regularDialogVideoSuppressesAudio");
         assertTrue(smali, smali.contains(VIDEO));
@@ -464,19 +479,19 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void advancedDialogWithAudioAndProtectCode() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.advanced = true;
         o.audioPath = "/tmp/intro.ogg";
         o.widgets = new ArrayList<>();
-        OverlayInjectorUtil.AdvWidget btn = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget btn = new OverlayOptions.AdvWidget();
         btn.kind = "button";
         btn.text = "OK";
         btn.leftDp = 12;
         btn.topDp = 12;
         o.widgets.add(btn);
-        OverlayInjectorUtil.ProtectSpec ps = OverlayInjectorUtil.ProtectSpec.createStandalone();
+        OverlayProtect.ProtectSpec ps = OverlayProtect.ProtectSpec.createStandalone();
         String audioHelper = ps.nextType();
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, null, DISMISS, new HashMap<>(), null,
                 null, null, null, audioHelper, ps, ps.entryMethod);
         auditMethod(smali, "advancedDialogWithAudioAndProtectCode");
@@ -487,7 +502,7 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void regularDialogShowOnceDraggableAndVideo() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = "T";
         o.message = "M";
         o.positive = "OK";
@@ -496,36 +511,36 @@ public class OverlaySmaliAuditTest {
         o.videoPath = "/tmp/sample.mp4";
         o.bgEnabled = true;
         o.bgColor1 = 0xFF101010;
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, null, null, new HashMap<>(), null, DRAG, VIDEO);
         auditMethod(smali, "regularDialogShowOnceDraggableAndVideo");
-        assertTrue(smali, smali.contains(OverlayInjectorUtil.SHOWONCE_KEY));
+        assertTrue(smali, smali.contains(OverlayOptions.SHOWONCE_KEY));
         assertTrue(smali, smali.contains("apply()V"));
         assertTrue(smali, smali.contains(DRAG));
         assertTrue(smali, smali.contains("setOnTouchListener"));
         assertTrue(smali, smali.contains(VIDEO));
-        assertTrue(smali, smali.contains(OverlayInjectorUtil.VIDEO_ASSET_NAME));
+        assertTrue(smali, smali.contains(OverlayOptions.VIDEO_ASSET_NAME));
         assertFalse(smali, smali.contains(".catch"));
     }
 
     @Test
     public void advancedDialogShowOnceDraggableAndVideo() {
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.advanced = true;
         o.showOnce = true;
         o.draggable = true;
         o.videoPath = "/tmp/sample.mp4";
         o.widgets = new ArrayList<>();
-        OverlayInjectorUtil.AdvWidget btn = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget btn = new OverlayOptions.AdvWidget();
         btn.kind = "button";
         btn.text = "Close";
         btn.leftDp = 12;
         btn.topDp = 12;
         o.widgets.add(btn);
-        String smali = OverlayInjectorUtil.dialogHelperSmali(
+        String smali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, o, null, null, null, null, DISMISS, new HashMap<>(), null, DRAG, VIDEO);
         auditMethod(smali, "advancedDialogShowOnceDraggableAndVideo");
-        assertTrue(smali, smali.contains(OverlayInjectorUtil.SHOWONCE_KEY));
+        assertTrue(smali, smali.contains(OverlayOptions.SHOWONCE_KEY));
         assertTrue(smali, smali.contains(DRAG));
         assertTrue(smali, smali.contains(VIDEO));
         assertTrue(smali, smali.contains(DISMISS));
@@ -534,13 +549,13 @@ public class OverlaySmaliAuditTest {
     @Test
     public void countdownSplashDialogPlainAndStyled() {
         String cdType = "Lcom/abdurazaagmohammed/AntiSplit/main/MainActivity$mpCountdown;";
-        String cdSmali = OverlayInjectorUtil.countdownSmali(cdType);
+        String cdSmali = OverlayMediaSmali.countdownSmali(cdType);
         auditMethod(cdSmali, "countdownRunnable");
         assertTrue(cdSmali, cdSmali.contains("isShowing()Z"));
         assertTrue(cdSmali, cdSmali.contains("dismiss()V"));
         assertTrue(cdSmali, cdSmali.contains("postDelayed(Ljava/lang/Runnable;J)Z"));
 
-        OverlayInjectorUtil.DialogOptions plain = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions plain = new OverlayOptions.DialogOptions();
         plain.title = "Welcome";
         plain.message = "App ready";
         plain.positive = "";
@@ -549,7 +564,7 @@ public class OverlaySmaliAuditTest {
         plain.cancelable = false;
         plain.countdown = true;
         plain.countdownSeconds = 3;
-        String plainSmali = OverlayInjectorUtil.dialogHelperSmali(
+        String plainSmali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, plain, null, null, null, null, null, new HashMap<>(), null, null, null, cdType);
         auditMethod(plainSmali, "countdownDialogPlain");
         assertTrue(plainSmali, plainSmali.contains("Landroid/widget/ProgressBar;"));
@@ -557,7 +572,7 @@ public class OverlaySmaliAuditTest {
         assertTrue(plainSmali, plainSmali.contains("\"3\""));
         assertFalse(plainSmali, plainSmali.contains("setPositiveButton"));
 
-        OverlayInjectorUtil.DialogOptions styled = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions styled = new OverlayOptions.DialogOptions();
         styled.title = "Welcome";
         styled.message = "Starting";
         styled.positive = "";
@@ -573,7 +588,7 @@ public class OverlaySmaliAuditTest {
         styled.rainbowAnim = true;
         styled.dlgFont = "serif";
         styled.draggable = true;
-        String styledSmali = OverlayInjectorUtil.dialogHelperSmali(
+        String styledSmali = OverlayDialogSmali.dialogHelperSmali(
                 CLS, styled, null, null, null, null, null, new HashMap<>(), RGB, DRAG, null, cdType);
         auditMethod(styledSmali, "countdownDialogStyled");
         assertTrue(styledSmali, styledSmali.contains(cdType));
@@ -584,23 +599,23 @@ public class OverlaySmaliAuditTest {
 
     @Test
     public void protectCodeReflectionAndEncryptionAudit() {
-        OverlayInjectorUtil.ProtectSpec ps = OverlayInjectorUtil.ProtectSpec.createStandalone();
+        OverlayProtect.ProtectSpec ps = OverlayProtect.ProtectSpec.createStandalone();
         assertFalse(ps.helperClassDesc, ps.helperClassDesc.contains("mp"));
         assertFalse(ps.entryMethod, ps.entryMethod.contains("mp"));
 
-        String decSmali = OverlayInjectorUtil.decodeHelperMethodSmali(ps);
+        String decSmali = OverlaySmaliText.decodeHelperMethodSmali(ps);
         auditMethod(decSmali, "protectDecodeHelper");
 
-        OverlayInjectorUtil.ToastOptions t = new OverlayInjectorUtil.ToastOptions();
+        OverlayOptions.ToastOptions t = new OverlayOptions.ToastOptions();
         t.message = "HiddenToastNotice";
         t.protectCode = true;
-        String toastSmali = OverlayInjectorUtil.toastHelperSmali(t, ps, ps.toastMethod);
+        String toastSmali = OverlayToastSmali.toastHelperSmali(t, ps, ps.toastMethod);
         auditMethod(toastSmali, "protectToast");
         assertFalse(toastSmali, toastSmali.contains("HiddenToastNotice"));
-        assertFalse(toastSmali, toastSmali.contains(OverlayInjectorUtil.TOAST_HELPER));
+        assertFalse(toastSmali, toastSmali.contains(OverlayOptions.TOAST_HELPER));
         assertTrue(toastSmali, toastSmali.contains(ps.decodeMethod));
 
-        OverlayInjectorUtil.DialogOptions d = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions d = new OverlayOptions.DialogOptions();
         d.title = "HiddenTitle";
         d.message = "HiddenBody";
         d.positive = "VisitNow";
@@ -610,7 +625,7 @@ public class OverlaySmaliAuditTest {
         d.protectCode = true;
         d.countdown = true;
         d.countdownSeconds = 4;
-        String dlgSmali = OverlayInjectorUtil.dialogHelperSmali(
+        String dlgSmali = OverlayDialogSmali.dialogHelperSmali(
                 ps.helperClassDesc, d, ps.nextType(), null, ps.nextType(),
                 null, null, new HashMap<>(), null, null, null, ps.nextType(), ps, ps.dialogMethod);
         auditMethod(dlgSmali, "protectDialog");
@@ -624,7 +639,7 @@ public class OverlaySmaliAuditTest {
         assertFalse(dlgSmali, dlgSmali.contains(ps.dontShowKey));
         assertFalse(dlgSmali, dlgSmali.contains(ps.showOnceKey));
 
-        String wrapCreate = OverlayInjectorUtil.wrapperSmali(CLS, "protected", true, true, ps);
+        String wrapCreate = OverlayWrapperSmali.wrapperSmali(CLS, "protected", true, true, ps);
         auditMethod(wrapCreate, "protectWrapperOnCreate");
         assertTrue(wrapCreate, wrapCreate.contains("Ljava/lang/Class;->forName("));
         assertTrue(wrapCreate, wrapCreate.contains("getDeclaredMethod("));
@@ -666,16 +681,16 @@ public class OverlaySmaliAuditTest {
             java.nio.file.Files.write(f1.toPath(), sampleMissingResume.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             java.nio.file.Files.write(f2.toPath(), sampleExistingResume.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-            OverlayInjectorUtil.DialogOptions d1 = new OverlayInjectorUtil.DialogOptions();
+            OverlayOptions.DialogOptions d1 = new OverlayOptions.DialogOptions();
             d1.title = "Hi";
             d1.message = "Body";
             d1.hookMethod = "onResume";
             d1.protectCode = false;
             List<File> out1 = new ArrayList<>();
-            assertTrue(OverlayInjectorUtil.patchOneSmali(null, f1, patch1, "com.example.app.MainActivity",
-                    null, d1, new HashMap<>(), null, new boolean[1], null, out1));
-            assertTrue(OverlayInjectorUtil.patchOneSmali(null, f2, patch1, "com.example.app.SecondActivity",
-                    null, d1, new HashMap<>(), null, new boolean[1], null, out1));
+            assertTrue(OverlayPatchRunner.patchOneSmali(null, f1, patch1, "com.example.app.MainActivity",
+                    null, d1, new HashMap<>(), null, new boolean[1], null, out1, msg -> { }));
+            assertTrue(OverlayPatchRunner.patchOneSmali(null, f2, patch1, "com.example.app.SecondActivity",
+                    null, d1, new HashMap<>(), null, new boolean[1], null, out1, msg -> { }));
 
             String p1Main = new String(java.nio.file.Files.readAllBytes(f1.toPath()), java.nio.charset.StandardCharsets.UTF_8);
             String p1Sec = new String(java.nio.file.Files.readAllBytes(f2.toPath()), java.nio.charset.StandardCharsets.UTF_8);
@@ -694,7 +709,7 @@ public class OverlaySmaliAuditTest {
             java.nio.file.Files.write(g1.toPath(), sampleMissingResume.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             java.nio.file.Files.write(g2.toPath(), sampleExistingResume.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-            OverlayInjectorUtil.DialogOptions d2 = new OverlayInjectorUtil.DialogOptions();
+            OverlayOptions.DialogOptions d2 = new OverlayOptions.DialogOptions();
             d2.title = "SplashSecret";
             d2.message = "BodySecret";
             d2.positiveUrl = "https://secret.example/link";
@@ -704,14 +719,14 @@ public class OverlaySmaliAuditTest {
             d2.countdownSeconds = 3;
             d2.hookMethod = "onResume";
             d2.protectCode = true;
-            OverlayInjectorUtil.ProtectSpec ps = OverlayInjectorUtil.ProtectSpec.createStandalone();
+            OverlayProtect.ProtectSpec ps = OverlayProtect.ProtectSpec.createStandalone();
             boolean[] emitted = new boolean[1];
             List<File> out2 = new ArrayList<>();
-            assertTrue(OverlayInjectorUtil.patchOneSmali(null, g1, patch2, "com.example.app.MainActivity",
-                    null, d2, new HashMap<>(), ps, emitted, null, out2));
+            assertTrue(OverlayPatchRunner.patchOneSmali(null, g1, patch2, "com.example.app.MainActivity",
+                    null, d2, new HashMap<>(), ps, emitted, null, out2, msg -> { }));
             assertTrue(emitted[0]);
-            assertTrue(OverlayInjectorUtil.patchOneSmali(null, g2, patch2, "com.example.app.SecondActivity",
-                    null, d2, new HashMap<>(), ps, emitted, null, out2));
+            assertTrue(OverlayPatchRunner.patchOneSmali(null, g2, patch2, "com.example.app.SecondActivity",
+                    null, d2, new HashMap<>(), ps, emitted, null, out2, msg -> { }));
 
             String p2Main = new String(java.nio.file.Files.readAllBytes(g1.toPath()), java.nio.charset.StandardCharsets.UTF_8);
             String p2Sec = new String(java.nio.file.Files.readAllBytes(g2.toPath()), java.nio.charset.StandardCharsets.UTF_8);

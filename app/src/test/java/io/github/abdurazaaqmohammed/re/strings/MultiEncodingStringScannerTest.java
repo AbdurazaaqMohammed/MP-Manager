@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.abdu.re.api.MultiEncodingStringScanner;
+
 public class MultiEncodingStringScannerTest {
 
     @Test

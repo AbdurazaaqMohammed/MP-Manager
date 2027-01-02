@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/StartupLoadOps.java",
+ "lines": 188,
+ "members": [
+  {
+   "name": "StartupLoadOps",
+   "mods": "",
+   "type": "private",
+   "start": 27,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "runStartupLoads",
+   "mods": "static",
+   "type": "void",
+   "start": 30,
+   "end": 187,
+   "doc": ""
+  }
+ ],
+ "sha": "501f44f1ef72"
+}

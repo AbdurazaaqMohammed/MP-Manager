@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import io.github.abdu.ui.viewer.ComicLayoutPlanner;
 
 /** Verifies the continuous-scroll row sizing rules. */
 public class ComicLayoutPlannerTest {

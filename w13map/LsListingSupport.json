@@ -1,0 +1,191 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/LsListingSupport.java",
+ "lines": 231,
+ "members": [
+  {
+   "name": "LINKS_MARKER",
+   "mods": "static",
+   "type": "final String",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "TRAVERSABLE_FALLBACK_MARKER",
+   "mods": "static",
+   "type": "final String",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "files",
+   "mods": "",
+   "type": "final File[]",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "traversableFallback",
+   "mods": "",
+   "type": "final boolean",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "ParsedListing",
+   "mods": "",
+   "type": "",
+   "start": 29,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "LsListingSupport",
+   "mods": "",
+   "type": "private",
+   "start": 35,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "buildSingleCallLsCommand",
+   "mods": "static",
+   "type": "String",
+   "start": 43,
+   "end": 64,
+   "doc": "Builds a single shell script that validates {@code dirPath} as a directory,"
+  },
+  {
+   "name": "buildSingleCallLsOrProbeCommand",
+   "mods": "static",
+   "type": "String",
+   "start": 70,
+   "end": 76,
+   "doc": "Combines directory listing and traversable-child probing into one shell invocation so"
+  },
+  {
+   "name": "parseSinglePassOutput",
+   "mods": "static",
+   "type": "ParsedListing",
+   "start": 78,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "parseLsWithLinksOutput",
+   "mods": "static",
+   "type": "File[]",
+   "start": 91,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "parseDirStatLines",
+   "mods": "static",
+   "type": "File[]",
+   "start": 142,
+   "end": 163,
+   "doc": "Parses Binder {@code dirStat} lines into {@link RootFile} or {@link ShizukuFile}"
+  },
+  {
+   "name": "parseTraversableProbeOutput",
+   "mods": "static",
+   "type": "File[]",
+   "start": 166,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "parseLsLongLine",
+   "mods": "private",
+   "type": "static ParsedLsRow",
+   "start": 182,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "type",
+   "mods": "",
+   "type": "final char",
+   "start": 199,
+   "end": 199,
+   "doc": ""
+  },
+  {
+   "name": "name",
+   "mods": "",
+   "type": "final String",
+   "start": 200,
+   "end": 200,
+   "doc": ""
+  },
+  {
+   "name": "size",
+   "mods": "",
+   "type": "final long",
+   "start": 201,
+   "end": 201,
+   "doc": ""
+  },
+  {
+   "name": "mtime",
+   "mods": "",
+   "type": "final long",
+   "start": 202,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "mode",
+   "mods": "",
+   "type": "final String",
+   "start": 203,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "isDir",
+   "mods": "",
+   "type": "final boolean",
+   "start": 204,
+   "end": 204,
+   "doc": ""
+  },
+  {
+   "name": "isLink",
+   "mods": "",
+   "type": "final boolean",
+   "start": 205,
+   "end": 205,
+   "doc": ""
+  },
+  {
+   "name": "ParsedLsRow",
+   "mods": "",
+   "type": "",
+   "start": 207,
+   "end": 216,
+   "doc": ""
+  },
+  {
+   "name": "makeEntry",
+   "mods": "private",
+   "type": "static File",
+   "start": 219,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "parseLongSafe",
+   "mods": "private",
+   "type": "static long",
+   "start": 228,
+   "end": 230,
+   "doc": ""
+  }
+ ],
+ "sha": "221be4660686"
+}

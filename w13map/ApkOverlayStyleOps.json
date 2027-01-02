@@ -1,0 +1,119 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkOverlayStyleOps.java",
+ "lines": 354,
+ "members": [
+  {
+   "name": "shell",
+   "mods": "private",
+   "type": "final ApkOverlayTools",
+   "start": 27,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final ApkOverlayTools.Host",
+   "start": 28,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 35,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 39,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "setupStyleControls",
+   "mods": "",
+   "type": "void",
+   "start": 43,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "shortHex",
+   "mods": "static",
+   "type": "String",
+   "start": 183,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "refreshStyleLabels",
+   "mods": "",
+   "type": "void",
+   "start": 185,
+   "end": 201,
+   "doc": ""
+  },
+  {
+   "name": "parseHexColor",
+   "mods": "private",
+   "type": "static int",
+   "start": 203,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "parseFloatSafe",
+   "mods": "static",
+   "type": "float",
+   "start": 205,
+   "end": 211,
+   "doc": ""
+  },
+  {
+   "name": "parseIntSafe",
+   "mods": "static",
+   "type": "int",
+   "start": 213,
+   "end": 213,
+   "doc": ""
+  },
+  {
+   "name": "updateStylePreview",
+   "mods": "",
+   "type": "void",
+   "start": 215,
+   "end": 258,
+   "doc": ""
+  },
+  {
+   "name": "displayText",
+   "mods": "static",
+   "type": "CharSequence",
+   "start": 260,
+   "end": 269,
+   "doc": ""
+  },
+  {
+   "name": "buildButtonDrawable",
+   "mods": "",
+   "type": "GradientDrawable",
+   "start": 271,
+   "end": 290,
+   "doc": ""
+  },
+  {
+   "name": "snapWidget",
+   "mods": "static",
+   "type": "int[]",
+   "start": 292,
+   "end": 353,
+   "doc": ""
+  }
+ ],
+ "sha": "c76784f401c7"
+}

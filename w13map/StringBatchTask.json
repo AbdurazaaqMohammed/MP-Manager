@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/StringBatchTask.java",
+ "lines": 224,
+ "members": [
+  {
+   "name": "activityRef",
+   "mods": "private",
+   "type": "final WeakReference<DexEditorActivity>",
+   "start": 34,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "exactReplacements",
+   "mods": "private",
+   "type": "final Map<String, String>",
+   "start": 35,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "matchCase",
+   "mods": "private",
+   "type": "final boolean",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "onDone",
+   "mods": "private",
+   "type": "final Runnable",
+   "start": 39,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "private",
+   "type": "final Handler",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "private",
+   "type": "ProgressManager",
+   "start": 41,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "private",
+   "type": "volatile boolean",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 54,
+   "end": 196,
+   "doc": ""
+  },
+  {
+   "name": "computeReplace",
+   "mods": "private",
+   "type": "SmaliSearchText.ReplaceResult",
+   "start": 198,
+   "end": 207,
+   "doc": ""
+  },
+  {
+   "name": "applyRules",
+   "mods": "private",
+   "type": "String",
+   "start": 209,
+   "end": 223,
+   "doc": ""
+  }
+ ],
+ "sha": "c03e3797217b"
+}

@@ -1,0 +1,343 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/BottomBarShortcutCatalog.java",
+ "lines": 508,
+ "members": [
+  {
+   "name": "ActionItem",
+   "mods": "public",
+   "type": "record",
+   "start": 58,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "ACTIONS_CACHE_TTL_MS",
+   "mods": "private",
+   "type": "static final long",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "ACTIONS_CACHE_LOCK",
+   "mods": "private",
+   "type": "static final Object",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "sCachedActions",
+   "mods": "private",
+   "type": "static volatile List<ActionItem>",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "sCachedActionsAt",
+   "mods": "private",
+   "type": "static volatile long",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "sCachedPackageEpoch",
+   "mods": "private",
+   "type": "static volatile int",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "BottomBarShortcutCatalog",
+   "mods": "",
+   "type": "private",
+   "start": 72,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "sidebarPins",
+   "mods": "private",
+   "type": "static SidebarPinsPort",
+   "start": 74,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "profileStore",
+   "mods": "private",
+   "type": "static NetworkProfileStorePort",
+   "start": 78,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "shortcutsPort",
+   "mods": "private",
+   "type": "static BottomBarShortcutsPort",
+   "start": 82,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "invalidateCache",
+   "mods": "public",
+   "type": "static void",
+   "start": 86,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "peekCachedActions",
+   "mods": "public",
+   "type": "static List<ActionItem>",
+   "start": 94,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "getActionsCached",
+   "mods": "public",
+   "type": "static List<ActionItem>",
+   "start": 102,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "getTarget",
+   "mods": "public",
+   "type": "static BottomBarShortcutTarget",
+   "start": 118,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "getTarget",
+   "mods": "public",
+   "type": "static BottomBarShortcutTarget",
+   "start": 123,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "hasCustom",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 128,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "hasCustom",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 132,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "hasAnyCustom",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 136,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "setTarget",
+   "mods": "public",
+   "type": "static void",
+   "start": 141,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "setTarget",
+   "mods": "public",
+   "type": "static void",
+   "start": 146,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "clearTarget",
+   "mods": "public",
+   "type": "static void",
+   "start": 151,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "clearTarget",
+   "mods": "public",
+   "type": "static void",
+   "start": 156,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "resetAll",
+   "mods": "public",
+   "type": "static void",
+   "start": 161,
+   "end": 164,
+   "doc": ""
+  },
+  {
+   "name": "getSelectionTarget",
+   "mods": "public",
+   "type": "static BottomBarItem",
+   "start": 166,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "setSelectionTarget",
+   "mods": "public",
+   "type": "static void",
+   "start": 171,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "clearSelectionTarget",
+   "mods": "public",
+   "type": "static void",
+   "start": 176,
+   "end": 178,
+   "doc": ""
+  },
+  {
+   "name": "hasAnyCustomSelection",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 180,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "resetAllSelection",
+   "mods": "public",
+   "type": "static void",
+   "start": 185,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "buttonLabelRes",
+   "mods": "public",
+   "type": "static int",
+   "start": 190,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "buttonIconRes",
+   "mods": "public",
+   "type": "static int",
+   "start": 200,
+   "end": 208,
+   "doc": ""
+  },
+  {
+   "name": "categoryLabel",
+   "mods": "public",
+   "type": "static String",
+   "start": 210,
+   "end": 217,
+   "doc": ""
+  },
+  {
+   "name": "describeTarget",
+   "mods": "public",
+   "type": "static String",
+   "start": 219,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "describeTarget",
+   "mods": "public",
+   "type": "static String",
+   "start": 223,
+   "end": 235,
+   "doc": ""
+  },
+  {
+   "name": "describeTargetFast",
+   "mods": "public",
+   "type": "static String",
+   "start": 238,
+   "end": 243,
+   "doc": ""
+  },
+  {
+   "name": "fallbackLabel",
+   "mods": "public",
+   "type": "static String",
+   "start": 245,
+   "end": 273,
+   "doc": ""
+  },
+  {
+   "name": "fallbackIcon",
+   "mods": "public",
+   "type": "static int",
+   "start": 275,
+   "end": 304,
+   "doc": ""
+  },
+  {
+   "name": "fallbackLabel",
+   "mods": "private",
+   "type": "static String",
+   "start": 306,
+   "end": 308,
+   "doc": ""
+  },
+  {
+   "name": "collectAllActions",
+   "mods": "public",
+   "type": "static List<ActionItem>",
+   "start": 310,
+   "end": 327,
+   "doc": ""
+  },
+  {
+   "name": "collectRightMenuActions",
+   "mods": "private",
+   "type": "static void",
+   "start": 329,
+   "end": 343,
+   "doc": ""
+  },
+  {
+   "name": "collectLeftMenuActions",
+   "mods": "private",
+   "type": "static void",
+   "start": 345,
+   "end": 484,
+   "doc": ""
+  },
+  {
+   "name": "addBookmarkItems",
+   "mods": "private",
+   "type": "static void",
+   "start": 486,
+   "end": 500,
+   "doc": ""
+  },
+  {
+   "name": "addLeftAction",
+   "mods": "private",
+   "type": "static void",
+   "start": 502,
+   "end": 507,
+   "doc": ""
+  }
+ ],
+ "sha": "d34a98abafe6"
+}

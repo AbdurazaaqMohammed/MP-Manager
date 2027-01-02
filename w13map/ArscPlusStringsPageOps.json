@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusStringsPageOps.java",
+ "lines": 315,
+ "members": [
+  {
+   "name": "ArscPlusStringsPageOps",
+   "mods": "",
+   "type": "private",
+   "start": 40,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "stringsActionRow",
+   "mods": "public",
+   "type": "static TextView",
+   "start": 43,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "buildStringsPage",
+   "mods": "public",
+   "type": "static View",
+   "start": 59,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "updateStringsApply",
+   "mods": "public",
+   "type": "static void",
+   "start": 92,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "invalidRegexMessage",
+   "mods": "public",
+   "type": "static String",
+   "start": 103,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "matchOne",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 109,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "replaceOne",
+   "mods": "public",
+   "type": "static String",
+   "start": 134,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "showStringsFilterDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 163,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "saveStringsFilter",
+   "mods": "public",
+   "type": "static void",
+   "start": 232,
+   "end": 239,
+   "doc": ""
+  },
+  {
+   "name": "showStringsReplaceDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 241,
+   "end": 314,
+   "doc": ""
+  }
+ ],
+ "sha": "02240bd5208e"
+}

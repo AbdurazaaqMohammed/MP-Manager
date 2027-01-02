@@ -1,0 +1,215 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFileMenuOps.java",
+ "lines": 368,
+ "members": [
+  {
+   "name": "UnifiedEditorFileMenuOps",
+   "mods": "",
+   "type": "private",
+   "start": 43,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_FILE",
+   "mods": "static",
+   "type": "final int",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_SEARCH",
+   "mods": "static",
+   "type": "final int",
+   "start": 47,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_SYNTAX",
+   "mods": "static",
+   "type": "final int",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_TRANSLATE_JSON",
+   "mods": "static",
+   "type": "final int",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_PREV_POS",
+   "mods": "static",
+   "type": "final int",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_NEXT_POS",
+   "mods": "static",
+   "type": "final int",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_JUMP_LINE",
+   "mods": "static",
+   "type": "final int",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_LINE_START",
+   "mods": "static",
+   "type": "final int",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_LINE_END",
+   "mods": "static",
+   "type": "final int",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_WORD_WRAP",
+   "mods": "static",
+   "type": "final int",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_READ_ONLY",
+   "mods": "static",
+   "type": "final int",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_SMALI_JAVA",
+   "mods": "static",
+   "type": "final int",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_INSTRUCTIONS",
+   "mods": "static",
+   "type": "final int",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_METHODS",
+   "mods": "static",
+   "type": "final int",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_PREFS",
+   "mods": "static",
+   "type": "final int",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_CLOSE",
+   "mods": "static",
+   "type": "final int",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "FILE_MENU_PREVIEW_MARKDOWN",
+   "mods": "static",
+   "type": "final int",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "showFileMenu",
+   "mods": "static",
+   "type": "void",
+   "start": 64,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "isMarkdownEditorMode",
+   "mods": "static",
+   "type": "boolean",
+   "start": 186,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "openMarkdownPreview",
+   "mods": "static",
+   "type": "void",
+   "start": 193,
+   "end": 253,
+   "doc": ""
+  },
+  {
+   "name": "isJsonEditorMode",
+   "mods": "static",
+   "type": "boolean",
+   "start": 255,
+   "end": 262,
+   "doc": ""
+  },
+  {
+   "name": "isXmlEditorMode",
+   "mods": "static",
+   "type": "boolean",
+   "start": 264,
+   "end": 268,
+   "doc": ""
+  },
+  {
+   "name": "openJsonTranslationMode",
+   "mods": "static",
+   "type": "void",
+   "start": 270,
+   "end": 306,
+   "doc": ""
+  },
+  {
+   "name": "readUtf8File",
+   "mods": "static",
+   "type": "String",
+   "start": 308,
+   "end": 317,
+   "doc": ""
+  },
+  {
+   "name": "showSubFileMenu",
+   "mods": "static",
+   "type": "void",
+   "start": 319,
+   "end": 367,
+   "doc": ""
+  }
+ ],
+ "sha": "3497e1b0bd83"
+}

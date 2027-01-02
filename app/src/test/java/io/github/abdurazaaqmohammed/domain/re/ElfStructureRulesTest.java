@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.re;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.re.ElfStructureRules;
 
 public class ElfStructureRulesTest {
     private final ElfStructureRules r = ElfStructureRules.defaultInstance;

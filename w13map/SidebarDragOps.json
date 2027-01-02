@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SidebarDragOps.java",
+ "lines": 155,
+ "members": [
+  {
+   "name": "SidebarDragOps",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "isBuiltinBookmark",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 24,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "canDragMove",
+   "mods": "static",
+   "type": "boolean",
+   "start": 30,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "dragMoveEntry",
+   "mods": "static",
+   "type": "boolean",
+   "start": 41,
+   "end": 66,
+   "doc": "Smoothly reorders items or section blocks during {@code ItemTouchHelper} dragging via"
+  },
+  {
+   "name": "dragMoveSectionBlock",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 68,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "moveSingleItemWithNotify",
+   "mods": "private",
+   "type": "static void",
+   "start": 113,
+   "end": 118,
+   "doc": ""
+  },
+  {
+   "name": "syncPinnedOrder",
+   "mods": "private",
+   "type": "static void",
+   "start": 120,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "syncBookmarkSources",
+   "mods": "private",
+   "type": "static void",
+   "start": 132,
+   "end": 147,
+   "doc": ""
+  },
+  {
+   "name": "syncToolOrder",
+   "mods": "private",
+   "type": "static void",
+   "start": 149,
+   "end": 154,
+   "doc": ""
+  }
+ ],
+ "sha": "c8201c80acd2"
+}

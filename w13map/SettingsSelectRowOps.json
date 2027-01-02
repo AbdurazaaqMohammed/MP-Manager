@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SettingsSelectRowOps.java",
+ "lines": 34,
+ "members": [
+  {
+   "name": "SettingsSelectRowOps",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 11,
+   "doc": ""
+  },
+  {
+   "name": "wireSingleSelect",
+   "mods": "static",
+   "type": "void",
+   "start": 19,
+   "end": 33,
+   "doc": "Wires one single-line select row: the value line shows the current"
+  }
+ ],
+ "sha": "115095d2fc17"
+}

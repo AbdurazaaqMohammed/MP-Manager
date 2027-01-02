@@ -9,13 +9,15 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.Arrays;
+import io.github.abdu.domain.editor.image.NinePatchRules;
+import io.github.abdu.domain.editor.image.NinePatchRulesImpl;
 
 /**
  * Pure JVM tests for nine-patch border, div-pair and padding rules using
  * synthetic ARGB matrices (3x3, 5x5 and edge-case grids). No Android runtime.
  */
 public class NinePatchRulesTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRules svc_ninePatchRules = new io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRulesImpl();
+    private static final io.github.abdu.domain.editor.image.NinePatchRules svc_ninePatchRules = new io.github.abdu.domain.editor.image.NinePatchRulesImpl();
 
 
     private static final int BLACK = 0xFF000000;

@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/WordwrapChunkHelper.java",
+ "lines": 187,
+ "members": [
+  {
+   "name": "lines",
+   "mods": "",
+   "type": "final List<Integer>",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "firstLine",
+   "mods": "",
+   "type": "final int",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "asyncNeeded",
+   "mods": "",
+   "type": "final boolean",
+   "start": 26,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "InvalidatePlan",
+   "mods": "",
+   "type": "",
+   "start": 28,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "WordwrapChunkHelper",
+   "mods": "",
+   "type": "private",
+   "start": 35,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "computeHeadEndLine",
+   "mods": "static",
+   "type": "int",
+   "start": 38,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "planInvalidate",
+   "mods": "static",
+   "type": "InvalidatePlan",
+   "start": 53,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "buildFallbackRow",
+   "mods": "static",
+   "type": "Row",
+   "start": 76,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "findFastRowEndWithTabs",
+   "mods": "static",
+   "type": "int",
+   "start": 90,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "adjustFastBreakColumn",
+   "mods": "static",
+   "type": "int",
+   "start": 144,
+   "end": 186,
+   "doc": ""
+  }
+ ],
+ "sha": "e5768a3847de"
+}

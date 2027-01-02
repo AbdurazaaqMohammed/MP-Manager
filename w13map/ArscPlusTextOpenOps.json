@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusTextOpenOps.java",
+ "lines": 60,
+ "members": [
+  {
+   "name": "ArscPlusTextOpenOps",
+   "mods": "",
+   "type": "private",
+   "start": 12,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "openTextForEntry",
+   "mods": "public",
+   "type": "static void",
+   "start": 15,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "openTextForHit",
+   "mods": "public",
+   "type": "static void",
+   "start": 35,
+   "end": 59,
+   "doc": ""
+  }
+ ],
+ "sha": "d0a984b9756f"
+}

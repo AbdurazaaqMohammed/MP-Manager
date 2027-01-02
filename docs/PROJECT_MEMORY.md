@@ -3,8 +3,7 @@
 Persistent recovery reference for every active ticket. Update this file at the end
 of every work session and after every shipped stage.
 
-Last updated: 2026-12-29.
-Branch: `fix/layer-compliance`.
+Last updated: 2026-12-31.
 Production code baseline: `fbffab214` (not pushed to upstream).
 CI workflow gate commit: `75ee16e4f` (adds the explicit CI line-count gate).
 Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
@@ -17,49 +16,6 @@ Use [DEVELOPER_INTERFACE_GUIDE.md](DEVELOPER_INTERFACE_GUIDE.md) for interface e
 Sections A1–A9 preserve historical snapshots and their original counts.
 
 ## Current project structure and status — 2026-12-29
-
-### Package ownership
-
-The normative layer rules come from `docs/THREE_LAYER_ARCHITECTURE.md`.
-This table describes the current source layout and remaining migration boundaries.
-
-| Package | Current responsibility | Boundary note |
-| --- | --- | --- |
-| `app/src/main/java/io/github/abdurazaaqmohammed/ui/` | Screens, fragments, adapters, and UI bindings | New and changed screens follow UI_STANDARD. Legacy screens under `feature/` migrate separately. |
-| `app/src/main/java/io/github/abdurazaaqmohammed/domain/` | Business models, pure rules, use cases, and port interfaces | Domain classes do not use Android UI or data implementations. |
-| `app/src/main/java/io/github/abdurazaaqmohammed/data/` | Repository implementations, storage adapters, and persistence mappers | Data implementations implement domain ports and convert storage models. |
-| `app/src/main/java/io/github/abdurazaaqmohammed/app/` | Composition root and object wiring | Use `ServiceLocator` and `App` to wire interfaces. |
-| `app/src/main/java/io/github/abdurazaaqmohammed/feature/` | Business engines, feature models, and legacy screens | `feature/` and `re/` own remaining legacy UI edges tracked by `ArchRulesTest` ratchets. |
-| `app/src/main/java/io/github/abdurazaaqmohammed/re/` | Reverse-engineering engines, DTOs, and legacy screens | Public headless seams belong in `re/api/`; screens belong in `ui/`. |
-| `app/src/main/java/io/github/abdurazaaqmohammed/util/` | Shared file, hash, text, and concurrency utilities | Extend existing helpers instead of creating parallel implementations. |
-| `app/src/main/java/io/github/abdurazaaqmohammed/privilege/` | Privileged operations and shell backends | Run privileged commands through `PrivilegeManager`. |
-| `plugin-sdk/`, `sdk/`, `apkkit/` | Plugin contracts, SDK APIs, and APK signing utilities | Keep host internals out of public SDK contracts. |
-
-### Architecture cleanup committed in this branch
-
-- Nine production cleanup commits after `3e3fc51fd` cover structural cleanup through `fbffab214`.
-- Replaced repeated SHA-256, hex, ELF, and dialog font helpers with shared entry points.
-- Moved signature trust and recycle-bin list rules into domain packages.
-- Centralized WebPreview model conversion behind `WebPreviewModelMapper` in `feature/webpreview/model/`.
-- Unified standard bounded dialog scroll blocks through `KeyboardUtil.boundedScroll`.
-- Preserved feedback wrappers that own lifecycle guards or context fallbacks.
-- Removed three zero-reference compatibility and adapter classes.
-- Lowered 58 frozen line caps and graduated `JavaScriptConsoleActivity` below 600 lines.
-- Kept 211 frozen entries for files above 600 lines. No cap value increased.
-
-### Public seams added in this cleanup
-
-Use these entry points instead of new private copies. Details live in [PUBLIC_APIS.md](PUBLIC_APIS.md).
-
-| Seam | Production consumers |
-| --- | --- |
-| `ApkSignatureRules.defaultInstance` | `ApkInstallAnalysis` and `ApkInstallAnalysisBridge` |
-| `RecycleBinFilterRules.defaultInstance` | `RecycleBinDialog` and `RecycleBinActivity` |
-| `WebPreviewModelMapper` | `WebPreviewDataMapper` and web preview screens |
-| `HashUtil.newSha256` and `HashUtil.toHex` | Native, Rive, database, SQLCipher, and OCR downloaders |
-| `FileUtils.hasElfMagic` | Native RE, Rive, database, and SQLCipher runtime checks |
-| `DialogUtil.applyAppFont` | Shared dialog title, message, and button font application |
-| `KeyboardUtil.boundedScroll` | Shared bounded dialog scroll containers |
 
 ### Completed verification evidence
 
@@ -104,9 +60,7 @@ Never touch the files/PRs of T1–T3 while working T6.
 
 ## A2. Historical ticket results
 
-- T1 (PR #164, commit `d2532f23`): hex diff shipped with device verification on
-  API 35. `HexDiffEngineTest` 11/11 pass; `:app:assembleFullDebug` green. See
-  `docs/EDITOR_IO.md` for the current doc.
+- T1 (PR #164, commit `d2532f23`): hex diff shipped with device verification on API 35. `HexDiffEngineTest` 11/11 pass; `:app:assembleFullDebug` green.
 - T2 (PR #163, commit `cf86bdc9`): AXML editor/compare shipped. Known limit: the
   MT result UI is VIP-gated; observable only through MCP tools.
 - T3 (PR #162, head `8695b26b`): database viewer/editor shipped. `libsqlcipher.so`
@@ -153,9 +107,9 @@ Never touch the files/PRs of T1–T3 while working T6.
 - Prebuilt native libs in `app/src/main/jniLibs/<abi>/`: `libmp_aapt2_jni.so`,
   `libmp_zstd.so`. CMake `app/src/main/cpp` (`mpio/mpio.c`) is built by
   `tools/build-mpio.py` via `BuildMpioNativeTask`.
-- Existing ELF/parsers to reuse: `feature/apk/nativelib/ElfParser.java`
+- Existing ELF/parsers to reuse: `nativelib/ElfParser.java`
   (ELF32/64, symbols, dynamic entries, build-id, vaddr mapping;
-  `RandomAccessFile`-backed). Also `feature/apk/nativelib/InstructionDecoder.java`
+  `RandomAccessFile`-backed). Also `nativelib/InstructionDecoder.java`
   (pure-Java AArch64/A32/Thumb-2 subsets; x86 raw bytes only). Both feed only
   `mcp/McpNativeTools.java`.
 - Existing disassembler to extend, not replace:
@@ -168,11 +122,8 @@ Never touch the files/PRs of T1–T3 while working T6.
   analysis reports and a unified hub.
 - Feature packages live under `feature/`. File action menu constants live in
   `ui/main/FileMenuOrder.java`. Dispatch lives in `ui/main/MainFilesArrayAdapter.java`.
-  The design system is Material 3 (see `docs/UI_THEME_CONSISTENCY_PLAN.md`).
+  The design system is Material 3 (see `docs/UI_STANDARD.md`).
 - Storage: scoped storage + SAF; all-files access path exists in `MainActivity`.
-- Must stay uncommitted: `CONTRIBUTORS_CHANGELOG.txt`,
-  `app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/database/`,
-  `docs/screenshots/`.
 - JVM baseline before T6: 891 tests, 876 pass, 9 skipped, 6 Windows-host-only
   failures. Emulator `emulator-5554` (API 35 x86_64), runs as root, app debuggable.
 
@@ -213,8 +164,6 @@ git commit -m "<message>"
 git push fork <branch>
 ```
 
-`ANDROID_HOME=C:\Users\WALTON\AppData\Local\Android\Sdk`. Never commit the
-untracked items listed in §4.
 
 ## A8. Historical decoupling snapshot (2026-12-26)
 
@@ -250,9 +199,8 @@ Scope: architecture rules and gate only. No screens moved. No code changed.
 
 - **Rule.** `ui/` owns all main UI. `feature/`, `re/` and `mcp/` supply
   capability through public APIs. Pages compose standard `ui/common`
-  components. See `docs/UI_STANDARD.md` §17. See also the amendment in
-  `docs/DOMAIN_BOUNDARIES_PLAN.md` and the superseded notes in
-  `docs/MODULE_SPLIT_PLAN.md`.
+  components. See `docs/UI_STANDARD.md` §17. See `docs/COMPLETED_PLANS.md` for
+  the deleted plan records.
 - **Catalog.** New `docs/PUBLIC_APIS.md` lists the existing public
   entry points and the PLANNED surface. New public APIs register there.
 - **Gate.** `ArchRulesTest` gained three ratchets seeded at `a60e679ea`.
@@ -273,5 +221,4 @@ Scope: architecture rules and gate only. No screens moved. No code changed.
 4. Read remaining dependency edges from `ArchRulesTest` ratchet lists.
 5. Read line-count budgets from `FileLineCapsRatchetTest` before splitting files.
 6. Run architecture tests and UI checks after each reconciled slice.
-7. Update this snapshot and `PUBLIC_APIS.md` when structure or public seams change.
-8. Keep commits local unless the user explicitly asks for a push.
+7. Keep commits local unless the user explicitly asks for a push.

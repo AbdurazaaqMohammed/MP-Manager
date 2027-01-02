@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkOverlayFormatOps.java",
+ "lines": 401,
+ "members": [
+  {
+   "name": "shell",
+   "mods": "private",
+   "type": "final ApkOverlayTools",
+   "start": 33,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final ApkOverlayTools.Host",
+   "start": 34,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 41,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 45,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "attachFormatMenu",
+   "mods": "",
+   "type": "void",
+   "start": 49,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "wrapRange",
+   "mods": "private",
+   "type": "static void",
+   "start": 155,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "addFormatRow",
+   "mods": "",
+   "type": "void",
+   "start": 174,
+   "end": 210,
+   "doc": ""
+  },
+  {
+   "name": "wrapSelection",
+   "mods": "private",
+   "type": "static void",
+   "start": 212,
+   "end": 239,
+   "doc": ""
+  },
+  {
+   "name": "showColorWheelDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 241,
+   "end": 250,
+   "doc": ""
+  },
+  {
+   "name": "onColor",
+   "mods": "",
+   "type": "void",
+   "start": 253,
+   "end": 253,
+   "doc": ""
+  },
+  {
+   "name": "showColorWheel",
+   "mods": "",
+   "type": "void",
+   "start": 256,
+   "end": 378,
+   "doc": ""
+  },
+  {
+   "name": "showColorWheelDialog",
+   "mods": "",
+   "type": "void",
+   "start": 380,
+   "end": 400,
+   "doc": ""
+  }
+ ],
+ "sha": "80852d0c3a56"
+}

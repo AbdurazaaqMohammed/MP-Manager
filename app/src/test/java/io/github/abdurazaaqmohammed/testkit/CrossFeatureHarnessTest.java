@@ -15,18 +15,19 @@ import java.util.zip.ZipInputStream;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
-import io.github.abdurazaaqmohammed.re.diff.FileHexSource;
-import io.github.abdurazaaqmohammed.re.diff.HexDiffEngine;
-import io.github.abdurazaaqmohammed.domain.editor.text.ChannelPagedSource;
-import io.github.abdurazaaqmohammed.domain.editor.text.PagedLineReader;
-import io.github.abdurazaaqmohammed.util.security.AesGcmSecretCodec;
-import io.github.abdurazaaqmohammed.util.security.Credential;
-import io.github.abdurazaaqmohammed.util.security.CredentialVault;
+import io.github.abdu.re.diff.FileHexSource;
+import io.github.abdu.re.diff.HexDiffEngine;
+import io.github.abdu.domain.editor.text.ChannelPagedSource;
+import io.github.abdu.domain.editor.text.PagedLineReader;
+import io.github.abdu.util.security.AesGcmSecretCodec;
+import io.github.abdu.util.security.Credential;
+import io.github.abdu.util.security.CredentialVault;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Golden flow across four foundations on one fixture: archive fixtures feed
@@ -131,16 +132,5 @@ public class CrossFeatureHarnessTest {
                 + "    <application android:label=\"Fixture\" android:versionCode=\""
                 + versionCode + "\" android:versionName=\"" + versionName + "\"/>\n"
                 + "</manifest>\n";
-    }
-
-    private static boolean contains(byte[] haystack, byte[] needle) {
-        outer:
-        for (int i = 0; i + needle.length <= haystack.length; i++) {
-            for (int j = 0; j < needle.length; j++) {
-                if (haystack[i + j] != needle[j]) continue outer;
-            }
-            return true;
-        }
-        return false;
     }
 }

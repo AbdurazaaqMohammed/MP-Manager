@@ -8,7 +8,7 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver;
+import io.github.abdu.re.api.DexResourceIdResolver;
 
 public class DexResourceIdResolverTest {
 

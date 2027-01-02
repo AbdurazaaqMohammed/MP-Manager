@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/ExtractMethodFieldInfoTask.java",
+ "lines": 78,
+ "members": [
+  {
+   "name": "fragmentRef",
+   "mods": "",
+   "type": "private final WeakReference<UnifiedEditorFragment>",
+   "start": 12,
+   "end": 12,
+   "doc": ""
+  },
+  {
+   "name": "target",
+   "mods": "",
+   "type": "private final String",
+   "start": 13,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "text",
+   "mods": "",
+   "type": "private final Content",
+   "start": 14,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "private final Handler",
+   "start": 15,
+   "end": 15,
+   "doc": ""
+  },
+  {
+   "name": "ExtractMethodFieldInfoTask",
+   "mods": "",
+   "type": "",
+   "start": 17,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "execute",
+   "mods": "",
+   "type": "void",
+   "start": 23,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "doInBackground",
+   "mods": "",
+   "type": "protected TextLocation",
+   "start": 30,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "onPostExecute",
+   "mods": "",
+   "type": "protected void",
+   "start": 37,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "findMethodLocation",
+   "mods": "",
+   "type": "private TextLocation",
+   "start": 51,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "findFieldLocation",
+   "mods": "",
+   "type": "private TextLocation",
+   "start": 67,
+   "end": 77,
+   "doc": ""
+  }
+ ],
+ "sha": "26e652c369fe"
+}

@@ -13,6 +13,34 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.domain.editor.fakes.FakeDocumentRepository;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.DocumentRepository;
+import io.github.abdu.domain.editor.DocumentSnapshot;
+import io.github.abdu.domain.editor.EditBatch;
+import io.github.abdu.domain.editor.EditorDocumentImpl;
+import io.github.abdu.domain.editor.EditorSessionImpl;
+import io.github.abdu.domain.editor.SaveDocument;
+import io.github.abdu.domain.editor.TextEdit;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.SaveResult;
 
 /**
  * Explicit-save acceptance tests: frozen-contracts §6 items 8, 9, and 10,

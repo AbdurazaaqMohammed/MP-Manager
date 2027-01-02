@@ -14,6 +14,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Arrays;
+import io.github.abdu.feature.files.FileEncryptionTool;
 
 /**
  * Operational logic checks for file encryption: real files encrypted and decrypted with

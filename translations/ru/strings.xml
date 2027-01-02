@@ -488,8 +488,6 @@
     <string name="color_picker_active">Выбор цвета запущен</string>
     <string name="color">Цвет\n</string>
     <string name="coordinates">Координаты</string>
-    <string name="running">Запущено</string>
-    <string name="stopped">Остановлено</string>
     <string name="color_picker">Выбор цвета</string>
     <string name="pref_magnifier_size_title">Размер увеличителя</string>
     <string name="pref_capture_range_title">Область захвата</string>
@@ -790,8 +788,6 @@
     <string name="storage_clear_all">Очистить всё</string>
     <string name="storage_auto_selected">Автоочистка выбранного</string>
     <string name="storage_auto_all">Автоочистка всего</string>
-    <string name="storage_testing_rw">Проверка чтения+записи с root</string>
-    <string name="storage_roundtrip_done">Проверка завершена</string>
     <string name="storage_nothing_selected">Ничего не выбрано, сначала нажмите «Загрузить»</string>
     <string name="storage_enable_autoclear">Включить службу автоочистки</string>
     <string name="storage_autoclear_need">Для автоочистки нужна служба специальных возможностей «MP Manager Cache Cleaner». Включите её в системных настройках, затем начните снова.</string>
@@ -859,7 +855,6 @@
     <string name="arsc_update_failed">Не удалось обновить</string>
     <string name="arsc_search_value">Поиск значения ресурса</string>
     <string name="arsc_enter_search">Введите текст для поиска</string>
-    <string name="arsc_hex_hint">напр. 7f0b0015</string>
     <string name="arsc_search_id">Поиск по ID</string>
     <string name="arsc_not_found">Не найдено</string>
     <string name="arsc_no_value">Нет значения</string>
@@ -1688,7 +1683,6 @@
     <string name="save_elevated">Сохранить с повышенным доступом</string>
     <string name="recycle_bin_reason_overwrite">Перезаписано</string>
     <string name="recycle_bin_reason_delete">Удалено</string>
-    <string name="recycle_bin_options">Параметры корзины</string>
     <string name="sort_by_deletion_time">Время удаления</string>
     <string name="sort_by_modified_time">Время изменения</string>
     <string name="sort_by_name">Имя файла</string>
@@ -1696,7 +1690,6 @@
     <string name="restore_all">Восстановить всё</string>
     <string name="delete_all">Удалить всё</string>
     <string name="item_deleted">Элемент удалён</string>
-    <string name="renamed">Переименовано</string>
     <string name="restored">Восстановлено</string>
     <string name="failed">Ошибка</string>
     <string name="npatch_integrated">Xposed-патчер</string>
@@ -3757,7 +3750,6 @@
     <string name="enter">Входить</string>
     <string name="password_saved_for_session">Пароль сохранен для этого сеанса</string>
     <string name="open_in_pane">Открыть на панели</string>
-    <string name="recycle_bin_purge_expired">Срок очистки истек</string>
     <string name="shortcut_expand_right_menu">Развернуть правое меню</string>
     <string name="shortcut_expand_left_menu">Развернуть левое меню</string>
     <string name="bottom_bar_cat_right">Правое меню</string>

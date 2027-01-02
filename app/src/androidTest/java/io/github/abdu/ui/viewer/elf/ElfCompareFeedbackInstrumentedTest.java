@@ -1,0 +1,115 @@
+package io.github.abdu.ui.viewer.elf;
+
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.google.android.material.tabs.TabLayout;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
+
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.viewer.elf.ElfCompareActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+
+/**
+ * ElfCompareActivity feedback routing (Wave F): the private `toast()`
+ * helper behind the report save outcomes now routes through
+ * `MpFeedback` (helper name and call sites unchanged). This
+ * programmatic layout has no bottom bar, so presentation falls back
+ * to Toast; the leg asserts the observable contract — the helper
+ * completing on the real launched screen with the activity alive.
+ * The save-outcome legs need a picked export destination and are not
+ * driven here.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class ElfCompareFeedbackInstrumentedTest {
+
+    private static final String MARKER = "probe-elf-compare-marker";
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private ElfCompareActivity host;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        instrumentation.runOnMainSync(AppFont::invalidate);
+        host = (ElfCompareActivity) instrumentation.startActivitySync(
+                new Intent(context, ElfCompareActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> first(host.getWindow().getDecorView(), TabLayout.class) != null,
+                "Tab strip present");
+    }
+
+    @After public void tearDown() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(host::finish);
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+    }
+
+    @Test public void toastHelperCompletes() throws Exception {
+        Method toast = ElfCompareActivity.class.getDeclaredMethod("toast", String.class);
+        toast.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                toast.invoke(host, MARKER);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Thread.sleep(400);
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(150);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+}

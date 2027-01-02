@@ -598,8 +598,6 @@
     <string name="color_picker_active">Pengambil warna sedang berjalan</string>
     <string name="color">Warna\n</string>
     <string name="coordinates">Koordinat</string>
-    <string name="running">Berjalan</string>
-    <string name="stopped">Dihentikan</string>
     <string name="color_picker">Pengambil Warna</string>
     <string name="pref_magnifier_size_title">Ukuran Kaca Pembesar</string>
     <string name="pref_capture_range_title">Rentang Tangkapan</string>
@@ -1061,8 +1059,6 @@
     <string name="storage_clear_mode">Mode pembersihan</string>
     <string name="storage_auto_selected">Bersihkan otomatis terpilih</string>
     <string name="storage_auto_all">Bersihkan otomatis semua</string>
-    <string name="storage_testing_rw">Menguji baca+tulis root</string>
-    <string name="storage_roundtrip_done">Siklus bolak-balik selesai</string>
     <string name="storage_nothing_selected">Tidak ada yang dipilih, muat terlebih dahulu</string>
     <string name="storage_enable_autoclear">Aktifkan layanan bersihkan otomatis</string>
     <string name="storage_autoclear_need">Bersihkan otomatis memerlukan layanan aksesibilitas MP Manager Cache Cleaner. Aktifkan di pengaturan sistem, lalu mulai lagi.</string>
@@ -1130,7 +1126,6 @@
     <string name="arsc_update_failed">Pembaruan gagal</string>
     <string name="arsc_search_value">Cari nilai resource</string>
     <string name="arsc_enter_search">Masukkan teks pencarian</string>
-    <string name="arsc_hex_hint">mis. 7f0b0015</string>
     <string name="arsc_search_id">Cari berdasarkan ID</string>
     <string name="arsc_not_found">Tidak ditemukan</string>
     <string name="arsc_no_value">Tidak ada nilai</string>
@@ -1689,7 +1684,6 @@
     <string name="save_elevated">Simpan dengan akses istimewa</string>
     <string name="recycle_bin_reason_overwrite">Ditimpa</string>
     <string name="recycle_bin_reason_delete">Dihapus</string>
-    <string name="recycle_bin_options">Opsi tong sampah</string>
     <string name="sort_by_deletion_time">Waktu penghapusan</string>
     <string name="sort_by_modified_time">Waktu modifikasi terakhir</string>
     <string name="sort_by_name">Nama berkas</string>
@@ -1697,7 +1691,6 @@
     <string name="restore_all">Pulihkan semua</string>
     <string name="delete_all">Hapus semua</string>
     <string name="item_deleted">Item dihapus</string>
-    <string name="renamed">Diganti nama</string>
     <string name="restored">Dipulihkan</string>
     <string name="failed">Gagal</string>
     <string name="npatch_integrated">Patcher Xposed</string>
@@ -3749,7 +3742,6 @@
     <string name="enter">Memasuki</string>
     <string name="password_saved_for_session">Kata sandi disimpan untuk sesi ini</string>
     <string name="open_in_pane">Buka di panel</string>
-    <string name="recycle_bin_purge_expired">Pembersihan sudah habis masa berlakunya</string>
     <string name="shortcut_expand_right_menu">Perluas menu kanan</string>
     <string name="shortcut_expand_left_menu">Perluas menu kiri</string>
     <string name="bottom_bar_cat_right">Menu yang benar</string>

@@ -260,7 +260,7 @@ appended bytes, 256 KiB compaction, repeated content tiling, and `FileHexSource`
 page boundaries. It runs 40 rounds of random edits against `Arrays.equals`. Run:
 
 ```bat
-gradlew.bat :app:testFullDebugUnitTest --tests "io.github.abdurazaaqmohammed.feature.diff.*"
+gradlew.bat :app:testFullDebugUnitTest --tests "io.github.abdu.feature.diff.*"
 ```
 
 Files: `feature/diff/HexSource.java`, `feature/diff/FileHexSource.java`, and

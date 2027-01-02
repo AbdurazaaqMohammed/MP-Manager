@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.editor.symbols
 import com.zerostudio.idea.widget.editor.symbolinput.v2.model.SymbolAction
 import com.zerostudio.idea.widget.editor.symbolinput.v2.model.SymbolEntry
 import com.zerostudio.idea.widget.editor.symbolinput.v2.model.SymbolGroup
+import io.github.abdu.ui.editor.symbols.SymbolDrawerMigration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue

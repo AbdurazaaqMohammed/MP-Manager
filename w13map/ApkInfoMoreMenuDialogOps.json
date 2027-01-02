@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoMoreMenuDialogOps.java",
+ "lines": 133,
+ "members": [
+  {
+   "name": "ApkInfoMoreMenuDialogOps",
+   "mods": "",
+   "type": "private",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "showApkMoreDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 38,
+   "end": 132,
+   "doc": ""
+  }
+ ],
+ "sha": "9b1d170bd40f"
+}

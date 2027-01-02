@@ -1,0 +1,271 @@
+package io.github.abdu.util.io;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.inspector.WindowInspector;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.Map;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import io.github.abdu.util.io.ProgressManager;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
+
+/**
+ * ProgressManager dialogs (shared infra): builder-context construction of
+ * the live progress dialog with app fonts and 48dp buttons, the cancel
+ * confirmation chrome, and the double-back cancel contract. Feedback
+ * routing itself (Toast fallback with no page anchor) is not asserted —
+ * the observable contracts are the cancel state transitions.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class ProgressManagerDialogInstrumentedTest {
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private File fontFile;
+    private MainActivity host;
+    private ProgressManager progress;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        // Non-root startup so MainActivity never blocks on a su grant dialog.
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        fontFile = new File(context.getFilesDir(), "progress-manager-font.ttf");
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
+            java.nio.file.Files.copy(input, fontFile.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
+        AppFont.invalidate();
+        host = (MainActivity) instrumentation.startActivitySync(
+                new Intent(context, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+    }
+
+    @After public void tearDown() throws Exception {
+        dismissProgress();
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+        if (fontFile != null) fontFile.delete();
+    }
+
+    @Test public void progressDialogChromeAndBuilderContext() throws Exception {
+        View root = showProgress("probe-title");
+        instrumentation.runOnMainSync(() -> {
+            TextView title = root.findViewById(R.id.dialogTitle);
+            assertNotNull("Progress title present", title);
+            assertTrue("Progress body built under the dialog builder context",
+                    title.getContext() != host);
+            assertAppFont(title, "progress title");
+            assertAppFont(root.findViewById(R.id.operationLabel), "operation label");
+            assertAppFont(root.findViewById(R.id.currentFile), "current file");
+            assertAppFont(root.findViewById(R.id.hideButton), "hide button");
+            assertAppFont(root.findViewById(R.id.pauseButton), "pause button");
+            assertAppFont(root.findViewById(R.id.cancelButton), "cancel button");
+            assertEquals("Controllable operation shows its controls", View.VISIBLE,
+                    root.findViewById(R.id.controlRow).getVisibility());
+        });
+        pollUntil(() -> {
+            View hide = root.findViewById(R.id.hideButton);
+            View pause = root.findViewById(R.id.pauseButton);
+            View cancel = root.findViewById(R.id.cancelButton);
+            return hide != null && pause != null && cancel != null
+                    && hide.isLaidOut() && pause.isLaidOut() && cancel.isLaidOut()
+                    && hide.getHeight() >= dp48(context) && pause.getHeight() >= dp48(context)
+                    && cancel.getHeight() >= dp48(context);
+        }, "Progress buttons at least 48dp");
+    }
+
+    @Test public void confirmCancelKeepWaitingAndCancel() throws Exception {
+        View root = showProgress("probe-confirm");
+        View cancelButton = root.findViewById(R.id.cancelButton);
+        instrumentation.runOnMainSync(() -> assertTrue("Cancel button click handled",
+                cancelButton.performClick()));
+
+        View confirm = pollByTitle(context.getString(R.string.progress_cancel_confirm), 30_000);
+        assertNotNull("Cancel confirmation shown", confirm);
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(confirm.findViewById(androidx.appcompat.R.id.alertTitle),
+                    "confirm title");
+            assertAppFont(confirm.findViewById(android.R.id.message), "confirm message");
+            assertAppFont(confirm.findViewById(android.R.id.button1), "confirm cancel action");
+            assertAppFont(confirm.findViewById(android.R.id.button2), "confirm keep waiting");
+        });
+        pollUntil(() -> {
+            Button positive = confirm.findViewById(android.R.id.button1);
+            Button negative = confirm.findViewById(android.R.id.button2);
+            return positive != null && negative != null
+                    && positive.isLaidOut() && negative.isLaidOut()
+                    && positive.getHeight() >= dp48(context) && negative.getHeight() >= dp48(context);
+        }, "Confirm buttons at least 48dp");
+
+        clickButton(instrumentation, confirm, android.R.id.button2);
+        awaitDetached(instrumentation, confirm);
+        pollUntil(() -> !isCancelled(), "Keep-waiting leaves the operation running");
+        assertTrue("Progress dialog still up after keep-waiting",
+                findProgressRoot("probe-confirm") != null);
+
+        instrumentation.runOnMainSync(() -> assertTrue("Cancel button click handled",
+                cancelButton.performClick()));
+        View confirmAgain = pollByTitle(
+                context.getString(R.string.progress_cancel_confirm), 30_000);
+        assertNotNull("Cancel confirmation reshown", confirmAgain);
+        clickButton(instrumentation, confirmAgain, android.R.id.button1);
+        awaitDetached(instrumentation, confirmAgain);
+        pollUntil(this::isCancelled, "Confirming cancel cancels the operation");
+    }
+
+    @Test public void doubleBackCancels() throws Exception {
+        showProgress("probe-back");
+        instrumentation.runOnMainSync(() -> {
+            dispatchBack();
+            assertFalse("First back only arms the cancel (feedback shown)", isCancelled());
+            assertTrue("Progress dialog survives the first back",
+                    findProgressRoot("probe-back") != null);
+            dispatchBack();
+        });
+        pollUntil(this::isCancelled, "Second back within the window cancels");
+    }
+
+    private View showProgress(String title) throws Exception {
+        instrumentation.runOnMainSync(() -> {
+            progress = new ProgressManager(host, false);
+            progress.setOperation("COPY");
+            progress.setText(title);
+            progress.setFile("file.bin");
+            progress.setControllable(true);
+            progress.show();
+        });
+        pollUntil(() -> findProgressRoot(title) != null, "Progress dialog shown: " + title);
+        return findProgressRoot(title);
+    }
+
+    private void dispatchBack() {
+        AlertDialog dialog = progress.dialog;
+        assertNotNull("Progress dialog present", dialog);
+        assertTrue("Progress dialog showing", dialog.isShowing());
+        long now = SystemClock.uptimeMillis();
+        dialog.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_BACK, 0));
+        dialog.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
+                KeyEvent.KEYCODE_BACK, 0));
+    }
+
+    private boolean isCancelled() {
+        try {
+            Field field = ProgressManager.class.getDeclaredField("control");
+            field.setAccessible(true);
+            return ((TransferControl) field.get(progress)).isCancelled();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private View findProgressRoot(String title) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                    || root == host.getWindow().peekDecorView()) continue;
+            TextView titleView = root.findViewById(R.id.dialogTitle);
+            if (titleView != null && titleView.getText() != null
+                    && title.contentEquals(titleView.getText())) {
+                return root;
+            }
+        }
+        return null;
+    }
+
+    private void dismissProgress() throws Exception {
+        if (progress != null) {
+            ProgressManager seeded = progress;
+            progress = null;
+            instrumentation.runOnMainSync(seeded::dismiss);
+            instrumentation.waitForIdleSync();
+            pollUntil(() -> ProgressManager.getLiveTasks().isEmpty(),
+                    "Seeded operation dismissed");
+        }
+    }
+
+    private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate == null || candidate.getText() == null) continue;
+                if (title.contentEquals(candidate.getText())) return root;
+            }
+            if (timeoutMs <= 1) return null;
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(200);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+}

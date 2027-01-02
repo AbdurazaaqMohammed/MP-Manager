@@ -1,0 +1,191 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SortFilterController.java",
+ "lines": 399,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "prefs",
+   "mods": "private",
+   "type": "final ListPrefsPort",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "currentPane1Filter",
+   "mods": "private",
+   "type": "String",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "currentPane2Filter",
+   "mods": "private",
+   "type": "String",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "filterBox",
+   "mods": "private",
+   "type": "TextInputLayout",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "SortFilterController",
+   "mods": "",
+   "type": "public",
+   "start": 72,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 77,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 82,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "filterBarBox",
+   "mods": "public",
+   "type": "TextInputLayout",
+   "start": 91,
+   "end": 94,
+   "doc": "TextInputLayout of the filter field, created on first use. It ships GONE"
+  },
+  {
+   "name": "filterBarIfCreated",
+   "mods": "public",
+   "type": "TextInputLayout",
+   "start": 97,
+   "end": 99,
+   "doc": ""
+  },
+  {
+   "name": "setupFilterBar",
+   "mods": "public",
+   "type": "void",
+   "start": 101,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "applyFilterToCurrentPane",
+   "mods": "public",
+   "type": "void",
+   "start": 130,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "applyFilterToPane",
+   "mods": "public",
+   "type": "void",
+   "start": 135,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "applyFilterToPaneIfAny",
+   "mods": "public",
+   "type": "void",
+   "start": 206,
+   "end": 209,
+   "doc": "Re-applies a pane's filter if one is active, e.g. right after onResume"
+  },
+  {
+   "name": "isNotHidden",
+   "mods": "public",
+   "type": "boolean",
+   "start": 211,
+   "end": 216,
+   "doc": ""
+  },
+  {
+   "name": "filterNotHidden",
+   "mods": "public",
+   "type": "File[]",
+   "start": 218,
+   "end": 232,
+   "doc": ""
+  },
+  {
+   "name": "isNotHidden",
+   "mods": "public",
+   "type": "boolean",
+   "start": 234,
+   "end": 237,
+   "doc": ""
+  },
+  {
+   "name": "showSortDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 239,
+   "end": 328,
+   "doc": ""
+  },
+  {
+   "name": "applySortOptionStyle",
+   "mods": "private",
+   "type": "static void",
+   "start": 330,
+   "end": 344,
+   "doc": ""
+  },
+  {
+   "name": "showEditHiddenFilesDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 346,
+   "end": 384,
+   "doc": ""
+  },
+  {
+   "name": "sortFiles",
+   "mods": "public",
+   "type": "void",
+   "start": 386,
+   "end": 390,
+   "doc": ""
+  },
+  {
+   "name": "sortZipEntries",
+   "mods": "public",
+   "type": "void",
+   "start": 392,
+   "end": 394,
+   "doc": ""
+  },
+  {
+   "name": "forceShowIcons",
+   "mods": "public",
+   "type": "static void",
+   "start": 396,
+   "end": 398,
+   "doc": ""
+  }
+ ],
+ "sha": "6546801ef8d3"
+}

@@ -602,8 +602,6 @@
 <string name="color_picker_active">Sélecteur de couleurs en cours</string>
 <string name="color">Couleur\n</string>
 <string name="coordinates">Coordonnées</string>
-<string name="running">En cours</string>
-<string name="stopped">Arrêté</string>
 <string name="color_picker">Sélecteur de couleurs</string>
 <string name="pref_magnifier_size_title">Taille de la loupe</string>
 <string name="pref_capture_range_title">Zone de capture</string>
@@ -1193,8 +1191,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="storage_clear_mode">Mode de nettoyage</string>
 <string name="storage_auto_selected">Nettoyage auto de la sélection</string>
 <string name="storage_auto_all">Nettoyage auto de tout</string>
-<string name="storage_testing_rw">Test de lecture+écriture root</string>
-<string name="storage_roundtrip_done">Test aller-retour terminé</string>
 <string name="storage_nothing_selected">Aucune sélection, touchez d’abord Charger</string>
 <string name="storage_enable_autoclear">Activer le service de nettoyage auto</string>
 <string name="storage_autoclear_need">Le nettoyage auto nécessite le service d’accessibilité Nettoyeur de cache de MP Manager. Activez-le dans les réglages système, puis recommencez.</string>
@@ -1271,7 +1267,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="arsc_update_failed">Échec de la mise à jour</string>
 <string name="arsc_search_value">Rechercher une valeur de ressource</string>
 <string name="arsc_enter_search">Saisissez le texte à rechercher</string>
-<string name="arsc_hex_hint">par ex. 7f0b0015</string>
 <string name="arsc_search_id">Rechercher par ID</string>
 <string name="arsc_not_found">Introuvable</string>
 <string name="arsc_no_value">Aucune valeur</string>
@@ -1893,7 +1888,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="save_elevated">Enregistrer avec accès privilégié</string>
 <string name="recycle_bin_reason_overwrite">Remplacé</string>
 <string name="recycle_bin_reason_delete">Supprimé</string>
-<string name="recycle_bin_options">Options de la corbeille</string>
 <string name="sort_by_deletion_time">Date de suppression</string>
 <string name="sort_by_modified_time">Date de dernière modification</string>
 <string name="sort_by_name">Nom du fichier</string>
@@ -1901,7 +1895,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="restore_all">Tout restaurer</string>
 <string name="delete_all">Tout supprimer</string>
 <string name="item_deleted">Élément supprimé</string>
-<string name="renamed">Renommé</string>
 <string name="restored">Restauré</string>
 <string name="failed">Échoué</string>
 <string name="npatch_integrated">LSPatch</string>
@@ -3753,7 +3746,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="enter">Entrer</string>
     <string name="password_saved_for_session">Mot de passe enregistré pour cette session</string>
     <string name="open_in_pane">Ouvrir dans le volet</string>
-    <string name="recycle_bin_purge_expired">La purge a expiré maintenant</string>
     <string name="shortcut_expand_right_menu">Développer le menu de droite</string>
     <string name="shortcut_expand_left_menu">Développer le menu de gauche</string>
     <string name="bottom_bar_cat_right">Menu de droite</string>

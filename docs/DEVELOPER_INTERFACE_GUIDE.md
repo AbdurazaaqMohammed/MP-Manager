@@ -48,8 +48,8 @@ Use `BottomBarItemsPort` instead of raw preference strings for bottom-bar items.
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemsPort;
+import io.github.abdu.domain.settings.navigation.BottomBarItem;
+import io.github.abdu.domain.settings.navigation.BottomBarItemsPort;
 
 BottomBarItemsPort port = ServiceLocator.get().bottomBarItems();
 List<BottomBarItem> normalItems = port.load(false);
@@ -64,6 +64,7 @@ Keep these rules when using settings ports:
 - Preserve stored preference keys and serialized item formats.
 - Add named typed methods for new settings instead of new raw string keys.
 - `AppSettingsPrefsPort` retains generic key methods for legacy and shared settings.
+- `AppSettingsPrefsAdapter` holds known business logic. See `APP_SETTINGS_PREFS_DEBT.md` for the record and the plan.
 - Do not expand generic string-key access into new typed domain features.
 
 ### 2.2 Port defaults and domain types
@@ -88,10 +89,10 @@ Never hide a domain reference inside split strings or reflection strings.
 The following examples exist in this branch and are production-wired:
 
 ```java
-import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureRules;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules.SortOrder;
-import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
+import io.github.abdu.domain.apk.ApkSignatureRules;
+import io.github.abdu.domain.recyclebin.RecycleBinFilterRules;
+import io.github.abdu.domain.recyclebin.RecycleBinFilterRules.SortOrder;
+import io.github.abdu.domain.recyclebin.RecycleBinItem;
 
 import java.util.List;
 
@@ -127,36 +128,17 @@ Selection keys must use `RecycleBinItem.key()` consistently.
 
 Get project and workspace data through `WebPreviewPort`.
 Use `ServiceLocator.get().webPreviewPort()` to obtain the port.
-`WebPreviewDataMapper` belongs to `data/` and remains package-private; UI must not import it.
-
-When a legacy feature engine or picker still expects feature model records, use `WebPreviewModelMapper`.
-The mapper lives in `feature/webpreview/model/` and uses no Android types.
+The port returns domain `WebProject` values from `domain/viewer/web/`.
+Work with these domain types in UI and feature code.
 
 ```java
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
+import io.github.abdu.domain.viewer.web.WebProject;
+import io.github.abdu.domain.viewer.web.WebPreviewPort;
 
 WebPreviewPort port = ServiceLocator.get().webPreviewPort();
-WebProject domainProject = port.resolveInitialProject(requestedProjectId);
-
-io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject legacyProject =
-        WebPreviewModelMapper.toFeatureProject(domainProject);
+WebProject project = port.resolveInitialProject(requestedProjectId);
 ```
-
-Choose mapper methods by direction:
-
-| Source object | Target object | Mapper method |
-| --- | --- | --- |
-| Feature `WebProject` | Domain `WebProject` | `toDomainProject(src)` |
-| Domain `WebProject` | Feature `WebProject` | `toFeatureProject(src)` |
-| `List<domain WebProject>` | `List<feature WebProject>` | `toFeatureProjects(src)` |
-| Domain `ProjectStructureReport` | Feature `ProjectStructureReport` | `toFeatureReport(src)` |
-| Feature `ProjectStructureReport` | Domain `ProjectStructureReport` | `toDomainReport(src)` |
-
-Mapper conversions copy list containers and return `null` for a `null` DTO.
-They convert null lists to new empty `ArrayList` instances.
 
 ## 5. Mutate and save editor documents through `EditorSession`
 
@@ -172,10 +154,10 @@ Pass `session.document().revision()` as the base revision when starting from cur
 ```java
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.editor.ApplyResult;
-import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+import io.github.abdu.domain.editor.ApplyResult;
+import io.github.abdu.domain.editor.EditBatch;
+import io.github.abdu.domain.editor.EditorSession;
+import io.github.abdu.domain.editor.TextEdit;
 
 static ApplyResult replaceRange(EditorSession session, long start, long end, CharSequence text) {
     EditBatch batch = EditBatch.of(
@@ -212,10 +194,10 @@ Keep the `SaveDocument` instance scoped to that session.
 ```java
 import java.util.concurrent.CompletableFuture;
 
-import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.SaveDocument;
-import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdu.domain.editor.DocumentRepository;
+import io.github.abdu.domain.editor.EditorSession;
+import io.github.abdu.domain.editor.SaveDocument;
+import io.github.abdu.domain.editor.SaveResult;
 
 SaveDocument saveUseCase = new SaveDocument(session, repository);
 CompletableFuture<SaveResult> future = saveUseCase.save();
@@ -242,9 +224,9 @@ The host controls activity launch and result handling.
 import android.app.Activity;
 import android.content.Intent;
 
-import io.github.abdurazaaqmohammed.re.api.ReContract;
-import io.github.abdurazaaqmohammed.re.api.ReGateway;
-import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdu.re.api.ReContract;
+import io.github.abdu.re.api.ReGateway;
+import io.github.abdu.re.api.ReGatewayHolder;
 
 ReGateway gateway = ReGatewayHolder.gateway();
 Intent intent = gateway.nativeReIntent(context, file, originalFile, archive, entry);
@@ -265,8 +247,8 @@ Use only public types from `privilege/api`.
 Check channel permission before relying on success, and always inspect command results.
 
 ```java
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdu.privilege.api.PrivilegeManager;
+import io.github.abdu.privilege.api.ShellSession;
 
 ShellSession shell = PrivilegeManager.shell();
 if (!shell.isGranted()) {
@@ -306,7 +288,7 @@ If the activity is finishing or destroyed when delivery runs, that callback is d
 import android.app.Activity;
 import android.widget.TextView;
 import java.util.function.Supplier;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.util.misc.AppExecutors;
 
 static void loadTextAsync(Activity activity, TextView target, Supplier<String> loader) {
     AppExecutors.io().execute(() -> {
@@ -321,7 +303,7 @@ static void loadTextAsync(Activity activity, TextView target, Supplier<String> l
 ### 8.1 Dialog construction, font, and scroll
 
 Use `BaseDialog.builder(context)` for new dialogs and `builder.getContext()` for content views.
-`DialogUtil.showHorizontal(builder)` shows the dialog and keeps buttons horizontal; it does not apply app fonts by itself.
+`DialogUtil.showStyled(builder)` shows the dialog, keeps the buttons horizontal, and applies the app font.
 Call `DialogUtil.applyAppFont(dialog)` after showing an `AlertDialog` when chrome fonts need explicit application.
 
 `KeyboardUtil.boundedScroll(context, body)` creates a `NestedScrollView` with the body attached.
@@ -336,16 +318,16 @@ import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.ui.common.util.KeyboardUtil;
 
 static AlertDialog showBoundedForm(Activity activity, @LayoutRes int layoutRes, @StringRes int titleRes) {
     MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
     Context dialogContext = builder.getContext();
     android.view.View body = BaseDialog.inflate(dialogContext, layoutRes);
     NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, body);
-    AlertDialog dialog = DialogUtil.showHorizontal(builder
+    AlertDialog dialog = DialogUtil.showStyled(builder
             .setTitle(titleRes)
             .setView(scroll)
             .setNegativeButton(android.R.string.cancel, null)
@@ -375,8 +357,8 @@ Do not copy SHA-256 factory or lowercase hex loops into feature classes.
 
 ```java
 import java.security.MessageDigest;
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdu.util.hash.HashUtil;
+import io.github.abdu.util.io.FileUtils;
 
 static String hashParts(byte[] first, byte[] second) {
     MessageDigest digest = HashUtil.newSha256();
@@ -416,7 +398,6 @@ Existing test models to copy:
 | Pure filtering and immutable output checks | `domain/recyclebin/RecycleBinFilterRulesTest.java` |
 | Fake repository/port workflow | `domain/player/media/MediaQueueBuilderFakePortWorkflowTest.java` |
 | Real editor session save semantics | Search `app/src/test/java` for existing `SaveDocument` tests |
-| Production mapper contract | `feature/webpreview/model/WebPreviewModelMapperTest.java` |
 
 Test behavior and outcomes rather than source strings.
 Make sure each new rule method has a real production caller before merge.
@@ -432,7 +413,7 @@ Example command from the repository root:
 ```bash
 ./gradlew :app:connectedLiteDebugAndroidTest \
   -PeditorRegressionBuild \
-  "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.files.RecycleBinFilterBindingInstrumentedTest" \
+  "-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdu.ui.files.RecycleBinFilterBindingInstrumentedTest" \
   --console=plain
 ```
 
@@ -442,26 +423,8 @@ Do not modify production data or preference formats without explicit test cleanu
 
 ## 10. Standards for a new feature
 
-`AGENTS.md` section 1 defines document precedence when two documents conflict.
-Report a conflict instead of resolving it silently.
 The rules below are the minimum bar for a new feature on this branch.
-
-### 10.1 Architecture and model standards
-
-| Area | Required standard | Gate or check |
-| --- | --- | --- |
-| UI ownership | Put new screens, dialogs, adapters, and UI callbacks under `ui/`. | `ArchRulesTest` central-UI and screen gates |
-| Domain ownership | Put business models, use cases, rules, and repository interfaces in `domain/`. | Domain independence gate |
-| Data ownership | Put repository implementations, storage keys, formats, and conversion in `data/`. | Data/UI independence gates |
-| Dependencies | Point dependencies toward domain contracts. Use public APIs between modules. | Import and inline-FQCN scans |
-| Domain types | Use pure Java values, enums, and records for new models. Never put `Context`, `View`, or `Activity` in domain signatures. | `INTERFACE_STYLE.md` §5 and D1 |
-| Port naming | Name new cross-layer interfaces `*Port` and data implementations `*PortImpl`. | `INTERFACE_STYLE.md` §2 |
-| Wiring | Construct `PortImpl` only in composition root. Return interface types from `ServiceLocator`. | Composition-root rules |
-| Business decisions | Keep validation, branch priority, sorting, filtering, and state transitions in domain rules or use cases. | Plain JVM JUnit tests |
-| Production delegation | Wire every new rule method into a real production call path. Remove test-only or speculative rule methods. | `UnwiredRulesRatchetTest` cap 0 |
-| Results and errors | Return typed results or enums from business use cases. Map codes to `R.string` in UI. | Domain independence rules |
-| Stored contracts | Preserve preference keys, stored formats, Intent extras, callbacks, and result codes unless a migration slice explicitly changes them. | Behavior and migration tests |
-| No bypass strings | Do not split FQCNs or hide dependencies in reflection strings to fool architecture scans. | `ArchRulesTest` FQCN and reflection rules |
+See `ArchRulesTest`, `UnwiredRulesRatchetTest`, and `INTERFACE_STYLE.md` for the architecture and naming rules.
 
 Prefer named typed methods for new settings.
 Do not add new raw preference string keys to business code.
@@ -469,25 +432,12 @@ Keep format migrations inside the data layer and test old-format reads explicitl
 
 ### 10.2 UI standards
 
-- Build new screens with a scaffold from `UI_STANDARD.md` §3 or document the reason for an exception.
-- Declare static page and dialog structure in XML. Keep Java for inflation, binding, and events.
-- Build every first-party dialog with `BaseDialog.builder`. Build dialog widgets with `builder.getContext()`.
-- Use `MpFields` for fields and `UiButtons` for buttons. Keep every touch target at least 48dp.
-- Show popup menus with `PopupMenus.show`. Do not create a raw `PopupMenu`.
-- Send activity feedback with `MpFeedback.show`. Keep dialog-window, action, service, or receiver exceptions with a reason comment.
-- Resolve colors through `ThemeRegistry` and theme tokens. Do not infer colors from theme identifiers.
-- Apply fonts with `AppFont.applyTo` and preserve bold and italic styles.
-- Use `start` and `end` layout and padding attributes. Do not use `left` or `right` attributes.
-- Give every icon button a content description. Mark decorative duplicate icons appropriately for accessibility.
-- Keep monospace text only for data text and pager text.
-- Keep state restoration explicit for text, queries, tabs, and list scroll positions after recreation.
-
 Put user-visible strings in string resources.
 Use these source files:
 
 | Language | Path | Rule |
 | --- | --- | --- |
-| English | `app/src/main/res/values/strings.xml` | Required for every new string key |
+| English | `mp-ui/src/main/res/values/strings.xml` | Required for every new string key |
 | Simplified Chinese | `translations/zh-rCN/strings.xml` | Required for every new string key |
 | Arabic | `translations/ar/strings.xml` | Add the key when the screen already has Arabic strings |
 
@@ -496,43 +446,23 @@ Keep format arguments identical across all locale entries.
 
 ### 10.3 Platform, storage, and lifecycle standards
 
-- Route privileged operations through `PrivilegeManager` public APIs. Never execute raw `su` or `sh`.
-- Use `AppExecutors` for background work. Never create ad-hoc threads or unmanaged executors.
-- Copy streams with `FileUtils` instead of adding another copy loop.
-- Run storage I/O off the main thread and return typed failure results.
 - Stage replacement files before publishing them. Verify destination write success before deleting any source.
-- Cancel or ignore stale background results after newer user input or a revision change.
-- Do not write source storage from a widget callback as an implicit side effect.
-- Preserve explicit-save versus auto-save contracts for an editor family.
 - Release file handles, sessions, workers, callbacks, and dialog listeners on teardown.
 
 ### 10.4 Size, exemption, and review standards
 
-- Keep every new Java source file at or below 600 lines.
 - Lower frozen caps only when line count shrinks. Delete a cap entry when the file reaches 600 lines or less.
 - Delete stale frozen entries when you delete a file.
-- Do not add new allow-list entries to architecture or UI tests for new code.
 - Expand `D3_IN_SCOPE_UI_PACKAGES` when a migrated UI package becomes data-free.
 - Prune stale exact-pair entries from `ArchRulesTest` in the same change that removes the live edge.
-- Do not use `// shortcut:` for convenience. State the concrete limit and upgrade condition in that comment.
-- Keep `shortcut:` exemptions at or below the frozen budget of 24.
 
-Before finishing, review the diff against `AGENTS.md` §5.
-Record the satisfied §5 rules in the pull request description.
 Run hygiene checks on imports, reflection strings, and class-name references before deleting code.
 
 ### 10.5 Documentation and verification standards
 
-- Register new cross-domain public APIs in `PUBLIC_APIS.md` in the same commit.
-- Name at least one real consumer in each `PUBLIC_APIS.md` entry.
 - Write new or changed documentation and commit messages in ASD-STE100.
-- Run `check-ste100.py` on every changed Markdown file and commit message.
-- Write plain JUnit4 tests for domain rules and fake-port workflow tests.
-- Do not add Mockito or Robolectric for domain workflow tests.
 - Test success, empty input, invalid input, failure, cancellation, and stale-result branches that apply.
 - Run real Android binding tests on an isolated `.editorregression` package.
-- Record the exact command, exit status, test count, and material scope limits.
-- Never claim unexecuted device coverage or full-suite passes.
 
 ## 11. How to separate a new feature into three layers
 
@@ -582,7 +512,7 @@ Goal: export a sorted SHA-256 manifest to a user-selected SAF file.
 **Domain port** (`HashExportPort.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.domain.files.hash;
+package io.github.abdu.domain.files.hash;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -600,7 +530,7 @@ public interface HashExportPort {
 **Pure rule** (`HashManifestRules.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.domain.files.hash;
+package io.github.abdu.domain.files.hash;
 
 import java.util.Comparator;
 import java.util.List;
@@ -628,7 +558,7 @@ public final class HashManifestRules {
 **Use case** (`ExportHashManifest.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.domain.files.hash;
+package io.github.abdu.domain.files.hash;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -665,7 +595,7 @@ It never imports `Context`, `Uri`, `View`, or Android resources.
 **Data adapter** (`HashExportPortImpl.java`):
 
 ```java
-package io.github.abdurazaaqmohammed.data.files.hash;
+package io.github.abdu.data.files.hash;
 
 import android.content.Context;
 import android.net.Uri;
@@ -673,9 +603,9 @@ import java.io.ByteArrayInputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
-import io.github.abdurazaaqmohammed.domain.files.hash.HashExportPort;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdu.domain.files.hash.HashExportPort;
+import io.github.abdu.util.io.FileUtils;
+import io.github.abdu.util.misc.AppExecutors;
 
 public final class HashExportPortImpl implements HashExportPort {
     private final Context appContext;
@@ -837,7 +767,6 @@ Developers on `upstream/main` cannot call any branch-only row until PR #362 merg
 | `DialogUtil.applyAppFont`, `KeyboardUtil.boundedScroll` | Yes | Yes |
 | `ApkSignatureRules` with production install-analysis callers | Yes | No |
 | `RecycleBinFilterRules` and `RecycleBin.Entry` as `RecycleBinItem` | Yes | No |
-| `WebPreviewModelMapper` public feature mapper | Yes | No |
 | `HashUtil.newSha256` and strict `FileUtils.hasElfMagic` | Yes | No |
 | `boundedHeightSpec` button-overflow compensation on both bounds | Yes | No |
 

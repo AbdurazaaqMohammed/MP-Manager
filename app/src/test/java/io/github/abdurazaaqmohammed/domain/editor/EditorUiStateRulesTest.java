@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.editor;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.editor.EditorUiStateRules;
 
 /**
  * JUnit4 tests for EditorUiStateRules using only primitive and String arguments.

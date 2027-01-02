@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import java.util.regex.Matcher;
 import java.util.regex.PatternSyntaxException;
+import io.github.abdu.ui.editor.dex.utils.RegexGuard;
 
 /**
  * The dex search/replace dialogs used to compile the raw query inside a dialog

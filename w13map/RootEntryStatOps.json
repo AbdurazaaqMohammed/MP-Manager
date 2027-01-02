@@ -1,0 +1,31 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootEntryStatOps.java",
+ "lines": 77,
+ "members": [
+  {
+   "name": "RootEntryStatOps",
+   "mods": "",
+   "type": "private",
+   "start": 11,
+   "end": 12,
+   "doc": ""
+  },
+  {
+   "name": "needsRootFor",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 14,
+   "end": 27,
+   "doc": ""
+  },
+  {
+   "name": "statEntry",
+   "mods": "public",
+   "type": "static RootManager.RootEntry",
+   "start": 29,
+   "end": 76,
+   "doc": ""
+  }
+ ],
+ "sha": "9393451f4a93"
+}

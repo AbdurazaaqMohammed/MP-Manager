@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchScanOps.java",
+ "lines": 407,
+ "members": [
+  {
+   "name": "FileSearchScanOps",
+   "mods": "",
+   "type": "private",
+   "start": 47,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "folderView",
+   "mods": "",
+   "type": "final TextView",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "checkingView",
+   "mods": "",
+   "type": "final TextView",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "countView",
+   "mods": "",
+   "type": "final TextView",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "previewView",
+   "mods": "",
+   "type": "final TextView",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "ProgressUi",
+   "mods": "",
+   "type": "",
+   "start": 55,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "buildSearchProgressView",
+   "mods": "static",
+   "type": "ProgressUi",
+   "start": 63,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "formatElapsedMs",
+   "mods": "public",
+   "type": "static String",
+   "start": 117,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "executeSearch",
+   "mods": "public",
+   "type": "static void",
+   "start": 124,
+   "end": 378,
+   "doc": ""
+  },
+  {
+   "name": "selectedPaths",
+   "mods": "static",
+   "type": "Set<String>",
+   "start": 380,
+   "end": 386,
+   "doc": ""
+  },
+  {
+   "name": "formatNativeStatus",
+   "mods": "private",
+   "type": "static String",
+   "start": 388,
+   "end": 392,
+   "doc": ""
+  },
+  {
+   "name": "publishSearchHit",
+   "mods": "private",
+   "type": "static void",
+   "start": 394,
+   "end": 406,
+   "doc": ""
+  }
+ ],
+ "sha": "066d9275af13"
+}

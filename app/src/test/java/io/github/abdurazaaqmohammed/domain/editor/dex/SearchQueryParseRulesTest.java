@@ -6,6 +6,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
+import io.github.abdu.domain.editor.dex.SearchQueryParseRules;
 
 public class SearchQueryParseRulesTest {
 

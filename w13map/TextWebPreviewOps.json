@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextWebPreviewOps.java",
+ "lines": 139,
+ "members": [
+  {
+   "name": "TextWebPreviewOps",
+   "mods": "",
+   "type": "private",
+   "start": 14,
+   "end": 15,
+   "doc": ""
+  },
+  {
+   "name": "resolveTabEffectiveName",
+   "mods": "static",
+   "type": "String",
+   "start": 17,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "resolveTabSample",
+   "mods": "static",
+   "type": "CharSequence",
+   "start": 31,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "updateWebPreviewButtonVisibility",
+   "mods": "static",
+   "type": "void",
+   "start": 37,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "previewCurrentHtmlTab",
+   "mods": "static",
+   "type": "void",
+   "start": 81,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "launchWebPreviewForTab",
+   "mods": "static",
+   "type": "void",
+   "start": 106,
+   "end": 138,
+   "doc": ""
+  }
+ ],
+ "sha": "8dbbef71bf40"
+}

@@ -1,0 +1,223 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextSaveController.java",
+ "lines": 525,
+ "members": [
+  {
+   "name": "TextSaveController",
+   "mods": "",
+   "type": "private",
+   "start": 48,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "saveTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 51,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "saveTabText",
+   "mods": "static",
+   "type": "void",
+   "start": 55,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "guardTabWrite",
+   "mods": "static",
+   "type": "boolean",
+   "start": 68,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "saveTabTextAuthorized",
+   "mods": "static",
+   "type": "void",
+   "start": 77,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "showSaveFallbackDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 113,
+   "end": 144,
+   "doc": "Explains why a direct save is impossible and offers ways out: save a"
+  },
+  {
+   "name": "resolveTabCharset",
+   "mods": "static",
+   "type": "Charset",
+   "start": 146,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "encodeTabPayload",
+   "mods": "static",
+   "type": "byte[]",
+   "start": 153,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "tabText",
+   "mods": "static",
+   "type": "String",
+   "start": 161,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "writeTabPayload",
+   "mods": "static",
+   "type": "void",
+   "start": 165,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "writeTabPayload",
+   "mods": "static",
+   "type": "void",
+   "start": 169,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "canEncode",
+   "mods": "static",
+   "type": "boolean",
+   "start": 174,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "canEncode",
+   "mods": "static",
+   "type": "boolean",
+   "start": 179,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "saveTabTextRoot",
+   "mods": "static",
+   "type": "void",
+   "start": 190,
+   "end": 192,
+   "doc": ""
+  },
+  {
+   "name": "saveTabTextRoot",
+   "mods": "static",
+   "type": "void",
+   "start": 194,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "saveTabTextRootInline",
+   "mods": "static",
+   "type": "void",
+   "start": 217,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "saveTabTextRootInline",
+   "mods": "static",
+   "type": "void",
+   "start": 221,
+   "end": 280,
+   "doc": ""
+  },
+  {
+   "name": "originalKnownNonEmpty",
+   "mods": "static",
+   "type": "boolean",
+   "start": 282,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "doRootWriteBack",
+   "mods": "static",
+   "type": "void",
+   "start": 294,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "doRootWriteBack",
+   "mods": "static",
+   "type": "void",
+   "start": 298,
+   "end": 315,
+   "doc": ""
+  },
+  {
+   "name": "backupForSave",
+   "mods": "static",
+   "type": "void",
+   "start": 317,
+   "end": 333,
+   "doc": ""
+  },
+  {
+   "name": "saveFile",
+   "mods": "static",
+   "type": "void",
+   "start": 335,
+   "end": 341,
+   "doc": ""
+  },
+  {
+   "name": "saveButtonFlow",
+   "mods": "static",
+   "type": "void",
+   "start": 343,
+   "end": 357,
+   "doc": ""
+  },
+  {
+   "name": "finishWithArchiveResult",
+   "mods": "static",
+   "type": "void",
+   "start": 359,
+   "end": 374,
+   "doc": ""
+  },
+  {
+   "name": "saveFile",
+   "mods": "static",
+   "type": "void",
+   "start": 376,
+   "end": 399,
+   "doc": ""
+  },
+  {
+   "name": "savePlainDocument",
+   "mods": "static",
+   "type": "void",
+   "start": 402,
+   "end": 406,
+   "doc": ""
+  },
+  {
+   "name": "savePlainDocumentAuthorized",
+   "mods": "static",
+   "type": "void",
+   "start": 408,
+   "end": 524,
+   "doc": ""
+  }
+ ],
+ "sha": "4d85a6450732"
+}

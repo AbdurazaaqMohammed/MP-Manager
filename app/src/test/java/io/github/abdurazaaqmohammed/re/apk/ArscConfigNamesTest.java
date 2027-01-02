@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 import java.util.Arrays;
+import io.github.abdu.re.apk.ArscConfigNames;
 
 /** Unit tests for pure ARSC config qualifier normalization and label formatting. */
 public class ArscConfigNamesTest {

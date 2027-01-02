@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.tools.shell;
 
 import org.junit.Test;
 import org.junit.Assert;
+import io.github.abdu.domain.tools.shell.RootPathRules;
 
 /**
  * Tests for RootPathRules extracted from RootManager.

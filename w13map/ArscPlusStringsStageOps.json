@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusStringsStageOps.java",
+ "lines": 152,
+ "members": [
+  {
+   "name": "stageStringsReplace",
+   "mods": "public",
+   "type": "static void",
+   "start": 30,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "showStageDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 97,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "applyStringsStaged",
+   "mods": "public",
+   "type": "static void",
+   "start": 116,
+   "end": 151,
+   "doc": ""
+  }
+ ],
+ "sha": "3bfb0e512862"
+}

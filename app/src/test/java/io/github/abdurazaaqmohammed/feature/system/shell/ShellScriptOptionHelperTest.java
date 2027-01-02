@@ -9,8 +9,9 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 
-import io.github.abdurazaaqmohammed.feature.system.shell.ShellScriptOptionHelper.LaunchPlan;
-import io.github.abdurazaaqmohammed.feature.system.shell.ShellScriptOptionHelper.ScriptMode;
+import io.github.abdu.feature.system.shell.ShellScriptOptionHelper.LaunchPlan;
+import io.github.abdu.feature.system.shell.ShellScriptOptionHelper.ScriptMode;
+import io.github.abdu.feature.system.shell.ShellScriptOptionHelper;
 
 /** Unit tests for interactive shell script option parsing and prompt-readiness detection. */
 public class ShellScriptOptionHelperTest {

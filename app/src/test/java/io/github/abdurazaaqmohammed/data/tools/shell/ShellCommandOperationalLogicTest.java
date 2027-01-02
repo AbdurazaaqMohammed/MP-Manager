@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.data.tools.shell;
-import io.github.abdurazaaqmohammed.feature.tools.shell.ShellCommandPortImpl;
+import io.github.abdu.feature.tools.shell.ShellCommandPortImpl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -13,6 +13,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Operational shell-command logic checks executed against a real local POSIX shell.
@@ -22,13 +23,6 @@ public class ShellCommandOperationalLogicTest {
 
     @Rule
     public TemporaryFolder temp = new TemporaryFolder();
-
-    private static String shell() {
-        for (String candidate : new String[] {"C:/Program Files/Git/bin/sh.exe", "/bin/sh"}) {
-            if (new File(candidate).isFile()) return candidate;
-        }
-        return null;
-    }
 
     private static String runSh(String script) throws Exception {
         String shell = shell();

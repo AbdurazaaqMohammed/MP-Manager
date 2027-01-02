@@ -6,7 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules.ExportKind;
+import io.github.abdu.domain.editor.dex.BatchExportRules.ExportKind;
+import io.github.abdu.domain.editor.dex.BatchExportRules;
 
 /**
  * Unit tests for BatchExportRules. Covers every format id and the

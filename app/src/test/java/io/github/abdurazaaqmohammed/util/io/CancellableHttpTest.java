@@ -17,6 +17,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.*;
+import io.github.abdu.util.io.CancellableHttp;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.util.io.TransferControl;
 
 public class CancellableHttpTest {
     private Platform previousPlatform;

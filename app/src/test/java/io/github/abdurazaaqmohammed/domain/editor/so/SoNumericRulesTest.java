@@ -5,10 +5,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.so.SoNumericRules;
+import io.github.abdu.domain.editor.so.SoNumericRulesImpl;
 
 /** Pure JVM tests for SoNumericRules. */
 public class SoNumericRulesTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.so.SoNumericRules svc_soNumericRules = new io.github.abdurazaaqmohammed.domain.editor.so.SoNumericRulesImpl();
+    private static final io.github.abdu.domain.editor.so.SoNumericRules svc_soNumericRules = new io.github.abdu.domain.editor.so.SoNumericRulesImpl();
 
 
     @Test

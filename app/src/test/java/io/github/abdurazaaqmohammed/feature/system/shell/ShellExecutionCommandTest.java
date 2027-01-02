@@ -7,9 +7,10 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Assume;
 import org.junit.Test;
 
-import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import io.github.abdu.feature.system.shell.ShellExecutionCommand;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class ShellExecutionCommandTest {
     @Test
@@ -47,12 +48,5 @@ public class ShellExecutionCommandTest {
         assertTrue(process.waitFor(10, TimeUnit.SECONDS));
         assertEquals(0, process.exitValue());
         assertEquals("/", new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim());
-    }
-
-    private static String shell() {
-        for (String candidate : new String[]{"C:/Program Files/Git/bin/sh.exe", "/bin/sh"}) {
-            if (new File(candidate).isFile()) return candidate;
-        }
-        return null;
     }
 }

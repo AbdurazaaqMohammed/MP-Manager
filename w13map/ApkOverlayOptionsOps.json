@@ -1,0 +1,135 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkOverlayOptionsOps.java",
+ "lines": 374,
+ "members": [
+  {
+   "name": "shell",
+   "mods": "private",
+   "type": "final ApkOverlayTools",
+   "start": 24,
+   "end": 24,
+   "doc": ""
+  },
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final ApkOverlayTools.Host",
+   "start": 25,
+   "end": 25,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 32,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 36,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "collectDialog",
+   "mods": "",
+   "type": "OverlayOptions.DialogOptions",
+   "start": 39,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "collectAdvanced",
+   "mods": "",
+   "type": "OverlayOptions.DialogOptions",
+   "start": 125,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "collectStyle",
+   "mods": "private",
+   "type": "void",
+   "start": 173,
+   "end": 197,
+   "doc": ""
+  },
+  {
+   "name": "isActionOpenUrl",
+   "mods": "",
+   "type": "boolean",
+   "start": 198,
+   "end": 202,
+   "doc": ""
+  },
+  {
+   "name": "collectToast",
+   "mods": "",
+   "type": "OverlayOptions.ToastOptions",
+   "start": 204,
+   "end": 230,
+   "doc": ""
+  },
+  {
+   "name": "selectedHookMethod",
+   "mods": "private",
+   "type": "String",
+   "start": 232,
+   "end": 234,
+   "doc": ""
+  },
+  {
+   "name": "applyBehaviorToOptions",
+   "mods": "private",
+   "type": "void",
+   "start": 236,
+   "end": 245,
+   "doc": ""
+  },
+  {
+   "name": "applyAdvanced",
+   "mods": "",
+   "type": "void",
+   "start": 247,
+   "end": 262,
+   "doc": ""
+  },
+  {
+   "name": "applyToast",
+   "mods": "",
+   "type": "void",
+   "start": 265,
+   "end": 277,
+   "doc": ""
+  },
+  {
+   "name": "applyDialog",
+   "mods": "",
+   "type": "void",
+   "start": 279,
+   "end": 346,
+   "doc": ""
+  },
+  {
+   "name": "setupButtonBox",
+   "mods": "private",
+   "type": "void",
+   "start": 348,
+   "end": 361,
+   "doc": ""
+  },
+  {
+   "name": "refreshProfiles",
+   "mods": "",
+   "type": "void",
+   "start": 363,
+   "end": 372,
+   "doc": ""
+  }
+ ],
+ "sha": "267cdd9b6cc3"
+}

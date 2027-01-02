@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerSaveFlow.java",
+ "lines": 105,
+ "members": [
+  {
+   "name": "SqliteViewerSaveFlow",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "saveDatabase",
+   "mods": "static",
+   "type": "void",
+   "start": 25,
+   "end": 104,
+   "doc": ""
+  }
+ ],
+ "sha": "3d0717407785"
+}

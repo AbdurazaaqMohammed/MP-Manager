@@ -13,7 +13,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner;
+import io.github.abdu.re.api.DexControlFlowCleaner;
 
 public class DexControlFlowCleanerTest {
 

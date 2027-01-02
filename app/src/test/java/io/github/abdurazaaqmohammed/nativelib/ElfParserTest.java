@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import io.github.abdu.nativelib.ElfParser;
 
 public class ElfParserTest {
 

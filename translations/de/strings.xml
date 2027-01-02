@@ -602,8 +602,6 @@
 <string name="color_picker_active">Farbauswahl läuft</string>
 <string name="color">Farbe\n</string>
 <string name="coordinates">Koordinaten</string>
-<string name="running">Läuft</string>
-<string name="stopped">Gestoppt</string>
 <string name="color_picker">Farbauswahl</string>
 <string name="pref_magnifier_size_title">Lupengröße</string>
 <string name="pref_capture_range_title">Aufnahmebereich</string>
@@ -1193,8 +1191,6 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="storage_clear_mode">Löschmodus</string>
 <string name="storage_auto_selected">Ausgewählte automatisch leeren</string>
 <string name="storage_auto_all">Alle automatisch leeren</string>
-<string name="storage_testing_rw">Root-Lesen+Schreiben wird getestet</string>
-<string name="storage_roundtrip_done">Test abgeschlossen</string>
 <string name="storage_nothing_selected">Nichts ausgewählt, tippe zuerst auf Laden</string>
 <string name="storage_enable_autoclear">Dienst für automatisches Leeren aktivieren</string>
 <string name="storage_autoclear_need">Automatisches Leeren benötigt den Bedienungshilfen-Dienst „MP Manager Cache Cleaner“. Aktiviere ihn in den Systemeinstellungen und starte erneut.</string>
@@ -1271,7 +1267,6 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="arsc_update_failed">Aktualisierung fehlgeschlagen</string>
 <string name="arsc_search_value">Ressourcenwert suchen</string>
 <string name="arsc_enter_search">Suchtext eingeben</string>
-<string name="arsc_hex_hint">z. B. 7f0b0015</string>
 <string name="arsc_search_id">Nach ID suchen</string>
 <string name="arsc_not_found">Nicht gefunden</string>
 <string name="arsc_no_value">Kein Wert</string>
@@ -1893,7 +1888,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
 <string name="save_elevated">Mit erhöhtem Zugriff speichern</string>
 <string name="recycle_bin_reason_overwrite">Überschrieben</string>
 <string name="recycle_bin_reason_delete">Gelöscht</string>
-<string name="recycle_bin_options">Papierkorb-Optionen</string>
 <string name="sort_by_deletion_time">Löschzeit</string>
 <string name="sort_by_modified_time">Zeit der letzten Änderung</string>
 <string name="sort_by_name">Dateiname</string>
@@ -1901,7 +1895,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
 <string name="restore_all">Alle wiederherstellen</string>
 <string name="delete_all">Alle löschen</string>
 <string name="item_deleted">Element gelöscht</string>
-<string name="renamed">Umbenannt</string>
 <string name="restored">Wiederhergestellt</string>
 <string name="failed">Fehlgeschlagen</string>
 <string name="npatch_integrated">LSPatch</string>
@@ -4689,7 +4682,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="database_objects_info">%1$d Objekte · Seite %2$d von %3$d</string>
     <string name="database_entry_actions">Eintrittsaktionen</string>
     <string name="crypto_keys_section">Schlüssel / Passwort</string>
-    <string name="recycle_bin_purge_expired">Die Bereinigung ist jetzt abgelaufen</string>
     <string name="xml_search_id2name">ID2Name</string>
     <string name="wp_ri_landscape">Landschaft</string>
     <string name="wp_lc_saved_toast">%1$s gespeichert</string>

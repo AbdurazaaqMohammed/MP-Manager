@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 import java.io.File;
+import io.github.abdu.domain.editor.text.TextLineRules;
 
 public class TextLineRulesTest {
     private static final TextLineRules R = TextLineRules.defaultInstance;

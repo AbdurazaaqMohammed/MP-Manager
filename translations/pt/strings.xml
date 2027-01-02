@@ -602,8 +602,6 @@
 <string name="color_picker_active">Seletor de cores em execução</string>
 <string name="color">Cor\n</string>
 <string name="coordinates">Coordenadas</string>
-<string name="running">Em execução</string>
-<string name="stopped">Parado</string>
 <string name="color_picker">Seletor de cores</string>
 <string name="pref_magnifier_size_title">Tamanho da lupa</string>
 <string name="pref_capture_range_title">Intervalo de captura</string>
@@ -1187,8 +1185,6 @@
 <string name="storage_clear_mode">Modo de limpeza</string>
 <string name="storage_auto_selected">Limpeza automática dos selecionados</string>
 <string name="storage_auto_all">Limpeza automática de tudo</string>
-<string name="storage_testing_rw">A testar leitura+escrita com root</string>
-<string name="storage_roundtrip_done">Ciclo de teste concluído</string>
 <string name="storage_nothing_selected">Nada selecionado; toque primeiro em Carregar</string>
 <string name="storage_enable_autoclear">Ativar o serviço de limpeza automática</string>
 <string name="storage_autoclear_need">A limpeza automática requer o serviço de acessibilidade Limpeza de cache do MP Manager. Ative-o nas configurações do sistema e comece de novo.</string>
@@ -1265,7 +1261,6 @@
 <string name="arsc_update_failed">Falha na atualização</string>
 <string name="arsc_search_value">Pesquisar valor do recurso</string>
 <string name="arsc_enter_search">Introduza o texto de pesquisa</string>
-<string name="arsc_hex_hint">p. ex. 7f0b0015</string>
 <string name="arsc_search_id">Pesquisar por ID</string>
 <string name="arsc_not_found">Não encontrado</string>
 <string name="arsc_no_value">Sem valor</string>
@@ -1881,7 +1876,6 @@
 <string name="save_elevated">Guardar com acesso elevado</string>
 <string name="recycle_bin_reason_overwrite">Substituído</string>
 <string name="recycle_bin_reason_delete">Eliminado</string>
-<string name="recycle_bin_options">Opções da reciclagem</string>
 <string name="sort_by_deletion_time">Hora de eliminação</string>
 <string name="sort_by_modified_time">Hora da última modificação</string>
 <string name="sort_by_name">Nome do ficheiro</string>
@@ -1889,7 +1883,6 @@
 <string name="restore_all">Restaurar tudo</string>
 <string name="delete_all">Eliminar tudo</string>
 <string name="item_deleted">Item eliminado</string>
-<string name="renamed">Renomeado</string>
 <string name="restored">Restaurado</string>
 <string name="failed">Falhou</string>
 <string name="npatch_integrated">LSPatch</string>
@@ -3741,7 +3734,6 @@
     <string name="enter">Digitar</string>
     <string name="password_saved_for_session">Senha salva para esta sessão</string>
     <string name="open_in_pane">Abrir no painel</string>
-    <string name="recycle_bin_purge_expired">A purga expirou agora</string>
     <string name="shortcut_expand_right_menu">Expandir menu direito</string>
     <string name="shortcut_expand_left_menu">Expandir menu esquerdo</string>
     <string name="bottom_bar_cat_right">Menu direito</string>

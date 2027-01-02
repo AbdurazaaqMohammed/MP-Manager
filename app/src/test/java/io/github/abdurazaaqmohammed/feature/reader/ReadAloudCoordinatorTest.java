@@ -9,6 +9,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import io.github.abdu.feature.reader.ReadAloudCoordinator;
+import io.github.abdu.feature.reader.SpeechPlayback;
 
 public class ReadAloudCoordinatorTest {
 

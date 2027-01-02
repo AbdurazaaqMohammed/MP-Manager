@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorExtractOps.java",
+ "lines": 390,
+ "members": [
+  {
+   "name": "operationProgress",
+   "mods": "static",
+   "type": "OperationProgress",
+   "start": 30,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "dexProgress",
+   "mods": "static",
+   "type": "OperationProgress",
+   "start": 60,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "runBatchExtract",
+   "mods": "static",
+   "type": "void",
+   "start": 89,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "signBatchOutputs",
+   "mods": "static",
+   "type": "void",
+   "start": 226,
+   "end": 267,
+   "doc": ""
+  },
+  {
+   "name": "extract",
+   "mods": "static",
+   "type": "void",
+   "start": 269,
+   "end": 287,
+   "doc": ""
+  },
+  {
+   "name": "performExtract",
+   "mods": "static",
+   "type": "void",
+   "start": 289,
+   "end": 299,
+   "doc": ""
+  },
+  {
+   "name": "startPerformExtract",
+   "mods": "static",
+   "type": "void",
+   "start": 301,
+   "end": 350,
+   "doc": ""
+  },
+  {
+   "name": "signFilesThen",
+   "mods": "static",
+   "type": "void",
+   "start": 353,
+   "end": 381,
+   "doc": ""
+  },
+  {
+   "name": "operationProgress",
+   "mods": "static",
+   "type": "OperationProgress",
+   "start": 383,
+   "end": 385,
+   "doc": ""
+  },
+  {
+   "name": "operationProgress",
+   "mods": "static",
+   "type": "OperationProgress",
+   "start": 387,
+   "end": 389,
+   "doc": ""
+  }
+ ],
+ "sha": "017b28b47c95"
+}

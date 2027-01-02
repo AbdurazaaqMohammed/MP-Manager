@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerPassphraseOps.java",
+ "lines": 91,
+ "members": [
+  {
+   "name": "SqliteViewerPassphraseOps",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "promptPassphrase",
+   "mods": "static",
+   "type": "void",
+   "start": 26,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "showOpenFailure",
+   "mods": "static",
+   "type": "void",
+   "start": 59,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "showDependencyFailure",
+   "mods": "static",
+   "type": "void",
+   "start": 70,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "causeOf",
+   "mods": "static",
+   "type": "Throwable",
+   "start": 83,
+   "end": 90,
+   "doc": ""
+  }
+ ],
+ "sha": "42b296fb5cf8"
+}

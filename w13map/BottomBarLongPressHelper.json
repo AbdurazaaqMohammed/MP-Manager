@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/BottomBarLongPressHelper.java",
+ "lines": 49,
+ "members": [
+  {
+   "name": "BottomBarLongPressHelper",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "bindBottomLongPress",
+   "mods": "public",
+   "type": "static void",
+   "start": 24,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "applyBottomButtonEnabled",
+   "mods": "public",
+   "type": "static void",
+   "start": 35,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "showMsgOnLongPress",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 43,
+   "end": 48,
+   "doc": ""
+  }
+ ],
+ "sha": "32f32a92d547"
+}

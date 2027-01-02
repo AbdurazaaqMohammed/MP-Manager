@@ -1,0 +1,87 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpenerToolDialogs.java",
+ "lines": 544,
+ "members": [
+  {
+   "name": "FileOpenerToolDialogs",
+   "mods": "",
+   "type": "private",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "isKernelFile",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 64,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "showKernelOptionsDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 90,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "showKernelInfoDialog",
+   "mods": "private",
+   "type": "static void",
+   "start": 113,
+   "end": 231,
+   "doc": ""
+  },
+  {
+   "name": "showXmlFunctions",
+   "mods": "public",
+   "type": "static void",
+   "start": 233,
+   "end": 276,
+   "doc": ""
+  },
+  {
+   "name": "formatXmlFile",
+   "mods": "private",
+   "type": "static void",
+   "start": 278,
+   "end": 341,
+   "doc": ""
+  },
+  {
+   "name": "showShellScriptDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 343,
+   "end": 387,
+   "doc": ""
+  },
+  {
+   "name": "importSignature",
+   "mods": "public",
+   "type": "static void",
+   "start": 389,
+   "end": 413,
+   "doc": ""
+  },
+  {
+   "name": "showSplitApkMenu",
+   "mods": "public",
+   "type": "static void",
+   "start": 415,
+   "end": 516,
+   "doc": ""
+  },
+  {
+   "name": "showArscOpenWith",
+   "mods": "public",
+   "type": "static void",
+   "start": 518,
+   "end": 543,
+   "doc": ""
+  }
+ ],
+ "sha": "f9d43943c778"
+}

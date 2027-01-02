@@ -17,14 +17,14 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.reader.library.BookInfo;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryEntry;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryGroupBy;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryRow;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryScanResult;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibraryShelfFilter;
-import io.github.abdurazaaqmohammed.domain.reader.library.LibrarySort;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderLibraryRepository;
+import io.github.abdu.domain.reader.library.BookInfo;
+import io.github.abdu.domain.reader.library.LibraryEntry;
+import io.github.abdu.domain.reader.library.LibraryGroupBy;
+import io.github.abdu.domain.reader.library.LibraryRow;
+import io.github.abdu.domain.reader.library.LibraryScanResult;
+import io.github.abdu.domain.reader.library.LibraryShelfFilter;
+import io.github.abdu.domain.reader.library.LibrarySort;
+import io.github.abdu.domain.reader.library.ReaderLibraryRepository;
 
 /** Pure-JVM contract tests for library entry/row/scan DTOs and library enums. */
 public class LibraryDtosAndEnumsContractTest {

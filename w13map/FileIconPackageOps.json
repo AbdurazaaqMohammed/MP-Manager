@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileIconPackageOps.java",
+ "lines": 179,
+ "members": [
+  {
+   "name": "isDataAppRoot",
+   "mods": "static",
+   "type": "boolean",
+   "start": 16,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "isInsideDataApp",
+   "mods": "static",
+   "type": "boolean",
+   "start": 22,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "resolvePackageName",
+   "mods": "static",
+   "type": "String",
+   "start": 28,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "requestRowBadge",
+   "mods": "static",
+   "type": "void",
+   "start": 85,
+   "end": 178,
+   "doc": ""
+  }
+ ],
+ "sha": "ca46f996e1dc"
+}

@@ -14,6 +14,8 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import io.github.abdu.i18n.LanguagePack;
+import io.github.abdu.i18n.LanguagePacks;
 
 /** Checks that the committed language pack files parse and stay complete. */
 public class LanguagePackFilesTest {
@@ -25,7 +27,7 @@ public class LanguagePackFilesTest {
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
         for (Path p = dir; p != null; p = p.getParent()) {
-            if (p.resolve("app/src/main/res/values/strings.xml").toFile().exists()) return p;
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
         }
         throw new IllegalStateException("repo root not found from " + dir);
     }

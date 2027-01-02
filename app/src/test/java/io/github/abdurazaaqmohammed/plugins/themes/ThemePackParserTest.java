@@ -9,6 +9,7 @@ import static org.junit.Assert.fail;
 import org.junit.Test;
 
 import java.util.Map;
+import io.github.abdu.plugins.themes.ThemePackParser;
 
 /**
  * Parser coverage for the fixed /theme row payload: token allowlist

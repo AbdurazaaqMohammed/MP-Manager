@@ -12,8 +12,8 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 
-import io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository;
+import io.github.abdu.feature.reader.store.ReaderStoreRepositoryImpl;
+import io.github.abdu.domain.reader.library.ReaderStoreRepository;
 
 public class ReaderStoreIoMethodsTest {
     @Rule public TemporaryFolder folder = new TemporaryFolder();

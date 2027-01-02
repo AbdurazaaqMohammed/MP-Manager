@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Map;
+import io.github.abdu.util.io.ShizukuTraversablePaths;
 
 public class ShizukuTraversablePathsTest {
 

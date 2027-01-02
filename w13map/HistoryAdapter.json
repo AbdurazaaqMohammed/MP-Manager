@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/HistoryAdapter.java",
+ "lines": 109,
+ "members": [
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 35,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "batchMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "selectedPositions",
+   "mods": "private",
+   "type": "Set<Integer>",
+   "start": 37,
+   "end": 37,
+   "doc": ""
+  },
+  {
+   "name": "HistoryAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 39,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "setBatchSelection",
+   "mods": "public",
+   "type": "void",
+   "start": 46,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "setData",
+   "mods": "public",
+   "type": "void",
+   "start": 52,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "addNewestFirst",
+   "mods": "private",
+   "type": "void",
+   "start": 60,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "getView",
+   "mods": "public",
+   "type": "View",
+   "start": 68,
+   "end": 108,
+   "doc": ""
+  }
+ ],
+ "sha": "a16e3c90b1de"
+}

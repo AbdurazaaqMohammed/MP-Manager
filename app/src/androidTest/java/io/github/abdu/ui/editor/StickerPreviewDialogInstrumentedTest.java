@@ -1,0 +1,139 @@
+package io.github.abdu.ui.editor;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.inspector.WindowInspector;
+import android.widget.TextView;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import io.github.abdu.ui.viewer.image.StickerPreviewDialog;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
+
+/**
+ * StickerPreviewDialog migration (Wave E): the remaining raw
+ * `MaterialAlertDialogBuilder` site (Lottie sticker preview) now
+ * builds via `BaseDialog.builder` with builder-context widget
+ * construction, create + keepButtonsHorizontal, and shared app-font
+ * chrome (error label applied explicitly). Driven leg on the real
+ * MainActivity host: the preview dialog shows for a garbage sticker
+ * file (async extraction resolves to its error state) and OK
+ * dismisses it.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class StickerPreviewDialogInstrumentedTest {
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private MainActivity host;
+    private File probeSticker;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        instrumentation.runOnMainSync(AppFont::invalidate);
+        host = (MainActivity) instrumentation.startActivitySync(
+                new Intent(context, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> host.findViewById(R.id.bottomBar) != null, "Bottom bar present");
+        probeSticker = new File(context.getCacheDir(), "probe-sticker.webp");
+        Files.write(probeSticker.toPath(), "probe".getBytes(StandardCharsets.UTF_8));
+    }
+
+    @After public void tearDown() throws Exception {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(host::finish);
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+        if (probeSticker != null) probeSticker.delete();
+    }
+
+    @Test public void stickerPreviewShowsAndOkDismisses() throws Exception {
+        instrumentation.runOnMainSync(() -> StickerPreviewDialog.show(host, probeSticker));
+        View dialog = pollByTitle(context.getString(R.string.sticker_preview), 15_000);
+        assertNotNull("Sticker preview shown", dialog);
+        assertNotNull("Open-as-archive button present",
+                dialog.findViewById(android.R.id.button3));
+        View ok = dialog.findViewById(android.R.id.button1);
+        assertNotNull("OK button present", ok);
+        instrumentation.runOnMainSync(ok::performClick);
+        awaitDetached(instrumentation, dialog);
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate == null || candidate.getText() == null) continue;
+                if (title.contentEquals(candidate.getText())) return root;
+            }
+            Thread.sleep(150);
+        }
+        return null;
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(150);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+}

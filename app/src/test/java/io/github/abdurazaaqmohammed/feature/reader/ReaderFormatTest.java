@@ -11,7 +11,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.core.ReaderFormat;
 
 public class ReaderFormatTest {
 

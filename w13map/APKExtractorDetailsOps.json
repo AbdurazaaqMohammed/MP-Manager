@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorDetailsOps.java",
+ "lines": 67,
+ "members": [
+  {
+   "name": "APKExtractorDetailsOps",
+   "mods": "",
+   "type": "private",
+   "start": 21,
+   "end": 21,
+   "doc": ""
+  },
+  {
+   "name": "drawableToBitmap",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 23,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "loadAdditionalDetails",
+   "mods": "static",
+   "type": "void",
+   "start": 33,
+   "end": 66,
+   "doc": ""
+  }
+ ],
+ "sha": "31b22e86bfb2"
+}

@@ -14,7 +14,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.testkit.TestWorkspace;
-import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdu.domain.editor.dex.SharedSmaliUtils;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -22,6 +22,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import io.github.abdu.ui.editor.dex.utils.ClassTree;
 
 /**
  * Seam tests for the progress-reporting {@code compileDexImage} overload:

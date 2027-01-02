@@ -1,7 +1,7 @@
 ---
 description: Executes one bounded refactoring card with focused verification.
 mode: subagent
-model: local/Qwen4-35B-A3B#low
+model: local/Qwen4-35B-A3B-FP8#low
 steps: 24
 permissions:
   - action: subagent
@@ -25,6 +25,9 @@ permissions:
   - action: shell
     resource: "find / *"
     effect: deny
+  - action: shell
+    resource: "gradlew *"
+    effect: deny
 ---
 
 Execute only the assigned card file.
@@ -39,7 +42,7 @@ Execute only the assigned card file.
 8. Repair only owned files when verification fails.
 9. Retry verification at most twice after repairs.
 10. Stop after two failed repair attempts.
-11. Do not commit, push, or edit ledgers.
+11. Do not edit ledgers.
 
 Return the target path, before and after line counts, verification command, exit status, and unresolved failures.
 Report an explicit noop with reasons when no exact equivalent exists. Do not force equivalence.

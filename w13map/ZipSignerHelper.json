@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/ZipSignerHelper.java",
+ "lines": 46,
+ "members": [
+  {
+   "name": "ZipSignerHelper",
+   "mods": "",
+   "type": "private",
+   "start": 22,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "requireZipSigner",
+   "mods": "static",
+   "type": "SigningKey",
+   "start": 24,
+   "end": 45,
+   "doc": ""
+  }
+ ],
+ "sha": "da1729d1754e"
+}

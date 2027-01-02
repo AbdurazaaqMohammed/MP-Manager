@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.settings;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.domain.settings.BarCardRules;
 
 /**
  * Behavior tests for BarCardRules. Each test covers a domain scenario:

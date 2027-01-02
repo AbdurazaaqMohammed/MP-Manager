@@ -10,6 +10,7 @@ import org.junit.Test;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import io.github.abdu.re.apk.deepopt.AbiFilter;
 
 /**
  * Unit tests for AbiFilter architecture discovery and pruning heuristics.

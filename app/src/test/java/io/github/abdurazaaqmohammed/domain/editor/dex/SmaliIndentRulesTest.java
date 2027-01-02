@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.dex.SmaliIndentRules;
 
 public class SmaliIndentRulesTest {
     private final SmaliIndentRules r = SmaliIndentRules.defaultInstance;

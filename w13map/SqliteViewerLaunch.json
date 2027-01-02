@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerLaunch.java",
+ "lines": 103,
+ "members": [
+  {
+   "name": "SqliteViewerLaunch",
+   "mods": "",
+   "type": "private",
+   "start": 16,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "showSchema",
+   "mods": "static",
+   "type": "void",
+   "start": 19,
+   "end": 26,
+   "doc": ""
+  },
+  {
+   "name": "openNamedTable",
+   "mods": "static",
+   "type": "void",
+   "start": 28,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "openConsole",
+   "mods": "static",
+   "type": "void",
+   "start": 54,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "reloadTables",
+   "mods": "static",
+   "type": "void",
+   "start": 64,
+   "end": 102,
+   "doc": ""
+  }
+ ],
+ "sha": "4319d2b84a51"
+}

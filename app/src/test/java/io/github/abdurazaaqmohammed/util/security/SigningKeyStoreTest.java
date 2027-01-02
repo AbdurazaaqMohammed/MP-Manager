@@ -16,6 +16,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.util.security.AesGcmSecretCodec;
+import io.github.abdu.util.security.Credential;
+import io.github.abdu.util.security.CredentialVault;
+import io.github.abdu.util.security.SigningKeyStore;
 
 public class SigningKeyStoreTest {
 

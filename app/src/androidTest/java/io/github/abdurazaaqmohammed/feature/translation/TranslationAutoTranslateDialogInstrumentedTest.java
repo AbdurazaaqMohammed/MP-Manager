@@ -36,23 +36,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.editor.core.EditorLongPressHints;
+import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
+import io.github.abdu.ui.editor.dex.utils.AutoTranslateClient;
+import io.github.abdu.domain.translation.SavedDictionaryHelper;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode auto-translate dialogs (Wave E, guarded modder tree, two
  * related dialogs): the confirm dialog and the non-cancelable progress
  * dialog, now built through {@code BaseDialog} via
- * {@code DialogUtil.showHorizontal} with explicit app-font chrome
+ * {@code DialogUtil.showStyled} with explicit app-font chrome
  * ({@code applyChrome}, plus {@code AppFont} on the progress text created
  * with the dialog context), preserving the target/scope computation, the
  * Start / Service options / Cancel listeners, the progress-view padding
@@ -200,7 +200,7 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
                 BuiltInThemes.BLACK_ID}) {
             setAutoTranslateServicePrefs();
             openHost(theme);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertEquals("Loaded count", 30, n);
 
             View dialog = openAutoConfirm();
@@ -249,7 +249,7 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
             assertButton48(dialog, android.R.id.button3);
             assertButton48(dialog, android.R.id.button2);
 
-            clickButton(dialog, android.R.id.button2);
+            clickButton(instrumentation, dialog, android.R.id.button2);
             awaitDetached(dialog);
             pollSubtitleExact("0/30", 10_000);
 
@@ -262,7 +262,7 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
         byte[] bigBefore = Files.readAllBytes(bigDictFile.toPath());
         setAutoTranslateServicePrefs();
         openHost(BuiltInThemes.DARK_ID);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
         assertEquals("Loaded count", 30, n);
         assertEquals("Subtitle before run", "0/30", captureSubtitleOnMain());
 
@@ -270,19 +270,19 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
         // confirm, the service dialog opens, and its Cancel dismisses it
         // without saving or running anything (subtitle stays 0/30).
         View confirm = openAutoConfirm();
-        clickButton(confirm, android.R.id.button3);
+        clickButton(instrumentation, confirm, android.R.id.button3);
         awaitDetached(confirm);
         View service = pollByTitle(
                 host.getString(R.string.translation_service_options), 15_000);
         assertNotNull("Service options dialog shown", service);
-        clickButton(service, android.R.id.button2);
+        clickButton(instrumentation, service, android.R.id.button2);
         awaitDetached(service);
         assertEquals("No run started from the cancelled service chain",
                 "0/30", captureSubtitleOnMain());
 
         // Check the completed translations. The component test controls progress lifetime.
         View confirmAgain = openAutoConfirm();
-        clickButton(confirmAgain, android.R.id.button1);
+        clickButton(instrumentation, confirmAgain, android.R.id.button1);
         pollSubtitleExact("30/30", 30_000);
 
         // The retained dictionary translations survive recreation.
@@ -349,31 +349,6 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
         return dialog;
     }
 
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
-    }
-
     private String captureSubtitleOnMain() throws Exception {
         String[] captured = {null};
         instrumentation.runOnMainSync(() -> {
@@ -413,15 +388,6 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
         return null;
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] tall = {false};
@@ -437,21 +403,9 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertTrue("Dialog dismissed", !root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private void assertAppFont(TextView view, String role) {
@@ -518,15 +472,6 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private static void deleteTree(File directory) {
-        if (directory == null || !directory.exists()) return;
-        File[] children = directory.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        directory.delete();
     }
 
     private String shellRead(String command) throws Exception {

@@ -4,7 +4,7 @@ Status: plan only. No work starts from this file alone. Each item lands as
 its own PR with tests.
 
 Related: `docs/REDUNDANCY_REDUCTION_PLAN.md` slice 6.
-`docs/MODULE_SPLIT_PLAN.md` records the module targets this plan unblocks.
+`docs/COMPLETED_PLANS.md` records the module split that this plan unblocks.
 
 ## 1. Problem
 

@@ -21,8 +21,8 @@ import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 
-import io.github.abdurazaaqmohammed.feature.reader.pack.TextCacheRepositoryImpl;
-import io.github.abdurazaaqmohammed.domain.reader.pack.TextCacheRepository;
+import io.github.abdu.feature.reader.pack.TextCacheRepositoryImpl;
+import io.github.abdu.domain.reader.pack.TextCacheRepository;
 
 /**
  * Boundary contract tests for {@link TextCacheRepositoryImpl} via its pure File constructor.

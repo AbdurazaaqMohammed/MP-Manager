@@ -1,0 +1,231 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/MainPaneStateOps.java",
+ "lines": 390,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 33,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "paneFilesAdapter",
+   "mods": "",
+   "type": "MainFilesArrayAdapter",
+   "start": 39,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "startSamePanePaste",
+   "mods": "public",
+   "type": "void",
+   "start": 46,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "refreshAllPanes",
+   "mods": "",
+   "type": "void",
+   "start": 53,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "setCurrentFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 63,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "updateFolderCount",
+   "mods": "",
+   "type": "void",
+   "start": 105,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "setCurrentPane",
+   "mods": "public",
+   "type": "void",
+   "start": 121,
+   "end": 155,
+   "doc": ""
+  },
+  {
+   "name": "setSelectedPane",
+   "mods": "public",
+   "type": "void",
+   "start": 157,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "setCurrentArchiveFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 165,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "setCurrentFolder",
+   "mods": "public",
+   "type": "void",
+   "start": 170,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "capturePaneScroll",
+   "mods": "",
+   "type": "int[]",
+   "start": 196,
+   "end": 209,
+   "doc": ""
+  },
+  {
+   "name": "restorePaneScroll",
+   "mods": "",
+   "type": "void",
+   "start": 211,
+   "end": 232,
+   "doc": ""
+  },
+  {
+   "name": "folderScrollPositions1",
+   "mods": "final",
+   "type": "Map<String, int[]>",
+   "start": 234,
+   "end": 234,
+   "doc": ""
+  },
+  {
+   "name": "folderScrollPositions2",
+   "mods": "final",
+   "type": "Map<String, int[]>",
+   "start": 235,
+   "end": 235,
+   "doc": ""
+  },
+  {
+   "name": "getSavedScrollForLocation",
+   "mods": "",
+   "type": "int[]",
+   "start": 236,
+   "end": 243,
+   "doc": ""
+  },
+  {
+   "name": "isSameLocationInPanes",
+   "mods": "",
+   "type": "boolean",
+   "start": 245,
+   "end": 261,
+   "doc": ""
+  },
+  {
+   "name": "arePanesInSameFolder",
+   "mods": "public",
+   "type": "boolean",
+   "start": 263,
+   "end": 271,
+   "doc": ""
+  },
+  {
+   "name": "unwrapLocalFolder",
+   "mods": "",
+   "type": "File",
+   "start": 273,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "paneFolderIsEditableArchive",
+   "mods": "",
+   "type": "boolean",
+   "start": 285,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "isStagedEditPath",
+   "mods": "",
+   "type": "boolean",
+   "start": 294,
+   "end": 303,
+   "doc": ""
+  },
+  {
+   "name": "isPendingDeleteOrDescendant",
+   "mods": "",
+   "type": "boolean",
+   "start": 305,
+   "end": 316,
+   "doc": ""
+  },
+  {
+   "name": "refreshVisibleFileLists",
+   "mods": "",
+   "type": "void",
+   "start": 318,
+   "end": 333,
+   "doc": ""
+  },
+  {
+   "name": "canonicalPendingKey",
+   "mods": "private",
+   "type": "static String",
+   "start": 335,
+   "end": 342,
+   "doc": ""
+  },
+  {
+   "name": "refreshSidebarAsync",
+   "mods": "public",
+   "type": "void",
+   "start": 344,
+   "end": 349,
+   "doc": ""
+  },
+  {
+   "name": "markInitialPaneLoaded",
+   "mods": "",
+   "type": "void",
+   "start": 351,
+   "end": 354,
+   "doc": ""
+  },
+  {
+   "name": "isNotHidden",
+   "mods": "public",
+   "type": "boolean",
+   "start": 356,
+   "end": 359,
+   "doc": ""
+  },
+  {
+   "name": "isNotHidden",
+   "mods": "public",
+   "type": "boolean",
+   "start": 361,
+   "end": 363,
+   "doc": ""
+  },
+  {
+   "name": "saveCurrentPaneScroll",
+   "mods": "public",
+   "type": "void",
+   "start": 365,
+   "end": 388,
+   "doc": ""
+  }
+ ],
+ "sha": "fd9f105c8b89"
+}

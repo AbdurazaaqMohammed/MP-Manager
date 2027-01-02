@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.reader;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -13,7 +12,9 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdu.domain.reader.core.ReaderFormat;
+import io.github.abdu.feature.reader.ReaderMetadata;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class ReaderMetadataTest {
 
@@ -154,73 +155,5 @@ public class ReaderMetadataTest {
         assertEquals(ReaderFormat.TXT, info.format);
         assertEquals("my notes", info.title);
         assertEquals("", info.author);
-    }
-
-    /** Minimal PalmDB + record0 (264-byte MOBI header) with optional EXTH. */
-    static byte[] buildMobi(boolean withExth) throws Exception {
-        java.io.ByteArrayOutputStream rec0 = new java.io.ByteArrayOutputStream();
-        rec0.write(new byte[16]); // PalmDOC header, filled below
-        byte[] mobiHeader = new byte[264];
-        System.arraycopy("MOBI".getBytes(StandardCharsets.ISO_8859_1), 0, mobiHeader, 0, 4);
-        putU32(mobiHeader, 4, 264);
-        putU32(mobiHeader, 8, 2);
-        putU32(mobiHeader, 12, 1252);
-        putU32(mobiHeader, 20, 6);
-        rec0.write(mobiHeader);
-        if (withExth) {
-            byte[] author = "Mobi Author".getBytes(StandardCharsets.ISO_8859_1);
-            byte[] title = "Mobi Title".getBytes(StandardCharsets.ISO_8859_1);
-            int exthLen = 12 + (8 + author.length) + (8 + title.length);
-            rec0.write("EXTH".getBytes(StandardCharsets.ISO_8859_1));
-            writeU32(rec0, exthLen);
-            writeU32(rec0, 2);
-            writeU32(rec0, 100);
-            writeU32(rec0, 8 + author.length);
-            rec0.write(author);
-            writeU32(rec0, 503);
-            writeU32(rec0, 8 + title.length);
-            rec0.write(title);
-        }
-        byte[] rec0Bytes = rec0.toByteArray();
-        putU16(rec0Bytes, 0, 2);   // compression PalmDOC (irrelevant here)
-        putU32(rec0Bytes, 4, 100); // text length
-        putU16(rec0Bytes, 8, 5);   // text records -> unitCount
-
-        byte[] textRecord = "hello".getBytes(StandardCharsets.ISO_8859_1);
-        int headerSize = 78;
-        int rec0Offset = headerSize + 2 * 8;
-        int rec1Offset = rec0Offset + rec0Bytes.length;
-        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        byte[] header = new byte[headerSize];
-        byte[] name = "Mobi Name".getBytes(StandardCharsets.ISO_8859_1);
-        System.arraycopy(name, 0, header, 0, name.length);
-        putU16(header, 76, 2);
-        out.write(header);
-        writeU32(out, rec0Offset);
-        out.write(new byte[4]);
-        writeU32(out, rec1Offset);
-        out.write(new byte[4]);
-        out.write(rec0Bytes);
-        out.write(textRecord);
-        return out.toByteArray();
-    }
-
-    private static void putU32(byte[] data, int offset, int value) {
-        data[offset] = (byte) (value >> 24);
-        data[offset + 1] = (byte) (value >> 16);
-        data[offset + 2] = (byte) (value >> 8);
-        data[offset + 3] = (byte) value;
-    }
-
-    private static void putU16(byte[] data, int offset, int value) {
-        data[offset] = (byte) (value >> 8);
-        data[offset + 1] = (byte) value;
-    }
-
-    private static void writeU32(java.io.ByteArrayOutputStream out, int value) throws Exception {
-        out.write((value >> 24) & 0xFF);
-        out.write((value >> 16) & 0xFF);
-        out.write((value >> 8) & 0xFF);
-        out.write(value & 0xFF);
     }
 }

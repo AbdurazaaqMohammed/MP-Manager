@@ -1,6 +1,5 @@
 package io.github.ratul.topactivity;
 
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -8,10 +7,7 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.ParcelFileDescriptor;
-import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -22,20 +18,15 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.io.InputStream;
-import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * App.showToast feedback routing: the guarded
@@ -69,14 +60,14 @@ public class AppToastFeedbackInstrumentedTest {
                 .putBoolean("startup_request_root", false)
                 .putBoolean("root_file_ops", false)
                 .commit()));
-        shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         instrumentation.runOnMainSync(AppFont::invalidate);
         host = (MainActivity) instrumentation.startActivitySync(
                 new Intent(context, MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        pollUntil(() -> host.findViewById(R.id.bottomBar) != null, "Bottom bar present");
+        pollUntil(instrumentation, () -> host.findViewById(R.id.bottomBar) != null, "Bottom bar present");
     }
 
     @After public void tearDown() {
@@ -96,7 +87,7 @@ public class AppToastFeedbackInstrumentedTest {
 
     @Test public void showToastOnActivityShowsAnchoredSnackbar() throws Exception {
         instrumentation.runOnMainSync(() -> App.showToast(host, MARKER));
-        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
+        pollUntil(instrumentation, () -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void showToastOnAppContextCompletes() throws Exception {
@@ -114,63 +105,5 @@ public class AppToastFeedbackInstrumentedTest {
             }
         }
         return null;
-    }
-
-    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
-            throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 15_000;
-        while (SystemClock.uptimeMillis() < deadline) {
-            boolean[] ok = {false};
-            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-            if (ok[0]) return;
-            Thread.sleep(120);
-        }
-        boolean[] ok = {false};
-        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
-        assertTrue(what, ok[0]);
-    }
-
-    private static <T extends View> List<T> all(View root, Class<T> type) {
-        List<T> result = new ArrayList<>();
-        if (root == null) return result;
-        if (type.isInstance(root)) result.add(type.cast(root));
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                result.addAll(all(group.getChildAt(i), type));
-            }
-        }
-        return result;
-    }
-
-    private String shellRead(String command) throws Exception {
-        try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
-                .executeShellCommand(command);
-             InputStream input = new ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
-            byte[] buffer = new byte[4096];
-            int read;
-            StringBuilder out = new StringBuilder();
-            while ((read = input.read(buffer)) != -1) {
-                out.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-            }
-            return out.toString().trim();
-        }
-    }
-
-    private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof Boolean flag) edit.putBoolean(entry.getKey(), flag);
-            else if (value instanceof Integer number) edit.putInt(entry.getKey(), number);
-            else if (value instanceof Long number) edit.putLong(entry.getKey(), number);
-            else if (value instanceof Float number) edit.putFloat(entry.getKey(), number);
-            else if (value instanceof String text) edit.putString(entry.getKey(), text);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add(String.valueOf(item));
-                edit.putStringSet(entry.getKey(), strings);
-            }
-        }
-        assertTrue("Preferences restored", edit.commit());
     }
 }

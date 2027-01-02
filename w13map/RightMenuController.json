@@ -1,0 +1,191 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/RightMenuController.java",
+ "lines": 590,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final RightMenuHost",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "fileSearch",
+   "mods": "private",
+   "type": "final FileSearchController",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "sortFilter",
+   "mods": "private",
+   "type": "final SortFilterController",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "rightMenuList",
+   "mods": "private",
+   "type": "RecyclerView",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "adapter",
+   "mods": "private",
+   "type": "RightMenuAdapter",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "touchHelper",
+   "mods": "private",
+   "type": "ItemTouchHelper",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "organizeMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "drawerVisible",
+   "mods": "private",
+   "type": "boolean",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "activeDragType",
+   "mods": "private",
+   "type": "RightMenuAdapter.EntryType",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "RightMenuController",
+   "mods": "",
+   "type": "public",
+   "start": 69,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 77,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "void",
+   "start": 82,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "hostContext",
+   "mods": "private",
+   "type": "Context",
+   "start": 86,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "ensureListSetup",
+   "mods": "private",
+   "type": "boolean",
+   "start": 90,
+   "end": 211,
+   "doc": ""
+  },
+  {
+   "name": "attachTouchHelper",
+   "mods": "private",
+   "type": "void",
+   "start": 213,
+   "end": 293,
+   "doc": ""
+  },
+  {
+   "name": "setOrganizeMode",
+   "mods": "private",
+   "type": "void",
+   "start": 295,
+   "end": 311,
+   "doc": ""
+  },
+  {
+   "name": "exitOrganizeModeIfActive",
+   "mods": "public",
+   "type": "void",
+   "start": 313,
+   "end": 317,
+   "doc": ""
+  },
+  {
+   "name": "setDrawerVisible",
+   "mods": "public",
+   "type": "void",
+   "start": 319,
+   "end": 325,
+   "doc": ""
+  },
+  {
+   "name": "updateHeaderButtons",
+   "mods": "private",
+   "type": "void",
+   "start": 327,
+   "end": 359,
+   "doc": ""
+  },
+  {
+   "name": "showResetConfirmDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 361,
+   "end": 371,
+   "doc": ""
+  },
+  {
+   "name": "build",
+   "mods": "public",
+   "type": "void",
+   "start": 374,
+   "end": 421,
+   "doc": ""
+  },
+  {
+   "name": "executeAction",
+   "mods": "public",
+   "type": "boolean",
+   "start": 424,
+   "end": 580,
+   "doc": ""
+  },
+  {
+   "name": "toggleHiddenPref",
+   "mods": "private",
+   "type": "void",
+   "start": 582,
+   "end": 589,
+   "doc": ""
+  }
+ ],
+ "sha": "1a921a86af3b"
+}

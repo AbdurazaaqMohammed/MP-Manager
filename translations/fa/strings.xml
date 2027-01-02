@@ -186,7 +186,6 @@
     <string name="arsc_enter_search">متن جستجو را وارد کنید</string>
     <string name="arsc_functions">توابع ARSC</string>
     <string name="arsc_goto_id">رفتن به شناسه</string>
-    <string name="arsc_hex_hint">مثال. 7f0b0015</string>
     <string name="arsc_invalid_value">مقدار نامعتبر برای %1$s</string>
     <string name="arsc_loading_short">در حال بارگذاری…</string>
     <string name="arsc_more">بیشتر</string>
@@ -1673,7 +1672,6 @@
     <string name="recycle_bin_emptied">سطل بازیافت خالی شد</string>
     <string name="recycle_bin_location">مکان سطل بازیافت</string>
     
-    <string name="recycle_bin_options">گزینه‌های سطل بازیافت</string>
     <string name="recycle_bin_purged_x">سطل بازیافت: %1$d مورد منقضی حذف شد</string>
     <string name="recycle_bin_reason_delete">حذف‌شده</string>
     <string name="recycle_bin_reason_overwrite">بازنویسی‌شده</string>
@@ -3197,8 +3195,6 @@
     <string name="checking_for_update">در حال بررسی برای به روز رسانی</string>
     <string name="inspect_unavailable">بازرس چیدمان در دسترس نیست. سرویس دسترس‌پذیری را فعال کنید، سپس دوباره امتحان کنید.</string>
     <string name="restart_required">راه اندازی مجدد لازم است</string>
-    <string name="running">در حال اجرا</string>
-    <string name="stopped">متوقف</string>
     <string name="apk_compare_sha256">SHA-256 %1$s</string>
     <string name="apk_compare_signer_subject">امضا شده توسط %1$s</string>
     <string name="apk_compare_installed_signer">نسخه نصب شده با امضای %1$s</string>
@@ -3300,8 +3296,6 @@
     <string name="arsc_translation_applied">%1$d تغییر رشته اعمال شد</string>
     <string name="shared_entry_other_profile">از نمایه دیگری به اشتراک گذاشته شد</string>
     <string name="shared_entry_other_profile_hint">این فایل در نمایه دیگری (به عنوان مثال نمایه کاری) است، بنابراین نمی توان آن را در اینجا قرار داد. از Save to folder برای کپی کردن آن استفاده کنید.</string>
-    <string name="storage_testing_rw">تست خواندن + نوشتن ریشه</string>
-    <string name="storage_roundtrip_done">رفت و برگشت انجام شد</string>
     <string name="dex_need_two_to_merge">برای ادغام حداقل به ۲ پرونده dex نیاز است</string>
     <string name="dex_anti_confuse_noop">Anti Confuse: هیچ آشغال گیج کننده ای یافت نشد - dex بدون تغییر باقی ماند (%1$d روش اسکن شد، 0 بار حذف شد)</string>
     <string name="framework_download_title">منابع فریمورک را دانلود کنید</string>
@@ -3506,7 +3500,6 @@
     <string name="log_inject_running">در حال تزریق گزارش‌ها به %1$s…</string>
     <string name="log_inject_done">%1$s: %2$d روش در %3$d کلاس. برنامه را اجرا کنید و logcat را با MP/ فیلتر کنید.</string>
     <string name="log_inject_unsigned">خروجی بدون امضا است (پچ کردن امضای اصلی را باطل می کند) - قبل از نصب آن را امضا کنید.</string>
-    <string name="renamed">تغییر نام داد</string>
     <string name="failed">شکست خورد</string>
     <string name="il2cpp_dump_title">دامپر زمان اجرا IL2CPP</string>
     <string name="il2cpp_dump_desc">libil2cppdumper.so را به این APK تزریق می کند و آن را از برنامه اولیه استاتیک کلاس برنامه بارگیری می کند. هنگامی که برنامه وصله‌شده اجرا می‌شود، منتظر می‌ماند تا زمان اجرا Unity IL2CPP مقداردهی شود، سپس یک Dump مانند C# از هر نوع مدیریت شده (dump.cs) به اضافه اسکریپت‌های IDA/Ghidra (script.json) می‌نویسد. بدون قلاب کردن، بدون نیاز به روت روی هدف.</string>
@@ -4019,7 +4012,6 @@
     <string name="enter">وارد کنید</string>
     <string name="password_saved_for_session">رمز عبور برای این جلسه ذخیره شد</string>
     <string name="open_in_pane">در پنجره باز کنید</string>
-    <string name="recycle_bin_purge_expired">پاکسازی اکنون منقضی شده است</string>
     <string name="shortcut_expand_right_menu">منوی سمت راست را باز کنید</string>
     <string name="shortcut_expand_left_menu">منوی سمت چپ را باز کنید</string>
     <string name="bottom_bar_cat_right">منوی سمت راست</string>

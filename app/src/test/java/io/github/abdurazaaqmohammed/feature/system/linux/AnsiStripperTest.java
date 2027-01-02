@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.system.linux;
 
-import io.github.abdurazaaqmohammed.domain.system.linux.TerminalTranscript;
+import io.github.abdu.domain.system.linux.TerminalTranscript;
 import org.junit.Test;
 import static org.junit.Assert.*;
+import io.github.abdu.feature.system.linux.AnsiStripper;
 
 public class AnsiStripperTest {
     @Test public void eraseSequencesAndNulUseTranscriptRules() {

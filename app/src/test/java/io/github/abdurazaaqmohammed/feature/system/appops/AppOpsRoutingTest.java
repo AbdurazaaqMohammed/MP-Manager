@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import io.github.abdu.domain.tools.appops.AppOpsChannelRules;
+
 /**
  * JVM coverage of AppOps elevated routing: routing matches the privilege
  * kind a command needs against the capability each channel holds, not a
@@ -17,25 +19,25 @@ import org.junit.Test;
  */
 public class AppOpsRoutingTest {
 
-    private static AppOpsEngine.ElevatedChannel resolve(
+    private static AppOpsChannelRules.ElevatedChannel resolve(
             boolean rootEnabled, boolean rootAvailable,
             boolean dhizukuEnabled, boolean dhizukuGranted,
             boolean shizukuEnabled, boolean shizukuReady) {
         StringBuilder reason = new StringBuilder();
-        return AppOpsEngine.resolveElevatedChannel(
-                AppOpsEngine.CommandKind.SHELL,
+        return AppOpsChannelRules.resolveElevatedChannel(
+                AppOpsChannelRules.CommandKind.SHELL,
                 rootEnabled, rootAvailable,
                 dhizukuEnabled, dhizukuGranted,
                 shizukuEnabled, shizukuReady, reason);
     }
 
-    private static AppOpsEngine.ElevatedChannel resolveRootOnly(
+    private static AppOpsChannelRules.ElevatedChannel resolveRootOnly(
             boolean rootEnabled, boolean rootAvailable,
             boolean dhizukuEnabled, boolean dhizukuGranted,
             boolean shizukuEnabled, boolean shizukuReady) {
         StringBuilder reason = new StringBuilder();
-        return AppOpsEngine.resolveElevatedChannel(
-                AppOpsEngine.CommandKind.ROOT_ONLY,
+        return AppOpsChannelRules.resolveElevatedChannel(
+                AppOpsChannelRules.CommandKind.ROOT_ONLY,
                 rootEnabled, rootAvailable,
                 dhizukuEnabled, dhizukuGranted,
                 shizukuEnabled, shizukuReady, reason);
@@ -43,9 +45,9 @@ public class AppOpsRoutingTest {
 
     @Test
     public void rootWinsWhenAvailableForShellCommands() {
-        assertEquals(AppOpsEngine.ElevatedChannel.ROOT,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.ROOT,
                 resolve(true, true, true, true, true, true));
-        assertEquals(AppOpsEngine.ElevatedChannel.ROOT,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.ROOT,
                 resolve(true, true, false, false, false, false));
     }
 
@@ -53,19 +55,19 @@ public class AppOpsRoutingTest {
     public void shizukuBeatsDhizukuForShellCommands() {
         // The user's case: no root, Dhizuku enabled+granted, Shizuku
         // available — the shell command must go to Shizuku, not Dhizuku.
-        assertEquals(AppOpsEngine.ElevatedChannel.SHIZUKU,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.SHIZUKU,
                 resolve(false, false, true, true, true, true));
         // Dhizuku disabled changes nothing for shell commands.
-        assertEquals(AppOpsEngine.ElevatedChannel.SHIZUKU,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.SHIZUKU,
                 resolve(false, false, false, false, true, true));
     }
 
     @Test
     public void dhizukuIsShellLastResortWithReason() {
         StringBuilder reason = new StringBuilder();
-        assertEquals(AppOpsEngine.ElevatedChannel.DHIZUKU,
-                AppOpsEngine.resolveElevatedChannel(
-                        AppOpsEngine.CommandKind.SHELL,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.DHIZUKU,
+                AppOpsChannelRules.resolveElevatedChannel(
+                        AppOpsChannelRules.CommandKind.SHELL,
                         false, false, true, true, false, false, reason));
         assertTrue(reason.length() > 0);
         assertTrue(reason.toString().contains("Dhizuku"));
@@ -73,49 +75,63 @@ public class AppOpsRoutingTest {
 
     @Test
     public void rootOnlyCommandsNeverUseShizukuOrDhizuku() {
-        assertEquals(AppOpsEngine.ElevatedChannel.ROOT,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.ROOT,
                 resolveRootOnly(true, true, true, true, true, true));
-        assertEquals(AppOpsEngine.ElevatedChannel.NONE,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.NONE,
                 resolveRootOnly(false, false, true, true, true, true));
+        // Bake case 18: no channel at all for a root-only command.
+        assertEquals(AppOpsChannelRules.ElevatedChannel.NONE,
+                resolveRootOnly(false, false, false, false, false, false));
     }
 
     @Test
     public void noneForShellWhenNoCapableChannelAndReasonExplains() {
         StringBuilder reason = new StringBuilder();
-        assertEquals(AppOpsEngine.ElevatedChannel.NONE,
-                AppOpsEngine.resolveElevatedChannel(
-                        AppOpsEngine.CommandKind.SHELL,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.NONE,
+                AppOpsChannelRules.resolveElevatedChannel(
+                        AppOpsChannelRules.CommandKind.SHELL,
                         false, false, false, false, false, false, reason));
         assertTrue(reason.toString().contains("root or Shizuku"));
     }
 
     @Test
     public void enabledButUnavailableRootYieldsToShizuku() {
-        assertEquals(AppOpsEngine.ElevatedChannel.SHIZUKU,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.SHIZUKU,
                 resolve(true, false, true, true, true, true));
-        assertEquals(AppOpsEngine.ElevatedChannel.SHIZUKU,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.SHIZUKU,
                 resolve(true, false, false, false, true, true));
     }
 
     @Test
     public void availableButDisabledChannelsNeverWin() {
         // Availability without the user's channel switch on is not routing.
-        assertEquals(AppOpsEngine.ElevatedChannel.SHIZUKU,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.SHIZUKU,
                 resolve(false, true, true, true, true, true));
-        assertEquals(AppOpsEngine.ElevatedChannel.NONE,
+        assertEquals(AppOpsChannelRules.ElevatedChannel.NONE,
                 resolveRootOnly(false, true, true, true, true, true));
     }
 
     @Test
+    public void readyButDisabledChannelNeverWins() {
+        // Bake case 20: Shizuku is ready, but its switch is off.
+        StringBuilder reason = new StringBuilder();
+        assertEquals(AppOpsChannelRules.ElevatedChannel.NONE,
+                AppOpsChannelRules.resolveElevatedChannel(
+                        AppOpsChannelRules.CommandKind.SHELL,
+                        false, false, false, false, false, true, reason));
+        assertTrue(reason.toString().contains("root or Shizuku"));
+    }
+
+    @Test
     public void channelSupportsKindMirrorsResolve() {
-        assertTrue(AppOpsEngine.channelSupportsKind(
-                AppOpsEngine.CommandKind.SHELL,
+        assertTrue(AppOpsChannelRules.channelSupportsKind(
+                AppOpsChannelRules.CommandKind.SHELL,
                 false, false, true, true, true, true));
-        assertFalse(AppOpsEngine.channelSupportsKind(
-                AppOpsEngine.CommandKind.ROOT_ONLY,
+        assertFalse(AppOpsChannelRules.channelSupportsKind(
+                AppOpsChannelRules.CommandKind.ROOT_ONLY,
                 false, false, true, true, true, true));
-        assertFalse(AppOpsEngine.channelSupportsKind(
-                AppOpsEngine.CommandKind.SHELL,
+        assertFalse(AppOpsChannelRules.channelSupportsKind(
+                AppOpsChannelRules.CommandKind.SHELL,
                 false, false, false, false, false, false));
     }
 }

@@ -1,0 +1,15 @@
+package io.github.abdu.domain.editor.organizer;
+
+import java.util.List;
+
+public interface OrganizerConditionMatcher {
+    String DEFAULT_CATEGORY = "ALL";
+    List<String> tokens(String raw);
+    boolean isValidPattern(String pattern);
+    boolean matchesKeywords(String keyword, String fileName);
+    boolean matchesExcludeKeywords(String excludeKeyword, String fileName);
+    boolean matchesPattern(String pattern, String fileName);
+    boolean matchesGlob(String glob, String fileName);
+    boolean globMatch(String pattern, String value);
+    String categoryForPattern(String pattern, String[] categoryNames, String[] categoryPatterns, String defaultCategory);
+}

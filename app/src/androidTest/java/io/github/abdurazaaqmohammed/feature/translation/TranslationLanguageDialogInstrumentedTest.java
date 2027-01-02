@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import android.app.Instrumentation;
 import android.content.Context;
@@ -39,15 +38,15 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
-import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
+import io.github.abdu.ui.common.theme.BuiltInThemes;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.editor.core.EditorLongPressHints;
+import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
 
 /**
  * TranslationMode language dialog (Wave E, guarded modder tree, one dialog
@@ -128,7 +127,7 @@ public class TranslationLanguageDialogInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue(translationPrefs.edit()
                 .remove("translation_filter_non_translatable")
                 .remove("translation_last_filter").commit()));
-        resetFixture();
+        resetFixture(fixtureDir, fixtureFile, fixtureJson);
     }
 
     @After public void tearDown() throws Exception {
@@ -166,7 +165,7 @@ public class TranslationLanguageDialogInstrumentedTest {
             // Fresh activity per theme: the retained view state is
             // per-activity, so a new launch resets the language field to "en".
             openHost(theme);
-            int n = pollLoaded();
+            int n = pollLoaded(host, instrumentation);
             assertEquals("Loaded count", 30, n);
             View dialog = openLanguage();
             instrumentation.runOnMainSync(() -> {
@@ -193,33 +192,33 @@ public class TranslationLanguageDialogInstrumentedTest {
             assertButton48(dialog, android.R.id.button2);
 
             setFieldText(dialog, R.string.translation_language_hint, "fr");
-            clickButton(dialog, android.R.id.button1);
+            clickButton(instrumentation, dialog, android.R.id.button1);
             awaitDetached(dialog);
 
             View reopened = openLanguage();
             assertLanguageText(reopened, "fr");
 
             setFieldText(reopened, R.string.translation_language_hint, "de");
-            clickButton(reopened, android.R.id.button2);
+            clickButton(instrumentation, reopened, android.R.id.button2);
             awaitDetached(reopened);
 
             reopened = openLanguage();
             assertLanguageText(reopened, "fr");
 
             setFieldText(reopened, R.string.translation_language_hint, "");
-            clickButton(reopened, android.R.id.button1);
+            clickButton(instrumentation, reopened, android.R.id.button1);
             awaitDetached(reopened);
 
             reopened = openLanguage();
             assertLanguageText(reopened, "en");
 
             setFieldText(reopened, R.string.translation_language_hint, "  pt  ");
-            clickButton(reopened, android.R.id.button1);
+            clickButton(instrumentation, reopened, android.R.id.button1);
             awaitDetached(reopened);
 
             reopened = openLanguage();
             assertLanguageText(reopened, "pt");
-            clickButton(reopened, android.R.id.button2);
+            clickButton(instrumentation, reopened, android.R.id.button2);
             awaitDetached(reopened);
             closeHost();
             assertTrue("Fixture JSON bytes unchanged for " + theme,
@@ -232,13 +231,13 @@ public class TranslationLanguageDialogInstrumentedTest {
     @Test public void languageRestoredAcrossRecreation() throws Exception {
         byte[] fixtureBefore = Files.readAllBytes(fixtureFile.toPath());
         openHost(BuiltInThemes.DARK_ID);
-        int n = pollLoaded();
+        int n = pollLoaded(host, instrumentation);
         assertEquals("Loaded count", 30, n);
 
         View dialog = openLanguage();
         assertLanguageText(dialog, "en");
         setFieldText(dialog, R.string.translation_language_hint, "es");
-        clickButton(dialog, android.R.id.button1);
+        clickButton(instrumentation, dialog, android.R.id.button1);
         awaitDetached(dialog);
 
         Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
@@ -258,12 +257,12 @@ public class TranslationLanguageDialogInstrumentedTest {
         // Retained translations are empty, so the restored subtitle is the
         // plain "0/N" pollLoaded waits for, and applyLoadedStrings has
         // already restored retainedView.language by then.
-        int restoredCount = pollLoaded();
+        int restoredCount = pollLoaded(host, instrumentation);
         assertEquals("Loaded count after recreation", 30, restoredCount);
 
         View reopened = openLanguage();
         assertLanguageText(reopened, "es");
-        clickButton(reopened, android.R.id.button2);
+        clickButton(instrumentation, reopened, android.R.id.button2);
         awaitDetached(reopened);
         closeHost();
         assertTrue("Fixture JSON bytes unchanged (language only mutates the "
@@ -288,31 +287,6 @@ public class TranslationLanguageDialogInstrumentedTest {
             instrumentation.waitForIdleSync();
         }
         host = null;
-    }
-
-    private int pollLoaded() throws Exception {
-        Pattern pattern = Pattern.compile("^0/(\\d+)$");
-        long deadline = SystemClock.uptimeMillis() + 30_000;
-        int[] found = {-1};
-        String[] last = {null};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> {
-                found[0] = -1;
-                CharSequence subtitle = null;
-                if (host != null && host.getSupportActionBar() != null) {
-                    subtitle = host.getSupportActionBar().getSubtitle();
-                }
-                last[0] = subtitle == null ? null : subtitle.toString().trim();
-                if (last[0] != null) {
-                    Matcher matcher = pattern.matcher(last[0]);
-                    if (matcher.matches()) found[0] = Integer.parseInt(matcher.group(1));
-                }
-            });
-            if (found[0] > 0) return found[0];
-            Thread.sleep(200);
-        }
-        fail("Timed out waiting for loaded subtitle 0/N; last=" + last[0]);
-        return -1;
     }
 
     private View openLanguage() throws Exception {
@@ -356,15 +330,6 @@ public class TranslationLanguageDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void clickButton(View dialog, int id) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            View button = dialog.findViewById(id);
-            assertNotNull("Button present: " + id, button);
-            assertTrue("Button click handled: " + id, button.performClick());
-        });
-        instrumentation.waitForIdleSync();
-    }
-
     private void assertButton48(View dialog, int id) throws Exception {
         long deadline = SystemClock.uptimeMillis() + 10_000;
         boolean[] tall = {false};
@@ -380,21 +345,9 @@ public class TranslationLanguageDialogInstrumentedTest {
     }
 
     private void awaitDetached(View root) throws Exception {
-        if (!pollDetached(root, 10_000)) {
+        if (!pollDetached(instrumentation, root, 10_000)) {
             assertFalse("Dialog dismissed", root.isAttachedToWindow());
         }
-    }
-
-    private boolean pollDetached(View root, long timeoutMs) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return true;
-            Thread.sleep(50);
-        }
-        instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-        return !attached[0];
     }
 
     private TextInputLayout fieldByHint(View root, int hintRes) {
@@ -412,11 +365,6 @@ public class TranslationLanguageDialogInstrumentedTest {
         int style = actual == null ? Typeface.NORMAL : actual.getStyle();
         assertEquals("App font applied to " + role,
                 Typeface.create(font, style), actual);
-    }
-
-    private void resetFixture() throws Exception {
-        if (!fixtureDir.isDirectory()) Files.createDirectories(fixtureDir.toPath());
-        Files.write(fixtureFile.toPath(), fixtureJson.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String buildFixtureJson() {
@@ -452,15 +400,6 @@ public class TranslationLanguageDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private static void deleteTree(File directory) {
-        if (directory == null || !directory.exists()) return;
-        File[] children = directory.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        directory.delete();
     }
 
     private String shellRead(String command) throws Exception {

@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorAppListOps.java",
+ "lines": 209,
+ "members": [
+  {
+   "name": "reloadListView",
+   "mods": "static",
+   "type": "void",
+   "start": 26,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "buildComparator",
+   "mods": "static",
+   "type": "Comparator<PackageDetails>",
+   "start": 29,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "paintCachedApps",
+   "mods": "static",
+   "type": "void",
+   "start": 37,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "appInfosFromDetails",
+   "mods": "static",
+   "type": "List<PackageDetails>",
+   "start": 70,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "loadApps",
+   "mods": "static",
+   "type": "void",
+   "start": 79,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "refreshApps",
+   "mods": "static",
+   "type": "void",
+   "start": 175,
+   "end": 179,
+   "doc": ""
+  },
+  {
+   "name": "loadInstallPackages",
+   "mods": "static",
+   "type": "void",
+   "start": 180,
+   "end": 208,
+   "doc": ""
+  }
+ ],
+ "sha": "ad384bdb4ba9"
+}

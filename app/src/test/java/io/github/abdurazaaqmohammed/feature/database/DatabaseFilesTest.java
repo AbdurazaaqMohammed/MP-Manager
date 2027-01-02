@@ -13,12 +13,14 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Map;
 import java.util.TreeMap;
+
+import io.github.abdu.domain.database.DatabaseTree;
+import io.github.abdu.feature.database.DatabaseFiles;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Transactional directory-save regressions: injected rename, copy and hash
@@ -38,7 +40,7 @@ public class DatabaseFilesTest {
 
     @Before
     public void setUp() throws Exception {
-        DatabaseFiles.ops = DatabaseFiles.REAL_OPS;
+        DatabaseTree.ops = DatabaseTree.REAL_OPS;
         root = folder.getRoot();
         target = new File(root, "dbdir");
         working = new File(root, "dbdir-work");
@@ -56,7 +58,7 @@ public class DatabaseFilesTest {
 
     @After
     public void tearDown() {
-        DatabaseFiles.ops = DatabaseFiles.REAL_OPS;
+        DatabaseTree.ops = DatabaseTree.REAL_OPS;
     }
 
     // ------------------------------------------------------------ happy paths
@@ -98,7 +100,7 @@ public class DatabaseFilesTest {
     public void renameRefusedInPlaceSaveSucceedsFromSnapshot() throws Exception {
         FakeOps ops = new FakeOps(target);
         ops.refuseAllRenames = true;
-        DatabaseFiles.ops = ops;
+        DatabaseTree.ops = ops;
 
         DatabaseFiles.saveDirectory(null, working, target.getAbsolutePath(), false);
 
@@ -119,7 +121,7 @@ public class DatabaseFilesTest {
         // later calls report a bogus digest, so the landed tree fails
         // verification exactly as a corrupted write would.
         ops.bogusTargetHashFromCall = 2;
-        DatabaseFiles.ops = ops;
+        DatabaseTree.ops = ops;
 
         try {
             DatabaseFiles.saveDirectory(null, working, target.getAbsolutePath(), false);
@@ -138,7 +140,7 @@ public class DatabaseFilesTest {
         ops.refuseAllRenames = true;
         ops.failTargetCopiesFrom = 2; // first forward copy lands, the rest fail
         ops.failTargetCopiesUntil = 2; // ...but the rollback copy-back succeeds
-        DatabaseFiles.ops = ops;
+        DatabaseTree.ops = ops;
 
         try {
             DatabaseFiles.saveDirectory(null, working, target.getAbsolutePath(), false);
@@ -159,7 +161,7 @@ public class DatabaseFilesTest {
         FakeOps ops = new FakeOps(target);
         ops.refuseAllRenames = true;
         ops.failTargetCopiesFrom = 2; // every later copy into the target fails
-        DatabaseFiles.ops = ops;
+        DatabaseTree.ops = ops;
 
         File previous = new File(root, ".dbdir.mpold");
         try {
@@ -173,7 +175,7 @@ public class DatabaseFilesTest {
         assertFalse("partial target removed", target.exists());
         assertFalse(new File(root, ".dbdir.mpsave").exists());
 
-        DatabaseFiles.ops = DatabaseFiles.REAL_OPS;
+        DatabaseTree.ops = DatabaseTree.REAL_OPS;
         DatabaseFiles.recoverInterrupted(target);
         assertTreeEquals(originalTree, target);
         assertFalse(previous.exists());
@@ -186,7 +188,7 @@ public class DatabaseFilesTest {
         ops.refuseStagingRenameToTarget = true;
         ops.failTargetCopiesFrom = 1;
         ops.failTargetCopiesUntil = 1;
-        DatabaseFiles.ops = ops;
+        DatabaseTree.ops = ops;
 
         try {
             DatabaseFiles.saveDirectory(null, working, target.getAbsolutePath(), false);
@@ -203,7 +205,7 @@ public class DatabaseFilesTest {
     public void stagingRenameRefusedFallsBackToCopy() throws Exception {
         FakeOps ops = new FakeOps(target);
         ops.refuseStagingRenameToTarget = true;
-        DatabaseFiles.ops = ops;
+        DatabaseTree.ops = ops;
 
         DatabaseFiles.saveDirectory(null, working, target.getAbsolutePath(), false);
 
@@ -216,7 +218,7 @@ public class DatabaseFilesTest {
     public void stagingCopyFailureLeavesTargetUntouched() throws Exception {
         FakeOps ops = new FakeOps(target);
         ops.failStagingCopies = true;
-        DatabaseFiles.ops = ops;
+        DatabaseTree.ops = ops;
 
         try {
             DatabaseFiles.saveDirectory(null, working, target.getAbsolutePath(), false);
@@ -320,18 +322,40 @@ public class DatabaseFilesTest {
         assertSentinelIntact(outside);
     }
 
+    // -------------------------------------------------- recovery (bake case 17)
+
+    @Test
+    public void recoveryWithoutPreviousClearsStages() throws Exception {
+        File staging = new File(root, ".dbdir.mpsave");
+        File restore = new File(root, ".dbdir.mprestore");
+        writeTree(staging, editedTree);
+        writeTree(restore, editedTree);
+
+        DatabaseTree.recoverInterrupted(target);
+
+        assertFalse(staging.exists());
+        assertFalse(restore.exists());
+        assertTreeEquals(originalTree, target);
+    }
+
+    // --------------------------------------------- isSymbolicLink (bake case 18)
+
+    @Test
+    public void nullFalseAndRealLinkTrue() throws Exception {
+        File outside = outsideWithSentinel();
+        File link = new File(root, "is-link");
+        createSymlink(link, outside);
+
+        assertFalse(DatabaseTree.isSymbolicLink(null));
+        assertTrue(DatabaseTree.isSymbolicLink(link));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private File outsideWithSentinel() throws Exception {
         File outside = new File(root, "outside");
         writeTree(outside, tree("sentinel.txt", "do not delete"));
         return outside;
-    }
-
-    private static void assertSentinelIntact(File outside) throws Exception {
-        File sentinel = new File(outside, "sentinel.txt");
-        assertTrue("outside sentinel still present", sentinel.isFile());
-        assertEquals("do not delete", readText(sentinel));
     }
 
     private static void createSymlink(File link, File target) throws Exception {
@@ -347,23 +371,6 @@ public class DatabaseFilesTest {
                 || DatabaseFiles.isSymbolicLink(new File(root, ".dbdir.mpsave")));
         assertFalse(new File(root, ".dbdir.mpold").exists()
                 || DatabaseFiles.isSymbolicLink(new File(root, ".dbdir.mpold")));
-    }
-
-    private static Map<String, String> tree(String... alternating) {
-        Map<String, String> map = new TreeMap<>();
-        for (int i = 0; i < alternating.length; i += 2) {
-            map.put(alternating[i], alternating[i + 1]);
-        }
-        return map;
-    }
-
-    private static void writeTree(File base, Map<String, String> files) throws Exception {
-        for (Map.Entry<String, String> entry : files.entrySet()) {
-            File file = new File(base, entry.getKey());
-            File parent = file.getParentFile();
-            if (parent != null && !parent.isDirectory()) parent.mkdirs();
-            writeText(file, entry.getValue());
-        }
     }
 
     private static Map<String, String> snapshot(File base) throws Exception {
@@ -394,22 +401,12 @@ public class DatabaseFilesTest {
         assertEquals(expected, snapshot(actual));
     }
 
-    private static void writeText(File file, String text) throws Exception {
-        try (FileOutputStream out = new FileOutputStream(file)) {
-            out.write(text.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    private static String readText(File file) throws Exception {
-        return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-    }
-
     /**
      * Failure-injecting TreeOps. Copies into the target directory are counted
      * so a test can fail the forward write but let the rollback copy-back
      * succeed (or fail both, to exercise retained-previous recovery).
      */
-    private static final class FakeOps implements DatabaseFiles.TreeOps {
+    private static final class FakeOps implements DatabaseTree.TreeOps {
         private final File targetDir;
         boolean refuseAllRenames;
         boolean refuseStagingRenameToTarget;
@@ -433,7 +430,7 @@ public class DatabaseFilesTest {
                     && samePath(to, targetDir)) {
                 return false;
             }
-            return DatabaseFiles.REAL_OPS.rename(from, to);
+            return DatabaseTree.REAL_OPS.rename(from, to);
         }
 
         @Override
@@ -448,7 +445,7 @@ public class DatabaseFilesTest {
                     throw new IOException("injected copy failure");
                 }
             }
-            DatabaseFiles.REAL_OPS.copyFile(from, to);
+            DatabaseTree.REAL_OPS.copyFile(from, to);
         }
 
         @Override
@@ -459,7 +456,7 @@ public class DatabaseFilesTest {
                     return "0000000000000000000000000000000000000000000000000000000000000000";
                 }
             }
-            return DatabaseFiles.REAL_OPS.sha256Tree(dir);
+            return DatabaseTree.REAL_OPS.sha256Tree(dir);
         }
 
         private static boolean samePath(File a, File b) {

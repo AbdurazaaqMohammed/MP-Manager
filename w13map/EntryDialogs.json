@@ -1,0 +1,319 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/EntryDialogs.java",
+ "lines": 1661,
+ "members": [
+  {
+   "name": "values",
+   "mods": "",
+   "type": "Object[]",
+   "start": 96,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "selectedPositions",
+   "mods": "",
+   "type": "Set<Integer>",
+   "start": 98,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "isInZip",
+   "mods": "",
+   "type": "boolean",
+   "start": 100,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "currentZipPath",
+   "mods": "",
+   "type": "String",
+   "start": 102,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "clearSelection",
+   "mods": "",
+   "type": "void",
+   "start": 104,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 107,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "dialogUtil",
+   "mods": "private",
+   "type": "final DialogUtil",
+   "start": 108,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "pane1",
+   "mods": "private",
+   "type": "final boolean",
+   "start": 109,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "fileOps",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 110,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "state",
+   "mods": "private",
+   "type": "final State",
+   "start": 111,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "EntryDialogs",
+   "mods": "",
+   "type": "public",
+   "start": 113,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "static void",
+   "start": 123,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "private",
+   "type": "static void",
+   "start": 128,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "getFilesToDisplay",
+   "mods": "public",
+   "type": "CharSequence",
+   "start": 133,
+   "end": 153,
+   "doc": ""
+  },
+  {
+   "name": "showRenameDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 155,
+   "end": 298,
+   "doc": ""
+  },
+  {
+   "name": "countingDeleter",
+   "mods": "private",
+   "type": "static FileUtils.TransferListener",
+   "start": 306,
+   "end": 330,
+   "doc": "Reports every entry as it is removed, so the dialog advances per file"
+  },
+  {
+   "name": "showDeleteDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 332,
+   "end": 618,
+   "doc": ""
+  },
+  {
+   "name": "confirmDeletePlainFiles",
+   "mods": "public",
+   "type": "static void",
+   "start": 627,
+   "end": 711,
+   "doc": "Unified plain-file delete confirmation for hosts outside the panes"
+  },
+  {
+   "name": "applyDialogFonts",
+   "mods": "private",
+   "type": "static void",
+   "start": 713,
+   "end": 720,
+   "doc": ""
+  },
+  {
+   "name": "runAfterDelete",
+   "mods": "private",
+   "type": "static void",
+   "start": 722,
+   "end": 729,
+   "doc": ""
+  },
+  {
+   "name": "executeDeletePlain",
+   "mods": "private",
+   "type": "static void",
+   "start": 731,
+   "end": 774,
+   "doc": ""
+  },
+  {
+   "name": "appendPlainDeleteSize",
+   "mods": "private",
+   "type": "static void",
+   "start": 776,
+   "end": 804,
+   "doc": ""
+  },
+  {
+   "name": "deletePlainFiles",
+   "mods": "private",
+   "type": "void",
+   "start": 806,
+   "end": 813,
+   "doc": ""
+  },
+  {
+   "name": "deletePlainFiles",
+   "mods": "static",
+   "type": "void",
+   "start": 815,
+   "end": 908,
+   "doc": ""
+  },
+  {
+   "name": "showMoveDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 910,
+   "end": 974,
+   "doc": ""
+  },
+  {
+   "name": "showRestoreDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 976,
+   "end": 1083,
+   "doc": ""
+  },
+  {
+   "name": "getDuplicateRestoreName",
+   "mods": "private",
+   "type": "static String",
+   "start": 1085,
+   "end": 1095,
+   "doc": ""
+  },
+  {
+   "name": "dirHasEntry",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 1097,
+   "end": 1111,
+   "doc": ""
+  },
+  {
+   "name": "isValidRestoreName",
+   "mods": "static",
+   "type": "boolean",
+   "start": 1119,
+   "end": 1124,
+   "doc": "True when the typed name is a safe destination for a restored backup:"
+  },
+  {
+   "name": "defaultRestoreName",
+   "mods": "static",
+   "type": "String",
+   "start": 1127,
+   "end": 1131,
+   "doc": ""
+  },
+  {
+   "name": "showBackupRestoreDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 1142,
+   "end": 1191,
+   "doc": "Rename-style restore dialog for one .bak file, exposed for the Restore"
+  },
+  {
+   "name": "restoreSingleBackup",
+   "mods": "private",
+   "type": "static void",
+   "start": 1198,
+   "end": 1252,
+   "doc": "Renames one backup onto {@code dest} on the caller's worker thread,"
+  },
+  {
+   "name": "shouldUseRecycleBinOnReplace",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 1254,
+   "end": 1260,
+   "doc": ""
+  },
+  {
+   "name": "removeTargetForRestoreReplace",
+   "mods": "private",
+   "type": "static void",
+   "start": 1262,
+   "end": 1278,
+   "doc": ""
+  },
+  {
+   "name": "appendDeleteSize",
+   "mods": "private",
+   "type": "void",
+   "start": 1280,
+   "end": 1327,
+   "doc": ""
+  },
+  {
+   "name": "showCompressDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 1329,
+   "end": 1410,
+   "doc": ""
+  },
+  {
+   "name": "isSingleFileFormat",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 1414,
+   "end": 1417,
+   "doc": "make sense for a single selected file. */"
+  },
+  {
+   "name": "runCompress",
+   "mods": "private",
+   "type": "void",
+   "start": 1419,
+   "end": 1656,
+   "doc": ""
+  },
+  {
+   "name": "uiPrefs",
+   "mods": "private",
+   "type": "static UiPrefsPort",
+   "start": 1658,
+   "end": 1660,
+   "doc": ""
+  }
+ ],
+ "sha": "69fb9624b6d1"
+}

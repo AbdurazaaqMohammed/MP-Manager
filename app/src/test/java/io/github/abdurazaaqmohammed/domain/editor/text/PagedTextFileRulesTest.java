@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.text;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.text.PagedTextFileRules;
 
 public class PagedTextFileRulesTest {
     private final PagedTextFileRules r = PagedTextFileRules.defaultInstance;

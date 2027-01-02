@@ -92,14 +92,14 @@
            android:label="MP Manager">
         <activity
             android:theme="@style/Theme.MPManager.Splash"
-            android:name="io.github.abdurazaaqmohammed.ui.main.MainActivity"
+            android:name="io.github.abdu.ui.main.MainActivity"
             android:launchMode="singleTop"
             android:alwaysRetainTaskState="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="true">
         </activity>
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.system.linux.CortexShellActivity"
+            android:name="io.github.abdu.ui.system.linux.CortexShellActivity"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
@@ -108,7 +108,7 @@
         <!--
             Launcher icon customization: the MAIN/LAUNCHER intent filter lives
             on activity-aliases so the icon can be switched at runtime with
-            PackageManager#setComponentEnabledSetting (io.github.abdurazaaqmohammed.ui.main.LauncherIcons).
+            PackageManager#setComponentEnabledSetting (io.github.abdu.ui.main.LauncherIcons).
             MainActivity itself is never enabled/disabled - explicit-component
             launches (bookmark shortcuts, editor return-to-main, deep links)
             keep working regardless of which alias is active. The default
@@ -123,7 +123,7 @@
         -->
         <activity-alias
             android:name=".LauncherDefault"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
+            android:targetActivity="io.github.abdu.ui.main.MainActivity"
             android:label="MP Manager"
             android:icon="@mipmap/ic_launcher"
             android:enabled="true"
@@ -135,7 +135,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherCrimson"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
+            android:targetActivity="io.github.abdu.ui.main.MainActivity"
             android:label="MP Manager"
             android:icon="@mipmap/ic_launcher_crimson"
             android:enabled="false"
@@ -147,7 +147,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherEmerald"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
+            android:targetActivity="io.github.abdu.ui.main.MainActivity"
             android:label="MP Manager"
             android:icon="@mipmap/ic_launcher_emerald"
             android:enabled="false"
@@ -159,7 +159,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherAmber"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
+            android:targetActivity="io.github.abdu.ui.main.MainActivity"
             android:label="MP Manager"
             android:icon="@mipmap/ic_launcher_amber"
             android:enabled="false"
@@ -171,7 +171,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherViolet"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
+            android:targetActivity="io.github.abdu.ui.main.MainActivity"
             android:label="MP Manager"
             android:icon="@mipmap/ic_launcher_violet"
             android:enabled="false"
@@ -183,7 +183,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherMono"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
+            android:targetActivity="io.github.abdu.ui.main.MainActivity"
             android:label="MP Manager"
             android:icon="@mipmap/ic_launcher_mono"
             android:enabled="false"
@@ -195,26 +195,26 @@
         </activity-alias>
            <activity
                android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-               android:name="io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity"
+               android:name="io.github.abdu.ui.apk.APKExtractorActivity"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity"
+            android:name="io.github.abdu.ui.database.SqliteViewerActivity"
             android:exported="false"
             android:label="@string/sqlite_viewer"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.database.SqliteSchemaActivity"
+            android:name="io.github.abdu.ui.database.SqliteSchemaActivity"
             android:exported="false"
             android:label="@string/sqlite_schema_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.database.SqliteQueryActivity"
+            android:name="io.github.abdu.ui.database.SqliteQueryActivity"
             android:exported="false"
             android:label="@string/sqlite_query_title"
             android:windowSoftInputMode="adjustResize"
@@ -222,42 +222,42 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.database.H2ViewerActivity"
+            android:name="io.github.abdu.ui.database.H2ViewerActivity"
             android:exported="false"
             android:label="@string/database_h2_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.database.RealmViewerActivity"
+            android:name="io.github.abdu.ui.database.RealmViewerActivity"
             android:exported="false"
             android:label="@string/database_realm_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.database.KeyValueViewerActivity"
+            android:name="io.github.abdu.ui.database.KeyValueViewerActivity"
             android:exported="false"
             android:label="@string/database_kv_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.editor.bytecode.ClassFileViewerActivity"
+            android:name="io.github.abdu.ui.editor.bytecode.ClassFileViewerActivity"
             android:exported="false"
             android:label="@string/class_viewer"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.editor.bytecode.BytecodeViewerActivity"
+            android:name="io.github.abdu.ui.editor.bytecode.BytecodeViewerActivity"
             android:exported="false"
             android:label="@string/bytecode_viewer"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.editor.bytecode.ClassMethodEditActivity"
+            android:name="io.github.abdu.ui.editor.bytecode.ClassMethodEditActivity"
             android:exported="false"
             android:label="@string/jasm_editor_title"
             android:windowSoftInputMode="adjustResize"
@@ -265,21 +265,21 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.editor.bytecode.ClassAccessEditActivity"
+            android:name="io.github.abdu.ui.editor.bytecode.ClassAccessEditActivity"
             android:exported="false"
             android:label="@string/jasm_access_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.editor.bytecode.ClassAnnotationEditActivity"
+            android:name="io.github.abdu.ui.editor.bytecode.ClassAnnotationEditActivity"
             android:exported="false"
             android:label="@string/jasm_annotations_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity"
+            android:name="io.github.abdu.ui.viewer.elf.NativeReActivity"
             android:exported="false"
             android:label="Native Reverse Engineering"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
@@ -287,60 +287,60 @@
 
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.elf.ElfCompareActivity"
+            android:name="io.github.abdu.ui.viewer.elf.ElfCompareActivity"
             android:exported="false"
             android:label="ELF Comparison"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.re.ui.SOEditorActivity"
+            android:name="io.github.abdu.ui.viewer.elf.SOEditorActivity"
             android:exported="false"
             android:label="@string/so_editor_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.re.ui.FunctionDetailActivity"
+            android:name="io.github.abdu.ui.viewer.elf.FunctionDetailActivity"
             android:exported="false"
             android:label="@string/so_editor_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity"
+            android:name="io.github.abdu.ui.system.ToolsHubActivity"
             android:exported="false"
             android:label="@string/sidebar_tools">
         </activity>
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.system.ToolShortcutActivity"
+            android:name="io.github.abdu.ui.system.ToolShortcutActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
         <activity-alias
             android:name="io.github.abdurazaaqmohammed.feature.system.ToolShortcutActivity"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.system.ToolShortcutActivity"
+            android:targetActivity="io.github.abdu.ui.system.ToolShortcutActivity"
             android:exported="true" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity"
+            android:name="io.github.abdu.ui.system.ToolRunnerActivity"
             android:exported="false">
         </activity>
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity"
+            android:name="io.github.abdu.ui.system.ocr.ScreenOcrActivity"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:exported="false"
             android:launchMode="singleTop"
             android:label="@string/screen_ocr_title"
             android:windowSoftInputMode="adjustResize" />
         <service
-            android:name="io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrService"
+            android:name="io.github.abdu.ui.system.ocr.ScreenOcrService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity"
+            android:name="io.github.abdu.ui.system.WifiManagerActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="io.github.abdurazaaqmohammed.MPManager.APPLY_DNS_PROFILE" />
@@ -349,46 +349,46 @@
         </activity>
         <activity-alias
             android:name="io.github.abdurazaaqmohammed.feature.system.WifiManagerActivity"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity"
+            android:targetActivity="io.github.abdu.ui.system.WifiManagerActivity"
             android:exported="true" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity"
+            android:name="io.github.abdu.ui.system.StorageManagerActivity"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity"
+            android:name="io.github.abdu.ui.mcp.McpServerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.network.sftp.SftpServerActivity"
+            android:name="io.github.abdu.ui.network.sftp.SftpServerActivity"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity"
+            android:name="io.github.abdu.ui.network.http.HttpFileServerActivity"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity"
+            android:name="io.github.abdu.ui.network.lan.LanTransferActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.LogcatActivity"
+            android:name="io.github.abdu.ui.system.LogcatActivity"
             android:label="@string/sidebar_logcat"
             android:taskAffinity="io.github.abdurazaaqmohammed.MPManager.logcat"
             android:exported="false">
         </activity>
         <activity-alias
             android:name="io.github.abdurazaaqmohammed.feature.system.LogcatActivity"
-            android:targetActivity="io.github.abdurazaaqmohammed.ui.system.LogcatActivity"
+            android:targetActivity="io.github.abdu.ui.system.LogcatActivity"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity"
+            android:name="io.github.abdu.ui.system.shell.CommandShellActivity"
             android:label="@string/command_shell"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
@@ -396,13 +396,13 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.FridaConsoleActivity"
+            android:name="io.github.abdu.ui.system.FridaConsoleActivity"
             android:label="@string/frida_console"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <service
-            android:name="io.github.abdurazaaqmohammed.feature.system.LogcatService"
+            android:name="io.github.abdu.ui.system.LogcatService"
             android:foregroundServiceType="specialUse"
             android:exported="false">
             <property
@@ -410,13 +410,13 @@
                 android:value="User-started system logcat reader" />
         </service>
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity"
+            android:name="io.github.abdu.ui.editor.dex.activity.TranslationModeActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <!-- Direct picker entry point for resolvers that offer activities. -->
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.core.PickFileActivity"
+            android:name="io.github.abdu.ui.editor.core.PickFileActivity"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:label="@string/pick_file_activity_label"
             android:exported="true"
@@ -436,42 +436,42 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity"
+            android:name="io.github.abdu.ui.system.DocumentsBrowserActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.SetEditActivity"
+            android:name="io.github.abdu.ui.system.SetEditActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.appops.AppOpsActivity"
+            android:name="io.github.abdu.ui.system.appops.AppOpsActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.system.appops.AppOpsDetailActivity"
+            android:name="io.github.abdu.ui.system.appops.AppOpsDetailActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.organizer.OrganizerActivity"
+            android:name="io.github.abdu.ui.organizer.OrganizerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.ui.organizer.RuleEditorActivity"
+            android:name="io.github.abdu.ui.organizer.RuleEditorActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <service
-            android:name="io.github.abdurazaaqmohammed.feature.system.PrivateDnsTileService"
+            android:name="io.github.abdu.ui.system.PrivateDnsTileService"
             android:icon="@drawable/wifi_24px"
             android:label="Private DNS"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
@@ -481,7 +481,7 @@
             </intent-filter>
         </service>
         <service
-            android:name="io.github.abdurazaaqmohammed.feature.system.CacheCleanerService"
+            android:name="io.github.abdu.ui.system.CacheCleanerService"
             android:label="MP Manager Cache Cleaner"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
@@ -493,19 +493,19 @@
                 android:resource="@xml/cache_cleaner_service" />
         </service>
        <activity
-           android:name="io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity"
+           android:name="io.github.abdu.ui.editor.text.TextEditorActivity"
            android:configChanges="uiMode"
            android:windowSoftInputMode="adjustResize|stateHidden"
            android:launchMode="singleTop"
            android:exported="false">
        </activity>
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.text.PagedTextEditorActivity"
+            android:name="io.github.abdu.ui.editor.text.PagedTextEditorActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:exported="false" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity"
+            android:name="io.github.abdu.ui.files.settings.MainSettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden" />
@@ -514,138 +514,138 @@
             android:exported="false"
             android:excludeFromRecents="true" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.files.RecycleBinActivity"
+            android:name="io.github.abdu.ui.files.RecycleBinActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity"
+            android:name="io.github.abdu.ui.editor.core.EditorSettingsActivity"
             android:exported="false">
         </activity>
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity"
+            android:name="io.github.abdu.ui.editor.symbols.SymbolDrawerActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity"
+            android:name="io.github.abdu.ui.editor.hex.HexEditorActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity"
+            android:name="io.github.abdu.ui.editor.html.HtmlViewerActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownPreviewActivity"
+            android:name="io.github.abdu.ui.editor.markdown.MarkdownPreviewActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity"
+            android:name="io.github.abdu.ui.viewer.web.WebPreviewStudioActivity"
             android:exported="false"
             android:label="@string/web_preview_studio_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity"
+            android:name="io.github.abdu.ui.viewer.web.LiveReloadActivity"
             android:exported="false"
             android:label="@string/tool_web_live_reload_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity"
+            android:name="io.github.abdu.ui.viewer.web.ResponsiveInspectorActivity"
             android:exported="false"
             android:label="@string/tool_web_responsive_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity"
+            android:name="io.github.abdu.ui.viewer.web.JavaScriptConsoleActivity"
             android:exported="false"
             android:label="@string/tool_web_console_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity"
+            android:name="io.github.abdu.ui.viewer.web.ProjectPreviewActivity"
             android:exported="false"
             android:label="@string/tool_web_project_preview_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity"
+            android:name="io.github.abdu.ui.apk.ArscEditorPlusActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity"
+            android:name="io.github.abdu.ui.apk.ArscEditorActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity"
+            android:name="io.github.abdu.ui.editor.arsc.ArscTextActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity"
+            android:name="io.github.abdu.ui.editor.arsc.ArscTranslationActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity"
+            android:name="io.github.abdu.ui.viewer.compare.CompareTextActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.compare.CompareHexActivity"
+            android:name="io.github.abdu.ui.viewer.compare.CompareHexActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.compare.CompareAxmlActivity"
+            android:name="io.github.abdu.ui.viewer.compare.CompareAxmlActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity"
+            android:name="io.github.abdu.ui.viewer.compare.CompareDexActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity"
+            android:name="io.github.abdu.ui.dex.DexBrowserActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity"
+            android:name="io.github.abdu.ui.files.crypto.FileCryptoActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:configChanges="orientation|screenSize|keyboardHidden" />
            <activity
-               android:name="io.github.abdurazaaqmohammed.ui.editor.dex.activity.SettingsActivity"
+               android:name="io.github.abdu.ui.editor.dex.activity.SettingsActivity"
                android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
                android:hardwareAccelerated="true"
                android:supportsPictureInPicture="true" />
            <activity
-               android:name="io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity"
+               android:name="io.github.abdu.ui.editor.dex.activity.EditFloatingMenusActivity"
                android:configChanges="orientation|screenSize" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.editor.dex.activity.AIOverViewActivity"
+                android:name="io.github.abdu.ui.editor.dex.activity.AIOverViewActivity"
                 android:configChanges="orientation|screenSize" />
             <provider
                 android:name="rikka.shizuku.ShizukuProvider"
@@ -672,7 +672,7 @@
                    tools:node="remove" />
            </provider>
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity"
+                android:name="io.github.abdu.ui.editor.dex.activity.DexEditorActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
                 android:windowSoftInputMode="adjustResize" />
            <provider
@@ -697,7 +697,7 @@
            </provider>
            <service android:name="com.faith.apkinstaller.APKInstallService" />
            <service
-                android:name="io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService"
+                android:name="io.github.abdu.ui.files.FtpForegroundService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -705,7 +705,7 @@
                     android:value="User-started FTP file server" />
             </service>
             <service
-                android:name="io.github.abdurazaaqmohammed.mcp.McpServerService"
+                android:name="io.github.abdu.mcp.McpServerService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -713,7 +713,7 @@
                     android:value="MCP server" />
             </service>
             <service
-                android:name="io.github.abdurazaaqmohammed.ui.system.linux.TerminalSessionService"
+                android:name="io.github.abdu.ui.system.linux.TerminalSessionService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -721,7 +721,7 @@
                     android:value="Interactive Linux terminal session" />
             </service>
             <service
-                android:name="io.github.abdurazaaqmohammed.feature.files.network.SftpServerService"
+                android:name="io.github.abdu.ui.files.network.SftpServerService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -729,7 +729,7 @@
                     android:value="User-started SFTP file server" />
             </service>
             <service
-                android:name="io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerService"
+                android:name="io.github.abdu.ui.network.http.HttpFileServerService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -741,24 +741,24 @@
                android:enabled="true"
                android:exported="false"
                android:foregroundServiceType="mediaProjection" />
-            <receiver android:name="io.github.abdurazaaqmohammed.mcp.McpStopReceiver" android:exported="false" />
-            <receiver android:name="io.github.abdurazaaqmohammed.ui.main.StopReceiver" android:exported="false" />
-            <receiver android:name="io.github.abdurazaaqmohammed.ui.main.CopyReceiver" android:exported="false" />
+            <receiver android:name="io.github.abdu.mcp.McpStopReceiver" android:exported="false" />
+            <receiver android:name="io.github.abdu.ui.files.StopReceiver" android:exported="false" />
+            <receiver android:name="io.github.abdu.ui.files.CopyReceiver" android:exported="false" />
             <!-- Pause / cancel tapped in the progress notification. -->
             <receiver
-                android:name="io.github.abdurazaaqmohammed.util.io.ProgressActionReceiver"
+                android:name="io.github.abdu.util.io.ProgressActionReceiver"
                 android:exported="false" />
             <service
-                android:name="io.github.abdurazaaqmohammed.util.misc.BackgroundOperationService"
+                android:name="io.github.abdu.ui.common.util.BackgroundOperationService"
                 android:foregroundServiceType="dataSync"
                 android:exported="false" />
             <service
-                android:name="io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService"
+                android:name="io.github.abdu.ui.system.ScreenCaptureService"
                 android:enabled="true"
                 android:exported="false"
                 android:foregroundServiceType="mediaProjection" />
             <receiver
-                android:name="io.github.abdurazaaqmohammed.plugins.ipc.PluginPackageReceiver"
+                android:name="io.github.abdu.plugins.ipc.PluginPackageReceiver"
                 android:exported="false">
                 <intent-filter>
                     <action android:name="android.intent.action.PACKAGE_ADDED" />
@@ -769,11 +769,11 @@
                 </intent-filter>
             </receiver>
              <activity
-                 android:name="io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity"
+                 android:name="io.github.abdu.ui.viewer.image.ImageViewerActivity"
                  android:configChanges="orientation|screenSize|keyboardHidden"
                  android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
              <activity
-                 android:name="io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity"
+                 android:name="io.github.abdu.ui.viewer.ImageEditActivity"
                  android:exported="false"
                  android:label="@string/image_editor"
                  android:configChanges="orientation|screenSize|keyboardHidden"
@@ -785,7 +785,7 @@
                    singleTask moves the start into the MP Manager task.
                    Do not exclude the task from Recents. -->
               <activity
-                  android:name="io.github.abdurazaaqmohammed.ui.viewer.SharedEntryActivity"
+                  android:name="io.github.abdu.ui.viewer.SharedEntryActivity"
                   android:exported="true"
                   android:launchMode="singleTask"
                   android:label="@string/shared_entry_title"
@@ -801,36 +801,36 @@
                   </intent-filter>
               </activity>
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity"
+                android:name="io.github.abdu.ui.player.media.MediaPlayerActivity"
                 android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
                 android:supportsPictureInPicture="true"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.system.ProcessMonitorActivity"
+                android:name="io.github.abdu.ui.system.ProcessMonitorActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.reader.pdf.PdfViewerActivity"
+                android:name="io.github.abdu.ui.reader.pdf.PdfViewerActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.reader.epub.EpubReaderActivity"
+                android:name="io.github.abdu.ui.reader.epub.EpubReaderActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity"
+                android:name="io.github.abdu.ui.reader.book.UnifiedReaderActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity"
+                android:name="io.github.abdu.ui.reader.office.OfficeReaderActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity"
+                android:name="io.github.abdu.ui.reader.library.ReaderLibraryActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity"
+                android:name="io.github.abdu.ui.viewer.rive.RiveViewerActivity"
                 android:exported="false"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
@@ -841,7 +841,7 @@
                 android:excludeFromRecents="true"
                 android:theme="@style/ClipboardCopyTheme" />
             <service
-                android:name="io.github.abdurazaaqmohammed.ui.player.media.MusicService"
+                android:name="io.github.abdu.ui.player.media.MusicService"
                 android:foregroundServiceType="mediaPlayback"
                 android:exported="false" />
             <service

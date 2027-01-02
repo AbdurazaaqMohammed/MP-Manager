@@ -1,0 +1,359 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/UsageSearchTask.java",
+ "lines": 561,
+ "members": [
+  {
+   "name": "editorActivity",
+   "mods": "",
+   "type": "private DexEditorActivity",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "KIND_METHOD",
+   "mods": "",
+   "type": "static final int",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "KIND_FIELD",
+   "mods": "",
+   "type": "static final int",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "KIND_CLASS",
+   "mods": "",
+   "type": "static final int",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "KIND_SUBCLASS",
+   "mods": "",
+   "type": "static final int",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "KIND_OVERRIDE",
+   "mods": "",
+   "type": "static final int",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "fragmentRef",
+   "mods": "",
+   "type": "private final WeakReference<SearchFragment>",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "kind",
+   "mods": "",
+   "type": "private final int",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "needles",
+   "mods": "",
+   "type": "private final List<String>",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "fieldMode",
+   "mods": "",
+   "type": "private final int",
+   "start": 59,
+   "end": 59,
+   "doc": ""
+  },
+  {
+   "name": "displayQuery",
+   "mods": "",
+   "type": "private final String",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "highlightQuery",
+   "mods": "",
+   "type": "private final String",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "targetSlash",
+   "mods": "",
+   "type": "private final String",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "targetName",
+   "mods": "",
+   "type": "private final String",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "targetProto",
+   "mods": "",
+   "type": "private final String",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "definingTypes",
+   "mods": "",
+   "type": "private final Set<String>",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "foundCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "processedCount",
+   "mods": "",
+   "type": "private final AtomicInteger",
+   "start": 67,
+   "end": 67,
+   "doc": ""
+  },
+  {
+   "name": "mainHandler",
+   "mods": "",
+   "type": "private final Handler",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "openEditorsContent",
+   "mods": "",
+   "type": "private final Map<String, String>",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "pendingSmaliClasses",
+   "mods": "",
+   "type": "private final Set<String>",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "progressDialog",
+   "mods": "",
+   "type": "private ProgressManager",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "isStopped",
+   "mods": "",
+   "type": "private volatile boolean",
+   "start": 72,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "isFinalized",
+   "mods": "",
+   "type": "private final AtomicBoolean",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "lastProgressUpdateTime",
+   "mods": "",
+   "type": "private final AtomicLong",
+   "start": 75,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "executor",
+   "mods": "",
+   "type": "private volatile ExecutorService",
+   "start": 76,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "UsageSearchTask",
+   "mods": "",
+   "type": "",
+   "start": 78,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "start",
+   "mods": "",
+   "type": "void",
+   "start": 91,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "runHierarchy",
+   "mods": "",
+   "type": "private void",
+   "start": 196,
+   "end": 262,
+   "doc": ""
+  },
+  {
+   "name": "snippetsFromSmali",
+   "mods": "",
+   "type": "private List<TreeNode>",
+   "start": 264,
+   "end": 289,
+   "doc": ""
+  },
+  {
+   "name": "fastReject",
+   "mods": "",
+   "type": "private boolean",
+   "start": 291,
+   "end": 300,
+   "doc": ""
+  },
+  {
+   "name": "hasMethodRef",
+   "mods": "",
+   "type": "private boolean",
+   "start": 302,
+   "end": 321,
+   "doc": ""
+  },
+  {
+   "name": "refProtoEquals",
+   "mods": "",
+   "type": "private boolean",
+   "start": 323,
+   "end": 332,
+   "doc": ""
+  },
+  {
+   "name": "hasFieldRef",
+   "mods": "",
+   "type": "private boolean",
+   "start": 334,
+   "end": 354,
+   "doc": ""
+  },
+  {
+   "name": "opcodeMatchesFieldMode",
+   "mods": "",
+   "type": "private boolean",
+   "start": 356,
+   "end": 369,
+   "doc": ""
+  },
+  {
+   "name": "usesClass",
+   "mods": "",
+   "type": "private boolean",
+   "start": 371,
+   "end": 408,
+   "doc": ""
+  },
+  {
+   "name": "annotationsUseClass",
+   "mods": "",
+   "type": "private boolean",
+   "start": 410,
+   "end": 422,
+   "doc": ""
+  },
+  {
+   "name": "encodedValueUsesClass",
+   "mods": "",
+   "type": "private boolean",
+   "start": 424,
+   "end": 460,
+   "doc": ""
+  },
+  {
+   "name": "lineMatches",
+   "mods": "",
+   "type": "private boolean",
+   "start": 462,
+   "end": 481,
+   "doc": ""
+  },
+  {
+   "name": "generateSmaliSafe",
+   "mods": "",
+   "type": "private String",
+   "start": 483,
+   "end": 489,
+   "doc": ""
+  },
+  {
+   "name": "findMethodLine",
+   "mods": "",
+   "type": "private int",
+   "start": 491,
+   "end": 503,
+   "doc": ""
+  },
+  {
+   "name": "updateProgress",
+   "mods": "",
+   "type": "private void",
+   "start": 505,
+   "end": 519,
+   "doc": ""
+  },
+  {
+   "name": "finalizeResults",
+   "mods": "",
+   "type": "private void",
+   "start": 521,
+   "end": 535,
+   "doc": ""
+  },
+  {
+   "name": "onPostExecute",
+   "mods": "",
+   "type": "private void",
+   "start": 537,
+   "end": 560,
+   "doc": ""
+  }
+ ],
+ "sha": "5ec63fbe4b6f"
+}

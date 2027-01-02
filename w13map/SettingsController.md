@@ -1,0 +1,90 @@
+# SettingsController — 574L  (sha 35b1833a97d1)
+
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/SettingsController.java` · 成员 84 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+
+| 行 | 可见性 | 签名 | javadoc 首行 |
+|---|---|---|---|
+| 143-143 | package | `<T extends View> T findViewById(...)` |  |
+| 145-145 | package | `BaseActivity activity(...)` |  |
+| 146-146 | package | `SettingsHost host(...)` |  |
+| 147-147 | package | `ExternalSettingLauncher externalSettingLauncher(...)` |  |
+| 149-149 | package | `boolean[] suppressChannelListeners(...)` |  |
+| 150-150 | package | `AtomicBoolean cloudBackupInFlight(...)` |  |
+| 151-151 | package | `Runnable refreshBottomBarsUi(...)` |  |
+| 153-153 | package | `final int RESULT_OK(...)` |  |
+| 154-154 | package | `TextView autoBackupPathText(...)` |  |
+| 155-157 | package | `public SettingsController(...)` |  |
+| 159-164 | package | `public SettingsController(...)` |  |
+| 166-168 | package | `void refreshTheme(...)` |  |
+| 170-172 | package | `AppSettingsPrefsPort appPrefs(...)` |  |
+| 175-177 | package | `LauncherIconChoices themeEditorLauncherIcons(...)` |  |
+| 179-181 | package | `void updateInstalledThemeButton(...)` |  |
+| 183-185 | package | `void showInstalledThemes(...)` |  |
+| 187-189 | package | `void setupClearCache(...)` |  |
+| 191-193 | private | `void performClearCache(...)` |  |
+| 195-197 | package | `void setupPacksSection(...)` |  |
+| 199-201 | private | `void renderPacksList(...)` |  |
+| 203-205 | private | `View buildPackHeaderView(...)` |  |
+| 207-209 | private | `View buildPackRowView(...)` |  |
+| 211-213 | private | `void confirmDeletePack(...)` |  |
+| 215-217 | private | `void showPackDeleted(...)` |  |
+| 219-221 | package | `void setupPluginSettings(...)` |  |
+| 223-225 | private | `void openExternalSetting(...)` |  |
+| 227-230 | private | `void renderPluginSettingsCard(...)` |  |
+| 232-236 | package | `void wireSingleSelect(...)` |  |
+| 238-242 | public | `void attach(...)` |  |
+| 244-254 | public | `void attachPage(...)` |  |
+| 256-272 | package | `void setupHaptics(...)` |  |
+| 274-280 | package | `void refreshFileLists(...)` |  |
+| 282-288 | package | `void refreshSidebar(...)` |  |
+| 290-296 | package | `void refreshRightMenu(...)` |  |
+| 298-300 | package | `void applySystemThemeFlag(...)` |  |
+| 302-306 | package | `void updateAutoBackupPathText(...)` |  |
+| 308-339 | package | `void performExportSettings(...)` |  |
+| 341-381 | package | `void performImportSettings(...)` |  |
+| 382-384 | package | `void bindFilesPage(...)` |  |
+| 386-388 | package | `void bindRootPage(...)` |  |
+| 390-392 | package | `void bindGeneralPage(...)` |  |
+| 394-396 | package | `void bindBehaviorPage(...)` |  |
+| 398-400 | package | `void bindOtherPage(...)` |  |
+| 402-404 | package | `void attachOtherSections(...)` |  |
+| 406-408 | public | `void persist(...)` |  |
+| 410-412 | package | `void setupBottomAndSelectionBarSettings(...)` |  |
+| 414-419 | package | `Runnable bindConfigurableBarCard(...)` |  |
+| 421-423 | package | `Runnable setupOverflowModeSettings(...)` |  |
+| 425-428 | package | `void moveBarButton(...)` |  |
+| 430-432 | package | `void setRowControlActive(...)` |  |
+| 434-436 | package | `boolean isLogEnabled(...)` |  |
+| 438-440 | package | `void setLogEnabled(...)` |  |
+| 442-444 | package | `boolean isCheckForUpdates(...)` |  |
+| 446-448 | package | `void setCheckForUpdates(...)` |  |
+| 450-452 | package | `void showRebootDialog(...)` |  |
+| 454-456 | package | `void setupAccessSettings(...)` |  |
+| 458-460 | package | `void setupDeadManProtectionCard(...)` |  |
+| 462-464 | package | `void requestShizukuPerm(...)` |  |
+| 466-468 | package | `void requestDhizukuPerm(...)` |  |
+| 470-472 | package | `void saveSuCommand(...)` |  |
+| 474-476 | package | `void performCloudBackupNow(...)` |  |
+| 478-480 | package | `void showRemoteCloudProfilePicker(...)` |  |
+| 482-484 | package | `void startRemoteCloudBackup(...)` |  |
+| 486-488 | package | `void performBmgrCloudBackupNow(...)` |  |
+| 490-492 | package | `void showCloudBackupSettingsPrompt(...)` |  |
+| 494-496 | package | `void openSystemBackupSettings(...)` |  |
+| 498-502 | package | `MpFields.SettingsSection attachFilesSection(...)` |  |
+| 504-508 | package | `MpFields.SettingsSection attachRootSection(...)` |  |
+| 510-512 | package | `void saveDateFormat(...)` |  |
+| 514-516 | package | `void saveSearchHistoryLimit(...)` |  |
+| 518-520 | package | `void setupFolderSettings(...)` |  |
+| 522-524 | package | `void setupFileOpsSettings(...)` |  |
+| 526-528 | package | `void pickDirInto(...)` |  |
+| 530-532 | package | `void refreshStartupOptions(...)` |  |
+| 534-536 | package | `void alignStartupDropdownPopup(...)` |  |
+| 538-540 | package | `void setupLanguageSettings(...)` |  |
+| 542-544 | package | `void setupAppearanceSettings(...)` |  |
+| 546-548 | package | `void setupPaneHighlightSettings(...)` |  |
+| 550-552 | package | `void setupFontSettings(...)` |  |
+| 554-557 | package | `void wireGeneralSelect(...)` |  |
+| 559-561 | package | `void showDatePatternDialog(...)` |  |
+| 563-565 | package | `MpFields.SettingsSelectRow selectRowOf(...)` |  |
+| 567-569 | package | `void detachFromParent(...)` |  |
+| 571-573 | package | `String homeDirPath(...)` |  |

@@ -1,0 +1,159 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationProgressHelper.java",
+ "lines": 263,
+ "members": [
+  {
+   "name": "host",
+   "mods": "private",
+   "type": "final FileOperationsHelper",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "activeProgress",
+   "mods": "private",
+   "type": "volatile ProgressManager",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "run",
+   "mods": "",
+   "type": "void",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "showActiveProgress",
+   "mods": "",
+   "type": "void",
+   "start": 41,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "showActiveProgress",
+   "mods": "",
+   "type": "void",
+   "start": 51,
+   "end": 68,
+   "doc": "Opens the dialog immediately as a spinner. The totals are filled in a"
+  },
+  {
+   "name": "applyMeasure",
+   "mods": "",
+   "type": "void",
+   "start": 71,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "dismissActiveProgress",
+   "mods": "",
+   "type": "void",
+   "start": 78,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "advanceActiveProgress",
+   "mods": "",
+   "type": "void",
+   "start": 83,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "completeActiveProgress",
+   "mods": "",
+   "type": "void",
+   "start": 89,
+   "end": 94,
+   "doc": ""
+  },
+  {
+   "name": "runWithProgress",
+   "mods": "",
+   "type": "void",
+   "start": 96,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "runWithProgress",
+   "mods": "",
+   "type": "void",
+   "start": 114,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "runWithProgress",
+   "mods": "",
+   "type": "void",
+   "start": 122,
+   "end": 141,
+   "doc": "0 leaves it off"
+  },
+  {
+   "name": "finishActiveProgress",
+   "mods": "",
+   "type": "void",
+   "start": 149,
+   "end": 153,
+   "doc": "Closes the dialog once the worker has stopped for good."
+  },
+  {
+   "name": "shellProgress",
+   "mods": "",
+   "type": "ShellProgress.Listener",
+   "start": 164,
+   "end": 218,
+   "doc": "Bridges {@link ShellProgress} counters from a single elevated shell process"
+  },
+  {
+   "name": "newPoller",
+   "mods": "",
+   "type": "DestSizePoller",
+   "start": 224,
+   "end": 232,
+   "doc": "Starts a sampler for the item currently being written, so one large file"
+  },
+  {
+   "name": "transferListener",
+   "mods": "",
+   "type": "FileUtils.TransferListener",
+   "start": 235,
+   "end": 238,
+   "doc": ""
+  },
+  {
+   "name": "transferControl",
+   "mods": "",
+   "type": "TransferControl",
+   "start": 244,
+   "end": 247,
+   "doc": "The pause / cancel token of the live dialog, or null when there is no"
+  },
+  {
+   "name": "checkpointTransfer",
+   "mods": "",
+   "type": "void",
+   "start": 254,
+   "end": 257,
+   "doc": "Safe point between two items of the plain (non-batch) loops. Without it a"
+  },
+  {
+   "name": "activeProgress",
+   "mods": "",
+   "type": "ProgressManager",
+   "start": 260,
+   "end": 262,
+   "doc": ""
+  }
+ ],
+ "sha": "06fa8ca88102"
+}

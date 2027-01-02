@@ -1,0 +1,119 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileIconResolveOps.java",
+ "lines": 361,
+ "members": [
+  {
+   "name": "FileIconResolveOps",
+   "mods": "",
+   "type": "private",
+   "start": 31,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "loadInstalledAppIcon",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 34,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "isDataRoot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 41,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "circleDrawable",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 51,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "toBitmap",
+   "mods": "public",
+   "type": "static Bitmap",
+   "start": 76,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "setupZipEntryNonFolderIconView",
+   "mods": "public",
+   "type": "static void",
+   "start": 96,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "setupNonFolderIconView",
+   "mods": "public",
+   "type": "static void",
+   "start": 118,
+   "end": 127,
+   "doc": ""
+  },
+  {
+   "name": "resolveNonFolderIcon",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 133,
+   "end": 135,
+   "doc": "Resolves the icon for a path. The result is memoized per listing: only"
+  },
+  {
+   "name": "resolveNonFolderIcon",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 136,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "modernDrawableForResolved",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 223,
+   "end": 258,
+   "doc": ""
+  },
+  {
+   "name": "loadMagicOrElfIconAsync",
+   "mods": "public",
+   "type": "static void",
+   "start": 259,
+   "end": 277,
+   "doc": ""
+  },
+  {
+   "name": "probeMagicBytes",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 278,
+   "end": 351,
+   "doc": ""
+  },
+  {
+   "name": "isSplitApkExt",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 352,
+   "end": 355,
+   "doc": ""
+  },
+  {
+   "name": "cloneForView",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 356,
+   "end": 360,
+   "doc": ""
+  }
+ ],
+ "sha": "9639b6a4011f"
+}

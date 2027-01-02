@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.text;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.text.TextBookRules;
 
 public class TextBookRulesTest {
     private final TextBookRules r = TextBookRules.defaultInstance;

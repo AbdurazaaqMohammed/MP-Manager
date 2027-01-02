@@ -1,0 +1,858 @@
+package io.github.abdu.data.apk.extract;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.InstallSourceInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import io.github.abdu.data.prefs.ExtractorCache;
+import io.github.abdu.domain.apk.extract.ApkInfoEnginePort;
+import io.github.abdu.domain.apk.extract.AppDetailConfigPort;
+import io.github.abdu.domain.apk.extract.AppDetailItemInfo;
+import io.github.abdu.domain.apk.extract.AppDetailItemSpec;
+import io.github.abdu.domain.apk.extract.AppReinstallerEnginePort;
+import io.github.abdu.domain.apk.extract.CachedPackageSnapshot;
+import io.github.abdu.domain.apk.extract.InstallPackageDiscoveryPort;
+import io.github.abdu.domain.apk.extract.InstallPackageInfo;
+import io.github.abdu.domain.apk.extract.PackageDetails;
+import io.github.abdu.domain.apk.extract.PackageInstallQueryPort;
+import io.github.abdu.domain.apk.extract.ElevatedAppOpsPort;
+import io.github.abdu.domain.privilege.RootShellPort;
+import io.github.abdu.domain.privilege.RootStatePort;
+import io.github.abdu.domain.privilege.ShellRunResult;
+import io.github.abdu.util.text.DateFormatUtil;
+import io.github.abdu.util.text.PackageGuards;
+import io.github.abdu.util.text.ShellQuote;
+import io.github.abdurazaaqmohammed.utils.LegacyUtils;
+import io.github.abdurazaaqmohammed.utils.LegacyUtils;
+/** Data adapter for package discovery, metadata, preferences, and package operations. */
+public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
+
+    private static final String FILE_PROVIDER_AUTHORITY =
+            "io.github.abdurazaaqmohammed.MPManager.provider";
+
+    private final Context appContext;
+    private final InstallPackageDiscoveryPort discovery;
+    private final ApkInfoEnginePort infoEngine;
+    private final AppDetailConfigPort detailConfig;
+    private final AppReinstallerEnginePort reinstallerEngine;
+    private final RootStatePort state;
+    private final RootShellPort shell;
+    private final ElevatedAppOpsPort ops;
+
+    public PackageInstallQueryImpl(Context context, InstallPackageDiscoveryPort discovery,
+                                   ApkInfoEnginePort infoEngine, AppDetailConfigPort detailConfig,
+                                   AppReinstallerEnginePort reinstallerEngine, RootStatePort state,
+                                   RootShellPort shell, ElevatedAppOpsPort ops) {
+        Context app = context != null ? context.getApplicationContext() : null;
+        this.appContext = app != null ? app : context;
+        this.discovery = discovery;
+        this.infoEngine = infoEngine;
+        this.detailConfig = detailConfig;
+        this.reinstallerEngine = reinstallerEngine;
+        this.state = state;
+        this.shell = shell;
+        this.ops = ops;
+    }
+
+    // ---- Install package discovery ----
+
+    @Override
+    public List<InstallPackageInfo> scanInstallPackages() {
+        return discovery.scanInstallPackages();
+    }
+
+    @Override
+    public InstallPackageInfo.Format detectPackageFormat(String fileName) {
+        return discovery.detectPackageFormat(fileName);
+    }
+
+    @Override
+    public File findBaseSplitApk(List<File> apkFiles) {
+        if (apkFiles == null || apkFiles.isEmpty()) return null;
+        for (File f : apkFiles) {
+            if (f == null) continue;
+            String name = f.getName().toLowerCase(Locale.ROOT);
+            if (name.equals("base.apk") || name.equals("master.apk") || name.equals("main.apk")
+                    || name.startsWith("base-master") || name.startsWith("base_master")
+                    || name.startsWith("base.") || name.equals("standalone.apk")) {
+                return f;
+            }
+        }
+        File largest = apkFiles.get(0);
+        for (File f : apkFiles) {
+            if (f != null && (largest == null || f.length() > largest.length())) largest = f;
+        }
+        return largest;
+    }
+
+    @Override
+    public Map<String, File> nameSplits(List<File> apkFiles) {
+        Map<String, File> named = new LinkedHashMap<>();
+        Set<String> used = new HashSet<>();
+        int fallback = 0;
+        if (apkFiles == null) return named;
+        for (File apkFile : apkFiles) {
+            if (apkFile == null) continue;
+            String name = null;
+            try {
+                name = apkFile.getName();
+            } catch (Exception ignored) {
+            }
+            if (name == null || name.isEmpty() || !name.toLowerCase(Locale.ROOT).endsWith(".apk")
+                    || !used.add(name)) {
+                name = "split_" + fallback++;
+                while (!used.add(name)) name = "split_" + fallback++;
+            }
+            named.put(name, apkFile);
+        }
+        return named;
+    }
+
+    @Override
+    public List<File> listSiblingApks(File baseApk) {
+        List<File> out = new ArrayList<>();
+        if (baseApk == null || baseApk.getParentFile() == null) return out;
+        File[] files = baseApk.getParentFile().listFiles();
+        if (files == null) return out;
+        for (File f : files) {
+            if (f != null && f.getName().toLowerCase(Locale.ROOT).endsWith(".apk")) out.add(f);
+        }
+        return out;
+    }
+
+    // ---- Package and archive metadata ----
+
+    @Override
+    public String getPackageNameForArchive(File apkFile) {
+        if (apkFile == null || appContext == null) return null;
+        try {
+            PackageInfo info = appContext.getPackageManager()
+                    .getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
+            return info != null ? info.packageName : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    @Override
+    public String getArchiveLabel(File apkFile) {
+        if (apkFile == null || appContext == null) return null;
+        try {
+            PackageManager pm = appContext.getPackageManager();
+            String path = apkFile.getAbsolutePath();
+            PackageInfo info = pm.getPackageArchiveInfo(path, 0);
+            if (info != null && info.applicationInfo != null) {
+                info.applicationInfo.sourceDir = path;
+                info.applicationInfo.publicSourceDir = path;
+                CharSequence label = info.applicationInfo.loadLabel(pm);
+                if (label != null && label.length() > 0) return label.toString();
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    @Override
+    public String getArchiveDisplayName(File apkFile) {
+        if (apkFile == null) return "APK";
+        String label = getArchiveLabel(apkFile);
+        return label != null ? label : apkFile.getName();
+    }
+
+    @Override
+    public List<String> getPackageActivities(String packageName) {
+        List<String> out = new ArrayList<>();
+        if (packageName == null || appContext == null) return out;
+        try {
+            PackageManager pm = appContext.getPackageManager();
+            PackageInfo pi = pm.getPackageInfo(packageName, PackageManager.GET_ACTIVITIES);
+            if (pi != null && pi.activities != null) {
+                for (ActivityInfo info : pi.activities) {
+                    if (info != null && info.name != null) out.add(info.name);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    @Override
+    public String getAndroidVersionName(int sdk) {
+        return infoEngine.androidVersionName(sdk);
+    }
+
+    @Override
+    public String getInstallerDisplayName(String installerPackage) {
+        if (installerPackage == null || installerPackage.isEmpty() || appContext == null) {
+            return installerPackage;
+        }
+        try {
+            PackageManager pm = appContext.getPackageManager();
+            ApplicationInfo info = pm.getApplicationInfo(installerPackage, 0);
+            CharSequence label = info == null ? null : pm.getApplicationLabel(info);
+            if (label != null && !label.toString().equals(installerPackage)) {
+                return label + " (" + installerPackage + ")";
+            }
+        } catch (Exception ignored) {
+        }
+        return installerPackage;
+    }
+
+    @Override
+    public boolean isPackageInstalled(String packageName) {
+        return packageName != null && appContext != null && infoEngine.isInstalled(packageName);
+    }
+
+    @Override
+    public String formatDate(long millis, String pattern) {
+        return DateFormatUtil.formatDate(millis, pattern);
+    }
+
+    // ---- Installed packages and detail snapshots ----
+
+    @Override
+    public List<PackageDetails> loadInstalledPackages(int sortMode) {
+        return loadInstalledPackages(sortMode, getHiddenDetailKeys());
+    }
+
+    @Override
+    public List<PackageDetails> loadInstalledPackages(int sortMode, Set<String> hiddenDetailIds) {
+        return loadInstalledPackages(sortMode, hiddenDetailIds, null);
+    }
+
+    @Override
+    public List<PackageDetails> loadInstalledPackages(
+            int sortMode, Set<String> hiddenDetailIds, List<InstallPackageInfo> preloaded) {
+        Set<String> hidden = hiddenDetailIds != null ? hiddenDetailIds : getHiddenDetailKeys();
+        List<PackageDetails> out = new ArrayList<>();
+        if (appContext == null) return out;
+        final List<InstallPackageInfo> installed;
+        if (preloaded != null) {
+            installed = preloaded;
+        } else {
+            installed = snapshotInstalledPackages();
+        }
+        if (installed == null || installed.isEmpty()) return out;
+        final boolean needSize = !hidden.contains("detail:apk_size");
+        final boolean needDataDir = !hidden.contains("detail:data_dir") || !hidden.contains("action:open_data_dir");
+        final boolean needExtDataDir = !hidden.contains("detail:ext_data") || !hidden.contains("action:open_ext_data_dir");
+        // Installer metadata (getInstallSourceInfo) is slow Binder IPC and never affects sort order;
+        // leave it to fillMissingPackageDetails / AppDetailsDialog so Extract opens promptly.
+
+        final int total = installed.size();
+        final PackageDetails[] slots = new PackageDetails[total];
+        final int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
+        if (total < 32 || threads <= 1) {
+            fillPackageSlice(installed, 0, total, needSize, needDataDir, needExtDataDir, slots);
+        } else {
+            java.util.concurrent.ExecutorService pool =
+                    io.github.abdu.util.misc.AppExecutors.fixedWorkerPool(threads);
+            try {
+                int chunk = (total + threads - 1) / threads;
+                List<java.util.concurrent.Future<?>> futures = new ArrayList<>(threads);
+                for (int start = 0; start < total; start += chunk) {
+                    final int s = start;
+                    final int e = Math.min(total, start + chunk);
+                    futures.add(pool.submit(() ->
+                            fillPackageSlice(installed, s, e, needSize, needDataDir, needExtDataDir, slots)));
+                }
+                for (java.util.concurrent.Future<?> f : futures) {
+                    try {
+                        f.get();
+                    } catch (Exception ignored) {
+                    }
+                }
+            } finally {
+                pool.shutdownNow();
+            }
+        }
+        for (PackageDetails d : slots) {
+            if (d != null) out.add(d);
+        }
+        sortPackages(out, sortMode);
+        return out;
+    }
+
+    @Override
+    public List<InstallPackageInfo> snapshotInstalledPackages() {
+        if (appContext == null) return null;
+        try {
+            PackageManager pm = appContext.getPackageManager();
+            return mapInstalledSnapshots(pm, pm.getInstalledPackages(0));
+        } catch (Exception e) { return null; }
+    }
+
+    private static List<InstallPackageInfo> mapInstalledSnapshots(
+            PackageManager pm, List<PackageInfo> packages) {
+        List<InstallPackageInfo> out = new ArrayList<>(packages.size());
+        for (PackageInfo pi : packages) {
+            if (pi == null || pi.applicationInfo == null) continue;
+            ApplicationInfo ai = pi.applicationInfo;
+            String label = pi.packageName;
+            try { label = ai.loadLabel(pm).toString(); } catch (Exception ignored) { }
+            int minSdk = -1;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+                try { minSdk = ai.minSdkVersion; } catch (Exception ignored) { }
+            File base = ai.sourceDir != null ? new File(ai.sourceDir) : null;
+            out.add(new InstallPackageInfo(pi.packageName, pi.versionName, pi.versionCode,
+                    pi.firstInstallTime, pi.lastUpdateTime, ai.enabled, ai.splitSourceDirs,
+                    ai.targetSdkVersion, minSdk, ai.dataDir, ai.flags, label, null));
+        }
+        return out;
+    }
+
+    private static void fillPackageSlice(
+            List<InstallPackageInfo> installed,
+            int start,
+            int end,
+            boolean needSize,
+            boolean needDataDir,
+            boolean needExtDataDir,
+            PackageDetails[] slots) {
+        for (int i = start; i < end; i++) {
+            InstallPackageInfo app = installed.get(i);
+            if (app == null) continue;
+            try {
+                File base = app.file;
+                PackageDetails d = new PackageDetails(base != null ? base.getPath() : null,
+                        app.name, app.packageName, app.enabled,
+                        LegacyUtils.aboveSdk20 && app.splitSourceDirs != null,
+                        app.versionName != null ? app.versionName : "", app.versionCode);
+                d.firstInstall = app.firstInstall;
+                d.lastUpdate = app.lastUpdate;
+                d.targetSdk = app.targetSdk;
+                d.minSdk = app.minSdk;
+                if (needSize) {
+                    try {
+                        d.baseSize = base.length();
+                        d.apkDir = base.getParent();
+                        long totalSize = d.baseSize;
+                        int splits = 0;
+                        String[] splitDirs = app.splitSourceDirs;
+                        if (splitDirs != null) {
+                            for (String sp : splitDirs) {
+                                try {
+                                    totalSize += new File(sp).length();
+                                    splits++;
+                                } catch (Exception ignored) {
+                                }
+                            }
+                        }
+                        d.totalSize = totalSize;
+                        d.splitCount = splits;
+                    } catch (Exception ignored) {
+                    }
+                } else {
+                    try {
+                        d.apkDir = base.getParent();
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (needDataDir) d.dataDir = app.dataDir;
+                if (needExtDataDir) {
+                    try {
+                        d.extDataDir = externalDataDir(d.packageName);
+                    } catch (Exception ignored) {
+                    }
+                }
+                slots[i] = d;
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static void sortPackages(List<PackageDetails> list, int sortMode) {
+        Collections.sort(list, new Comparator<PackageDetails>() {
+            @Override
+            public int compare(PackageDetails a, PackageDetails b) {
+                if (sortMode == 0) {
+                    String n1 = a.name != null ? a.name.toLowerCase(Locale.ROOT) : "";
+                    String n2 = b.name != null ? b.name.toLowerCase(Locale.ROOT) : "";
+                    return n1.compareTo(n2);
+                }
+                long f1 = sortMode == 1 ? a.lastUpdate : a.firstInstall;
+                long f2 = sortMode == 1 ? b.lastUpdate : b.firstInstall;
+                return Long.compare(f2, f1);
+            }
+        });
+    }
+
+    private static String externalDataDir(String packageName) {
+        return new File(Environment.getExternalStorageDirectory(), "Android/data/" + packageName)
+                .getAbsolutePath();
+    }
+
+    private static InstallSource readInstallSource(PackageManager pm, String packageName) {
+        InstallSource out = new InstallSource();
+        try {
+            String inst = null;
+            String initiator = null;
+            String origin = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try {
+                    InstallSourceInfo si = pm.getInstallSourceInfo(packageName);
+                    if (si != null) {
+                        inst = si.getInstallingPackageName();
+                        initiator = si.getInitiatingPackageName();
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            try {
+                                int src = si.getPackageSource();
+                                if (src == 1) origin = "Local file";
+                                else if (src == 2) origin = "Downloaded file";
+                                else if (src == 3) origin = "Other";
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            if (inst == null) inst = pm.getInstallerPackageName(packageName);
+            out.installer = inst;
+            out.initiator = initiator;
+            out.origin = origin;
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    private static final class InstallSource {
+        String installer;
+        String initiator;
+        String origin;
+    }
+
+    @Override
+    public void fillMissingPackageDetails(PackageDetails ai, Set<String> hiddenDetailIds) {
+        if (ai == null || ai.packageName == null || appContext == null) return;
+        Set<String> hidden = hiddenDetailIds != null ? hiddenDetailIds : getHiddenDetailKeys();
+        PackageManager pm = appContext.getPackageManager();
+        boolean needInstaller = (!hidden.contains("detail:installer") && ai.installer == null)
+                || (!hidden.contains("detail:initiator") && ai.installInitiator == null)
+                || (!hidden.contains("detail:origin") && ai.installOrigin == null);
+        if (needInstaller) {
+            InstallSource source = readInstallSource(pm, ai.packageName);
+            ai.installer = source.installer;
+            ai.installInitiator = source.initiator;
+            ai.installOrigin = source.origin;
+        }
+        if ((!hidden.contains("detail:data_dir") || !hidden.contains("action:open_data_dir"))
+                && ai.dataDir == null) {
+            try {
+                ai.dataDir = pm.getApplicationInfo(ai.packageName, 0).dataDir;
+            } catch (Exception ignored) {
+            }
+        }
+        if ((!hidden.contains("detail:ext_data") || !hidden.contains("action:open_ext_data_dir"))
+                && ai.extDataDir == null) {
+            ai.extDataDir = externalDataDir(ai.packageName);
+        }
+        if (!hidden.contains("detail:apk_size") && ai.totalSize <= 0 && ai.filePath != null) {
+            try {
+                File f = new File(ai.filePath);
+                ai.baseSize = f.length();
+                ai.totalSize = ai.baseSize;
+                ai.apkDir = f.getParent();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    @Override
+    public CachedPackageSnapshot loadCachedPackages(boolean system, String dateFormat) {
+        try {
+            ExtractorCache.Snapshot snapshot = ExtractorCache.load(appContext, system, dateFormat);
+            if (snapshot == null) return null;
+            List<PackageDetails> list = new ArrayList<>();
+            if (snapshot.apps != null) {
+                for (PackageDetails d : snapshot.apps) {
+                    if (d != null) list.add(d);
+                }
+            }
+            return new CachedPackageSnapshot(snapshot.sortMode, list);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    @Override
+    public void saveCachedPackages(boolean system, int sortMode, List<PackageDetails> apps) {
+        if (apps == null || appContext == null) return;
+        try {
+            ExtractorCache.save(appContext, system, sortMode, apps);
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---- App details screen configuration ----
+
+    @Override
+    public List<AppDetailItemInfo> getDetailItems() {
+        List<AppDetailItemInfo> out = new ArrayList<>();
+        for (AppDetailItemSpec item : detailConfig.detailItems()) {
+            out.add(new AppDetailItemInfo(item.id, item.category, item.isExpandablePath,
+                    detailConfig.defaultHiddenKeys().contains(item.id), detailActionCode(item.id)));
+        }
+        return out;
+    }
+
+    @Override
+    public int detailActionCode(String id) {
+        if (id == null) return -1;
+        switch (id) {
+            case "action:extract":
+                return 0;
+            case "action:share":
+                return 1;
+            case "action:play_store":
+                return 111;
+            case "action:launch":
+                return 100;
+            case "action:app_info":
+                return 101;
+            case "action:uninstall":
+                return 102;
+            case "action:extract_icon":
+                return 7;
+            case "action:extract_res":
+                return 2;
+            case "action:extract_dex":
+                return 3;
+            case "action:extract_manifest":
+                return 4;
+            case "action:extract_base":
+                return 5;
+            case "action:extract_split":
+                return 103;
+            case "action:extract_libs":
+                return 6;
+            case "action:launch_activity":
+                return 107;
+            case "action:open_apk_dir":
+                return 108;
+            case "action:open_data_dir":
+                return 109;
+            case "action:open_ext_data_dir":
+                return 110;
+            case "action:clear_data":
+                return 200;
+            case "action:force_stop":
+                return 201;
+            case "action:enable_app":
+                return 202;
+            case "action:disable_app":
+                return 203;
+            case "action:uninstall_root":
+                return 204;
+            default:
+                return -1;
+        }
+    }
+
+    @Override
+    public List<String> getDetailOrder() {
+        return detailConfig.detailOrder();
+    }
+
+    @Override
+    public void setDetailOrder(List<String> order) {
+        detailConfig.setDetailOrder(order);
+    }
+
+    @Override
+    public Set<String> getHiddenDetailKeys() {
+        return detailConfig.hiddenKeys();
+    }
+
+    @Override
+    public void setHiddenDetailKeys(Set<String> hidden) {
+        detailConfig.setHiddenKeys(hidden != null ? hidden : new HashSet<String>());
+    }
+
+    @Override
+    public boolean isDetailHidden(String id) {
+        return detailConfig.isHidden(id);
+    }
+
+    @Override
+    public void toggleDetailHidden(String id) {
+        detailConfig.toggleHidden(id);
+    }
+
+    @Override
+    public Set<String> defaultHiddenDetailKeys() {
+        return new HashSet<>(detailConfig.defaultHiddenKeys());
+    }
+
+    // ---- System intents ----
+
+    @Override
+    public boolean installViaSystem(File file) {
+        if (file == null || appContext == null) return false;
+        try {
+            Uri uri = Build.VERSION.SDK_INT < 24
+                    ? Uri.fromFile(file)
+                    : FileProvider.getUriForFile(appContext, FILE_PROVIDER_AUTHORITY, file);
+            if (tryStartInstallIntent(uri) || tryStartViewIntent(uri)) return true;
+            Uri alt = uri.toString().startsWith("content")
+                    ? Uri.fromFile(file)
+                    : FileProvider.getUriForFile(appContext, FILE_PROVIDER_AUTHORITY, file);
+            return tryStartInstallIntent(alt) || tryStartViewIntent(alt);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean tryStartInstallIntent(Uri uri) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .setData(uri);
+            appContext.startActivity(intent);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean tryStartViewIntent(Uri uri) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+                    .setFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            appContext.startActivity(intent);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean startSafe(Intent intent) {
+        if (intent == null || appContext == null) return false;
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            appContext.startActivity(intent);
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    @Override
+    public boolean launchApp(String packageName) {
+        if (packageName == null || appContext == null) return false;
+        Intent launch = appContext.getPackageManager().getLaunchIntentForPackage(packageName);
+        return startSafe(launch);
+    }
+
+    @Override
+    public boolean launchActivity(String packageName, String activityName) {
+        if (packageName == null || activityName == null) return false;
+        return startSafe(new Intent().setComponent(new ComponentName(packageName, activityName)));
+    }
+
+    @Override
+    public boolean openPlayStore(String packageName) {
+        if (packageName == null) return false;
+        if (startSafe(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + packageName)))) {
+            return true;
+        }
+        return startSafe(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)));
+    }
+
+    @Override
+    public boolean openAppInfoSettings(String packageName) {
+        if (packageName == null) return false;
+        return startSafe(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(Uri.parse("package:" + packageName)));
+    }
+
+    @Override
+    public boolean requestUninstall(String packageName) {
+        if (packageName == null) return false;
+        Intent intent = new Intent(Intent.ACTION_UNINSTALL_PACKAGE)
+                .setData(Uri.parse("package:" + packageName));
+        if (startSafe(intent)) return true;
+        return startSafe(intent.setAction(Intent.ACTION_DELETE));
+    }
+
+    // ---- Privileged capabilities and operations ----
+
+    @Override
+    public boolean canSaveAppData() {
+        return reinstallerEngine.canSaveData();
+    }
+
+    @Override
+    public boolean isRootActionAvailable() {
+        try {
+            return state.rootModeActive() && state.rootAvailable();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @Override
+    public boolean isRootExtractorAvailable() {
+        try {
+            return state.rootExtractorEnabled() && state.rootAvailable();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @Override
+    public boolean hasElevatedShell() {
+        try {
+            if (state.rootModeActive() && state.rootAvailable()) return true;
+            return state.shizukuModeActive() && state.shizukuReady();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    @Override
+    public String backupAppData(String packageName) throws IOException {
+        return reinstallerEngine.backupDataOrThrow(packageName);
+    }
+
+    @Override
+    public String readAppDataOwner(String packageName) {
+        return reinstallerEngine.readDataOwner(packageName);
+    }
+
+    @Override
+    public void restoreAppData(String packageName, String archive, String owner) throws IOException {
+        reinstallerEngine.restoreDataOrThrow(packageName, archive, owner);
+    }
+
+    @Override
+    public void deleteAppDataBackup(String archive) {
+        reinstallerEngine.deleteBackup(archive);
+    }
+
+    @Override
+    public boolean uninstallAppSilently(String packageName) {
+        if (packageName == null || appContext == null) return false;
+        boolean done = false;
+        try {
+            if (state.rootAvailable()) {
+                ShellRunResult r = shell.execute(
+                        "pm uninstall " + ShellQuote.escapeShellArg(packageName), 120);
+                String out = r.output();
+                if (r.isSuccess() && out != null && out.toLowerCase(Locale.ROOT).contains("success")) {
+                    done = true;
+                } else {
+                    ShellRunResult rUser0 = shell.execute(
+                            "pm uninstall --user 0 " + ShellQuote.escapeShellArg(packageName), 120);
+                    String outUser0 = rUser0.output();
+                    if (rUser0.isSuccess() && outUser0 != null
+                            && outUser0.toLowerCase(Locale.ROOT).contains("success")) {
+                        done = true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (!done) {
+            try {
+                if (ops.shizukuGranted()) {
+                    ShellRunResult r = ops.shizukuExec(
+                            "pm uninstall --user 0 " + ShellQuote.escapeShellArg(packageName), 120);
+                    if (r != null && r.isSuccess() && r.output() != null
+                            && r.output().toLowerCase(Locale.ROOT).contains("success")) {
+                        done = true;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return done;
+    }
+
+    @Override
+    public void clearAppData(String packageName) throws IOException {
+        ops.clearAppData(packageName);
+    }
+
+    @Override
+    public void forceStopApp(String packageName) throws IOException {
+        ops.forceStopApp(packageName);
+    }
+
+    @Override
+    public void setAppEnabled(String packageName, boolean enabled) throws IOException {
+        ops.setAppEnabled(packageName, enabled);
+    }
+
+    @Override
+    public void uninstallRoot(String packageName) throws IOException {
+        ops.uninstallSilent(packageName);
+    }
+
+    @Override
+    public void uninstallElevated(String packageName) throws IOException {
+        if (!PackageGuards.isPackageNameValid(packageName)) {
+            throw new IOException("Invalid package name: " + packageName);
+        }
+        if (PackageGuards.isCriticalPackage(packageName)) {
+            throw new IOException("Blocked: refusing to uninstall critical system app: " + packageName);
+        }
+        if (state.rootModeActive() && state.rootAvailable()) {
+            ops.uninstallSilent(packageName);
+            return;
+        }
+        ShellRunResult r = ops.shizukuExec(
+                "pm uninstall " + ShellQuote.escapeShellArg(packageName), 30);
+        if (!r.isSuccess() || r.output() == null || !r.output().contains("Success")) {
+            throw new IOException(r.error() != null && !r.error().isEmpty() ? r.error() : r.output());
+        }
+    }
+
+    @Override
+    public void runElevatedPackageCommand(String baseCommand, String packageName,
+                                         boolean guardCriticalPackage) throws IOException {
+        if (!PackageGuards.isPackageNameValid(packageName)) {
+            throw new IOException("Invalid package name: " + packageName);
+        }
+        if (guardCriticalPackage && PackageGuards.isCriticalPackage(packageName)) {
+            throw new IOException("Blocked: refusing to modify critical system app: " + packageName);
+        }
+        String cmd = baseCommand + " " + ShellQuote.escapeShellArg(packageName);
+        if (state.rootModeActive() && state.rootAvailable()) {
+            ShellRunResult r = shell.execute(cmd, 30);
+            if (!r.isSuccess()) {
+                throw new IOException(r.error() != null && !r.error().isEmpty() ? r.error() : r.output());
+            }
+        } else {
+            ShellRunResult r = ops.shizukuExec(cmd, 30);
+            if (!r.isSuccess()) {
+                throw new IOException(r.error() != null && !r.error().isEmpty() ? r.error() : "failed");
+            }
+        }
+    }
+}

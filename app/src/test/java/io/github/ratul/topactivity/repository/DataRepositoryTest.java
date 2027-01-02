@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
 import io.github.ratul.topactivity.ui.ClipboardActivity;
+import io.github.abdu.util.misc.CorePortsHolder;
 
 public class DataRepositoryTest {
 
@@ -28,6 +29,7 @@ public class DataRepositoryTest {
 
     @Before
     public void resetState() {
+        io.github.abdu.util.misc.CorePortsHolder.bindConfig(0, BuildConfig.APPLICATION_ID, false);
         repository.updateStatus(false);
         repository.clearHistory();
     }

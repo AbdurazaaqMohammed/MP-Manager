@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorLargeFileHelper.java",
+ "lines": 120,
+ "members": [
+  {
+   "name": "AUTO_WORD_WRAP_MAX_CHARS",
+   "mods": "static",
+   "type": "final int",
+   "start": 18,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "AUTO_WORD_WRAP_ULTRA_LONG_MAX_LINES",
+   "mods": "static",
+   "type": "final int",
+   "start": 19,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "UnifiedEditorLargeFileHelper",
+   "mods": "",
+   "type": "private",
+   "start": 21,
+   "end": 22,
+   "doc": ""
+  },
+  {
+   "name": "resolveEffectiveWordWrap",
+   "mods": "static",
+   "type": "boolean",
+   "start": 24,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "applyWordWrapFor",
+   "mods": "static",
+   "type": "void",
+   "start": 42,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "applyLargeFileSyntax",
+   "mods": "static",
+   "type": "void",
+   "start": 59,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "resolveWordWrapEnabled",
+   "mods": "static",
+   "type": "boolean",
+   "start": 75,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "applyWordWrapPreference",
+   "mods": "static",
+   "type": "void",
+   "start": 80,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "applyWordWrapPreferenceFor",
+   "mods": "static",
+   "type": "void",
+   "start": 84,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "setLargeFileMode",
+   "mods": "static",
+   "type": "void",
+   "start": 91,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "setLargeFileMode",
+   "mods": "static",
+   "type": "void",
+   "start": 96,
+   "end": 119,
+   "doc": ""
+  }
+ ],
+ "sha": "2a1df3ecb919"
+}

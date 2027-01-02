@@ -9,7 +9,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
-import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
+import io.github.abdu.re.translation.JsonTranslationEngine;
 
 public class JsonTranslationEngineTest {
 

@@ -1,0 +1,159 @@
+package io.github.abdu.ui.common.util;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.inspector.WindowInspector;
+import android.widget.TextView;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.lang.reflect.Field;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import io.github.abdu.ui.common.util.MinimizedEditors;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
+
+/**
+ * MinimizedEditors dialog migration (Wave A): the remaining raw
+ * `MaterialAlertDialogBuilder` site (minimized-entries list popup)
+ * now builds via `BaseDialog.builder` with create + show,
+ * keepButtonsHorizontal, and shared app-font chrome. Driven leg on
+ * the real MainActivity host: a seeded minimized item shows in the
+ * migrated list dialog and Close-all dismisses it, clearing the
+ * seeded registry entry.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class MinimizedEditorsDialogsInstrumentedTest {
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private MainActivity host;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        instrumentation.runOnMainSync(AppFont::invalidate);
+        host = (MainActivity) instrumentation.startActivitySync(
+                new Intent(context, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> host.findViewById(R.id.bottomBar) != null, "Bottom bar present");
+        clearItems();
+    }
+
+    @After public void tearDown() throws Exception {
+        clearItems();
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(host::finish);
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+    }
+
+    @Test public void listDialogShowsSeededItemAndCloseAllClears() throws Exception {
+        // A reopen intent with a component keeps the seeded item
+        // retainable (the test constructor's null-ref item otherwise
+        // prunes in getItems()).
+        Intent reopen = new Intent().setComponent(
+                new android.content.ComponentName("com.probe", "com.probe.Main"));
+        MinimizedEditors.Item probe = new MinimizedEditors.Item(
+                4242, "Probe Minimized", reopen, System.currentTimeMillis());
+        instrumentation.runOnMainSync(() -> items().add(probe));
+        instrumentation.runOnMainSync(() -> MinimizedEditors.showListDialog(host));
+        View dialog = pollByTitle(context.getString(R.string.minimized_processes), 15_000);
+        assertNotNull("Minimized list dialog shown", dialog);
+        pollUntil(() -> findText(dialog, "Probe Minimized") != null, "Seeded item row present");
+        View closeAll = dialog.findViewById(android.R.id.button2);
+        assertNotNull("Close-all button present", closeAll);
+        instrumentation.runOnMainSync(closeAll::performClick);
+        awaitDetached(instrumentation, dialog);
+        assertTrue("Registry cleared by Close all", items().isEmpty());
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    private List<MinimizedEditors.Item> items() {
+        try {
+            Field field = MinimizedEditors.class.getDeclaredField("ITEMS");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            List<MinimizedEditors.Item> items = (List<MinimizedEditors.Item>) field.get(null);
+            return items;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void clearItems() {
+        instrumentation.runOnMainSync(() -> items().clear());
+    }
+
+    private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate == null || candidate.getText() == null) continue;
+                if (title.contentEquals(candidate.getText())) return root;
+            }
+            Thread.sleep(150);
+        }
+        return null;
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(150);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+}

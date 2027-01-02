@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.Test;
+import io.github.abdu.domain.recyclebin.RecycleBinFilterRules;
+import io.github.abdu.domain.recyclebin.RecycleBinItem;
 
 public class RecycleBinFilterRulesTest {
     private final RecycleBinFilterRules rules = RecycleBinFilterRules.defaultInstance;

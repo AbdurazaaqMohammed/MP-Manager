@@ -18,6 +18,15 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import io.github.abdu.feature.apk.XposedPatcherDialogs;
+import io.github.abdu.re.api.SignWrapper;
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.dumper.PartitionDumperDialog;
+import io.github.abdu.ui.files.OperationTasksDialog;
+import io.github.abdu.ui.files.crypto.FileCryptoActivity;
+import io.github.abdu.ui.viewer.image.StickerPreviewDialog;
+import io.github.abdu.util.io.ProgressManager;
+import io.github.abdu.util.io.TransferControl;
 
 /**
  * Progress-dialog governance gate locking in the ProgressManager unification:
@@ -54,7 +63,7 @@ public class ProgressGovernanceTest {
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
         for (Path p = dir; p != null; p = p.getParent()) {
-            if (p.resolve("app/src/main/res/values/strings.xml").toFile().exists()) return p;
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
         }
         throw new IllegalStateException("repo root with app/src/main/res not found from " + dir);
     }
@@ -62,11 +71,12 @@ public class ProgressGovernanceTest {
     private static List<Path> mainJavaFiles(Path root) throws IOException {
         List<Path> roots = List.of(
                 root.resolve("app/src/main/java"),
-                root.resolve("app/src/full/java"),
-                root.resolve("app/src/lite/java")
+                root.resolve("mp-ui/src/main/java"),
+                root.resolve("mp-ui/src/full/java"),
+                root.resolve("mp-ui/src/lite/java")
         );
         assertTrue("app/src/main/java missing", Files.isDirectory(roots.get(0)));
-        assertTrue("app/src/full/java missing", Files.isDirectory(roots.get(1)));
+        assertTrue("mp-ui/src/main/java missing", Files.isDirectory(roots.get(1)));
         List<Path> out = new ArrayList<>();
         for (Path javaRoot : roots) {
             if (!Files.isDirectory(javaRoot)) continue;
@@ -271,8 +281,8 @@ public class ProgressGovernanceTest {
                 "app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/views/AlertCircularProgress.java",
                 "app/src/main/java/io/github/abdurazaaqmohammed/re/dex/AlertProgress.java",
                 "app/src/main/java/io/github/abdurazaaqmohammed/re/dex/AlertCircularProgress.java",
-                "app/src/main/res/layout/progress_dlg.xml",
-                "app/src/main/res/layout/circular_progress.xml"
+                "mp-ui/src/main/res/layout/progress_dlg.xml",
+                "mp-ui/src/main/res/layout/circular_progress.xml"
         );
         for (String rel : legacyPaths) {
             assertFalse("Legacy progress file resurrected: " + rel,
@@ -315,7 +325,7 @@ public class ProgressGovernanceTest {
     public void nonCancellableCriticalFlashInvariant() throws IOException {
         Path root = repoRoot();
         Path dumper = root.resolve(
-                "app/src/main/java/io/github/abdurazaaqmohammed/ui/dumper/PartitionDumperDialog.java");
+                "mp-ui/src/main/java/io/github/abdu/ui/dumper/PartitionDumperDialog.java");
         assertTrue("PartitionDumperDialog.java missing", Files.exists(dumper));
         List<String> lines = readCodeLines(dumper);
 
@@ -370,7 +380,7 @@ public class ProgressGovernanceTest {
     public void lspatchAuthRunsBeforeDeterminateCancellableProgress() throws IOException {
         Path root = repoRoot();
         Path xposed = root.resolve(
-                "app/src/full/java/io/github/abdurazaaqmohammed/feature/apk/XposedPatcherDialogs.java");
+                "mp-ui/src/full/java/io/github/abdu/feature/apk/XposedPatcherDialogs.java");
         assertTrue("XposedPatcherDialogs.java missing", Files.exists(xposed));
         String code = String.join("\n", readCodeLines(xposed));
 

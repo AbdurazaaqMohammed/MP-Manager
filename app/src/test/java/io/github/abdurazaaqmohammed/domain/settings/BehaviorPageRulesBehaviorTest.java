@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.settings.BehaviorPageRules;
 
 /**
  * Behavioral tests for {@link BehaviorPageRules}.
@@ -27,8 +28,8 @@ public class BehaviorPageRulesBehaviorTest {
     @Test
     public void menuSideRoundTrip_leftPreservesValue() {
         String original = "left";
-        int index = RULES.menuSideToIndex(original);
-        String restored = RULES.menuSideFromIndex(index);
+        int index = RULES.menuSideToIndex(BehaviorPageRules.MenuSide.fromStored(original));
+        String restored = RULES.menuSideFromIndex(index).storedValue();
         assertEquals(original, restored);
     }
 
@@ -40,14 +41,14 @@ public class BehaviorPageRulesBehaviorTest {
      */
     @Test
     public void menuSideIllegalInputReturnsRightDefaultIndex() {
-        assertEquals(0, RULES.menuSideToIndex(null));
-        assertEquals(0, RULES.menuSideToIndex(""));
-        assertEquals(0, RULES.menuSideToIndex("RIGHT"));
-        assertEquals(0, RULES.menuSideToIndex("center"));
+        assertEquals(0, RULES.menuSideToIndex(BehaviorPageRules.MenuSide.fromStored(null)));
+        assertEquals(0, RULES.menuSideToIndex(BehaviorPageRules.MenuSide.fromStored("")));
+        assertEquals(0, RULES.menuSideToIndex(BehaviorPageRules.MenuSide.fromStored("RIGHT")));
+        assertEquals(0, RULES.menuSideToIndex(BehaviorPageRules.MenuSide.fromStored("center")));
         // All illegal inputs collapse to index 0 which maps back to "right"
-        assertEquals("right", RULES.menuSideFromIndex(0));
-        assertEquals("right", RULES.menuSideFromIndex(-1));
-        assertEquals("right", RULES.menuSideFromIndex(99));
+        assertEquals("right", RULES.menuSideFromIndex(0).storedValue());
+        assertEquals("right", RULES.menuSideFromIndex(-1).storedValue());
+        assertEquals("right", RULES.menuSideFromIndex(99).storedValue());
     }
 
     // ---- installInfoMode mapping: "always"/"never"/"when_differs" ↔ index 1/2/0 ----
@@ -59,8 +60,8 @@ public class BehaviorPageRulesBehaviorTest {
      */
     @Test
     public void installInfoModeRoundTrip_alwaysAndNeverSucceed() {
-        assertEquals("always", RULES.installInfoModeFromIndex(RULES.installInfoModeToIndex("always")));
-        assertEquals("never", RULES.installInfoModeFromIndex(RULES.installInfoModeToIndex("never")));
+        assertEquals("always", RULES.installInfoModeFromIndex(RULES.installInfoModeToIndex(BehaviorPageRules.InstallInfoMode.fromStored("always"))).storedValue());
+        assertEquals("never", RULES.installInfoModeFromIndex(RULES.installInfoModeToIndex(BehaviorPageRules.InstallInfoMode.fromStored("never"))).storedValue());
     }
 
     /**
@@ -80,14 +81,14 @@ public class BehaviorPageRulesBehaviorTest {
     @Test
     public void installInfoModeWhenDiffersCollapsesWithUnknown() {
         // Valid "when_differs" maps to index 0
-        assertEquals(0, RULES.installInfoModeToIndex("when_differs"));
+        assertEquals(0, RULES.installInfoModeToIndex(BehaviorPageRules.InstallInfoMode.fromStored("when_differs")));
         // Unknown string also maps to index 0
-        assertEquals(0, RULES.installInfoModeToIndex("bogus"));
-        assertEquals(0, RULES.installInfoModeToIndex(null));
+        assertEquals(0, RULES.installInfoModeToIndex(BehaviorPageRules.InstallInfoMode.fromStored("bogus")));
+        assertEquals(0, RULES.installInfoModeToIndex(BehaviorPageRules.InstallInfoMode.fromStored(null)));
         // FromIndex(0) always returns "when_differs"
-        assertEquals("when_differs", RULES.installInfoModeFromIndex(0));
+        assertEquals("when_differs", RULES.installInfoModeFromIndex(0).storedValue());
         // The round-trip for "when_differs" works by coincidence
-        assertEquals("when_differs", RULES.installInfoModeFromIndex(RULES.installInfoModeToIndex("when_differs")));
+        assertEquals("when_differs", RULES.installInfoModeFromIndex(RULES.installInfoModeToIndex(BehaviorPageRules.InstallInfoMode.fromStored("when_differs"))).storedValue());
     }
 
     // ---- clamp and toggle: pure boundary checks ----

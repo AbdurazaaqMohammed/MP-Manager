@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.apk;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.apk.ApkInfoFormatRules;
 
 /** Checks the pure formatting rules extracted from ApkInfoDialogs. */
 public class ApkInfoFormatRulesTest {

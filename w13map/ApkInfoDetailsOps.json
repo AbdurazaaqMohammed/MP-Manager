@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoDetailsOps.java",
+ "lines": 365,
+ "members": [
+  {
+   "name": "showApkInfoDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 41,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "showApkInfoDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 46,
+   "end": 360,
+   "doc": ""
+  },
+  {
+   "name": "openZipFile",
+   "mods": "public",
+   "type": "static void",
+   "start": 362,
+   "end": 364,
+   "doc": ""
+  }
+ ],
+ "sha": "da7d885e5a61"
+}

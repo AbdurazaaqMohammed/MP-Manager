@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorChrome.java",
+ "lines": 570,
+ "members": [
+  {
+   "name": "buildUi",
+   "mods": "",
+   "type": "void",
+   "start": 36,
+   "end": 426,
+   "doc": ""
+  },
+  {
+   "name": "refreshTabTextColors",
+   "mods": "",
+   "type": "void",
+   "start": 428,
+   "end": 432,
+   "doc": ""
+  },
+  {
+   "name": "onTabChanged",
+   "mods": "",
+   "type": "void",
+   "start": 434,
+   "end": 544,
+   "doc": ""
+  },
+  {
+   "name": "topDividerVisible",
+   "mods": "",
+   "type": "void",
+   "start": 546,
+   "end": 551,
+   "doc": ""
+  },
+  {
+   "name": "bottomDividerVisible",
+   "mods": "",
+   "type": "void",
+   "start": 553,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "getDividerAt",
+   "mods": "",
+   "type": "View",
+   "start": 558,
+   "end": 564,
+   "doc": ""
+  },
+  {
+   "name": "showPlaceholderTab",
+   "mods": "",
+   "type": "void",
+   "start": 566,
+   "end": 569,
+   "doc": ""
+  }
+ ],
+ "sha": "3f5751c4facf"
+}

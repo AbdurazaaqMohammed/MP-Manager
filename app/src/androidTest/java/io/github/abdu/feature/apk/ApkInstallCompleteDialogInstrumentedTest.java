@@ -1,0 +1,223 @@
+package io.github.abdu.feature.apk;
+import io.github.abdu.ui.apk.ApkInstallDialogHelper;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.inspector.WindowInspector;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.privilege.internal.PrivilegedInstaller;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
+
+/**
+ * ApkInstallDialogHelper install-complete dialog: the last raw-builder site
+ * in the helper, now on `BaseDialog`/`showStyled` with shared chrome and
+ * `MpFeedback` routing. Driven reflectively (the dialog is the tail of a real
+ * PackageInstaller flow) over the app's own parseable APK; the warning leg
+ * seeds `PrivilegedInstaller.lastWarning` reflectively and verifies the
+ * long-press copy contract.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class ApkInstallCompleteDialogInstrumentedTest {
+
+    private static final String WARNING = "probe warning text";
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private File fontFile;
+    private MainActivity host;
+    private ApkInstallDialogHelper helper;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        // Non-root startup so MainActivity never blocks on a su grant dialog.
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        fontFile = new File(context.getFilesDir(), "install-complete-font.ttf");
+        try (InputStream input = context.getAssets().open("fonts/mono.ttf")) {
+            java.nio.file.Files.copy(input, fontFile.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString(AppFont.PREF_KEY, fontFile.getAbsolutePath()).commit()));
+        AppFont.invalidate();
+        host = (MainActivity) instrumentation.startActivitySync(
+                new Intent(context, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        helper = new ApkInstallDialogHelper(host);
+    }
+
+    @After public void tearDown() throws Exception {
+        setLastWarning("");
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(() -> host.finish());
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+        if (fontFile != null) fontFile.delete();
+    }
+
+    @Test public void installCompleteChromeAndOkDismisses() throws Exception {
+        View dialog = showInstallComplete();
+        instrumentation.runOnMainSync(() -> {
+            assertAppFont(dialog.findViewById(androidx.appcompat.R.id.alertTitle),
+                    "install-complete title");
+            TextView message = dialog.findViewById(android.R.id.message);
+            assertNotNull("Install-complete message present", message);
+            assertAppFont(message, "install-complete message");
+            assertTrue("Message names the installed app",
+                    message.getText().toString().contains("ProbeApp"));
+            assertAppFont(dialog.findViewById(android.R.id.button1), "launch button");
+            assertAppFont(dialog.findViewById(android.R.id.button2), "OK button");
+        });
+        pollUntil(() -> {
+            Button launch = dialog.findViewById(android.R.id.button1);
+            Button ok = dialog.findViewById(android.R.id.button2);
+            return launch != null && ok != null && launch.isLaidOut() && ok.isLaidOut()
+                    && launch.getHeight() >= dp48(context) && ok.getHeight() >= dp48(context);
+        }, "Install-complete buttons at least 48dp");
+
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
+    }
+
+    @Test public void warningLongPressCopiesWarning() throws Exception {
+        setLastWarning(WARNING);
+        View dialog = showInstallComplete();
+        instrumentation.runOnMainSync(() -> {
+            TextView message = dialog.findViewById(android.R.id.message);
+            assertNotNull("Install-complete message present", message);
+            assertNotNull("Warning message is link-movement enabled",
+                    message.getMovementMethod());
+            assertTrue("Warning message long-click handled", message.performLongClick());
+        });
+        pollUntil(() -> {
+            ClipboardManager cm = (ClipboardManager) context
+                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return false;
+            ClipData clip = cm.getPrimaryClip();
+            return clip != null && clip.getItemCount() > 0
+                    && clip.getItemAt(0).getText() != null
+                    && WARNING.contentEquals(clip.getItemAt(0).getText().toString());
+        }, "Warning copied to the clipboard on long-press");
+        pollUntil(() -> findTextInHost(context.getString(R.string.copied)) != null,
+                "Copied feedback shown");
+
+        clickButton(instrumentation, dialog, android.R.id.button2);
+        awaitDetached(instrumentation, dialog);
+    }
+
+    private View showInstallComplete() throws Exception {
+        Method show = ApkInstallDialogHelper.class.getDeclaredMethod(
+                "showInstallCompleteDialog", CharSequence.class, File.class);
+        show.setAccessible(true);
+        File apk = new File(context.getApplicationInfo().sourceDir);
+        assertTrue("Fixture APK exists", apk.isFile());
+        instrumentation.runOnMainSync(() -> {
+            try {
+                show.invoke(helper, "ProbeApp", apk);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        View dialog = pollByTitle(context.getString(R.string.installation_complete), 30_000);
+        assertNotNull("Install-complete dialog shown", dialog);
+        return dialog;
+    }
+
+    private void setLastWarning(String warning) throws Exception {
+        Field field = PrivilegedInstaller.class.getDeclaredField("lastWarning");
+        field.setAccessible(true);
+        field.set(null, warning);
+    }
+
+    private TextView findTextInHost(String text) {
+        View decor = host.getWindow().getDecorView();
+        for (TextView candidate : all(decor, TextView.class)) {
+            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        while (SystemClock.uptimeMillis() < deadline) {
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
+                        || root == host.getWindow().peekDecorView()) continue;
+                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (candidate == null || candidate.getText() == null) continue;
+                if (title.contentEquals(candidate.getText())) return root;
+            }
+            if (timeoutMs <= 1) return null;
+            Thread.sleep(200);
+        }
+        return null;
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(150);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+}

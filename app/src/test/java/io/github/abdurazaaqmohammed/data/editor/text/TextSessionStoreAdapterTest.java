@@ -21,7 +21,8 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
-import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRecord;
+import io.github.abdu.domain.editor.text.TextSessionRecord;
+import io.github.abdu.data.editor.text.TextSessionStoreAdapter;
 
 public class TextSessionStoreAdapterTest {
 

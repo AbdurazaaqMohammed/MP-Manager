@@ -10,10 +10,10 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutRules;
-import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
+import io.github.abdu.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutCategory;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutRules;
+import io.github.abdu.domain.settings.navigation.BottomBarShortcutTarget;
 
 public class BottomBarShortcutsTest {
 
@@ -45,16 +45,16 @@ public class BottomBarShortcutsTest {
 
     @Test
     public void encodeAndDecodeRoundTripRightAndLeftCategories() {
-        String r = BottomBarShortcutRules.encode(BottomBarShortcutCategory.RIGHT_MENU, "filter");
+        String r = BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.RIGHT_MENU, "filter");
         assertEquals("right:filter", r);
-        BottomBarShortcutTarget rt = BottomBarShortcutRules.decode(r);
+        BottomBarShortcutTarget rt = BottomBarShortcutRules.defaultInstance.decode(r);
         assertTrue(rt.isCustom());
         assertEquals(BottomBarShortcutCategory.RIGHT_MENU, rt.category());
         assertEquals("filter", rt.payload());
 
-        String l = BottomBarShortcutRules.encode(BottomBarShortcutCategory.LEFT_MENU, "tool:recycle_bin");
+        String l = BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.LEFT_MENU, "tool:recycle_bin");
         assertEquals("left:tool:recycle_bin", l);
-        BottomBarShortcutTarget lt = BottomBarShortcutRules.decode(l);
+        BottomBarShortcutTarget lt = BottomBarShortcutRules.defaultInstance.decode(l);
         assertTrue(lt.isCustom());
         assertEquals(BottomBarShortcutCategory.LEFT_MENU, lt.category());
         assertEquals("tool:recycle_bin", lt.payload());
@@ -62,66 +62,66 @@ public class BottomBarShortcutsTest {
 
     @Test
     public void decodeHandlesDefaultsRemovedCategoriesAndMalformedInputs() {
-        assertNull(BottomBarShortcutRules.encode(BottomBarShortcutCategory.DEFAULT, "filter"));
-        assertNull(BottomBarShortcutRules.encode(BottomBarShortcutCategory.RIGHT_MENU, null));
-        assertNull(BottomBarShortcutRules.encode(BottomBarShortcutCategory.RIGHT_MENU, "   "));
-        assertNull(BottomBarShortcutRules.encode(null, "filter"));
+        assertNull(BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.DEFAULT, "filter"));
+        assertNull(BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.RIGHT_MENU, null));
+        assertNull(BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.RIGHT_MENU, "   "));
+        assertNull(BottomBarShortcutRules.defaultInstance.encode(null, "filter"));
 
-        assertFalse(BottomBarShortcutRules.decode(null).isCustom());
-        assertFalse(BottomBarShortcutRules.decode("").isCustom());
-        assertFalse(BottomBarShortcutRules.decode("right:").isCustom());
-        assertFalse(BottomBarShortcutRules.decode("file:compress").isCustom());
-        assertFalse(BottomBarShortcutRules.decode("open:hex").isCustom());
-        assertFalse(BottomBarShortcutRules.decode("unknown:foo").isCustom());
-        assertEquals(BottomBarShortcutCategory.DEFAULT, BottomBarShortcutRules.decode("file:copy").category());
+        assertFalse(BottomBarShortcutRules.defaultInstance.decode(null).isCustom());
+        assertFalse(BottomBarShortcutRules.defaultInstance.decode("").isCustom());
+        assertFalse(BottomBarShortcutRules.defaultInstance.decode("right:").isCustom());
+        assertFalse(BottomBarShortcutRules.defaultInstance.decode("file:compress").isCustom());
+        assertFalse(BottomBarShortcutRules.defaultInstance.decode("open:hex").isCustom());
+        assertFalse(BottomBarShortcutRules.defaultInstance.decode("unknown:foo").isCustom());
+        assertEquals(BottomBarShortcutCategory.DEFAULT, BottomBarShortcutRules.defaultInstance.decode("file:copy").category());
     }
 
     @Test
     public void leftPrefixStrippingHandlesStorageBookmarksPinsAndTools() {
-        assertEquals("command_shell", BottomBarShortcutRules.stripLeftPrefix(
+        assertEquals("command_shell", BottomBarShortcutRules.defaultInstance.stripLeftPrefix(
                 "tool:command_shell", BottomBarShortcutRules.LEFT_TOOL_PREFIX));
-        assertEquals("/storage/emulated/0", BottomBarShortcutRules.stripLeftPrefix(
+        assertEquals("/storage/emulated/0", BottomBarShortcutRules.defaultInstance.stripLeftPrefix(
                 "storage:/storage/emulated/0", BottomBarShortcutRules.LEFT_STORAGE_PREFIX));
-        assertEquals("/sdcard/Download", BottomBarShortcutRules.stripLeftPrefix(
+        assertEquals("/sdcard/Download", BottomBarShortcutRules.defaultInstance.stripLeftPrefix(
                 "bookmark:/sdcard/Download", BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX));
-        assertEquals("smb:nas", BottomBarShortcutRules.stripLeftPrefix(
+        assertEquals("smb:nas", BottomBarShortcutRules.defaultInstance.stripLeftPrefix(
                 "pin:smb:nas", BottomBarShortcutRules.LEFT_PIN_PREFIX));
 
-        assertNull(BottomBarShortcutRules.stripLeftPrefix("tool:", BottomBarShortcutRules.LEFT_TOOL_PREFIX));
-        assertNull(BottomBarShortcutRules.stripLeftPrefix("storage:/sdcard", BottomBarShortcutRules.LEFT_TOOL_PREFIX));
-        assertNull(BottomBarShortcutRules.stripLeftPrefix(null, BottomBarShortcutRules.LEFT_TOOL_PREFIX));
+        assertNull(BottomBarShortcutRules.defaultInstance.stripLeftPrefix("tool:", BottomBarShortcutRules.LEFT_TOOL_PREFIX));
+        assertNull(BottomBarShortcutRules.defaultInstance.stripLeftPrefix("storage:/sdcard", BottomBarShortcutRules.LEFT_TOOL_PREFIX));
+        assertNull(BottomBarShortcutRules.defaultInstance.stripLeftPrefix(null, BottomBarShortcutRules.LEFT_TOOL_PREFIX));
     }
 
     @Test
     public void matchesFilterCombinesCategoryAndQueryForEnglishAndArabic() {
-        assertTrue(BottomBarShortcutRules.matchesFilter(
+        assertTrue(BottomBarShortcutRules.defaultInstance.matchesFilter(
                 BottomBarShortcutCategory.LEFT_MENU, null, "Command Shell", "Tools", ""));
-        assertTrue(BottomBarShortcutRules.matchesFilter(
+        assertTrue(BottomBarShortcutRules.defaultInstance.matchesFilter(
                 BottomBarShortcutCategory.LEFT_MENU, BottomBarShortcutCategory.DEFAULT, "Command Shell", "Tools", "shell"));
-        assertTrue(BottomBarShortcutRules.matchesFilter(
+        assertTrue(BottomBarShortcutRules.defaultInstance.matchesFilter(
                 BottomBarShortcutCategory.RIGHT_MENU, BottomBarShortcutCategory.RIGHT_MENU, "تصفية", "القائمة اليمين", "تصفي"));
-        assertFalse(BottomBarShortcutRules.matchesFilter(
+        assertFalse(BottomBarShortcutRules.defaultInstance.matchesFilter(
                 BottomBarShortcutCategory.LEFT_MENU, BottomBarShortcutCategory.RIGHT_MENU, "Command Shell", "Tools", "shell"));
-        assertFalse(BottomBarShortcutRules.matchesFilter(
+        assertFalse(BottomBarShortcutRules.defaultInstance.matchesFilter(
                 BottomBarShortcutCategory.RIGHT_MENU, BottomBarShortcutCategory.RIGHT_MENU, null, null, "xyz"));
-        assertFalse(BottomBarShortcutRules.matchesFilter(
+        assertFalse(BottomBarShortcutRules.defaultInstance.matchesFilter(
                 null, BottomBarShortcutCategory.RIGHT_MENU, "Filter", null, ""));
     }
 
     @Test
     public void expandDrawerPayloadsRoundTripCleanly() {
-        String rightExpand = BottomBarShortcutRules.encode(
+        String rightExpand = BottomBarShortcutRules.defaultInstance.encode(
                 BottomBarShortcutCategory.RIGHT_MENU, BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD);
         assertEquals("right:expand_right_menu", rightExpand);
-        BottomBarShortcutTarget rTarget = BottomBarShortcutRules.decode(rightExpand);
+        BottomBarShortcutTarget rTarget = BottomBarShortcutRules.defaultInstance.decode(rightExpand);
         assertTrue(rTarget.isCustom());
         assertEquals(BottomBarShortcutCategory.RIGHT_MENU, rTarget.category());
         assertEquals(BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD, rTarget.payload());
 
-        String leftExpand = BottomBarShortcutRules.encode(
+        String leftExpand = BottomBarShortcutRules.defaultInstance.encode(
                 BottomBarShortcutCategory.LEFT_MENU, BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD);
         assertEquals("left:expand_left_menu", leftExpand);
-        BottomBarShortcutTarget lTarget = BottomBarShortcutRules.decode(leftExpand);
+        BottomBarShortcutTarget lTarget = BottomBarShortcutRules.defaultInstance.decode(leftExpand);
         assertTrue(lTarget.isCustom());
         assertEquals(BottomBarShortcutCategory.LEFT_MENU, lTarget.category());
         assertEquals(BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD, lTarget.payload());

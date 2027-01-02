@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.EditActionRules;
 
 public class EditActionRulesTest {
     private static final EditActionRules R = EditActionRules.defaultInstance;

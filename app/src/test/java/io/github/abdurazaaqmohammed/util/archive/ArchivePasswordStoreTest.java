@@ -7,18 +7,19 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.util.List;
 
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
-import io.github.abdurazaaqmohammed.util.security.AesGcmSecretCodec;
-import io.github.abdurazaaqmohammed.util.security.Credential;
-import io.github.abdurazaaqmohammed.util.security.CredentialVault;
+import io.github.abdu.util.security.AesGcmSecretCodec;
+import io.github.abdu.util.security.Credential;
+import io.github.abdu.util.security.CredentialVault;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.util.archive.ArchivePasswordStore;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class ArchivePasswordStoreTest {
 
@@ -150,11 +151,5 @@ public class ArchivePasswordStoreTest {
     private CredentialVault vault(SecretKey key) throws Exception {
         return new CredentialVault(new File(folder.getRoot(), "vault/credentials.bin"),
                 new AesGcmSecretCodec(key));
-    }
-
-    private static SecretKey newKey() throws Exception {
-        KeyGenerator generator = KeyGenerator.getInstance("AES");
-        generator.init(256);
-        return generator.generateKey();
     }
 }

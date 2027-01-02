@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/ChecksumVerifyCompareOps.java",
+ "lines": 207,
+ "members": [
+  {
+   "name": "ChecksumVerifyCompareOps",
+   "mods": "",
+   "type": "private",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "addVerifySection",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "showCompareHashesDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 124,
+   "end": 206,
+   "doc": ""
+  }
+ ],
+ "sha": "8a98d4858d43"
+}

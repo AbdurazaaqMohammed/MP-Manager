@@ -16,15 +16,19 @@ import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import io.github.abdu.domain.crypto.CryptoAnalysis;
+import io.github.abdu.domain.crypto.CryptoBytes;
+import io.github.abdu.feature.crypto.FileCryptoEngine;
+
 public class FileCryptoEngineTest {
 
     @Test
     public void detectsAndDecodesBase64() {
         byte[] data = "SGVsbG8sIFdvcmxkIQ==".getBytes(StandardCharsets.US_ASCII);
-        FileCryptoEngine.Finding f = FileCryptoEngine.analyzeBytes(data, "data.bin", "data.bin", "");
-        assertEquals(FileCryptoEngine.Kind.ENCODING, f.kind);
+        CryptoAnalysis.Finding f = FileCryptoEngine.analyzeBytes(data, "data.bin", "data.bin", "");
+        assertEquals(CryptoAnalysis.Kind.ENCODING, f.kind);
         assertEquals("Base64", f.encoding);
-        FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
+        CryptoAnalysis.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
         assertTrue(r.success);
         assertTrue(r.text.contains("Hello, World!"));
     }
@@ -32,10 +36,10 @@ public class FileCryptoEngineTest {
     @Test
     public void detectsAndDecodesHex() {
         byte[] data = "48656c6c6f2c20486578".getBytes(StandardCharsets.US_ASCII);
-        FileCryptoEngine.Finding f = FileCryptoEngine.analyzeBytes(data, "data.bin", "data.bin", "");
-        assertEquals(FileCryptoEngine.Kind.ENCODING, f.kind);
+        CryptoAnalysis.Finding f = FileCryptoEngine.analyzeBytes(data, "data.bin", "data.bin", "");
+        assertEquals(CryptoAnalysis.Kind.ENCODING, f.kind);
         assertEquals("Hex", f.encoding);
-        FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
+        CryptoAnalysis.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
         assertTrue(r.success);
         assertTrue(r.text.contains("Hello, Hex"));
     }
@@ -47,11 +51,11 @@ public class FileCryptoEngineTest {
             gzip.write("compressed text".getBytes(StandardCharsets.UTF_8));
         }
         byte[] data = out.toByteArray();
-        FileCryptoEngine.Finding f = FileCryptoEngine.analyzeBytes(data, "data.gz", "data.gz", "");
+        CryptoAnalysis.Finding f = FileCryptoEngine.analyzeBytes(data, "data.gz", "data.gz", "");
         assertEquals("GZIP", f.type);
-        assertEquals(FileCryptoEngine.Kind.COMPRESSION, f.kind);
+        assertEquals(CryptoAnalysis.Kind.COMPRESSION, f.kind);
         assertFalse(f.encrypted);
-        FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
+        CryptoAnalysis.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
         assertTrue(r.success);
         assertTrue(r.text.contains("compressed text"));
     }
@@ -61,11 +65,11 @@ public class FileCryptoEngineTest {
         byte[] plain = "secret xor payload".getBytes(StandardCharsets.UTF_8);
         byte[] key = new byte[]{0x5A};
         byte[] data = FileCryptoEngine.xor(plain, key);
-        FileCryptoEngine.Finding f = new FileCryptoEngine.Finding();
-        f.kind = FileCryptoEngine.Kind.ENCRYPTION;
+        CryptoAnalysis.Finding f = new CryptoAnalysis.Finding();
+        f.kind = CryptoAnalysis.Kind.ENCRYPTION;
         f.encrypted = true;
         f.needsKey = true;
-        FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, "", "5A", "");
+        CryptoAnalysis.Result r = FileCryptoEngine.decrypt(f, data, "", "5A", "");
         assertTrue(r.success);
         assertTrue(r.text.contains("secret xor payload"));
     }
@@ -76,11 +80,11 @@ public class FileCryptoEngineTest {
         byte[] key = "0123456789abcdef".getBytes(StandardCharsets.UTF_8);
         byte[] iv = "abcdef0123456789".getBytes(StandardCharsets.UTF_8);
         byte[] data = FileCryptoEngine.aes(plain, key, iv, true, true);
-        FileCryptoEngine.Finding f = new FileCryptoEngine.Finding();
-        f.kind = FileCryptoEngine.Kind.ENCRYPTION;
+        CryptoAnalysis.Finding f = new CryptoAnalysis.Finding();
+        f.kind = CryptoAnalysis.Kind.ENCRYPTION;
         f.encrypted = true;
         f.needsKey = true;
-        FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, "",
+        CryptoAnalysis.Result r = FileCryptoEngine.decrypt(f, data, "",
                 "0123456789abcdef", "abcdef0123456789");
         assertTrue(r.success);
         assertTrue(r.text.contains("aes protected text"));
@@ -90,8 +94,8 @@ public class FileCryptoEngineTest {
     public void doesNotClaimSuccessWithoutEncryptionKey() {
         byte[] data = new byte[64];
         for (int i = 0; i < data.length; i++) data[i] = (byte) (i * 37 + 11);
-        FileCryptoEngine.Finding f = FileCryptoEngine.analyzeBytes(data, "unknown.bin", "unknown.bin", "");
-        FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
+        CryptoAnalysis.Finding f = FileCryptoEngine.analyzeBytes(data, "unknown.bin", "unknown.bin", "");
+        CryptoAnalysis.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
         assertFalse(r.success);
         assertTrue(r.needsKey || r.message.length() > 0);
     }
@@ -99,9 +103,9 @@ public class FileCryptoEngineTest {
     @Test
     public void plainTextIsNotReportedAsEncrypted() {
         byte[] data = "This is ordinary readable text, not encrypted.".getBytes(StandardCharsets.UTF_8);
-        FileCryptoEngine.Finding f = FileCryptoEngine.analyzeBytes(data, "readme.txt", "readme.txt", "");
-        assertEquals(FileCryptoEngine.Kind.TEXT, f.kind);
-        FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
+        CryptoAnalysis.Finding f = FileCryptoEngine.analyzeBytes(data, "readme.txt", "readme.txt", "");
+        assertEquals(CryptoAnalysis.Kind.TEXT, f.kind);
+        CryptoAnalysis.Result r = FileCryptoEngine.decrypt(f, data, "", "", "");
         assertFalse(r.success);
     }
 
@@ -131,15 +135,15 @@ public class FileCryptoEngineTest {
             out.write("ordinary text".getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
         }
-        List<FileCryptoEngine.Finding> found = FileCryptoEngine.scan(zip, false, null);
+        List<CryptoAnalysis.Finding> found = FileCryptoEngine.scan(zip, false, null);
         assertFalse(found.isEmpty());
-        FileCryptoEngine.Finding target = null;
-        for (FileCryptoEngine.Finding f : found) {
+        CryptoAnalysis.Finding target = null;
+        for (CryptoAnalysis.Finding f : found) {
             if (f.name.equals("secret.txt")) target = f;
         }
         assertNotNull(target);
         assertEquals("Base64", target.encoding);
-        byte[] data = FileCryptoEngine.readFile(zip);
+        byte[] data = CryptoBytes.readFile(zip);
         assertNotNull(data);
         zip.delete();
     }

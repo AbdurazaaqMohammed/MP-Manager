@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.text;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import io.github.abdu.domain.editor.text.PagedScrollTurnPolicy;
 
 /** Verifies the seamless page-turn edge rules. */
 public class PagedScrollTurnPolicyTest {

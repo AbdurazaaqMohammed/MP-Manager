@@ -1,0 +1,111 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootSysStateOps.java",
+ "lines": 212,
+ "members": [
+  {
+   "name": "RootSysStateOps",
+   "mods": "",
+   "type": "private",
+   "start": 16,
+   "end": 17,
+   "doc": ""
+  },
+  {
+   "name": "reboot",
+   "mods": "public",
+   "type": "static void",
+   "start": 19,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "getRunningProcesses",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 33,
+   "end": 41,
+   "doc": ""
+  },
+  {
+   "name": "getBuildProp",
+   "mods": "public",
+   "type": "static String",
+   "start": 43,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "isSystemRemountedRW",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 47,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "backupAppData",
+   "mods": "public",
+   "type": "static void",
+   "start": 52,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "restoreAppData",
+   "mods": "public",
+   "type": "static void",
+   "start": 60,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "getMountInfo",
+   "mods": "public",
+   "type": "static String",
+   "start": 90,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "isMountedRW",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 95,
+   "end": 98,
+   "doc": ""
+  },
+  {
+   "name": "listUsers",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 100,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "parsePasswd",
+   "mods": "public",
+   "type": "static void",
+   "start": 127,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "listGroups",
+   "mods": "public",
+   "type": "static List<String>",
+   "start": 145,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "parseGroup",
+   "mods": "public",
+   "type": "static void",
+   "start": 195,
+   "end": 211,
+   "doc": ""
+  }
+ ],
+ "sha": "580ad6dbf67b"
+}

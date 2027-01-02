@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.common.theme;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
 
 /**
  * Debug-only minimal activity that mirrors {@code BaseActivity}'s theme

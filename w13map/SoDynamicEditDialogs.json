@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SoDynamicEditDialogs.java",
+ "lines": 173,
+ "members": [
+  {
+   "name": "onPatchPrepared",
+   "mods": "",
+   "type": "boolean",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "SoDynamicEditDialogs",
+   "mods": "",
+   "type": "private",
+   "start": 41,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "open",
+   "mods": "public",
+   "type": "static void",
+   "start": 44,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "resolveTarget",
+   "mods": "private",
+   "type": "static ElfDynamicEditor.Entry",
+   "start": 67,
+   "end": 93,
+   "doc": ""
+  },
+  {
+   "name": "showDialog",
+   "mods": "private",
+   "type": "static void",
+   "start": 95,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "safe",
+   "mods": "private",
+   "type": "static String",
+   "start": 165,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "private",
+   "type": "static int",
+   "start": 169,
+   "end": 172,
+   "doc": ""
+  }
+ ],
+ "sha": "1e615b662a83"
+}

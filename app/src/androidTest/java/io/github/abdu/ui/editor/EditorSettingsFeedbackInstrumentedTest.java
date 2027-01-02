@@ -1,0 +1,147 @@
+package io.github.abdu.ui.editor;
+
+import io.github.abdu.ui.editor.core.EditorSettingsActivity;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+
+import androidx.preference.Preference;
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
+
+/**
+ * EditorSettingsActivity feedback routing: the settings fragment's
+ * `showSnack` helper now routes through `MpFeedback` instead of
+ * `Extensions.showMessage`. This settings layout has no bottom bar,
+ * so presentation falls back to Toast; legs assert the observable
+ * contracts — the helper completing with the activity alive, and the
+ * real empty-API-key preference guard completing through it.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class EditorSettingsFeedbackInstrumentedTest {
+
+    private static final String MARKER = "probe-editor-settings-marker";
+
+    private final Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private EditorSettingsActivity host;
+    private EditorSettingsActivity.SettingsFragment fragment;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        // Non-root startup so the activity never blocks on a su grant dialog.
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        instrumentation.runOnMainSync(AppFont::invalidate);
+        host = (EditorSettingsActivity) instrumentation.startActivitySync(
+                new Intent(context, EditorSettingsActivity.class)
+                        // AI preferences are only wired up for dex-editor entry.
+                        .putExtra("from_dex", true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        AtomicReference<EditorSettingsActivity.SettingsFragment> found = new AtomicReference<>();
+        pollUntil(() -> {
+            for (androidx.fragment.app.Fragment candidate
+                    : host.getSupportFragmentManager().getFragments()) {
+                if (candidate instanceof EditorSettingsActivity.SettingsFragment settings) {
+                    found.set(settings);
+                    return true;
+                }
+            }
+            return false;
+        }, "Settings fragment attached");
+        fragment = found.get();
+        assertNotNull("Settings fragment present", fragment);
+        pollUntil(() -> fragment.findPreference("gemini_api_key") != null,
+                "API key preference present");
+    }
+
+    @After public void tearDown() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(host::finish);
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+    }
+
+    @Test public void showSnackHelperCompletes() throws Exception {
+        Method showSnack = EditorSettingsActivity.SettingsFragment.class.getDeclaredMethod(
+                "showSnack", CharSequence.class);
+        showSnack.setAccessible(true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                showSnack.invoke(fragment, MARKER);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Thread.sleep(400);
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    @Test public void emptyApiKeyGuardCompletes() throws Exception {
+        Preference apiKey = fragment.findPreference("gemini_api_key");
+        assertNotNull("API key preference present", apiKey);
+        boolean[] accepted = {true};
+        instrumentation.runOnMainSync(() ->
+                accepted[0] = apiKey.getOnPreferenceChangeListener()
+                        .onPreferenceChange(apiKey, ""));
+        assertTrue("Empty API key rejected by the real guard", !accepted[0]);
+        Thread.sleep(400);
+        assertTrue("Activity still alive after guard feedback", !host.isDestroyed());
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(150);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+}

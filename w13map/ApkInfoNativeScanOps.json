@@ -1,0 +1,39 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkInfoNativeScanOps.java",
+ "lines": 70,
+ "members": [
+  {
+   "name": "ApkInfoNativeScanOps",
+   "mods": "",
+   "type": "private",
+   "start": 12,
+   "end": 12,
+   "doc": ""
+  },
+  {
+   "name": "nativeScanCached",
+   "mods": "static",
+   "type": "boolean[]",
+   "start": 21,
+   "end": 29,
+   "doc": "Last known availability for the native/Flutter More entries:"
+  },
+  {
+   "name": "setNativeScan",
+   "mods": "static",
+   "type": "void",
+   "start": 32,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "nativeScanAsync",
+   "mods": "static",
+   "type": "void",
+   "start": 48,
+   "end": 69,
+   "doc": "Ensures {@link #nativeScanCached(File)} has a result for {@code file}"
+  }
+ ],
+ "sha": "54740f9f078b"
+}

@@ -9,7 +9,7 @@ import java.util.List;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdu.domain.reader.core.ReaderEngine;
 
 /**
  * Boundary and cross-method contract tests for the pure text/HTML static helpers on

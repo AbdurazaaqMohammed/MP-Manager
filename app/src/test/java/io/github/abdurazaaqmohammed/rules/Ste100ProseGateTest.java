@@ -28,7 +28,10 @@ public class Ste100ProseGateTest {
             "AGENTS.md",
             "docs/UI_STANDARD.md",
             "docs/THREE_LAYER_ARCHITECTURE.md",
-            "docs/UI_OPERATIONAL_REGRESSION.md");
+            "docs/UI_OPERATIONAL_REGRESSION.md",
+            "docs/PUBLIC_APIS.md",
+            "docs/DEVELOPER_INTERFACE_GUIDE.md",
+            "docs/INTERFACE_STYLE.md");
 
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();

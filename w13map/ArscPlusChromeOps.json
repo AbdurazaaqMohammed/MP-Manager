@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusChromeOps.java",
+ "lines": 197,
+ "members": [
+  {
+   "name": "ArscPlusChromeOps",
+   "mods": "",
+   "type": "private",
+   "start": 38,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "buildShell",
+   "mods": "public",
+   "type": "static void",
+   "start": 41,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "enableDexSwitchDrawer",
+   "mods": "public",
+   "type": "static void",
+   "start": 165,
+   "end": 186,
+   "doc": ""
+  },
+  {
+   "name": "modeTitle",
+   "mods": "public",
+   "type": "static String",
+   "start": 188,
+   "end": 192,
+   "doc": ""
+  },
+  {
+   "name": "selectPage",
+   "mods": "public",
+   "type": "static void",
+   "start": 194,
+   "end": 196,
+   "doc": ""
+  }
+ ],
+ "sha": "7b009a7fb80d"
+}

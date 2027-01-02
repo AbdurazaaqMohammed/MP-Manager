@@ -11,6 +11,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import io.github.abdu.domain.system.linux.CortexRootfsPaths;
 
 /** Pure JVM tests for {@link CortexRootfsPaths}. */
 public final class CortexRootfsPathsTest {

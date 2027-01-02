@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpenerOpenWithDialogs.java",
+ "lines": 295,
+ "members": [
+  {
+   "name": "FileOpenerOpenWithDialogs",
+   "mods": "",
+   "type": "private",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "showOpenWithDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 38,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "showOpenWithDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 49,
+   "end": 51,
+   "doc": "/"
+  },
+  {
+   "name": "showOpenWithDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 53,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "PREF_OPEN_WITH_USE_ACTUAL_MIME",
+   "mods": "private",
+   "type": "static final String",
+   "start": 294,
+   "end": 294,
+   "doc": ""
+  }
+ ],
+ "sha": "2bfbc35bd4cb"
+}

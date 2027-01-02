@@ -9,16 +9,17 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-JAVA = ROOT / "app/src/main/java"
-PKG = "io/github/abdurazaaqmohammed/"
+UI_JAVA = ROOT / "mp-ui/src/main/java"
+CORE_JAVA = ROOT / "mp-core/src/main/java"
+PKG = "io/github/abdu/"
 SOURCES = [
-    "ui/common/util/SafetyConfirmation.java",
-    "ui/common/util/DeadManWarningDialog.java",
-    "feature/dumper/PartitionSafetyGuard.java",
-    "feature/system/shell/ShellSafetyGateDialog.java",
-    "privilege/api/DeadManProtectionManager.java",
-    "privilege/api/SafetyPathResolver.java",
-    "privilege/api/ShellCommandAuditor.java",
+    UI_JAVA / PKG / "ui/common/util/SafetyConfirmation.java",
+    UI_JAVA / PKG / "ui/common/util/DeadManWarningDialog.java",
+    UI_JAVA / PKG / "ui/dumper/PartitionSafetyGuard.java",
+    UI_JAVA / PKG / "ui/system/shell/ShellSafetyGateDialog.java",
+    CORE_JAVA / PKG / "privilege/api/DeadManProtectionManager.java",
+    CORE_JAVA / PKG / "privilege/api/SafetyPathResolver.java",
+    CORE_JAVA / PKG / "privilege/api/ShellCommandAuditor.java",
 ]
 OUT = ROOT / "app/build/safety-checks/lifecycle-stubs"
 STUBS = {
@@ -128,14 +129,14 @@ STUBS = {
         public MaterialAlertDialogBuilder setNeutralButton(int i,java.util.function.BiConsumer<AlertDialog,Integer> c) { return this; }
         public AlertDialog create() { return dialog; } public AlertDialog show() { dialog.show(); return dialog; }
     }""",
-    PKG + "util/misc/AppExecutors.java": """package io.github.abdurazaaqmohammed.util.misc; public class AppExecutors {
+    PKG + "util/misc/AppExecutors.java": """package io.github.abdu.util.misc; public class AppExecutors {
         public static boolean isActivityAlive(android.app.Activity a) { return a!=null && a.alive; }
         public static java.util.concurrent.Executor io() { return Runnable::run; }
     }""",
-    PKG + "ui/common/util/DialogUtil.java": """package io.github.abdurazaaqmohammed.ui.common.util; public class DialogUtil {
+    PKG + "ui/common/util/DialogUtil.java": """package io.github.abdu.ui.common.util; public class DialogUtil {
         public static boolean fail; public static void keepButtonsHorizontal(Object o) { if (fail) { fail=false; throw new IllegalStateException("onShow failure"); } }
     }""",
-    PKG + "feature/system/DeadManProtectedRulesDialog.java": "package io.github.abdurazaaqmohammed.feature.system; public class DeadManProtectedRulesDialog { public static void show(android.app.Activity a) {} }",
+    PKG + "feature/system/DeadManProtectedRulesDialog.java": "package io.github.abdu.feature.system; public class DeadManProtectedRulesDialog { public static void show(android.app.Activity a) {} }",
 }
 
 HARNESS = r"""
@@ -144,10 +145,10 @@ import android.os.CountDownTimer;
 import android.widget.CheckBox;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.feature.dumper.PartitionSafetyGuard;
-import io.github.abdurazaaqmohammed.feature.system.shell.ShellSafetyGateDialog;
-import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
-import io.github.abdurazaaqmohammed.ui.common.util.*;
+import io.github.abdu.ui.dumper.PartitionSafetyGuard;
+import io.github.abdu.ui.system.shell.ShellSafetyGateDialog;
+import io.github.abdu.privilege.api.DeadManProtectionManager;
+import io.github.abdu.ui.common.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 public class SafetyLifecycleHarness {
@@ -222,7 +223,7 @@ public class SafetyLifecycleHarness {
 
 
 def main():
-    text = "\n".join((JAVA / PKG / source).read_text(encoding="utf-8") for source in SOURCES)
+    text = "\n".join(source.read_text(encoding="utf-8") for source in SOURCES)
     strings = sorted(set(re.findall(r"(?<!android\.)R\.string\.(\w+)", text)))
     attrs = sorted(set(re.findall(r"com\.google\.android\.material\.R\.attr\.(\w+)", text)))
     STUBS[PKG + "MPManager/R.java"] = "package io.github.abdurazaaqmohammed.MPManager; public class R { public static class string { " + " ".join(f"public static final int {s}={i+1};" for i, s in enumerate(strings)) + " } }"
@@ -239,7 +240,7 @@ def main():
     classes.mkdir(parents=True, exist_ok=True)
     jdk = Path(os.environ["JAVA_HOME"]) / "bin"
     subprocess.run([str(jdk / "javac"), "-encoding", "UTF-8", "--release", "17", "-d", str(classes),
-                    *map(str, paths), *(str(JAVA / PKG / source) for source in SOURCES)], check=True)
+                    *map(str, paths), *map(str, SOURCES)], check=True)
     subprocess.run([str(jdk / "java"), "-cp", str(classes), "SafetyLifecycleHarness"], check=True)
 
 

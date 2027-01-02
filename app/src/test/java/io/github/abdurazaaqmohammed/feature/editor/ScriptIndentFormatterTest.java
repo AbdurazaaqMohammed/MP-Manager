@@ -4,8 +4,11 @@ import org.junit.Test;
 
 import java.util.function.UnaryOperator;
 
+import io.github.abdu.ui.editor.FormatterRegistry;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import io.github.abdu.feature.editor.ScriptIndentFormatter;
 
 public class ScriptIndentFormatterTest {
 

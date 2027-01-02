@@ -1,0 +1,167 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileIconRowStatsOps.java",
+ "lines": 320,
+ "members": [
+  {
+   "name": "store",
+   "mods": "public",
+   "type": "static DirSizeStore",
+   "start": 26,
+   "end": 28,
+   "doc": ""
+  },
+  {
+   "name": "cancel",
+   "mods": "public",
+   "type": "static void",
+   "start": 31,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "claimBackendStatSlot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 45,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "syncThemeIcons",
+   "mods": "public",
+   "type": "static void",
+   "start": 57,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "reloadDisplayPrefs",
+   "mods": "public",
+   "type": "static void",
+   "start": 66,
+   "end": 76,
+   "doc": ""
+  },
+  {
+   "name": "getCachedApkIcon",
+   "mods": "public",
+   "type": "static Drawable",
+   "start": 78,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "detailPrefixIfPerms",
+   "mods": "public",
+   "type": "static String",
+   "start": 82,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "showFileStats",
+   "mods": "public",
+   "type": "static void",
+   "start": 92,
+   "end": 97,
+   "doc": ""
+  },
+  {
+   "name": "applyDateTextSize",
+   "mods": "public",
+   "type": "static void",
+   "start": 104,
+   "end": 106,
+   "doc": "TextView.setTextSize() re-measures and requests a layout even when the size"
+  },
+  {
+   "name": "detailPrefix",
+   "mods": "public",
+   "type": "static String",
+   "start": 114,
+   "end": 126,
+   "doc": "Leading detail text for a row: the formatted date, or Unix permissions"
+  },
+  {
+   "name": "permOf",
+   "mods": "public",
+   "type": "static String",
+   "start": 136,
+   "end": 156,
+   "doc": "Permission display for a path (\"rwxr-x--x (750)\"), or null when unknown."
+  },
+  {
+   "name": "statModeLocal",
+   "mods": "public",
+   "type": "static int",
+   "start": 159,
+   "end": 165,
+   "doc": ""
+  },
+  {
+   "name": "canElevateStats",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 167,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "backendPermissions",
+   "mods": "public",
+   "type": "static String",
+   "start": 177,
+   "end": 198,
+   "doc": "{@code stat -c %a} through the active backend, or null when it cannot"
+  },
+  {
+   "name": "maybeFetchPerms",
+   "mods": "public",
+   "type": "static void",
+   "start": 201,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "requestBackendPerms",
+   "mods": "public",
+   "type": "static void",
+   "start": 224,
+   "end": 265,
+   "doc": "Backend permission lookup for one path, deduped per path like the"
+  },
+  {
+   "name": "restoreFolderRow",
+   "mods": "public",
+   "type": "static void",
+   "start": 268,
+   "end": 270,
+   "doc": ""
+  },
+  {
+   "name": "renderFolderDetail",
+   "mods": "public",
+   "type": "static void",
+   "start": 273,
+   "end": 281,
+   "doc": ""
+  },
+  {
+   "name": "metaOf",
+   "mods": "public",
+   "type": "static long[]",
+   "start": 288,
+   "end": 300,
+   "doc": "isDir/size/mtime for a listing entry, memoized per listing. Every rebind"
+  },
+  {
+   "name": "statDirect",
+   "mods": "public",
+   "type": "static long[]",
+   "start": 302,
+   "end": 319,
+   "doc": ""
+  }
+ ],
+ "sha": "d7b0b72bf341"
+}

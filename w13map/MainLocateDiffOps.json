@@ -1,0 +1,127 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/main/MainLocateDiffOps.java",
+ "lines": 228,
+ "members": [
+  {
+   "name": "main",
+   "mods": "private",
+   "type": "final MainActivity",
+   "start": 23,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "focusAndBlinkItem",
+   "mods": "public",
+   "type": "void",
+   "start": 29,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "markGreen",
+   "mods": "",
+   "type": "void",
+   "start": 57,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "unmarkGreen",
+   "mods": "",
+   "type": "void",
+   "start": 65,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "isGreen",
+   "mods": "public",
+   "type": "boolean",
+   "start": 73,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "clearGreen",
+   "mods": "",
+   "type": "void",
+   "start": 82,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "getDiffColor",
+   "mods": "public",
+   "type": "Integer",
+   "start": 93,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "clearDiffColors",
+   "mods": "",
+   "type": "void",
+   "start": 98,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "highlightAndFocusItems",
+   "mods": "public",
+   "type": "void",
+   "start": 106,
+   "end": 122,
+   "doc": ""
+  },
+  {
+   "name": "focusFirstItem",
+   "mods": "",
+   "type": "void",
+   "start": 124,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "flashPaneItem",
+   "mods": "",
+   "type": "void",
+   "start": 147,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "locateFileInPane",
+   "mods": "public",
+   "type": "boolean",
+   "start": 154,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "locateZipEntryInPane",
+   "mods": "",
+   "type": "boolean",
+   "start": 175,
+   "end": 199,
+   "doc": ""
+  },
+  {
+   "name": "highlightLocatedItemAfterBind",
+   "mods": "",
+   "type": "void",
+   "start": 201,
+   "end": 220,
+   "doc": ""
+  },
+  {
+   "name": "setDiffColorsPane2",
+   "mods": "public",
+   "type": "void",
+   "start": 222,
+   "end": 227,
+   "doc": ""
+  }
+ ],
+ "sha": "6cadce9420cb"
+}

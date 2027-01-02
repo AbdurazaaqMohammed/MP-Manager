@@ -18,8 +18,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.util.io.BatchTextReplaceEngine;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdu.util.io.BatchTextReplaceEngine;
+import io.github.abdu.util.io.TransferCancelledException;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;

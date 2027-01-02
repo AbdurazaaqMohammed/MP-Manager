@@ -1,0 +1,319 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/FileSearchController.java",
+ "lines": 177,
+ "members": [
+  {
+   "name": "activity",
+   "mods": "final",
+   "type": "MainActivity",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "dialogChrome",
+   "mods": "final",
+   "type": "FileSearchDialogChrome",
+   "start": 31,
+   "end": 31,
+   "doc": ""
+  },
+  {
+   "name": "resultsDialogs",
+   "mods": "final",
+   "type": "FileSearchResultsDialogs",
+   "start": 32,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "lastSearchResults",
+   "mods": "",
+   "type": "List<File>",
+   "start": 33,
+   "end": 33,
+   "doc": ""
+  },
+  {
+   "name": "lastSearchStartDir",
+   "mods": "",
+   "type": "File",
+   "start": 34,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "lastSearchIsPane1",
+   "mods": "",
+   "type": "boolean",
+   "start": 35,
+   "end": 35,
+   "doc": ""
+  },
+  {
+   "name": "searchResultsScrollState",
+   "mods": "",
+   "type": "Parcelable",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "lastZipResults",
+   "mods": "",
+   "type": "List<ZipEntryInfo>",
+   "start": 38,
+   "end": 38,
+   "doc": ""
+  },
+  {
+   "name": "lastZipFile",
+   "mods": "",
+   "type": "File",
+   "start": 39,
+   "end": 39,
+   "doc": ""
+  },
+  {
+   "name": "lastZipSubPath",
+   "mods": "",
+   "type": "String",
+   "start": 40,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "lastXmlHits",
+   "mods": "",
+   "type": "List<ContentHit>",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "lastXmlQuery",
+   "mods": "",
+   "type": "String",
+   "start": 43,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "lastXmlRegex",
+   "mods": "",
+   "type": "boolean",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "lastXmlMatchCase",
+   "mods": "",
+   "type": "boolean",
+   "start": 45,
+   "end": 45,
+   "doc": ""
+  },
+  {
+   "name": "lastXmlSearchType",
+   "mods": "",
+   "type": "XmlSearchType",
+   "start": 46,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "lastXmlId2Name",
+   "mods": "",
+   "type": "boolean",
+   "start": 47,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "lastXmlSubfolders",
+   "mods": "",
+   "type": "boolean",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "lastSearchType",
+   "mods": "",
+   "type": "SearchType",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "hasSearchResults",
+   "mods": "public",
+   "type": "boolean",
+   "start": 52,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "getLastSearchStartDir",
+   "mods": "public",
+   "type": "File",
+   "start": 58,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "activeSearchDialog",
+   "mods": "",
+   "type": "AlertDialog",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "shouldRestoreSearchDialogOnResume",
+   "mods": "",
+   "type": "boolean",
+   "start": 63,
+   "end": 63,
+   "doc": ""
+  },
+  {
+   "name": "onActivityResume",
+   "mods": "public",
+   "type": "void",
+   "start": 65,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "clearLastSearchResults",
+   "mods": "public",
+   "type": "void",
+   "start": 73,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "showLastSearchResultsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 92,
+   "end": 106,
+   "doc": ""
+  },
+  {
+   "name": "FileSearchController",
+   "mods": "",
+   "type": "public",
+   "start": 108,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 114,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "",
+   "type": "void",
+   "start": 119,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "invalidRegexMessage",
+   "mods": "static",
+   "type": "String",
+   "start": 124,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "feedbackInvalidRegex",
+   "mods": "",
+   "type": "void",
+   "start": 131,
+   "end": 134,
+   "doc": ""
+  },
+  {
+   "name": "showSearchDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 141,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "showSearchResultsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 143,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "openSearchResultsInPane",
+   "mods": "public",
+   "type": "void",
+   "start": 147,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "showZipSearchResultsDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 151,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "showFindInFilesDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 156,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "showXmlSearchDialog",
+   "mods": "public",
+   "type": "void",
+   "start": 158,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "showContentHitsDialog",
+   "mods": "",
+   "type": "void",
+   "start": 160,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "executeSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 164,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "",
+   "type": "int",
+   "start": 174,
+   "end": 176,
+   "doc": ""
+  }
+ ],
+ "sha": "b62af66b80a3"
+}

@@ -1,0 +1,534 @@
+package io.github.abdu.ui.apk;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.app.UiPortsPrefs;
+import io.github.abdu.domain.apk.ApkOptCompressionRules;
+import io.github.abdu.domain.apk.SplitBaseHelper;
+import io.github.abdu.domain.apk.SplitDeviceMatcher;
+import io.github.abdu.re.api.ApkSigningApi;
+import io.github.abdu.re.api.ReGatewayHolder;
+import io.github.abdu.re.api.RepackOptimizeBridgeHolder;
+import io.github.abdu.ui.apk.APKExtractorActivity;
+import io.github.abdu.ui.common.components.MpFields;
+import io.github.abdu.ui.common.util.CompressionLevelLabels;
+import io.github.abdu.ui.common.util.UiButtons;
+import io.github.abdu.util.io.FileUtils;
+import io.github.abdu.util.io.ProgressManager;
+import io.github.abdu.util.io.TransferCancelledException;
+import io.github.abdu.util.misc.AppExecutors;
+import java.util.concurrent.Future;
+import io.github.abdu.util.misc.ErrorUtil;
+import io.github.abdu.ui.common.util.RunUtil;
+
+
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.components.MpFeedback;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.DialogUtil;
+
+import com.google.android.material.textfield.TextInputLayout;
+import com.reandroid.apk.APKLogger;
+import com.reandroid.apk.ApkBundle;
+import com.reandroid.apk.ApkModule;
+import io.github.abdu.domain.apk.optimize.MergeCompressionRules;
+import com.reandroid.apkeditor.Util;
+import com.reandroid.archive.ArchiveFile;
+
+import net.lingala.zip4j.ZipFile;
+import net.lingala.zip4j.model.FileHeader;
+import net.lingala.zip4j.model.ZipParameters;
+import net.lingala.zip4j.model.enums.CompressionLevel;
+import net.lingala.zip4j.model.enums.CompressionMethod;
+
+import android.content.Context;
+import android.os.Build;
+import android.view.Gravity;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+public class MergeUtil {
+    /** Thin alias; the domain class owns the value. */
+    public static final String APK_COMPRESS_LEVEL_KEY = ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY;
+
+    private static void feedback(MergeUtilHost activity, CharSequence message) {
+        if (activity == null || !activity.uiAlive()) return;
+        MpFeedback.show(activity.hostContext(), message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MergeUtilHost activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || !activity.uiAlive()) return;
+        feedback(activity, activity.hostContext().getString(resId));
+    }
+
+    public static CompressionLevel getPreferredCompressionLevel(Context context) {
+        try {
+            String s = UiPortsPrefs.appSettingsPrefs()
+                    .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
+            return CompressionLevel.valueOf(CompressionLevelLabels.normalizeApkLevel(s));
+        } catch (Exception e) {
+            return CompressionLevel.NO_COMPRESSION;
+        }
+    }
+
+    public static ZipParameters newPreferredZipParameters(Context context) {
+        CompressionLevel level = getPreferredCompressionLevel(context);
+        ZipParameters zp = new ZipParameters();
+        zp.setCompressionLevel(level);
+        zp.setCompressionMethod(level == CompressionLevel.NO_COMPRESSION
+                ? CompressionMethod.STORE : CompressionMethod.DEFLATE);
+        return zp;
+    }
+
+    public static void applyPreferredCompression(ApkBundle bundle, Context context) {
+        try {
+            bundle.setCompressionLevel(ApkOptCompressionRules.defaultInstance.toDeflaterLevel(getPreferredCompressionLevel(context)));
+        } catch (Exception ignored) { }
+    }
+
+    public static void applyUltraMergeCompression(ApkModule module, Context context) {
+        applyUltraMergeCompression(module, context, null);
+    }
+
+    public static void applyUltraMergeCompression(ApkModule module, Context context, APKLogger logger) {
+        String saved = UiPortsPrefs.appSettingsPrefs().getString("apk_compress_level", "NORMAL");
+        boolean ultra = "ULTRA".equals(io.github.abdu.ui.common.util.CompressionLevelLabels.normalizeApkLevel(saved));
+        MergeCompressionRules.defaultInstance.applyUltraMergeCompression(module, ultra, logger);
+    }
+
+    public static TextInputLayout createCompressionDropdown(Context context) {
+        String hint;
+        try {
+            hint = context.getString(R.string.compression_level);
+        } catch (Exception ignored) {
+            hint = "Compression level";
+        }
+        // Upstream: localized compression level labels from CompressionLevelLabels.
+        List<String> levels = CompressionLevelLabels.apkLevels();
+        CharSequence[] labels = new CharSequence[levels.size()];
+        for (int i = 0; i < levels.size(); i++) {
+            labels[i] = CompressionLevelLabels.apkLabel(context, levels.get(i));
+        }
+        int selected = levels.indexOf(getPreferredCompressionLevel(context).name());
+        return MpFields.exposedSelect(context, hint, labels, selected, index -> {
+            try {
+                UiPortsPrefs.appSettingsPrefs()
+                        .putString(APK_COMPRESS_LEVEL_KEY, levels.get(index));
+            } catch (Exception ignored) { }
+        });
+    }
+
+    /** Same dropdown wrapped in a labeled Material container for dialog rows. */
+    public static TextInputLayout createCompressionDropdownLayout(Context context) {
+        TextInputLayout layout = createCompressionDropdown(context);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = UiButtons.dp(context, 8);
+        layout.setLayoutParams(lp);
+        return layout;
+    }
+
+    public static class Options {
+        public boolean autosign = true;
+        public boolean deviceOnly = true;
+        public boolean extractNativeLibs = true;
+        public List<String> splitNames = null;
+    }
+
+    public static void mergeSplitApk(File file, MergeUtilHost context) {
+        Options opts = new Options();
+        try {
+            opts.autosign = UiPortsPrefs.appSettingsPrefs().getBoolean("autosign", true);
+            opts.deviceOnly = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_device_only", true);
+            opts.extractNativeLibs = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
+        } catch (Exception ignored) {
+        }
+        mergeSplitApk(file, context, opts);
+    }
+
+    public static void showAntisplitDialog(File file, MergeUtilHost context) {
+        AppExecutors.io().execute(() -> {
+            List<FileHeader> splits = new ArrayList<>();
+            try (ZipFile zf = new ZipFile(file)) {
+                for (FileHeader fh : zf.getFileHeaders()) {
+                    if (!fh.isDirectory() && fh.getFileName().toLowerCase(Locale.US).endsWith(".apk")) {
+                        splits.add(fh);
+                    }
+                }
+            } catch (Exception e) {
+                context.mainHandler().post(() -> new ErrorUtil((android.app.Activity) context.hostContext()).showError(e));
+                return;
+            }
+            if (splits.isEmpty()) {
+                context.mainHandler().post(() -> feedback(context, R.string.antisplit_no_splits));
+                return;
+            }
+            String baseName = SplitBaseHelper.findBaseSplit(splits);
+            String protectionSummary = String.join(" + ", ReGatewayHolder.gateway().apkInspectionApi().detectProtections(file));
+            context.mainHandler().post(() -> {
+                if (!protectionSummary.isEmpty()) {
+                    DialogUtil.showStyled(BaseDialog.builder(context.hostContext())
+                            .setTitle(R.string.protected_app_warning_title)
+                            .setMessage(context.hostContext().getString(R.string.antisplit_protected_warning_msg, protectionSummary))
+                            .setIcon(R.drawable.ic_circle_exclamation_24)
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.proceed_anyway, (dialog, which) ->
+                                    showAntisplitDialogInner(file, context, splits, baseName, protectionSummary)));
+                } else {
+                    showAntisplitDialogInner(file, context, splits, baseName, null);
+                }
+            });
+        });
+    }
+
+    private static boolean matchesDevice(String entryName, MergeUtilHost context) {
+        int dpi = 320;
+        try {
+            dpi = context.rss().getDisplayMetrics().densityDpi;
+        } catch (Exception ignored) {
+        }
+        return SplitDeviceMatcher.matchesDevice(entryName, dpi, Build.SUPPORTED_ABIS,
+                Locale.getDefault().getLanguage());
+    }
+
+    private static void showAntisplitDialogInner(File file, MergeUtilHost context, List<FileHeader> splits, String baseName, String protectionSummary) {
+        float density = context.rss().getDisplayMetrics().density;
+        int pad = (int) (16 * density);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.hostContext());
+        android.content.Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, pad, pad, 0);
+
+        if (protectionSummary != null) {
+            TextView warningView = new TextView(dialogContext);
+            warningView.setText(context.hostContext().getString(R.string.protected_banner, protectionSummary));
+            warningView.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                    dialogContext, com.google.android.material.R.attr.colorTertiary, 0xFFFF9800));
+            AppFont.bold(warningView);
+            AppFont.applyTo(warningView);
+            warningView.setPadding(0, 0, 0, (int) (8 * density));
+            root.addView(warningView);
+        }
+
+        TextView splitsTitle = new TextView(dialogContext);
+        splitsTitle.setText(context.hostContext().getString(R.string.antisplit_splits, splits.size()));
+        AppFont.bold(splitsTitle);
+        AppFont.applyTo(splitsTitle);
+        root.addView(splitsTitle);
+
+        LinearLayout checkBoxHolder = new LinearLayout(dialogContext);
+        checkBoxHolder.setOrientation(LinearLayout.VERTICAL);
+        List<CheckBox> boxes = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (FileHeader fh : splits) {
+            String fullName = fh.getFileName();
+            String shortName = new File(fullName).getName();
+            names.add(fullName);
+            CheckBox cb = new MaterialCheckBox(dialogContext);
+            boolean isBase = fullName.equals(baseName);
+            cb.setText(isBase ? context.hostContext().getString(R.string.antisplit_base_suffix, shortName) : shortName);
+            cb.setChecked(true);
+            cb.setEnabled(!isBase);
+            cb.setTag(fullName);
+            checkBoxHolder.addView(cb);
+            boxes.add(cb);
+        }
+        ScrollView scroll = new ScrollView(dialogContext);
+        scroll.addView(checkBoxHolder);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) (200 * density)));
+
+        boolean deviceOnlySaved = true;
+        boolean extractSaved = true;
+        boolean autosignSaved = true;
+        try {
+            deviceOnlySaved = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_device_only", true);
+            extractSaved = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
+            autosignSaved = UiPortsPrefs.appSettingsPrefs().getBoolean("autosign", true);
+        } catch (Exception ignored) {
+        }
+
+        Runnable applyDeviceSelection = () -> {
+            for (CheckBox cb : boxes) {
+                String fullName = (String) cb.getTag();
+                if (fullName.equals(baseName)) {
+                    cb.setChecked(true);
+                } else {
+                    cb.setChecked(matchesDevice(fullName, context));
+                }
+            }
+        };
+
+        MaterialSwitch deviceOnlySwitch = new MaterialSwitch(dialogContext);
+        deviceOnlySwitch.setText(context.hostContext().getString(R.string.antisplit_device_only));
+        deviceOnlySwitch.setChecked(deviceOnlySaved);
+        root.addView(deviceOnlySwitch);
+
+        MaterialSwitch extractSwitch = new MaterialSwitch(dialogContext);
+        extractSwitch.setText(context.hostContext().getString(R.string.set_extract_native_libs));
+        extractSwitch.setChecked(extractSaved);
+        root.addView(extractSwitch);
+
+        root.addView(createCompressionDropdownLayout(dialogContext));
+
+        LinearLayout signRow = new LinearLayout(dialogContext);
+        signRow.setOrientation(LinearLayout.HORIZONTAL);
+        signRow.setGravity(Gravity.CENTER_VERTICAL);
+        CheckBox autosignBox = new MaterialCheckBox(dialogContext);
+        autosignBox.setText(R.string.auto_sign);
+        autosignBox.setChecked(autosignSaved);
+        LinearLayout.LayoutParams signParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        signRow.addView(autosignBox, signParams);
+        MaterialButton signSettings = UiButtons.create(
+                dialogContext, R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
+        signSettings.setOnClickListener(context.showSignSettingsDialog());
+        signRow.addView(signSettings);
+        root.addView(signRow);
+
+        if (deviceOnlySaved) applyDeviceSelection.run();
+        deviceOnlySwitch.setOnCheckedChangeListener((b, checked) -> {
+            if (checked) applyDeviceSelection.run();
+            else for (CheckBox cb : boxes) cb.setChecked(true);
+        });
+
+        DialogUtil.showStyled(builder
+                .setTitle("AntiSplit")
+                .setView(root)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(context.hostContext().getString(R.string.antisplit_merge), (d, w) -> {
+                    boolean deviceOnly = deviceOnlySwitch.isChecked();
+                    boolean extractLibs = extractSwitch.isChecked();
+                    boolean autosign = autosignBox.isChecked();
+                    try {
+                        UiPortsPrefs.uiStore()
+                                .open(context.hostContext().getPackageName() + "_preferences")
+                                .edit()
+                                .putBoolean("antisplit_device_only", deviceOnly)
+                                .putBoolean("antisplit_extract_native_libs", extractLibs)
+                                .putBoolean("autosign", autosign)
+                                .apply();
+                    } catch (Exception ignored) {
+                    }
+                    Options opts = new Options();
+                    opts.autosign = autosign;
+                    opts.deviceOnly = deviceOnly;
+                    opts.extractNativeLibs = extractLibs;
+                    List<String> selected = new ArrayList<>();
+                    for (CheckBox cb : boxes) {
+                        String fullName = (String) cb.getTag();
+                        if (fullName.equals(baseName)) {
+                            selected.add(fullName);
+                        } else if (deviceOnly) {
+                            if (matchesDevice(fullName, context)) selected.add(fullName);
+                        } else if (cb.isChecked()) {
+                            selected.add(fullName);
+                        }
+                    }
+                    if (!selected.contains(baseName)) selected.add(0, baseName);
+                    opts.splitNames = selected;
+                    mergeSplitApk(file, context, opts);
+                }));
+    }
+
+    private static void signMergedOutput(MergeUtilHost context, File outputFile, ApkSigningApi.SigningKey sw) {
+        ProgressManager signPm = new ProgressManager((android.app.Activity) context.hostContext(), false)
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setOperation(context.hostContext().getString(R.string.signing_card))
+                .setFile(outputFile.getName());
+        signPm.setText(R.string.signing, outputFile.getName());
+        signPm.show();
+        sw.setControl(signPm.control());
+        Future<?> signFuture = AppExecutors.io().submit(() -> {
+            try {
+                sw.signApk(outputFile, signPm);
+                context.mainHandler().post(() -> {
+                    feedback(context, context.hostContext().getString(R.string.logger_saved_to, outputFile.getName()));
+                    context.reloadCurrentFolder();
+                });
+            } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || signPm.isCancelling()) {
+                    context.mainHandler().post(() -> feedback(context, context.hostContext().getString(R.string.cancelled)));
+                    return;
+                }
+                new ErrorUtil((android.app.Activity) context.hostContext()).showError(e);
+            } finally {
+                signPm.onFinished();
+                signPm.dismiss();
+            }
+        });
+        signPm.bindFuture(signFuture);
+    }
+
+    public static void mergeSplitApk(File file, MergeUtilHost context, Options opts) {
+        if (opts == null) opts = new Options();
+        final Options options = opts;
+        // Resolve the signing key before the long merge starts: prompting
+        // only after the merged APK is written left the user watching a
+        // finished job suddenly block on a password (or abandon signing).
+        if (options.autosign) {
+            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey((androidx.appcompat.app.AppCompatActivity) context.hostContext(), sw -> startMergeSplitApk(file, context, options, sw));
+        } else {
+            startMergeSplitApk(file, context, options, null);
+        }
+    }
+
+    private static void startMergeSplitApk(File file, MergeUtilHost context, Options options, ApkSigningApi.SigningKey preAuth) {
+        ProgressManager pm = new ProgressManager((android.app.Activity) context.hostContext(), false)
+                .setFile(file.getName())
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(true)
+                .show();
+        Future<?> future = new RunUtil(null, (android.app.Activity) context.hostContext(), null).runInBackground(() -> {
+            APKLogger logger = pm.getLogger();
+            File dir = new File(context.hostContext().getCacheDir(), UUID.randomUUID().toString());
+            File outputFile = null;
+            try {
+                pm.control().checkpoint();
+                System.gc();
+                try(ApkBundle bundle = new ApkBundle()) {
+                    bundle.setAPKLogger(logger);
+                    applyPreferredCompression(bundle, context.hostContext());
+                    if (options.splitNames != null && !options.splitNames.isEmpty()) {
+                        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
+                            logger.logMessage(context.hostContext().getString(R.string.logger_cannot_create_tmp));
+                            return false;
+                        }
+                        try (ZipFile zf = new ZipFile(file)) {
+                            int splitIdx = 0;
+                            int splitTotal = options.splitNames.size();
+                            for (String name : options.splitNames) {
+                                pm.control().checkpoint();
+                                try {
+                                    FileHeader fh = zf.getFileHeader(name);
+                                    if (fh != null) zf.extractFile(fh, dir.getAbsolutePath());
+                                } catch (Exception e) {
+                                    logger.logMessage(context.hostContext().getString(R.string.logger_skip_entry, name, String.valueOf(e.getMessage())));
+                                }
+                                pm.setProgress((++splitIdx * 40) / Math.max(1, splitTotal), 100);
+                            }
+                        }
+                        bundle.loadApkDirectory(dir, false);
+                    } else {
+                        try(ArchiveFile zf = new ArchiveFile(file)) {
+                            pm.control().checkpoint();
+                            zf.extractAll(dir);
+                            pm.control().checkpoint();
+                            pm.setProgress(40, 100);
+                            bundle.loadApkDirectory(dir, false);
+                        }
+                    }
+                    pm.control().checkpoint();
+                    List<String> bundleProtections = RepackOptimizeBridgeHolder.bridge().detectProtections(bundle);
+                    if (!bundleProtections.isEmpty()) {
+                        logger.logMessage("⚠️ Protected APK: " + String.join(" + ", bundleProtections));
+                    }
+                    System.gc();
+                    try(ApkModule mergedModule = bundle.mergeModules(false)) {
+                        mergedModule.setAPKLogger(pm.getLogger(40, 100));
+                        SplitBaseHelper.sanitizeManifest(mergedModule);
+                        try {
+                            mergedModule.setExtractNativeLibs(options.extractNativeLibs);
+                        } catch (Exception e) {
+                            logger.logMessage(context.hostContext().getString(R.string.logger_extract_native_libs, String.valueOf(e.getMessage())));
+                        }
+                        applyUltraMergeCompression(mergedModule, context.hostContext(), logger);
+                        mergedModule.refreshTable();
+                        mergedModule.refreshManifest();
+                        pm.control().checkpoint();
+                        logger.logMessage(context.hostContext().getString(R.string.logger_writing_apk));
+                        String outName = file.getName().replaceFirst("(?i)\\.(xapk|aspk|apks|apkm)$", "_antisplit.apk");
+                        if (outName.equals(file.getName())) outName = file.getName() + "_antisplit.apk";
+                        outputFile = FileUtils.getUnusedFile(new File(file.getParentFile(), outName));
+                        mergedModule.writeApk(outputFile);
+                        pm.control().checkpoint();
+                        final File mergedOut = outputFile;
+                        pm.onFinished();
+                        pm.dismiss();
+                        if (options.autosign && preAuth != null) {
+                            context.mainHandler().post(() -> signMergedOutput(context, mergedOut, preAuth));
+                        } else if (options.autosign) {
+                            context.mainHandler().post(() -> ReGatewayHolder.gateway().apkSigningApi().requireSigningKey((androidx.appcompat.app.AppCompatActivity) context.hostContext(),
+                                    sw -> signMergedOutput(context, mergedOut, sw)));
+                        } else {
+                            context.mainHandler().post(() -> {
+                                feedback(context, context.hostContext().getString(R.string.logger_saved_to, mergedOut.getName()));
+                                context.reloadCurrentFolder();
+                            });
+                        }
+                    }
+                }
+                return true;
+            } catch (OutOfMemoryError oom) {
+                if (outputFile != null) //noinspection ResultOfMethodCallIgnored
+                    outputFile.delete();
+                System.gc();
+                context.mainHandler().post(() -> {
+                    feedback(context, R.string.out_of_memory_operation);
+                    new ErrorUtil((android.app.Activity) context.hostContext()).showError(new OutOfMemoryError(context.hostContext().getString(R.string.out_of_memory_operation) + "\n\n" + oom.getMessage()));
+                });
+                return false;
+            } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    if (outputFile != null) //noinspection ResultOfMethodCallIgnored
+                        outputFile.delete();
+                    context.mainHandler().post(() -> feedback(context, context.hostContext().getString(R.string.cancelled)));
+                    return false;
+                }
+                throw e;
+            } finally {
+                try {
+                    logger.close();
+                } catch (Exception ignored) {
+                }
+                pm.onFinished();
+                pm.dismiss();
+                Util.deleteDir(dir);
+                dir.deleteOnExit();
+            }
+        });
+        pm.bindFuture(future);
+    }
+
+    public static File mergeBundle(ApkBundle bundle) throws IOException {
+        return mergeBundle(bundle, null);
+    }
+
+    public static File mergeBundle(ApkBundle bundle, Context context) throws IOException {
+        for (ApkModule apkModule : bundle.getApkModuleList()) {
+            String protect = Util.isProtected(apkModule);
+            if (protect != null) {
+
+            }
+        }
+        System.gc();
+        try(ApkModule mergedModule = bundle.mergeModules(false)) {
+            SplitBaseHelper.sanitizeManifest(mergedModule);
+            if (context != null) {
+                try { mergedModule.setCompressionLevel(ApkOptCompressionRules.defaultInstance.toDeflaterLevel(getPreferredCompressionLevel(context))); }
+                catch (Exception ignored) { }
+                applyUltraMergeCompression(mergedModule, context, mergedModule.getApkLogger());
+            }
+            mergedModule.refreshTable();
+            mergedModule.refreshManifest();
+            File outputFile = FileUtils.getUnusedFile(APKExtractorActivity.getAppFolder(context), mergedModule.getPackageName() + ".apk");
+            mergedModule.writeApk(outputFile);
+            return outputFile;
+        }
+    }
+}

@@ -1,0 +1,132 @@
+package io.github.abdu.ui.system;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import io.github.abdu.ui.common.base.BaseDialog;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.common.util.DialogUtil;
+import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
+
+/**
+ * Checks the shared dialog font helper on a real MainActivity host.
+ * UpdateUtil uses the same helper for its update dialog.
+ * This test does not request a newer release from GitHub.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class UpdateUtilDialogsInstrumentedTest {
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private MainActivity host;
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        instrumentation.runOnMainSync(AppFont::invalidate);
+        host = (MainActivity) instrumentation.startActivitySync(
+                new Intent(context, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> host.findViewById(io.github.abdurazaaqmohammed.MPManager.R.id.bottomBar) != null,
+                "Bottom bar present");
+    }
+
+    @After public void tearDown() {
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(host::finish);
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+    }
+
+    @Test public void chromeHelperCompletesOnShownDialog() throws Exception {
+        AtomicBoolean shown = new AtomicBoolean(false);
+        instrumentation.runOnMainSync(() -> {
+            AlertDialog dialog = BaseDialog.builder(host)
+                    .setTitle("Probe Update")
+                    .setMessage("probe changelog")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .create();
+            dialog.show();
+            shown.set(dialog.isShowing());
+            DialogUtil.applyAppFont(dialog);
+            assertNotNull("Positive button present",
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            dialog.dismiss();
+        });
+        assertTrue("Dialog shown", shown.get());
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = android.os.SystemClock.uptimeMillis() + 15_000;
+        while (android.os.SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(150);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+
+    private static <T extends View> java.util.List<T> all(View root, Class<T> type) {
+        java.util.List<T> result = new ArrayList<>();
+        if (root == null) return result;
+        if (type.isInstance(root)) result.add(type.cast(root));
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                result.addAll(all(group.getChildAt(i), type));
+            }
+        }
+        return result;
+    }
+}

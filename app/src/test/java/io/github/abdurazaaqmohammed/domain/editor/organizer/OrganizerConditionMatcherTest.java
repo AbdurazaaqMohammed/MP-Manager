@@ -9,11 +9,13 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 
-import io.github.abdurazaaqmohammed.feature.organizer.OrganizerRule;
+import io.github.abdu.feature.organizer.OrganizerRule;
+import io.github.abdu.domain.editor.organizer.OrganizerConditionMatcher;
+import io.github.abdu.domain.editor.organizer.OrganizerConditionMatcherImpl;
 
 /** Plain JUnit4 tests for {@link OrganizerConditionMatcher}. */
 public class OrganizerConditionMatcherTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcher svc_organizerConditionMatcher = new io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcherImpl();
+    private static final io.github.abdu.domain.editor.organizer.OrganizerConditionMatcher svc_organizerConditionMatcher = new io.github.abdu.domain.editor.organizer.OrganizerConditionMatcherImpl();
 
 
     @Test

@@ -1,9 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
-import io.github.abdurazaaqmohammed.feature.system.crash.AppCrash;
-import io.github.abdurazaaqmohammed.feature.system.crash.CrashDetector;
-import io.github.abdurazaaqmohammed.feature.system.crash.CrashType;
-import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
+import io.github.abdu.feature.system.crash.AppCrash;
+import io.github.abdu.feature.system.crash.CrashDetector;
+import io.github.abdu.feature.system.crash.CrashType;
+import io.github.abdu.util.misc.LogcatReader;
 
 import org.junit.Test;
 

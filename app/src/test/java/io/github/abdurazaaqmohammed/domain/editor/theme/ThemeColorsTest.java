@@ -6,9 +6,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.theme.ThemeColors;
+import io.github.abdu.domain.editor.theme.ThemeColorsImpl;
 
 public class ThemeColorsTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors svc_themeColors = new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();
+    private static final io.github.abdu.domain.editor.theme.ThemeColors svc_themeColors = new io.github.abdu.domain.editor.theme.ThemeColorsImpl();
 
 
     @Test

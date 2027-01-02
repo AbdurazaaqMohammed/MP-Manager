@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerDialogOps.java",
+ "lines": 24,
+ "members": [
+  {
+   "name": "SqliteViewerDialogOps",
+   "mods": "",
+   "type": "private",
+   "start": 12,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "showDialog",
+   "mods": "static",
+   "type": "AlertDialog",
+   "start": 15,
+   "end": 19,
+   "doc": ""
+  },
+  {
+   "name": "applyDialogChrome",
+   "mods": "static",
+   "type": "void",
+   "start": 21,
+   "end": 23,
+   "doc": ""
+  }
+ ],
+ "sha": "099c7bbf3c26"
+}

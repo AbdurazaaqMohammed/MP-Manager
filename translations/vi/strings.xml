@@ -599,8 +599,6 @@
     <string name="color_picker_active">Bộ chọn màu đang chạy</string>
     <string name="color">Màu\n</string>
     <string name="coordinates">Tọa độ</string>
-    <string name="running">Đang chạy</string>
-    <string name="stopped">Đã dừng</string>
     <string name="color_picker">Bộ chọn màu</string>
     <string name="pref_magnifier_size_title">Kích thước kính lúp</string>
     <string name="pref_capture_range_title">Phạm vi lấy màu</string>
@@ -1178,8 +1176,6 @@
     <string name="storage_clear_mode">Chế độ dọn dẹp</string>
     <string name="storage_auto_selected">Tự động dọn dẹp mục đã chọn</string>
     <string name="storage_auto_all">Tự động dọn dẹp tất cả</string>
-    <string name="storage_testing_rw">Đang thử đọc+ghi qua root</string>
-    <string name="storage_roundtrip_done">Hoàn tất kiểm tra ghi-đọc</string>
     <string name="storage_nothing_selected">Chưa chọn gì, hãy nhấn Tải trước</string>
     <string name="storage_enable_autoclear">Bật dịch vụ tự động dọn dẹp</string>
     <string name="storage_autoclear_need">Tự động dọn dẹp cần dịch vụ khả năng tiếp cận MP Manager Cache Cleaner. Hãy bật nó trong cài đặt hệ thống rồi bắt đầu lại.</string>
@@ -1256,7 +1252,6 @@
     <string name="arsc_update_failed">Cập nhật thất bại</string>
     <string name="arsc_search_value">Tìm kiếm giá trị tài nguyên</string>
     <string name="arsc_enter_search">Nhập văn bản tìm kiếm</string>
-    <string name="arsc_hex_hint">vd. 7f0b0015</string>
     <string name="arsc_search_id">Tìm theo ID</string>
     <string name="arsc_not_found">Không tìm thấy</string>
     <string name="arsc_no_value">Không có giá trị</string>
@@ -1870,7 +1865,6 @@
     <string name="save_elevated">Lưu với đặc quyền cao</string>
     <string name="recycle_bin_reason_overwrite">Bị ghi đè</string>
     <string name="recycle_bin_reason_delete">Đã xóa</string>
-    <string name="recycle_bin_options">Tùy chọn thùng rác</string>
     <string name="sort_by_deletion_time">Thời gian xóa</string>
     <string name="sort_by_modified_time">Thời gian sửa cuối</string>
     <string name="sort_by_name">Tên tệp</string>
@@ -1878,7 +1872,6 @@
     <string name="restore_all">Khôi phục tất cả</string>
     <string name="delete_all">Xóa tất cả</string>
     <string name="item_deleted">Đã xóa mục</string>
-    <string name="renamed">Đã đổi tên</string>
     <string name="restored">Đã khôi phục</string>
     <string name="failed">Thất bại</string>
     <string name="npatch_integrated">LSPatch</string>
@@ -3953,7 +3946,6 @@
     <string name="bottom_bar_v2_reset_title">Hệ thống thanh đáy được cập nhật</string>
     <string name="bottom_bar_max_reached">Bạn có thể thêm tối đa 10 nút</string>
     <string name="enter">Đi vào</string>
-    <string name="recycle_bin_purge_expired">Việc thanh lọc đã hết hạn</string>
     <string name="symlink">Liên kết tượng trưng</string>
     <string name="symlink_path_hint">Đường dẫn liên kết tượng trưng</string>
     <string name="symlink_target_hint">Đường dẫn đích</string>

@@ -24,12 +24,12 @@ public class EditorStatusStripLayoutTest {
     private static final String LAYOUT = "layout/fragment_unified_editor.xml";
     private static final double MIN_TOUCH_DP = 48.0;
 
-    /** Locates app/src/main/res whether tests run from the module or repo root. */
+    /** Locates mp-ui/src/main/res whether tests run from the module or repo root. */
     private static Path layoutFile() {
         Path cwd = Paths.get("").toAbsolutePath();
         Path[] candidates = {
-                cwd, cwd.resolve("app"),
-                cwd.getParent() == null ? null : cwd.getParent().resolve("app")
+                cwd, cwd.resolve("mp-ui"),
+                cwd.getParent() == null ? null : cwd.getParent().resolve("mp-ui")
         };
         for (Path candidate : candidates) {
             if (candidate != null) {

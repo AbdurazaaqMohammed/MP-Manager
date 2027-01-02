@@ -42,9 +42,9 @@ import java.util.concurrent.FutureTask;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerSupport;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
+import io.github.abdu.ui.editor.core.EditorLongPressHints;
+import io.github.abdu.ui.editor.core.FilePickerSupport;
+import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 
 public class TranslationExportImeInstrumentedTest {
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();

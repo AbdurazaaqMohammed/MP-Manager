@@ -14,7 +14,9 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdu.util.hash.HashUtil;
+import io.github.abdu.util.hash.Sha256;
+import io.github.abdu.feature.sqlite.SqliteSave;
 
 public class SqliteSaveTest {
 
@@ -25,7 +27,7 @@ public class SqliteSaveTest {
     public void sha256MatchesKnownVector() throws Exception {
         File file = folder.newFile("empty.bin");
         assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                SqliteSave.sha256(file));
+                Sha256.sha256(file));
     }
 
     @Test

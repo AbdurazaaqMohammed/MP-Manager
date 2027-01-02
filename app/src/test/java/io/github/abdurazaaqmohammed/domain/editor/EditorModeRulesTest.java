@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.domain.editor;
-import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
+import io.github.abdu.domain.editor.EditorModeRules;
 
 import org.junit.Assert;
 import org.junit.Test;
+import io.github.abdu.ui.main.MainActivity;
 
 /**
  * Tests for {@link EditorModeRules} covering every switch-case branch

@@ -1,0 +1,367 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscTreeAdapter.java",
+ "lines": 395,
+ "members": [
+  {
+   "name": "onNodeClick",
+   "mods": "",
+   "type": "void",
+   "start": 42,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "onNodeLongClick",
+   "mods": "",
+   "type": "void",
+   "start": 44,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "context",
+   "mods": "private",
+   "type": "final Context",
+   "start": 47,
+   "end": 47,
+   "doc": ""
+  },
+  {
+   "name": "listener",
+   "mods": "private",
+   "type": "final Listener",
+   "start": 48,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "roots",
+   "mods": "private",
+   "type": "List<ArscDataPort.Node>",
+   "start": 49,
+   "end": 49,
+   "doc": ""
+  },
+  {
+   "name": "visible",
+   "mods": "private",
+   "type": "final List<ArscDataPort.Node>",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "batchMode",
+   "mods": "private",
+   "type": "boolean",
+   "start": 51,
+   "end": 51,
+   "doc": ""
+  },
+  {
+   "name": "batchSelected",
+   "mods": "private",
+   "type": "int",
+   "start": 52,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "selectionWatcher",
+   "mods": "private",
+   "type": "Runnable",
+   "start": 53,
+   "end": 53,
+   "doc": ""
+  },
+  {
+   "name": "animatedNode",
+   "mods": "private",
+   "type": "ArscDataPort.Node",
+   "start": 54,
+   "end": 54,
+   "doc": ""
+  },
+  {
+   "name": "codeBg",
+   "mods": "private",
+   "type": "GradientDrawable",
+   "start": 55,
+   "end": 55,
+   "doc": ""
+  },
+  {
+   "name": "chevronDrawable",
+   "mods": "private",
+   "type": "Drawable",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "codeDrawable",
+   "mods": "private",
+   "type": "Drawable",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "setIconSize",
+   "mods": "private",
+   "type": "static void",
+   "start": 59,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "ensureRowDrawables",
+   "mods": "private",
+   "type": "void",
+   "start": 68,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "ArscTreeAdapter",
+   "mods": "",
+   "type": "public",
+   "start": 86,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "setRoots",
+   "mods": "public",
+   "type": "void",
+   "start": 91,
+   "end": 95,
+   "doc": ""
+  },
+  {
+   "name": "setBatchMode",
+   "mods": "public",
+   "type": "void",
+   "start": 97,
+   "end": 105,
+   "doc": ""
+  },
+  {
+   "name": "isBatchMode",
+   "mods": "public",
+   "type": "boolean",
+   "start": 107,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "setSelectionWatcher",
+   "mods": "public",
+   "type": "void",
+   "start": 111,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "clearChecks",
+   "mods": "private",
+   "type": "void",
+   "start": 115,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "selectAll",
+   "mods": "public",
+   "type": "void",
+   "start": 122,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "setAllChecked",
+   "mods": "private",
+   "type": "void",
+   "start": 128,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "getCheckedNodes",
+   "mods": "public",
+   "type": "List<ArscDataPort.Node>",
+   "start": 138,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "collectCheckedNodes",
+   "mods": "private",
+   "type": "void",
+   "start": 144,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "refresh",
+   "mods": "public",
+   "type": "void",
+   "start": 152,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "flatten",
+   "mods": "private",
+   "type": "void",
+   "start": 158,
+   "end": 163,
+   "doc": ""
+  },
+  {
+   "name": "toggle",
+   "mods": "public",
+   "type": "void",
+   "start": 165,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "collapseDeepestExpanded",
+   "mods": "public",
+   "type": "boolean",
+   "start": 195,
+   "end": 212,
+   "doc": "Collapses all expanded directories at the deepest level below the root packages."
+  },
+  {
+   "name": "isDescendant",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 214,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "collectVisibleChildren",
+   "mods": "private",
+   "type": "static void",
+   "start": 223,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "notifySelection",
+   "mods": "private",
+   "type": "void",
+   "start": 230,
+   "end": 235,
+   "doc": ""
+  },
+  {
+   "name": "countChecked",
+   "mods": "private",
+   "type": "int",
+   "start": 237,
+   "end": 244,
+   "doc": ""
+  },
+  {
+   "name": "getBatchSelected",
+   "mods": "public",
+   "type": "int",
+   "start": 246,
+   "end": 248,
+   "doc": ""
+  },
+  {
+   "name": "toggleChecked",
+   "mods": "private",
+   "type": "void",
+   "start": 250,
+   "end": 255,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "public",
+   "type": "Holder",
+   "start": 259,
+   "end": 300,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "public",
+   "type": "void",
+   "start": 303,
+   "end": 370,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "public",
+   "type": "int",
+   "start": 373,
+   "end": 375,
+   "doc": ""
+  },
+  {
+   "name": "row",
+   "mods": "",
+   "type": "final LinearLayout",
+   "start": 378,
+   "end": 378,
+   "doc": ""
+  },
+  {
+   "name": "arrow",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 379,
+   "end": 379,
+   "doc": ""
+  },
+  {
+   "name": "check",
+   "mods": "",
+   "type": "final CheckBox",
+   "start": 380,
+   "end": 380,
+   "doc": ""
+  },
+  {
+   "name": "iconBg",
+   "mods": "",
+   "type": "final FrameLayout",
+   "start": 381,
+   "end": 381,
+   "doc": ""
+  },
+  {
+   "name": "icon",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 382,
+   "end": 382,
+   "doc": ""
+  },
+  {
+   "name": "name",
+   "mods": "",
+   "type": "final TextView",
+   "start": 383,
+   "end": 383,
+   "doc": ""
+  },
+  {
+   "name": "Holder",
+   "mods": "",
+   "type": "",
+   "start": 385,
+   "end": 393,
+   "doc": ""
+  }
+ ],
+ "sha": "9ea1481dc233"
+}

@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragmentMergeHelper.java",
+ "lines": 164,
+ "members": [
+  {
+   "name": "UnifiedEditorFragmentMergeHelper",
+   "mods": "",
+   "type": "private",
+   "start": 41,
+   "end": 42,
+   "doc": ""
+  },
+  {
+   "name": "performFindAndReplace",
+   "mods": "public",
+   "type": "static void",
+   "start": 44,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "showCharsetDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 123,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "applyFontToListRows",
+   "mods": "public",
+   "type": "static void",
+   "start": 148,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "applyAppFontToTextViews",
+   "mods": "public",
+   "type": "static void",
+   "start": 154,
+   "end": 163,
+   "doc": ""
+  }
+ ],
+ "sha": "050c91b90bf3"
+}

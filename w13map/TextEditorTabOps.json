@@ -1,0 +1,95 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorTabOps.java",
+ "lines": 505,
+ "members": [
+  {
+   "name": "TextEditorTabOps",
+   "mods": "",
+   "type": "private",
+   "start": 50,
+   "end": 50,
+   "doc": ""
+  },
+  {
+   "name": "setupListeners",
+   "mods": "static",
+   "type": "void",
+   "start": 52,
+   "end": 106,
+   "doc": ""
+  },
+  {
+   "name": "getTabMinimizeTitle",
+   "mods": "static",
+   "type": "String",
+   "start": 108,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "selectTab",
+   "mods": "static",
+   "type": "void",
+   "start": 126,
+   "end": 177,
+   "doc": ""
+  },
+  {
+   "name": "addTabAndOpen",
+   "mods": "static",
+   "type": "void",
+   "start": 179,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "maybeAutoOpenSiblings",
+   "mods": "static",
+   "type": "void",
+   "start": 192,
+   "end": 276,
+   "doc": "Opens the other text files in the same folder as silent tabs in the"
+  },
+  {
+   "name": "handleIntent",
+   "mods": "static",
+   "type": "void",
+   "start": 278,
+   "end": 433,
+   "doc": ""
+  },
+  {
+   "name": "resolveTitle",
+   "mods": "private",
+   "type": "static String",
+   "start": 435,
+   "end": 446,
+   "doc": ""
+  },
+  {
+   "name": "findExistingTab",
+   "mods": "static",
+   "type": "TextEditorActivity.EditorTab",
+   "start": 448,
+   "end": 454,
+   "doc": ""
+  },
+  {
+   "name": "findExistingRootTab",
+   "mods": "static",
+   "type": "TextEditorActivity.EditorTab",
+   "start": 456,
+   "end": 462,
+   "doc": ""
+  },
+  {
+   "name": "createParkedStateForMinimize",
+   "mods": "static",
+   "type": "MinimizedEditors.ParkedState",
+   "start": 464,
+   "end": 504,
+   "doc": ""
+  }
+ ],
+ "sha": "87cf1ecd3ce3"
+}

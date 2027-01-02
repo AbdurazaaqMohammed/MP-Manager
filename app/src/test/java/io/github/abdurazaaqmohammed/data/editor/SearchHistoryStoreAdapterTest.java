@@ -11,8 +11,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
-import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
+import io.github.abdu.data.prefs.SearchHistoryHelper;
+import io.github.abdu.domain.editor.SearchHistoryStore;
+import io.github.abdu.data.editor.SearchHistoryStoreAdapter;
 
 /** Locks the adapter mapping between the helper and the domain store. */
 public class SearchHistoryStoreAdapterTest {

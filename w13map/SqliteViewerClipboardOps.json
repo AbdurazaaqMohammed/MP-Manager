@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerClipboardOps.java",
+ "lines": 19,
+ "members": [
+  {
+   "name": "SqliteViewerClipboardOps",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 11,
+   "doc": ""
+  },
+  {
+   "name": "copyToClipboard",
+   "mods": "static",
+   "type": "void",
+   "start": 13,
+   "end": 18,
+   "doc": ""
+  }
+ ],
+ "sha": "152f31752f83"
+}

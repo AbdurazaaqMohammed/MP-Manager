@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.feature.rive.RiveThumbnailCache;
 
 public class RiveThumbnailCacheTest {
 

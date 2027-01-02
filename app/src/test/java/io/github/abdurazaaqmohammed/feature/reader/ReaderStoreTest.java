@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.reader;
 
+import io.github.abdu.domain.reader.library.Bookmark;
+import io.github.abdu.domain.reader.library.Quote;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -11,6 +13,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.feature.reader.ReaderStore;
 
 public class ReaderStoreTest {
 
@@ -31,8 +34,8 @@ public class ReaderStoreTest {
         assertEquals(0, state.unit);
         state.unit = 7;
         state.fraction = 0.42f;
-        state.bookmarks.add(new ReaderStore.Bookmark(7, 0.42f, "Chapter 8 · novel.epub", 123L));
-        state.quotes.add(new ReaderStore.Quote(3, "a quoted line", "my note", 0, 456L));
+        state.bookmarks.add(new Bookmark(7, 0.42f, "Chapter 8 · novel.epub", 123L));
+        state.quotes.add(new Quote(3, "a quoted line", "my note", 0, 456L));
         store.save(book, state);
 
         ReaderStore.BookState loaded = store.load(book);

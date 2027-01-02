@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusStringIoOps.java",
+ "lines": 207,
+ "members": [
+  {
+   "name": "ArscPlusStringIoOps",
+   "mods": "",
+   "type": "private",
+   "start": 28,
+   "end": 29,
+   "doc": ""
+  },
+  {
+   "name": "pickZipForImport",
+   "mods": "public",
+   "type": "static void",
+   "start": 31,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "importZip",
+   "mods": "public",
+   "type": "static void",
+   "start": 46,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "batchImport",
+   "mods": "public",
+   "type": "static void",
+   "start": 85,
+   "end": 87,
+   "doc": ""
+  },
+  {
+   "name": "exportStrings",
+   "mods": "public",
+   "type": "static void",
+   "start": 89,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "exportForTranslation",
+   "mods": "public",
+   "type": "static void",
+   "start": 117,
+   "end": 125,
+   "doc": "Exports the APK's strings for translators. A bare {@code resources.arsc} has no APK to"
+  },
+  {
+   "name": "importStrings",
+   "mods": "public",
+   "type": "static void",
+   "start": 127,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "refreshStrings",
+   "mods": "public",
+   "type": "static void",
+   "start": 160,
+   "end": 206,
+   "doc": ""
+  }
+ ],
+ "sha": "9051e9328455"
+}

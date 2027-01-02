@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.util;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.util.Exceptions;
 
 public class ExceptionsTest {
 

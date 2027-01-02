@@ -602,8 +602,6 @@
 <string name="color_picker_active">रंग चयनकर्ता चल रहा है</string>
 <string name="color">रंग\n</string>
 <string name="coordinates">निर्देशांक</string>
-<string name="running">चल रहा है</string>
-<string name="stopped">रुका हुआ</string>
 <string name="color_picker">रंग चयनकर्ता</string>
 <string name="pref_magnifier_size_title">मैग्निफ़ायर आकार</string>
 <string name="pref_capture_range_title">कैप्चर दायरा</string>
@@ -1193,8 +1191,6 @@
 <string name="storage_clear_mode">साफ़ करने का मोड</string>
 <string name="storage_auto_selected">चयनित ऑटो-साफ़ करें</string>
 <string name="storage_auto_all">सभी ऑटो-साफ़ करें</string>
-<string name="storage_testing_rw">रूट पढ़ना+लिखना जाँचा जा रहा है</string>
-<string name="storage_roundtrip_done">राउंड-ट्रिप पूरा हुआ</string>
 <string name="storage_nothing_selected">कुछ चयनित नहीं, पहले लोड टैप करें</string>
 <string name="storage_enable_autoclear">ऑटो-साफ़ सेवा सक्षम करें</string>
 <string name="storage_autoclear_need">ऑटो-साफ़ के लिए MP Manager Cache Cleaner एक्सेसिबिलिटी सेवा चाहिए। सिस्टम सेटिंग्स में उसे सक्षम करके फिर शुरू करें।</string>
@@ -1271,7 +1267,6 @@
 <string name="arsc_update_failed">अपडेट विफल</string>
 <string name="arsc_search_value">रिसोर्स मान खोजें</string>
 <string name="arsc_enter_search">खोज टेक्स्ट दर्ज करें</string>
-<string name="arsc_hex_hint">जैसे 7f0b0015</string>
 <string name="arsc_search_id">ID से खोजें</string>
 <string name="arsc_not_found">नहीं मिला</string>
 <string name="arsc_no_value">कोई मान नहीं</string>
@@ -1893,7 +1888,6 @@
 <string name="save_elevated">उन्नत एक्सेस से सेव करें</string>
 <string name="recycle_bin_reason_overwrite">बदलकर लिखा गया</string>
 <string name="recycle_bin_reason_delete">हटाया गया</string>
-<string name="recycle_bin_options">रीसायकल बिन विकल्प</string>
 <string name="sort_by_deletion_time">हटाने का समय</string>
 <string name="sort_by_modified_time">आख़िरी संशोधन समय</string>
 <string name="sort_by_name">फ़ाइल नाम</string>
@@ -1901,7 +1895,6 @@
 <string name="restore_all">सभी पुनर्स्थापित करें</string>
 <string name="delete_all">सभी हटाएँ</string>
 <string name="item_deleted">आइटम हटा दिया गया</string>
-<string name="renamed">नाम बदला गया</string>
 <string name="restored">पुनर्स्थापित</string>
 <string name="failed">विफल</string>
 <string name="npatch_integrated">LSPatch</string>
@@ -3753,7 +3746,6 @@
     <string name="enter">प्रवेश करना</string>
     <string name="password_saved_for_session">इस सत्र के लिए पासवर्ड सहेजा गया</string>
     <string name="open_in_pane">फलक में खोलें</string>
-    <string name="recycle_bin_purge_expired">पर्ज अब समाप्त हो गया है</string>
     <string name="shortcut_expand_right_menu">दाएँ मेनू का विस्तार करें</string>
     <string name="shortcut_expand_left_menu">बाएँ मेनू का विस्तार करें</string>
     <string name="bottom_bar_cat_right">सही मेनू</string>

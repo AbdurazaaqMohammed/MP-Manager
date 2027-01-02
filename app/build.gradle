@@ -1,5 +1,7 @@
+// mp.android.application (build-logic) supplies compileSdk, Java 17,
+// the lint fast-build trio, and the unit test tuning.
 plugins {
-    id 'com.android.application'
+    id 'mp.android.application'
 }
 
 apply from: rootProject.file('gradle/optional-codecs.gradle')
@@ -18,13 +20,6 @@ def mpCcache = providers.gradleProperty('mp.ccache')
         .getOrElse(false)
 
 android {
-    compileSdk 37
-    lint {
-        // Release lintVital runs ~2.5m across library dependencies; keep regular APK builds fast.
-        checkReleaseBuilds = false
-        checkDependencies = false
-        abortOnError = false
-    }
     defaultConfig {
         applicationId "io.github.abdurazaaqmohammed.MPManager"
         minSdk 23
@@ -106,8 +101,6 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
         coreLibraryDesugaringEnabled true
     }
     namespace 'io.github.abdurazaaqmohammed.MPManager'
@@ -117,14 +110,6 @@ android {
     buildFeatures {
         aidl true
         buildConfig true
-    }
-
-    testOptions {
-        unitTests.all {
-            maxHeapSize = "2g"
-            // Use up to eight parallel forks on large hosts; small CI runners stay single-fork.
-            maxParallelForks = Math.max(1, Math.min(8, Runtime.runtime.availableProcessors().intdiv(4)))
-        }
     }
 
     // Common native build root (src/main/cpp/CMakeLists.txt) for every ABI:
@@ -343,6 +328,9 @@ dependencies {
     implementation project(':sdk')
     implementation project(':apkkit')
     implementation project(':zero-symbol-input-view-v2')
+    implementation project(':mp-data')
+    implementation project(':mp-core')
+    implementation project(':mp-ui')
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
     implementation 'androidx.startup:startup-runtime:1.2.0'
     implementation 'androidx.media:media:1.8.0'
@@ -354,7 +342,6 @@ dependencies {
     implementation 'com.github.albfernandez:juniversalchardet:2.0.4'
     // AOSP dx (com.android.dex, com.android.dx.merge) used by the ported
     // dpt-shell APK protection processor. Apache-2.0.
-    implementation files('libs/dx.jar')
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
     implementation files('libs/JCommand.jar')
@@ -461,6 +448,7 @@ dependencies {
     implementation 'com.google.re2j:re2j:1.8'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'net.sf.kxml:kxml2:2.3.0'
+    testImplementation 'org.json:json:20240303'
     testImplementation 'com.squareup.okhttp3:mockwebserver:5.5.0'
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
@@ -472,3 +460,14 @@ dependencies {
 // emits size/duplicate/alignment/signature reports and keeps source untouched.
 // See docs/RELEASE_OPTIMIZATION.md. ABI splits are opt-in with -Pmp.abiSplits=true.
 apply from: rootProject.file('gradle/release-optimization.gradle')
+
+// Unit-test fork parallelism: the single-module build gets no speed from
+// org.gradle.parallel, so 4179+ tests otherwise run in one serial JVM.
+// Conservative caps: 4 forks keeps combined heap bounded; forkEvery recycles
+// workers so static test state cannot leak across too many classes.
+// If a parallelism-flaky test appears, drop maxParallelForks to 2 before
+// excluding the test.
+tasks.withType(Test).configureEach {
+    maxParallelForks = 4
+    forkEvery = 500
+}

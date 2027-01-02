@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.domain.editor;
 
 import org.junit.Test;
 import org.junit.Assert;
+import io.github.abdu.domain.editor.DocumentTransformRules;
 
 public class DocumentTransformRulesTest {
 

@@ -5,6 +5,9 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.reader.settings.PaletteColors;
+import io.github.abdu.domain.reader.settings.ReaderDisplayRules;
+import io.github.abdu.domain.reader.settings.ReaderPrefs;
 
 public class ReaderDisplayRulesImplTest {
 

@@ -1,0 +1,143 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SidebarBuildOps.java",
+ "lines": 303,
+ "members": [
+  {
+   "name": "SidebarBuildOps",
+   "mods": "",
+   "type": "private",
+   "start": 39,
+   "end": 40,
+   "doc": ""
+  },
+  {
+   "name": "rebuild",
+   "mods": "static",
+   "type": "void",
+   "start": 42,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "sectionTitle",
+   "mods": "static",
+   "type": "String",
+   "start": 85,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "addBookmarks",
+   "mods": "private",
+   "type": "static void",
+   "start": 93,
+   "end": 104,
+   "doc": ""
+  },
+  {
+   "name": "addPluginsAndTools",
+   "mods": "private",
+   "type": "static void",
+   "start": 116,
+   "end": 125,
+   "doc": "Plugins/Tools section body: built-in extra tools first (dev/auxiliary"
+  },
+  {
+   "name": "isPluginsSectionTool",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 127,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "isRenderableRegistryTool",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 137,
+   "end": 143,
+   "doc": "Registry tool rendered in a section: shipped default or explicitly"
+  },
+  {
+   "name": "addPluginGroups",
+   "mods": "private",
+   "type": "static void",
+   "start": 151,
+   "end": 183,
+   "doc": "Pack tools part of the section: one row per installed pack tool. Gated"
+  },
+  {
+   "name": "addCustomTools",
+   "mods": "private",
+   "type": "static void",
+   "start": 191,
+   "end": 217,
+   "doc": "Host-registered custom (non-pack, non-registry) plugin tools the user"
+  },
+  {
+   "name": "addTools",
+   "mods": "private",
+   "type": "static void",
+   "start": 226,
+   "end": 233,
+   "doc": "Core file-manager tools; the main Tools section of the sidebar."
+  },
+  {
+   "name": "addRegisteredTool",
+   "mods": "private",
+   "type": "static void",
+   "start": 235,
+   "end": 241,
+   "doc": ""
+  },
+  {
+   "name": "addTool",
+   "mods": "private",
+   "type": "static void",
+   "start": 243,
+   "end": 245,
+   "doc": ""
+  },
+  {
+   "name": "addToolTo",
+   "mods": "private",
+   "type": "static void",
+   "start": 247,
+   "end": 250,
+   "doc": ""
+  },
+  {
+   "name": "addExternalPluginActions",
+   "mods": "private",
+   "type": "static void",
+   "start": 258,
+   "end": 281,
+   "doc": "External (out-of-process) plugin sidebar actions and in-process"
+  },
+  {
+   "name": "presentAsTool",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 283,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "addToolEntry",
+   "mods": "private",
+   "type": "static void",
+   "start": 290,
+   "end": 295,
+   "doc": ""
+  },
+  {
+   "name": "addExternalTool",
+   "mods": "private",
+   "type": "static void",
+   "start": 297,
+   "end": 302,
+   "doc": ""
+  }
+ ],
+ "sha": "0cecc71c0cfd"
+}

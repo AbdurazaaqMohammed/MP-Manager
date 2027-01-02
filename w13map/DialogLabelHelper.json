@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/DialogLabelHelper.java",
+ "lines": 25,
+ "members": [
+  {
+   "name": "DialogLabelHelper",
+   "mods": "",
+   "type": "private",
+   "start": 13,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "smallLabel",
+   "mods": "public",
+   "type": "static TextView",
+   "start": 16,
+   "end": 24,
+   "doc": ""
+  }
+ ],
+ "sha": "237905c68e0e"
+}

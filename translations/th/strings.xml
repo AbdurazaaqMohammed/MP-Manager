@@ -69,7 +69,6 @@
     <string name="arsc_enter_search">ป้อนข้อความค้นหา</string>
     <string name="arsc_functions">ฟังก์ชัน ARSC</string>
     <string name="arsc_goto_id">ไปที่ ID</string>
-    <string name="arsc_hex_hint">เช่น 7f0b0015</string>
     <string name="arsc_invalid_value">ค่าที่ไม่ถูกต้องสำหรับ %1$s</string>
     <string name="arsc_loading_short">กำลังโหลด…</string>
     <string name="arsc_more">เพิ่มเติม</string>
@@ -933,7 +932,6 @@
     <string name="root_uninstall">ถอนการติดตั้งด้วย Root</string>
     <string name="rss_root_dir">ชื่อไดเรกทอรีหลักของไฟล์ทรัพยากร</string>
     <string name="run_all_in_termux">รันทั้งหมดใน Termux</string>
-    <string name="running">กำลังทำงาน</string>
     <string name="save">บันทึก</string>
     <string name="save_and_continue">บันทึกและดำเนินการต่อ</string>
     <string name="save_and_exit">บันทึกและออก</string>
@@ -1071,7 +1069,6 @@ androidx/
 บรรทัด: %4$d</string>
     <string name="sticky">ปักหมุด</string>
     <string name="stop">หยุด</string>
-    <string name="stopped">หยุดแล้ว</string>
     <string name="storage">พื้นที่จัดเก็บ</string>
     <string name="storage_app_caches">แคชแอป</string>
     <string name="storage_apps_cache">%1$d แอป, แคช %2$s แตะเพื่อเลือก กดค้างเพื่อดูข้อมูลแอป</string>
@@ -1117,7 +1114,6 @@ androidx/
     <string name="storage_perm_needed">ต้องมีสิทธิ์พื้นที่จัดเก็บในฐานะตัวจัดการไฟล์</string>
     <string name="storage_root_need_msg">การล้างด้วยการแตะครั้งเดียวต้องใช้ root หากไม่มี root ให้ใช้ล้างอัตโนมัติด้านล่าง ซึ่งจะแตะล้างแคชสำหรับแต่ละแอปโดยใช้การช่วยการเข้าถึง หรือกดค้างที่แอปเพื่อเปิดข้อมูลแอปด้วยตนเอง</string>
     <string name="storage_root_needed">ต้องใช้ Root</string>
-    <string name="storage_roundtrip_done">ทดสอบไปกลับเสร็จแล้ว</string>
     <string name="storage_scan_now">สแกนตอนนี้</string>
     <string name="storage_scanning">กำลังสแกน</string>
     <string name="storage_scanning_n">กำลังสแกน %1$d ไฟล์</string>
@@ -1125,7 +1121,6 @@ androidx/
     <string name="storage_some_not_cleared">แคชบางส่วนไม่ถูกล้าง</string>
     <string name="storage_space_by_type">พื้นที่ตามประเภท</string>
     <string name="storage_tap_type_hint">แตะประเภทเพื่อกรองไฟล์ที่ใหญ่ที่สุดด้านล่าง</string>
-    <string name="storage_testing_rw">กำลังทดสอบอ่าน+เขียนด้วย root</string>
     <string name="storage_use_autoclear">ใช้ล้างอัตโนมัติ</string>
     <string name="storage_volumes">วอลุ่ม</string>
     <string name="storage_will_be_freed">%1$s จะถูกเพิ่มเป็นพื้นที่ว่าง</string>
@@ -1719,7 +1714,6 @@ androidx/
     <string name="save_elevated">บันทึกดวยสิทธิพิเศษ</string>
     <string name="recycle_bin_reason_overwrite">เขียนทับ</string>
     <string name="recycle_bin_reason_delete">ลบ</string>
-    <string name="recycle_bin_options">ตวเลอกถังขยะ</string>
     <string name="sort_by_deletion_time">เวลาที่ลบ</string>
     <string name="sort_by_modified_time">เวลาทีแกไข</string>
     <string name="sort_by_name">ชื่อไฟล์</string>
@@ -1727,7 +1721,6 @@ androidx/
     <string name="restore_all">กู้ คนื ทั้ งหมด</string>
     <string name="delete_all">ลบทั้งหมด</string>
     <string name="item_deleted">ลบรายการแล้ว</string>
-    <string name="renamed">เปลี่ ยนชื่ อแล้ว</string>
     <string name="restored">กู้ คนื แล้ว</string>
     <string name="failed">ล้มเหลว</string>
     <string name="npatch_integrated">ตัวแพตช์ Xposed</string>
@@ -3788,7 +3781,6 @@ androidx/
     <string name="enter">เข้า</string>
     <string name="password_saved_for_session">รหัสผ่านที่บันทึกไว้สำหรับเซสชันนี้</string>
     <string name="open_in_pane">เปิดในบานหน้าต่าง</string>
-    <string name="recycle_bin_purge_expired">การล้างข้อมูลหมดอายุแล้ว</string>
     <string name="shortcut_expand_right_menu">ขยายเมนูทางขวา</string>
     <string name="shortcut_expand_left_menu">ขยายเมนูด้านซ้าย</string>
     <string name="bottom_bar_cat_right">เมนูขวา</string>

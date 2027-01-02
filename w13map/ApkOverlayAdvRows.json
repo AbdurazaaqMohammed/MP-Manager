@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ApkOverlayAdvRows.java",
+ "lines": 67,
+ "members": [
+  {
+   "name": "ApkOverlayAdvRows",
+   "mods": "",
+   "type": "private",
+   "start": 19,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "buildTextRows",
+   "mods": "static",
+   "type": "void",
+   "start": 22,
+   "end": 66,
+   "doc": ""
+  }
+ ],
+ "sha": "ef8218d358e5"
+}

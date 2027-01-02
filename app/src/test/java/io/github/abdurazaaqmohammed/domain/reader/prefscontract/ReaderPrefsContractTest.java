@@ -4,13 +4,13 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.Alignment;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.FitMode;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.FontFamily;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.Orientation;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.PageMode;
-import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.ThemeMode;
+import io.github.abdu.domain.reader.settings.ReaderPrefs;
+import io.github.abdu.domain.reader.settings.ReaderPrefs.Alignment;
+import io.github.abdu.domain.reader.settings.ReaderPrefs.FitMode;
+import io.github.abdu.domain.reader.settings.ReaderPrefs.FontFamily;
+import io.github.abdu.domain.reader.settings.ReaderPrefs.Orientation;
+import io.github.abdu.domain.reader.settings.ReaderPrefs.PageMode;
+import io.github.abdu.domain.reader.settings.ReaderPrefs.ThemeMode;
 
 import org.junit.Test;
 

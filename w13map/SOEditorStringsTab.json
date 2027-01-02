@@ -1,0 +1,439 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorStringsTab.java",
+ "lines": 580,
+ "members": [
+  {
+   "name": "SSTR_SORT_ADDRESS",
+   "mods": "static",
+   "type": "final int",
+   "start": 56,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_SORT_CONTENT",
+   "mods": "static",
+   "type": "final int",
+   "start": 57,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_SORT_SIZE",
+   "mods": "static",
+   "type": "final int",
+   "start": 58,
+   "end": 58,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_FILTER_ALL",
+   "mods": "static",
+   "type": "final int",
+   "start": 60,
+   "end": 60,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_FILTER_WITH_VA",
+   "mods": "static",
+   "type": "final int",
+   "start": 61,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "SSTR_FILTER_OFF_ONLY",
+   "mods": "static",
+   "type": "final int",
+   "start": 62,
+   "end": 62,
+   "doc": ""
+  },
+  {
+   "name": "STRING_CAP",
+   "mods": "static",
+   "type": "final int",
+   "start": 64,
+   "end": 64,
+   "doc": ""
+  },
+  {
+   "name": "STRING_MIN_LEN",
+   "mods": "static",
+   "type": "final int",
+   "start": 65,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "STRING_SECTION_MAX_BYTES",
+   "mods": "static",
+   "type": "final int",
+   "start": 66,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "allStrings",
+   "mods": "private",
+   "type": "List<StringEntry>",
+   "start": 68,
+   "end": 68,
+   "doc": ""
+  },
+  {
+   "name": "filteredStrings",
+   "mods": "private",
+   "type": "List<StringEntry>",
+   "start": 69,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "stringUiHandler",
+   "mods": "private",
+   "type": "final Handler",
+   "start": 70,
+   "end": 70,
+   "doc": ""
+  },
+  {
+   "name": "stringQueryGen",
+   "mods": "private",
+   "type": "final AtomicInteger",
+   "start": 71,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "pendingStringSearch",
+   "mods": "private",
+   "type": "Runnable",
+   "start": 72,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "sstrSortMode",
+   "mods": "",
+   "type": "int",
+   "start": 73,
+   "end": 73,
+   "doc": ""
+  },
+  {
+   "name": "sstrSortReverse",
+   "mods": "private",
+   "type": "boolean",
+   "start": 74,
+   "end": 74,
+   "doc": ""
+  },
+  {
+   "name": "sstrFilterMode",
+   "mods": "",
+   "type": "int",
+   "start": 75,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "stringPane",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 78,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "stringRecycler",
+   "mods": "private",
+   "type": "RecyclerView",
+   "start": 79,
+   "end": 79,
+   "doc": ""
+  },
+  {
+   "name": "stringAdapter",
+   "mods": "private",
+   "type": "StringAdapter",
+   "start": 80,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "stringEmptyView",
+   "mods": "",
+   "type": "TextView",
+   "start": 81,
+   "end": 81,
+   "doc": ""
+  },
+  {
+   "name": "stringSearchInput",
+   "mods": "private",
+   "type": "AppCompatEditText",
+   "start": 82,
+   "end": 82,
+   "doc": ""
+  },
+  {
+   "name": "stringFilterToolbar",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 83,
+   "end": 83,
+   "doc": ""
+  },
+  {
+   "name": "showStringSortMenu",
+   "mods": "",
+   "type": "void",
+   "start": 85,
+   "end": 85,
+   "doc": ""
+  },
+  {
+   "name": "showStringFilterMenu",
+   "mods": "",
+   "type": "void",
+   "start": 86,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "stringSortLabel",
+   "mods": "private",
+   "type": "TextView",
+   "start": 88,
+   "end": 88,
+   "doc": ""
+  },
+  {
+   "name": "stringFilterLabel",
+   "mods": "private",
+   "type": "TextView",
+   "start": 89,
+   "end": 89,
+   "doc": ""
+  },
+  {
+   "name": "stringUiBuilt",
+   "mods": "private",
+   "type": "boolean",
+   "start": 90,
+   "end": 90,
+   "doc": ""
+  },
+  {
+   "name": "stringsBuilt",
+   "mods": "",
+   "type": "boolean",
+   "start": 91,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "stringsScanning",
+   "mods": "",
+   "type": "volatile boolean",
+   "start": 92,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "buildStringTabUi",
+   "mods": "",
+   "type": "void",
+   "start": 94,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "extractStrings",
+   "mods": "",
+   "type": "void",
+   "start": 294,
+   "end": 403,
+   "doc": ""
+  },
+  {
+   "name": "rebuildStringList",
+   "mods": "",
+   "type": "void",
+   "start": 405,
+   "end": 424,
+   "doc": ""
+  },
+  {
+   "name": "applyStringFilterTo",
+   "mods": "",
+   "type": "void",
+   "start": 426,
+   "end": 428,
+   "doc": ""
+  },
+  {
+   "name": "applyStringSort",
+   "mods": "",
+   "type": "void",
+   "start": 430,
+   "end": 432,
+   "doc": ""
+  },
+  {
+   "name": "scheduleStringSearch",
+   "mods": "",
+   "type": "void",
+   "start": 434,
+   "end": 440,
+   "doc": ""
+  },
+  {
+   "name": "applyStringSearchFilter",
+   "mods": "",
+   "type": "void",
+   "start": 442,
+   "end": 456,
+   "doc": ""
+  },
+  {
+   "name": "renderStringList",
+   "mods": "",
+   "type": "void",
+   "start": 458,
+   "end": 471,
+   "doc": ""
+  },
+  {
+   "name": "activity",
+   "mods": "",
+   "type": "private final SOEditorActivity",
+   "start": 474,
+   "end": 474,
+   "doc": ""
+  },
+  {
+   "name": "items",
+   "mods": "",
+   "type": "private List<StringEntry>",
+   "start": 476,
+   "end": 476,
+   "doc": ""
+  },
+  {
+   "name": "onSurface",
+   "mods": "",
+   "type": "private final int",
+   "start": 477,
+   "end": 477,
+   "doc": ""
+  },
+  {
+   "name": "onSurfaceVariant",
+   "mods": "",
+   "type": "private final int",
+   "start": 478,
+   "end": 478,
+   "doc": ""
+  },
+  {
+   "name": "padH",
+   "mods": "",
+   "type": "private final int",
+   "start": 479,
+   "end": 479,
+   "doc": ""
+  },
+  {
+   "name": "padV",
+   "mods": "",
+   "type": "private final int",
+   "start": 480,
+   "end": 480,
+   "doc": ""
+  },
+  {
+   "name": "StringAdapter",
+   "mods": "",
+   "type": "",
+   "start": 482,
+   "end": 488,
+   "doc": ""
+  },
+  {
+   "name": "submit",
+   "mods": "",
+   "type": "void",
+   "start": 490,
+   "end": 493,
+   "doc": ""
+  },
+  {
+   "name": "onCreateViewHolder",
+   "mods": "",
+   "type": "public VH",
+   "start": 497,
+   "end": 529,
+   "doc": ""
+  },
+  {
+   "name": "onBindViewHolder",
+   "mods": "",
+   "type": "public void",
+   "start": 532,
+   "end": 537,
+   "doc": ""
+  },
+  {
+   "name": "getItemCount",
+   "mods": "",
+   "type": "public int",
+   "start": 540,
+   "end": 542,
+   "doc": ""
+  },
+  {
+   "name": "tvText",
+   "mods": "",
+   "type": "final TextView",
+   "start": 545,
+   "end": 545,
+   "doc": ""
+  },
+  {
+   "name": "tvSub",
+   "mods": "",
+   "type": "final TextView",
+   "start": 546,
+   "end": 546,
+   "doc": ""
+  },
+  {
+   "name": "bound",
+   "mods": "",
+   "type": "StringEntry",
+   "start": 547,
+   "end": 547,
+   "doc": ""
+  },
+  {
+   "name": "VH",
+   "mods": "",
+   "type": "",
+   "start": 549,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "updateStringFilterLabel",
+   "mods": "",
+   "type": "void",
+   "start": 560,
+   "end": 578,
+   "doc": ""
+  }
+ ],
+ "sha": "47240d4606fa"
+}

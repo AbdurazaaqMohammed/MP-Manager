@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.arch;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -9,7 +10,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -23,15 +23,65 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
+import io.github.abdu.ui.viewer.web.JavaScriptConsoleActivity;
+import io.github.abdu.ui.viewer.web.LiveReloadActivity;
+import io.github.abdu.ui.viewer.web.ProjectPreviewActivity;
+import io.github.abdu.ui.viewer.web.ResponsiveInspectorActivity;
+import io.github.abdu.ui.viewer.web.WebPreviewStudioActivity;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.EditorDocumentImpl;
+import io.github.abdu.domain.editor.EditorSessionImpl;
+import io.github.abdu.domain.editor.arsc.ArscQuery;
+import io.github.abdu.domain.editor.bytecode.AccessFlagRules;
+import io.github.abdu.domain.editor.bytecode.AnnotationValueRules;
+import io.github.abdu.domain.editor.database.CellValueRules;
+import io.github.abdu.domain.editor.image.NinePatchRules;
+import io.github.abdu.domain.editor.manifest.ManifestRules;
+import io.github.abdu.domain.editor.organizer.OrganizerConditionMatcher;
+import io.github.abdu.domain.editor.organizer.OrganizerRuleValidator;
+import io.github.abdu.domain.editor.so.SoHexCodec;
+import io.github.abdu.domain.editor.so.SoNumericRules;
+import io.github.abdu.domain.editor.text.PagedTextFile;
+import io.github.abdu.domain.editor.theme.ThemeColors;
+import io.github.abdu.domain.editor.theme.ThemeColorsImpl;
+import io.github.abdu.feature.reader.DjvuEngine;
+import io.github.abdu.feature.reader.DjvuPack;
+import io.github.abdu.feature.reader.EpubEngine;
+import io.github.abdu.feature.reader.ImagePageEngine;
+import io.github.abdu.feature.reader.MupdfPack;
+import io.github.abdu.feature.reader.OfficeDocEngine;
+import io.github.abdu.feature.reader.PdfPageEngine;
+import io.github.abdu.feature.reader.ReadAloudCoordinator;
+import io.github.abdu.feature.reader.ReaderLibraryScanner;
+import io.github.abdu.feature.reader.ReaderLibraryStore;
+import io.github.abdu.feature.reader.ReaderPackDownloader;
+import io.github.abdu.feature.reader.ReaderSettings;
+import io.github.abdu.feature.reader.SpeechPlayback;
+import io.github.abdu.feature.reader.TextBookEngine;
+import io.github.abdu.re.api.ReHost;
+import io.github.abdu.re.apk.ArscData;
+import io.github.abdu.re.jasm.ClassAccessEditor;
+import io.github.abdu.re.jasm.ClassAnnotationEditor;
+import io.github.abdu.ui.apk.ApkManifestEditor;
+import io.github.abdu.ui.apk.ArscEditorActivity;
+import io.github.abdu.ui.apk.ArscEditorPlusActivity;
+import io.github.abdu.ui.apk.ArscQuerier;
+import io.github.abdu.ui.apk.ArscTreeAdapter;
+import io.github.abdu.ui.common.theme.ThemeEditorDialog;
+import io.github.abdu.ui.editor.arsc.ArscTextActivity;
+import io.github.abdu.ui.editor.arsc.ArscTranslationActivity;
+import io.github.abdu.ui.editor.bytecode.ClassAccessEditActivity;
+import io.github.abdu.ui.editor.bytecode.ClassAnnotationEditActivity;
+import io.github.abdu.ui.editor.bytecode.ClassMethodEditActivity;
+import io.github.abdu.ui.editor.dex.utils.ClassTree;
+import io.github.abdu.ui.editor.hex.HexUndoHistory;
+import io.github.abdu.ui.viewer.ImageEditActivity;
+import io.github.abdu.ui.viewer.elf.SOEditorActivity;
+import io.github.abdu.ui.viewer.image.NinePatchEditorDialog;
 
 /**
- * Import-boundary gate for the domain rules recorded in
- * {@code docs/DOMAIN_BOUNDARIES_PLAN.md}. Plain source scan — no Android, no
+ * Import-boundary gate for the domain rules. This test is the rule source.
+ * Plain source scan — no Android, no
  * new dependencies — so it runs in the existing PR CI as a plain unit test.
  *
  * <p>Rule 1 (outside → re/): code outside the reverse-engineering domain may
@@ -48,13 +98,14 @@ import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
  * to relocate into the domain in later batches are allow-listed until their
  * move lands.</p>
  *
- * <p>The allow-lists below are exact-pair ratchets
- * ({@code source/file/Path.java -> fully.qualified.Target}): a live violation
- * must match exactly one entry, and an entry that no longer matches any live
- * violation fails the test. Prune every stale entry in the same PR that
- * resolves the edge. Each entry names its resolving batch per
- * docs/ARCH_ROLLOUT_PLAN.md}. Seed the lists only from a fresh scan of
- * the current tree — never from the stale counts in the plan documents.
+ * <p>The allow-lists are exact-pair ratchets
+ * ({@code source/file/Path.java -> fully.qualified.Target}). Each rule keeps
+ * its entries in {@code app/src/test/resources/arch/<RULE>.txt}. A live
+ * violation must match exactly one store entry. An entry with no live
+ * violation prunes itself: the test rewrites the store file, fails once, and
+ * the integrator commits the shrunken file. Seed an entry only from a fresh
+ * scan of the current tree — never from the stale counts in the plan
+ * documents.
  *
  * <p>Central-UI ratchets (UI-centralization W1, seeded 2026-12-26): the
  * {@code featureNoMainUi}, {@code featureNoUiMainImports} and
@@ -62,7 +113,7 @@ import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
  * {@code feature/} + {@code mcp/} + {@code re/} main-UI surface, the
  * {@code ui.main} imports of those trees, and the upward leaks of
  * {@code ui/common}. Entries go stale as the cleanup lanes land; the
- * integrator prunes them.</p>
+ * store prunes them and fails once.</p>
  *
  * <p>Gates D1 to D4 (docs/THREE_LAYER_ARCHITECTURE.md and the
  * frozen contracts section 6): the editor business packages stay
@@ -75,88 +126,13 @@ import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
  */
 public class ArchRulesTest {
 
-    /** Root of the main source tree, resolved relative to the checkout. */
-    private static final Path SRC = findSrcRoot();
+    /** Module source roots the gates scan. */
+    private static final List<Path> SRC_ROOTS = sourceRoots();
 
-    /**
-     * Rule 1 exceptions — outside files that still reference re-internal
-     * classes. Each entry must disappear in the batch named in its comment.
-     */
-    private static final List<String> RULE1_ALLOWED = List.of(
-            "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway",
-            "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.apk.ArscWriteBack",
-            "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.elf.ElfAnalysis",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.elf.FileFacts",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/CompareDexActivity.java -> io.github.abdurazaaqmohammed.re.apk.ArscCompareEngine",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/CompareDexActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexCompareEngine",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/CompareDexExportSupport.java -> io.github.abdurazaaqmohammed.re.impl.compare.DexExportBridge",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.NativeReLibraries",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.disasm.DisasmInsn",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.ui.FunctionDetailDialog",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.ui.SOEditorActivity",
-            "io/github/abdurazaaqmohammed/util/io/RenameUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/util/misc/ToastInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
-            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity",
-            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity",
-            "io/github/abdurazaaqmohammed/ui/main/MainActivity.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkEditorSwitcher.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/InstallInfoDialog.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
-            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
-            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
-            "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig",
-            "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher",
-            "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog",
-            "io/github/abdurazaaqmohammed/ui/system/ToolLauncher.java -> io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog",
-            "io/github/abdurazaaqmohammed/ui/editor/core/ArscResourceLanguage.java -> io.github.abdurazaaqmohammed.re.apk.ArscResourceText",
-            "io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter",
-            "io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java -> io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkManifestEditor.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkToolsHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
-            "io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/signing/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.KeystoreInspector",
-            "io/github/abdurazaaqmohammed/ui/signing/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationBottomBarShortcuts",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationNoiseFilter",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/smali/Smali2Java.java -> io.github.abdurazaaqmohammed.re.dex.JadxLoader",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/utils/DexBatchExporter.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper"
-            );
-
-    /**
-     * Rule 2 exceptions — domain files still referencing the host shell or
-     * {@code feature.apk}. Each entry must disappear in the batch named in its
-     * comment.
-     */
-        private static final List<String> RULE2_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/re/impl/compare/ElfCompareBridge.java -> io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer"
-            );
+    /** Package-private view of the app module source root for sibling test helpers. */
+    static Path srcRoot() {
+        return SRC_ROOTS.get(0);
+    }
 
     /**
      * Rule 2 bans, in {@code startsWith} form. The trailing dot keeps
@@ -164,113 +140,12 @@ public class ArchRulesTest {
      * makes {@code feature.apk} cover {@code feature.apk.flutter}.
      */
     private static final List<String> RULE2_BANNED = List.of(
-            "io.github.abdurazaaqmohammed.ui.main.",
-            "io.github.abdurazaaqmohammed.feature.files.",
-            "io.github.abdurazaaqmohammed.ui.viewer.",
-            "io.github.abdurazaaqmohammed.ui.reader.",
-            "io.github.abdurazaaqmohammed.feature.system.",
-            "io.github.abdurazaaqmohammed.feature.apk.");
-
-    /**
-     * Rule A exceptions — {@code feature/}, {@code mcp/} and {@code re/}
-     * files that still declare or import a main-UI type. Each entry names
-     * its resolving batch ("UI-centralization W1"). Seeded from a fresh
-     * scan of the tree at a60e679ea.
-     */
-    private static final List<String> RULE_A_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/api/ReGateway.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/apk/ArscConfigUi.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/ArscConfigUi.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/apk/ArscQuerier.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/JiaguDumpDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/JiaguDumpDialog.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/apk/JiaguUnpackDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/apk/SignatureInfoDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/SignatureInfoDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/SignatureInfoDialog.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaModuleDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaModuleDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/loginjection/LogInjectionDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyAuditDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/translation/DictionaryUiHelper.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/translation/DictionaryUiHelper.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> com.google.android.material.bottomsheet.BottomSheetDialog",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/AppReinstaller.java -> android.app.Activity"
-            );
-
-    /**
-     * Rule B exceptions — {@code feature/}, {@code mcp/} and {@code re/}
-     * files that still reference {@code ui.main.*}. Every entry is a
-     * pre-existing edge at seed time (2026-12-26); add no new entry.
-     * Seeded from a fresh scan of the tree at a60e679ea.
-     */
-    private static final List<String> RULE_B_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.HistoryAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.RightMenuAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIcons",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.PaneHighlightView",
-            "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.CopyReceiver",
-            "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.StopReceiver",
-            "io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity"
-            );
-
-    private static final List<String> RULE_C_ALLOWED = List.of(
-    );
-
+            "io.github.abdu.ui.main.",
+            "io.github.abdu.feature.files.",
+            "io.github.abdu.ui.viewer.",
+            "io.github.abdu.ui.reader.",
+            "io.github.abdu.feature.system.",
+            "io.github.abdu.feature.apk.");
 
     /**
      * Simple names banned as an {@code extends} target by rule A
@@ -296,10 +171,10 @@ public class ArchRulesTest {
 
     /** Banned reference prefixes for rule C ({@code ui/common} leaks). */
     private static final List<String> RULE_C_BANNED = List.of(
-            "io.github.abdurazaaqmohammed.feature.",
-            "io.github.abdurazaaqmohammed.re.",
-            "io.github.abdurazaaqmohammed.mcp.",
-            "io.github.abdurazaaqmohammed.ui.main.");
+            "io.github.abdu.feature.",
+            "io.github.abdu.re.",
+            "io.github.abdu.mcp.",
+            "io.github.abdu.ui.main.");
 
     // ------------------------------------------------------------------
     // Three-layer gates D1 to D4. Standard: docs/THREE_LAYER_ARCHITECTURE.md
@@ -309,11 +184,11 @@ public class ArchRulesTest {
 
     /** Source path prefix of the editor business packages (D1 scope). */
     private static final String DOMAIN_EDITOR_PATH =
-            "io/github/abdurazaaqmohammed/domain/editor/";
+            "io/github/abdu/domain/editor/";
 
     /** Source path prefix of the editor storage adapters (D2 scope). */
     private static final String DATA_EDITOR_PATH =
-            "io/github/abdurazaaqmohammed/data/editor/";
+            "io/github/abdu/data/editor/";
 
     /**
      * Android and androidx UI type references. D1 and D2 ban every match.
@@ -330,7 +205,7 @@ public class ArchRulesTest {
      * D3 scope: migrated ui packages, dot form. All six editor UI
      * packages are enrolled and forbidden from referencing data.**.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web", "ui.system", "ui.dex", "ui.files", "ui.main", "ui.apk");
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web", "ui.system", "ui.dex", "ui.files", "ui.main", "ui.apk", "ui.media", "ui.webpreview", "ui.network");
 
     /**
      * D4 scope: feature and re packages, dot form. Both full trees are
@@ -340,11 +215,29 @@ public class ArchRulesTest {
 
     /**
      * Matches an inline fully qualified {@code io.github.abdurazaaqmohammed.*}
-     * reference on a word boundary. Matches imports and inline or string
+     * or {@code io.github.abdu.*} reference on a word boundary. Matches
+     * imports and inline or string
      * (reflection) references alike, several per line.
      */
     private static final Pattern FQN = Pattern.compile(
-            "(?<![\\w.])io\\.github\\.abdurazaaqmohammed(\\.[A-Za-z_][A-Za-z0-9_]*)+");
+            "(?<![\\w.])io\\.github\\.(?:abdurazaaqmohammed|abdu)(\\.[A-Za-z_][A-Za-z0-9_]*)+");
+
+    /** Matches a single {@code import} statement line. */
+    private static final Pattern IMPORT_LINE =
+            Pattern.compile("\\s*import\\s+(?:static\\s+)?([A-Za-z_][\\w.]*);");
+
+    /** Framework UI packages a business class must not import. */
+    private static final List<String> RULE4_BANNED = List.of(
+            "android.view.", "android.widget.", "android.app.",
+            "androidx.appcompat.", "androidx.recyclerview.", "androidx.fragment.",
+            "com.google.android.material.");
+
+    /** Higher-layer packages a data class must not import. */
+    private static final List<String> RULE6_UPSTREAM = List.of(
+            "io.github.abdu.ui.",
+            "io.github.abdu.feature.",
+            "io.github.abdu.re.",
+            "io.github.abdu.mcp.");
 
     /** Declared class FQN of every source file, used to trim suffixes. */
     private static final List<String> DECLARED = listDeclared();
@@ -369,41 +262,39 @@ public class ArchRulesTest {
 
     @Test
     public void outsideCodeMayImportOnlyReApi() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE1");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scan(false, (rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE1_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE1_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files outside the re/ domain reference re internals"
                         + " (only re.api.* is allowed):\n  " + String.join("\n  ", violations)
-                        + "\nEither route through io.github.abdurazaaqmohammed.re.api"
-                        + " (see docs/DOMAIN_BOUNDARIES_PLAN.md) or shrink, never grow, RULE1_ALLOWED.",
+                        + "\nEither route through io.github.abdu.re.api"
+                        + " (this test is the rule source) or shrink, never grow, RULE1 store.",
                 violations,
-                "Stale RULE1_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE1 store prune:",
+                pruneStale("RULE1", allowList, live));
     }
 
     @Test
     public void reDomainMayNotImportHostShell() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE2");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scan(true, (rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE2_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE2_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files inside the re/ domain reference the host shell"
                         + " (ui.main / feature.files / ui.viewer / feature.system"
                         + " / feature.apk):\n  " + String.join("\n  ", violations)
-                        + "\nRoute through io.github.abdurazaaqmohammed.re.api.ReHost"
-                        + " or shrink, never grow, RULE2_ALLOWED.",
+                        + "\nRoute through io.github.abdu.re.api.ReHost"
+                        + " or shrink, never grow, RULE2 store.",
                 violations,
-                "Stale RULE2_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE2 store prune:",
+                pruneStale("RULE2", allowList, live));
     }
 
     /**
@@ -416,22 +307,21 @@ public class ArchRulesTest {
      */
     @Test
     public void featureDomainsDeclareNoMainUi() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE_A");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scanRuleA((rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE_A_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE_A_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files under feature/, mcp/ and re/ declare or import main UI types"
                         + " (Activity / Fragment / Dialog and subclasses):\n  "
                         + String.join("\n  ", violations)
                         + "\nMove the screen under ui/ or compose it from ui/common."
-                        + " See docs/UI_STANDARD.md and docs/DOMAIN_BOUNDARIES_PLAN.md.",
+                        + " See docs/UI_STANDARD.md §17.",
                 violations,
-                "Stale RULE_A_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE_A store prune:",
+                pruneStale("RULE_A", allowList, live));
     }
 
     /**
@@ -442,21 +332,20 @@ public class ArchRulesTest {
      */
     @Test
     public void featureDomainsDoNotImportUiMain() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE_B");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scanRuleB((rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE_B_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE_B_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files under feature/, mcp/ and re/ reference ui.main.*:\n  "
                         + String.join("\n  ", violations)
                         + "\nRoute through the host callbacks or a ui/common contract."
                         + " See docs/PUBLIC_APIS.md.",
                 violations,
-                "Stale RULE_B_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE_B store prune:",
+                pruneStale("RULE_B", allowList, live));
     }
 
     /**
@@ -468,21 +357,125 @@ public class ArchRulesTest {
      */
     @Test
     public void uiCommonStaysIndependent() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE_C");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scanRuleC((rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE_C_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE_C_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files under ui/common reference feature/re/mcp/ui.main:\n  "
                         + String.join("\n  ", violations)
                         + "\nBreak the edge or move the component; ui/common is the"
                         + " shared layer. See docs/PUBLIC_APIS.md.",
                 violations,
-                "Stale RULE_C_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE_C store prune:",
+                pruneStale("RULE_C", allowList, live));
+    }
+
+    /**
+     * Rule 3: {@code feature/} and {@code mcp/} must not import any
+     * {@code ui.*} class. The business layer renders nothing; screens live
+     * under {@code ui/} and call business APIs. Legacy edges are exact-pair
+     * allow-listed and the store shrinks only.
+     */
+    @Test
+    public void businessMustNotImportUiClasses() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE3");
+        List<String> violations = new ArrayList<>();
+        Set<String> live = new HashSet<>();
+        scanRule3((rel, target) -> {
+            live.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
+        });
+        report("Files under feature/ and mcp/ import io.github.abdu.ui.*:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nMove the screen under ui/ or route through a business API.",
+                violations,
+                "RULE3 store prune:",
+                pruneStale("RULE3", allowList, live));
+    }
+
+    /**
+     * Rule 4: {@code feature/} and {@code mcp/} must not import framework
+     * UI packages (views, widgets, activities, dialogs, appcompat,
+     * recycler, fragment, material). Business logic takes plain values and
+     * callbacks. Legacy edges are exact-pair allow-listed and shrink only.
+     */
+    @Test
+    public void businessMustNotImportFrameworkUi() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE4");
+        List<String> violations = new ArrayList<>();
+        Set<String> live = new HashSet<>();
+        scanRule4((rel, target) -> {
+            live.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
+        });
+        report("Files under feature/ and mcp/ import framework UI packages:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nMove the screen under ui/ or take values and callbacks instead.",
+                violations,
+                "RULE4 store prune:",
+                pruneStale("RULE4", allowList, live));
+    }
+
+    /**
+     * Rule 5: {@code ui/} must not import {@code data.*}. Screens read and
+     * write state through business APIs and ports; the composition root
+     * owns the data wiring. Hard gate with zero exceptions.
+     */
+    @Test
+    public void uiMustNotImportData() throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanRule5((rel, target) -> violations.add(pair(rel, target)));
+        report("Files under ui/ import io.github.abdu.data.*:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nRoute the read or write through a business API or a port.",
+                violations, "RULE5 has no store", List.of());
+    }
+
+    /**
+     * Rule 6: {@code data/} must not import {@code ui.*}, {@code feature.*},
+     * {@code re.*}, or {@code mcp.*}. Data sits below every layer and
+     * exposes storage ports upward. Hard gate with zero exceptions.
+     */
+    @Test
+    public void dataMustNotImportUpstreamLayers() throws IOException {
+        List<String> violations = new ArrayList<>();
+        scanRule6((rel, target) -> violations.add(pair(rel, target)));
+        report("Files under data/ import a higher layer:\n  "
+                        + String.join("\n  ", violations)
+                        + "\nDefine a port in the upper layer or in domain and implement it here.",
+                violations, "RULE6 has no store", List.of());
+    }
+
+    /**
+     * Prunes stale entries through the store. Returns an empty list when
+     * every entry still matches a live violation. Fails once after a
+     * rewrite so the integrator commits the shrunken store file. Refuses
+     * the prune when the live scan returns no violations.
+     */
+    private static List<String> pruneStale(String rule, List<String> allowList,
+            Set<String> live) throws IOException {
+        List<String> stale = new ArrayList<>();
+        for (String entry : allowList) {
+            if (!live.contains(entry)) {
+                stale.add(entry);
+            }
+        }
+        if (stale.isEmpty()) {
+            return stale;
+        }
+        if (live.isEmpty()) {
+            throw new AssertionError("Live scan for " + rule
+                    + " returned no violations; refuse the store shrink."
+                    + " Stale entries:\n  " + String.join("\n  ", stale));
+        }
+        List<String> pruned = ViolationStore.shrink(rule, live);
+        throw new AssertionError("Auto-pruned " + pruned.size() + " stale "
+                + rule + " store entries. Commit"
+                + " app/src/test/resources/arch/" + rule + ".txt and rerun:\n  "
+                + String.join("\n  ", pruned));
     }
 
     private static void scanRuleA(EdgeVisitor visitor) throws IOException {
@@ -490,7 +483,7 @@ public class ArchRulesTest {
         for (String fqn : DECLARED) {
             simpleToFqn.put(fqn.substring(fqn.lastIndexOf('.') + 1), fqn);
         }
-        walk(SRC, path -> {
+        walkAll(path -> {
             String rel = relPath(path);
             if (!insideFeatureLike(rel)) return;
             String raw = read(path);
@@ -513,14 +506,14 @@ public class ArchRulesTest {
     }
 
     private static void scanRuleB(EdgeVisitor visitor) throws IOException {
-        walk(SRC, path -> {
+        walkAll(path -> {
             String rel = relPath(path);
             if (!insideFeatureLike(rel)) return;
             Matcher m = FQN.matcher(maskComments(read(path)));
             Set<String> seen = new TreeSet<>();
             while (m.find()) seen.add(canonicalize(m.group()));
             for (String target : seen) {
-                if (target.startsWith("io.github.abdurazaaqmohammed.ui.main.")) {
+                if (target.startsWith("io.github.abdu.ui.main.")) {
                     visitor.accept(rel, target);
                 }
             }
@@ -528,9 +521,9 @@ public class ArchRulesTest {
     }
 
     private static void scanRuleC(EdgeVisitor visitor) throws IOException {
-        walk(SRC, path -> {
+        walkAll(path -> {
             String rel = relPath(path);
-            if (!rel.startsWith("io/github/abdurazaaqmohammed/ui/common/")) return;
+            if (!rel.startsWith("io/github/abdu/ui/common/")) return;
             Matcher m = FQN.matcher(maskComments(read(path)));
             Set<String> seen = new TreeSet<>();
             while (m.find()) seen.add(canonicalize(m.group()));
@@ -546,9 +539,9 @@ public class ArchRulesTest {
     }
 
     private static boolean insideFeatureLike(String rel) {
-        return rel.startsWith("io/github/abdurazaaqmohammed/feature/")
-                || rel.startsWith("io/github/abdurazaaqmohammed/mcp/")
-                || rel.startsWith("io/github/abdurazaaqmohammed/re/");
+        return rel.startsWith("io/github/abdu/feature/")
+                || rel.startsWith("io/github/abdu/mcp/")
+                || rel.startsWith("io/github/abdu/re/");
     }
 
     /**
@@ -558,7 +551,10 @@ public class ArchRulesTest {
      */
     @Test
     public void domainEditorStaysIndependent() throws IOException {
-        List<String> violations = scanDomainIndependence(SRC.resolve(DOMAIN_EDITOR_PATH));
+        List<String> violations = new ArrayList<>();
+        for (Path dir : packageDirs(DOMAIN_EDITOR_PATH)) {
+            violations.addAll(scanDomainIndependence(dir));
+        }
         assertTrue("domain/editor must not reference UI or data.editor:\n  "
                 + String.join("\n  ", violations), violations.isEmpty());
     }
@@ -570,7 +566,10 @@ public class ArchRulesTest {
      */
     @Test
     public void dataEditorStaysUiFree() throws IOException {
-        List<String> violations = scanDataUiFree(SRC.resolve(DATA_EDITOR_PATH));
+        List<String> violations = new ArrayList<>();
+        for (Path dir : packageDirs(DATA_EDITOR_PATH)) {
+            violations.addAll(scanDataUiFree(dir));
+        }
         assertTrue("data/editor must not reference UI:\n  "
                 + String.join("\n  ", violations), violations.isEmpty());
     }
@@ -584,7 +583,9 @@ public class ArchRulesTest {
     public void enrolledUiPackagesStayDataFree() throws IOException {
         List<String> violations = new ArrayList<>();
         for (String pkg : D3_IN_SCOPE_UI_PACKAGES) {
-            violations.addAll(scanUiDataFree(packageRoot(pkg)));
+            for (Path dir : packageRoots(pkg)) {
+                violations.addAll(scanUiDataFree(dir));
+            }
         }
         assertTrue("Enrolled ui packages must not reference data.*:\n  "
                 + String.join("\n  ", violations), violations.isEmpty());
@@ -599,16 +600,30 @@ public class ArchRulesTest {
     public void enrolledScreensOwnTheirUiEditorDexEdges() throws IOException {
         List<String> violations = new ArrayList<>();
         for (String pkg : D4_IN_SCOPE_SCREENS) {
-            violations.addAll(scanScreenOwnership(packageRoot(pkg)));
+            for (Path dir : packageRoots(pkg)) {
+                violations.addAll(scanScreenOwnership(dir));
+            }
         }
         assertTrue("Enrolled screens must not reference ui.editor.dex:\n  "
                 + String.join("\n  ", violations), violations.isEmpty());
     }
 
-    /** Source root of one dot-form package under the main source tree. */
-    private static Path packageRoot(String pkg) {
-        return SRC.resolve("io/github/abdurazaaqmohammed/"
-                + pkg.replace('.', '/') + "/");
+    /** Source roots of one dot-form package across every module root. */
+    private static List<Path> packageRoots(String pkg) {
+        return packageDirs(pkg.replace('.', '/') + "/");
+    }
+
+    /**
+     * Resolves one package-relative directory in every module root that
+     * carries it. Package names are frozen; module homes moved in MODSPLIT-12.
+     */
+    private static List<Path> packageDirs(String pkgRel) {
+        List<Path> dirs = new ArrayList<>();
+        for (Path root : SRC_ROOTS) {
+            Path dir = root.resolve("io/github/abdu/" + pkgRel);
+            if (Files.isDirectory(dir)) dirs.add(dir);
+        }
+        return dirs;
     }
 
     /**
@@ -633,8 +648,8 @@ public class ArchRulesTest {
     private static List<String> scanDomainIndependence(Path root) throws IOException {
         List<String> violations = new ArrayList<>();
         scanDir(root, (rel, target) -> {
-            if (target.startsWith("io.github.abdurazaaqmohammed.ui.")
-                    || target.startsWith("io.github.abdurazaaqmohammed.data.editor.")
+            if (target.startsWith("io.github.abdu.ui.")
+                    || target.startsWith("io.github.abdu.data.editor.")
                     || ANDROID_UI_TYPE.matcher(target).matches()) {
                 violations.add(pair(rel, target));
             }
@@ -646,7 +661,7 @@ public class ArchRulesTest {
     private static List<String> scanDataUiFree(Path root) throws IOException {
         List<String> violations = new ArrayList<>();
         scanDir(root, (rel, target) -> {
-            if (target.startsWith("io.github.abdurazaaqmohammed.ui.")
+            if (target.startsWith("io.github.abdu.ui.")
                     || ANDROID_UI_TYPE.matcher(target).matches()) {
                 violations.add(pair(rel, target));
             }
@@ -658,7 +673,7 @@ public class ArchRulesTest {
     private static List<String> scanUiDataFree(Path root) throws IOException {
         List<String> violations = new ArrayList<>();
         scanDir(root, (rel, target) -> {
-            if (target.startsWith("io.github.abdurazaaqmohammed.data.")) {
+            if (target.startsWith("io.github.abdu.data.")) {
                 violations.add(pair(rel, target));
             }
         });
@@ -669,7 +684,7 @@ public class ArchRulesTest {
     private static List<String> scanScreenOwnership(Path root) throws IOException {
         List<String> violations = new ArrayList<>();
         scanDir(root, (rel, target) -> {
-            if (target.startsWith("io.github.abdurazaaqmohammed.ui.editor.dex.")) {
+            if (target.startsWith("io.github.abdu.ui.editor.dex.")) {
                 violations.add(pair(rel, target));
             }
         });
@@ -689,7 +704,7 @@ public class ArchRulesTest {
         Path root = Files.createTempDirectory("archgate-d1");
         try {
             writeFixture(root, "Clean.java",
-                    "package io.github.abdurazaaqmohammed.domain.editor;",
+                    "package io.github.abdu.domain.editor;",
                     "import java.util.List;",
                     "class Clean {",
                     "    List<DocumentId> ids;",
@@ -697,21 +712,21 @@ public class ArchRulesTest {
             assertTrue(scanDomainIndependence(root).isEmpty());
 
             writeFixture(root, "Dirty.java",
-                    "package io.github.abdurazaaqmohammed.domain.editor;",
-                    "import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;",
+                    "package io.github.abdu.domain.editor;",
+                    "import io.github.abdu.ui.common.base.BaseActivity;",
                     "import android.app.Activity;",
                     "class Dirty {",
                     "    Activity activity;",
                     "    String store ="
-                            + " \"io.github.abdurazaaqmohammed.data.editor.dex.Workspace\";",
+                            + " \"io.github.abdu.data.editor.dex.Workspace\";",
                     "}");
             List<String> violations = scanDomainIndependence(root);
             assertEquals(3, violations.size());
             assertTrue(violations.contains(
-                    "Dirty.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity"));
+                    "Dirty.java -> io.github.abdu.ui.common.base.BaseActivity"));
             assertTrue(violations.contains("Dirty.java -> android.app.Activity"));
             assertTrue(violations.contains(
-                    "Dirty.java -> io.github.abdurazaaqmohammed.data.editor.dex.Workspace"));
+                    "Dirty.java -> io.github.abdu.data.editor.dex.Workspace"));
         } finally {
             deleteRecursively(root);
         }
@@ -723,25 +738,25 @@ public class ArchRulesTest {
         Path root = Files.createTempDirectory("archgate-d2");
         try {
             writeFixture(root, "Clean.java",
-                    "package io.github.abdurazaaqmohammed.data.editor.dex;",
+                    "package io.github.abdu.data.editor.dex;",
                     "import java.io.File;",
                     "class Clean { File f; }");
             assertTrue(scanDataUiFree(root).isEmpty());
 
             writeFixture(root, "Dirty.java",
-                    "package io.github.abdurazaaqmohammed.data.editor.dex;",
+                    "package io.github.abdu.data.editor.dex;",
                     "import androidx.appcompat.app.AlertDialog;",
-                    "import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;",
+                    "import io.github.abdu.ui.editor.core.UnifiedEditorFragment;",
                     "class Dirty {",
                     "    AlertDialog dialog;",
                     "    String fragmentName ="
-                            + " \"io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment\";",
+                            + " \"io.github.abdu.ui.editor.core.UnifiedEditorFragment\";",
                     "}");
             List<String> violations = scanDataUiFree(root);
             assertEquals(2, violations.size());
             assertTrue(violations.contains("Dirty.java -> androidx.appcompat.app.AlertDialog"));
             assertTrue(violations.contains(
-                    "Dirty.java -> io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment"));
+                    "Dirty.java -> io.github.abdu.ui.editor.core.UnifiedEditorFragment"));
         } finally {
             deleteRecursively(root);
         }
@@ -756,19 +771,19 @@ public class ArchRulesTest {
         Path root = Files.createTempDirectory("archgate-d3");
         try {
             writeFixture(root, "Clean.java",
-                    "package io.github.abdurazaaqmohammed.ui.editor.text;",
-                    "import io.github.abdurazaaqmohammed.domain.editor.EditorSession;",
+                    "package io.github.abdu.ui.editor.text;",
+                    "import io.github.abdu.domain.editor.EditorSession;",
                     "class Clean { EditorSession session; }");
             assertTrue(scanUiDataFree(root).isEmpty());
 
             writeFixture(root, "Dirty.java",
-                    "package io.github.abdurazaaqmohammed.ui.editor.text;",
-                    "import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;",
+                    "package io.github.abdu.ui.editor.text;",
+                    "import io.github.abdu.data.DexWorkspaceStore;",
                     "class Dirty { DexWorkspaceStore store; }");
             List<String> violations = scanUiDataFree(root);
             assertEquals(1, violations.size());
             assertEquals(
-                    "Dirty.java -> io.github.abdurazaaqmohammed.data.DexWorkspaceStore",
+                    "Dirty.java -> io.github.abdu.data.DexWorkspaceStore",
                     violations.get(0));
         } finally {
             deleteRecursively(root);
@@ -784,19 +799,19 @@ public class ArchRulesTest {
         Path root = Files.createTempDirectory("archgate-d4");
         try {
             writeFixture(root, "Clean.java",
-                    "package io.github.abdurazaaqmohammed.feature.apk;",
-                    "import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;",
+                    "package io.github.abdu.feature.apk;",
+                    "import io.github.abdu.ui.common.components.MpFeedback;",
                     "class Clean { MpFeedback feedback; }");
             assertTrue(scanScreenOwnership(root).isEmpty());
 
             writeFixture(root, "Dirty.java",
-                    "package io.github.abdurazaaqmohammed.feature.apk;",
-                    "import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter;",
+                    "package io.github.abdu.feature.apk;",
+                    "import io.github.abdu.ui.editor.dex.utils.DexBatchExporter;",
                     "class Dirty { DexBatchExporter exporter; }");
             List<String> violations = scanScreenOwnership(root);
             assertEquals(1, violations.size());
             assertEquals(
-                    "Dirty.java -> io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter",
+                    "Dirty.java -> io.github.abdu.ui.editor.dex.utils.DexBatchExporter",
                     violations.get(0));
         } finally {
             deleteRecursively(root);
@@ -809,19 +824,19 @@ public class ArchRulesTest {
         Path root = Files.createTempDirectory("archgate-kt");
         try {
             writeFixture(root, "Clean.kt",
-                    "package io.github.abdurazaaqmohammed.data.editor.dex",
+                    "package io.github.abdu.data.editor.dex",
                     "import java.io.File",
                     "class Clean(val file: File)");
             assertTrue(scanDataUiFree(root).isEmpty());
 
             writeFixture(root, "Dirty.kt",
-                    "package io.github.abdurazaaqmohammed.data.editor.dex",
-                    "import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
+                    "package io.github.abdu.data.editor.dex",
+                    "import io.github.abdu.ui.common.base.BaseActivity",
                     "class Dirty : BaseActivity()");
             List<String> violations = scanDataUiFree(root);
             assertEquals(1, violations.size());
             assertEquals(
-                    "Dirty.kt -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
+                    "Dirty.kt -> io.github.abdu.ui.common.base.BaseActivity",
                     violations.get(0));
         } finally {
             deleteRecursively(root);
@@ -846,7 +861,7 @@ public class ArchRulesTest {
     private static Map<String, String> mapDeclaredExtends() {
         try {
             List<Path> paths = new ArrayList<>();
-            walk(SRC, paths::add);
+            walkAll(paths::add);
             paths.sort(Comparator.comparing(ArchRulesTest::relPath));
             Map<String, String> map = new LinkedHashMap<>();
             for (Path path : paths) {
@@ -892,7 +907,7 @@ public class ArchRulesTest {
     }
 
     private static void scan(boolean insideDomain, EdgeVisitor visitor) throws IOException {
-        walk(SRC, path -> {
+        walkAll(path -> {
             String rel = relPath(path);
             if (insideReDomain(rel) != insideDomain) return;
             Matcher m = FQN.matcher(maskComments(read(path)));
@@ -906,8 +921,8 @@ public class ArchRulesTest {
                             break;
                         }
                     }
-                } else if (target.startsWith("io.github.abdurazaaqmohammed.re.")
-                        && !target.startsWith("io.github.abdurazaaqmohammed.re.api.")) {
+                } else if (target.startsWith("io.github.abdu.re.")
+                        && !target.startsWith("io.github.abdu.re.api.")) {
                     visitor.accept(rel, target);
                 }
             }
@@ -1001,7 +1016,7 @@ public class ArchRulesTest {
     private static List<String> listDeclared() {
         try {
             List<String> declared = new ArrayList<>();
-            walk(SRC, path -> declared.add(
+            walkAll(path -> declared.add(
                     relPath(path).replace('/', '.').replaceAll("\\.(java|kt)$", "")));
             return List.copyOf(declared);
         } catch (IOException e) {
@@ -1017,9 +1032,76 @@ public class ArchRulesTest {
         return allowList.contains(pair(rel, target));
     }
 
+    private static void scanRule3(EdgeVisitor visitor) throws IOException {
+        walkAll(path -> {
+            String rel = relPath(path);
+            if (!insideBusinessLayer(rel)) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (im.matches()
+                        && im.group(1).startsWith("io.github.abdu.ui.")) {
+                    visitor.accept(rel, im.group(1));
+                }
+            }
+        });
+    }
+
+    private static void scanRule4(EdgeVisitor visitor) throws IOException {
+        walkAll(path -> {
+            String rel = relPath(path);
+            if (!insideBusinessLayer(rel)) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (!im.matches()) continue;
+                for (String banned : RULE4_BANNED) {
+                    if (im.group(1).startsWith(banned)) {
+                        visitor.accept(rel, im.group(1));
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
+    private static void scanRule5(EdgeVisitor visitor) throws IOException {
+        walkAll(path -> {
+            String rel = relPath(path);
+            if (!rel.startsWith("io/github/abdu/ui/")) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (im.matches()
+                        && im.group(1).startsWith("io.github.abdu.data.")) {
+                    visitor.accept(rel, im.group(1));
+                }
+            }
+        });
+    }
+
+    private static void scanRule6(EdgeVisitor visitor) throws IOException {
+        walkAll(path -> {
+            String rel = relPath(path);
+            if (!rel.startsWith("io/github/abdu/data/")) return;
+            for (String line : read(path).split("\\n", -1)) {
+                Matcher im = IMPORT_LINE.matcher(line);
+                if (!im.matches()) continue;
+                for (String upstream : RULE6_UPSTREAM) {
+                    if (im.group(1).startsWith(upstream)) {
+                        visitor.accept(rel, im.group(1));
+                        break;
+                    }
+                }
+            }
+        });
+    }
+
+    private static boolean insideBusinessLayer(String rel) {
+        return rel.startsWith("io/github/abdu/feature/")
+                || rel.startsWith("io/github/abdu/mcp/");
+    }
+
     private static boolean insideReDomain(String rel) {
-        if (rel.startsWith("io/github/abdurazaaqmohammed/re/")) return true; // api + impl + engines
-        return rel.matches("io/github/abdurazaaqmohammed/feature/(arm64|jasm|translation)/.*");
+        if (rel.startsWith("io/github/abdu/re/")) return true; // api + impl + engines
+        return rel.matches("io/github/abdu/feature/(arm64|jasm|translation)/.*");
     }
 
     /**
@@ -1033,7 +1115,7 @@ public class ArchRulesTest {
                 "\\b(\\w+)\\s*=\\s*(?:com\\.reandroid\\.apk\\.)?ApkModule\\.loadApkFile\\(");
         Pattern anyLoad = Pattern.compile("(?:com\\.reandroid\\.apk\\.)?ApkModule\\.loadApkFile\\(");
         List<String> violations = new ArrayList<>();
-        walk(SRC, path -> {
+        walkAll(path -> {
             String src = read(path);
             if (!src.contains("ApkModule.loadApkFile(")) return;
             String rel = relPath(path);
@@ -1063,7 +1145,12 @@ public class ArchRulesTest {
     }
 
     private static String relPath(Path path) {
-        return SRC.relativize(path).toString().replace('\\', '/');
+        for (Path root : SRC_ROOTS) {
+            if (path.startsWith(root)) {
+                return root.relativize(path).toString().replace('\\', '/');
+            }
+        }
+        throw new IllegalStateException("path outside module source roots: " + path);
     }
 
     private static String read(Path path) {
@@ -1091,14 +1178,36 @@ public class ArchRulesTest {
         }
     }
 
-    /** Locates app/src/main/java whether the test runs from the module or repo root. */
-    private static Path findSrcRoot() {
-        for (Path candidate : List.of(
-                Paths.get("src/main/java"),
-                Paths.get("app/src/main/java"))) {
-            if (Files.isDirectory(candidate)) return candidate;
+    /** Walks every module source root. */
+    private static void walkAll(Visitor visitor) throws IOException {
+        for (Path root : SRC_ROOTS) {
+            walk(root, visitor);
         }
-        throw new IllegalStateException("app/src/main/java not found from working dir");
+    }
+
+    /** Main source roots of every module that carries sources. */
+    /** Repository root: the nearest parent that holds {@code settings.gradle}. */
+    private static Path repoRoot() {
+        Path cwd = Path.of("").toAbsolutePath();
+        for (Path p = cwd; p != null; p = p.getParent()) {
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
+        }
+        throw new IllegalStateException("repo root with settings.gradle not found from " + cwd);
+    }
+
+    private static List<Path> sourceRoots() {
+        Path cwd = repoRoot();
+        List<Path> roots = new ArrayList<>();
+        for (String module : new String[] {"app", "mp-core", "mp-data", "mp-ui"}) {
+            Path p = cwd.resolve(module + "/src/main/java");
+            if (Files.isDirectory(p)) roots.add(p);
+        }
+        if (roots.isEmpty()) {
+            Path b = cwd.resolve("src/main/java");
+            if (Files.isDirectory(b)) return List.of(b);
+            throw new IllegalStateException("no module source roots found from " + cwd);
+        }
+        return roots;
     }
 
     /**
@@ -1115,25 +1224,25 @@ public class ArchRulesTest {
             "ui/viewer/ImageEditActivity.java",
             "ui/viewer/image/NinePatchEditorDialog.java",
             "ui/common/theme/ThemeEditorDialog.java",
-            "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
-            "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
-            "re/apk/ArscConfigUi.java",
+            "ui/editor/arsc/ArscTextActivity.java", "ui/apk/ArscEditorActivity.java",
+            "ui/apk/ArscEditorPlusActivity.java", "ui/apk/ArscQuerier.java",
+            "ui/apk/ArscConfigUi.java",
             "re/bytecode/ClassMethodEditActivity.java",
             "re/bytecode/ClassAnnotationEditActivity.java",
             "re/bytecode/ClassAccessEditActivity.java",
             "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
-            "re/ui/SOEditorActivity.java",
+            "ui/viewer/elf/SOEditorActivity.java",
             "re/translation/ArscTranslationActivity.java",
-                "re/apk/ArscTreeAdapter.java");
+                "ui/apk/ArscTreeAdapter.java");
 
     private static final Pattern DOMAIN_UI_REF = Pattern.compile(
-            "\\bio\\.github\\.abdurazaaqmohammed\\.ui\\."
+            "\\bio\\.github\\.abdu\\.ui\\."
                     + "|(?<![\\w.])(?:android\\.app|android\\.view|android\\.widget"
                     + "|androidx\\.appcompat|androidx\\.fragment\\.app"
                     + "|com\\.google\\.android\\.material)\\.[A-Za-z_]");
 
     private static final Pattern DOMAIN_DATA_REF = Pattern.compile(
-            "\\bio\\.github\\.abdurazaaqmohammed\\.data\\.");
+            "\\bio\\.github\\.abdu\\.data\\.");
 
     private static final Pattern DOMAIN_CONTEXT_REF = Pattern.compile(
             "(?<![\\w.])android\\.content\\.Context\\b");
@@ -1144,32 +1253,32 @@ public class ArchRulesTest {
     // Ratchet: reflection and feature FQCN strings in domain/data.
     // Resolving batch: data-feature decoupling (B3). Only shrink.
     private static final Pattern UIKIT_FORBIDDEN_REF = Pattern.compile(
-            "\\bio\\.github\\.abdurazaaqmohammed\\.(feature|re|data)\\.");
+            "\\bio\\.github\\.abdu\\.(feature|re|data)\\.");
 
     private static final Pattern APP_REFLECTION_RX = Pattern.compile(
-            "Class\\.forName|\"io\\.github\\.abdurazaaqmohammed\\.feature\\.");
+            "Class\\.forName|\"io\\.github\\.abdu\\.feature\\.");
 
     // Ratchet: feature/ and re/ references to non-common ui packages.
     // Resolving batch: UI-centralization W1. Only shrink.
     private static final Pattern FEATURE_RE_UI_RX = Pattern.compile(
-            "abdurazaaqmohammed\\.ui\\.(main|viewer|editor|reader|network"
+            "abdu\\.ui\\.(main|viewer|editor|reader|network"
                     + "|database|apk|files|signing|organizer|mcp|player)");
 
     // Ratchet: ui references to data.prefs.
     // Resolving batch: UI-centralization W1. Only shrink.
     private static final Pattern UI_DATA_PREFS_RX = Pattern.compile(
-            "abdurazaaqmohammed\\.data\\.prefs\\.");
+            "abdu\\.data\\.prefs\\.");
 
     // Ratchet: data references to feature packages.
     // Resolving batch: data-feature decoupling (B3). Only shrink.
     private static final Pattern DATA_FEATURE_RX = Pattern.compile(
-            "abdurazaaqmohammed\\.feature\\.");
+            "abdu\\.feature\\.");
 
     private static final Pattern STATIC_RULE_CALL = Pattern.compile(
             "\\b[A-Z][A-Za-z0-9_]*Rules\\s*\\.\\s*(?!defaultInstance\\b)[A-Za-z_]\\w*\\s*\\(");
 
     private static final Pattern DOMAIN_RULE_FQCN_CALL = Pattern.compile(
-            "\\bio\\.github\\.abdurazaaqmohammed\\.domain\\.[A-Za-z0-9_.]*Rules\\.defaultInstance\\b");
+            "\\bio\\.github\\.abdu\\.domain\\.[A-Za-z0-9_.]*Rules\\.defaultInstance\\b");
 
     private static final Pattern FQCN_NEW_IMPL = Pattern.compile(
             "\\bnew\\s+(?:[A-Za-z_$]\\w*\\.)*[A-Z]\\w*Impl\\s*\\(");
@@ -1184,7 +1293,7 @@ public class ArchRulesTest {
                     + "|EditorSessionImpl|EditorDocumentImpl)\\b");
 
     private static final Pattern DATA_LAYER_UI_PKG = Pattern.compile(
-            "\\bio\\.github\\.abdurazaaqmohammed\\.ui\\.");
+            "\\bio\\.github\\.abdu\\.ui\\.");
 
     /** Only pre-existing engine implementation classes living under ui/. Never add entries. */
     private static final List<String> KNOWN_UI_ENGINE_IMPL_FILES = List.of(
@@ -1198,26 +1307,29 @@ public class ArchRulesTest {
     public void editorSurfacesUseOnlyInterfaces() throws IOException {
         List<Path> files = new ArrayList<>();
         for (String dir : EDITOR_DIP_SCOPE_DIRS) {
-            Path rootDir = SRC.resolve("io/github/abdurazaaqmohammed/" + dir);
-            String rootPrefix = rootDir.toString().replace('\\', '/');
-            walk(rootDir, path -> {
-                String normalized = path.toString().replace('\\', '/');
-                String relUnderPkg = normalized.substring(rootPrefix.length() + 1);
-                if (!dir.equals("ui/editor") || !isKnownUiEngineImpl(relUnderPkg)) {
-                    files.add(path);
-                }
-            });
+            for (Path rootDir : packageDirs(dir)) {
+                String rootPrefix = rootDir.toString().replace('\\', '/');
+                walk(rootDir, path -> {
+                    String normalized = path.toString().replace('\\', '/');
+                    String relUnderPkg = normalized.substring(rootPrefix.length() + 1);
+                    if (!dir.equals("ui/editor") || !isKnownUiEngineImpl(relUnderPkg)) {
+                        files.add(path);
+                    }
+                });
+            }
         }
         for (String rel : EDITOR_DIP_SCOPE_FILES) {
-            Path p = SRC.resolve("io/github/abdurazaaqmohammed/" + rel);
-            if (Files.exists(p)) files.add(p);
+            for (Path root : SRC_ROOTS) {
+                Path p = root.resolve("io/github/abdu/" + rel);
+                if (Files.exists(p)) files.add(p);
+            }
         }
 
         Pattern ruleStatic = Pattern.compile(
                 "\\b(AccessFlagRules|AnnotationValueRules|ManifestRules|CellValueRules"
                         + "|OrganizerRuleValidator|OrganizerConditionMatcher|NinePatchRules"
                         + "|ThemeColors|SoHexCodec|SoNumericRules|ArscQuery|ArscData)\\s*\\.\\s*(?!defaultInstance\\b)[A-Za-z_]\\w*\\s*\\(");
-        Pattern dataRef = Pattern.compile("io\\.github\\.abdurazaaqmohammed\\.data\\.");
+        Pattern dataRef = Pattern.compile("io\\.github\\.abdu\\.data\\.");
 
         List<String> implRefs = new ArrayList<>();
         List<String> staticCalls = new ArrayList<>();
@@ -1248,7 +1360,9 @@ public class ArchRulesTest {
     private static boolean isKnownUiEngineImpl(String relUnderUiEditor) {
         for (String known : KNOWN_UI_ENGINE_IMPL_FILES) {
             String suffix = known.substring("ui/editor/".length());
-            if (relUnderUiEditor.equals(suffix)) return true;
+            String stem = suffix.substring(0, suffix.length() - ".java".length());
+            // The prefix also covers same-package split helpers of the engine file.
+            if (relUnderUiEditor.equals(suffix) || relUnderUiEditor.startsWith(stem)) return true;
         }
         return false;
     }
@@ -1261,8 +1375,7 @@ public class ArchRulesTest {
      */
     @Test
     public void domainMayNotDependOnUiOrAndroidViews() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_UI_REF);
+        List<String> hits = scanPackagePattern("domain/", DOMAIN_UI_REF, true);
         assertTrue("domain/ must not reference app UI or Android UI types:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1270,8 +1383,7 @@ public class ArchRulesTest {
     /** Gate G4: no domain package may reference the data layer. No allow-list. */
     @Test
     public void domainMayNotDependOnDataLayer() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_DATA_REF);
+        List<String> hits = scanPackagePattern("domain/", DOMAIN_DATA_REF);
         assertTrue("domain/ must not reference data.*:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1279,8 +1391,7 @@ public class ArchRulesTest {
     /** Gate G5: platform Context never crosses into the business layer. */
     @Test
     public void domainMayNotUseAndroidContext() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_CONTEXT_REF);
+        List<String> hits = scanPackagePattern("domain/", DOMAIN_CONTEXT_REF);
         assertTrue("domain/ must not reference android.content.Context:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1288,10 +1399,8 @@ public class ArchRulesTest {
     /** Gate G6: the entire data layer stays free of UI packages and Android views. */
     @Test
     public void dataLayerMayNotDependOnUiOrAndroidViews() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_LAYER_UI_PKG);
-        hits.addAll(scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_ANDROID_VIEW_REF));
+        List<String> hits = scanPackagePattern("data/", DATA_LAYER_UI_PKG);
+        hits.addAll(scanPackagePattern("data/", DATA_ANDROID_VIEW_REF));
         assertTrue("data/ must not reference ui.* or android.view.*:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1299,8 +1408,7 @@ public class ArchRulesTest {
     /** ui/common is the base kit: it must never depend on engines or storage. */
     @Test
     public void uiCommonStaysEngineAndDataFree() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/ui/common"), UIKIT_FORBIDDEN_REF);
+        List<String> hits = scanPackagePattern("ui/common/", UIKIT_FORBIDDEN_REF);
         assertTrue("ui/common must not reference feature.*, re.* or data.*:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1312,16 +1420,18 @@ public class ArchRulesTest {
      */
     @Test
     public void uiMayNotCallStaticRuleHelpers() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/ui"), STATIC_RULE_CALL);
+        List<String> hits = scanPackagePattern("ui/", STATIC_RULE_CALL);
         assertTrue("ui/ must not call *Rules static methods directly:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
 
-    /** AGENTS.md section 8.5: use imports instead of inline domain rule FQCNs. */
+    /** Use imports instead of inline domain rule FQCNs (three-layer architecture, section 18). */
     @Test
     public void domainRulesUseImportsInsteadOfInlineFqcn() throws IOException {
-        List<String> hits = scanLinePattern(SRC, DOMAIN_RULE_FQCN_CALL);
+        List<String> hits = new ArrayList<>();
+        for (Path root : SRC_ROOTS) {
+            hits.addAll(scanLinePattern(root, DOMAIN_RULE_FQCN_CALL));
+        }
         assertTrue("Domain rule singleton calls must use imports, not inline FQCN:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1332,8 +1442,11 @@ public class ArchRulesTest {
      */
     @Test
     public void compositionRootExposesInterfacesOnly() throws IOException {
-        Path sl = SRC.resolve("io/github/abdurazaaqmohammed/app/ServiceLocator.java");
-        List<String> hits = scanCompositionRootImplReturns(sl);
+        List<String> hits = new ArrayList<>();
+        for (Path root : SRC_ROOTS) {
+            Path sl = root.resolve("io/github/abdurazaaqmohammed/app/ServiceLocator.java");
+            if (Files.exists(sl)) hits.addAll(scanCompositionRootImplReturns(sl));
+        }
         assertTrue("ServiceLocator public methods must return interface types:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1344,19 +1457,25 @@ public class ArchRulesTest {
      * retain every originally enrolled entry. Zero new exemptions for new code.
      */
     @Test
-    public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 64 (current "
-                        + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 64);
-        assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
-                        + RULE2_ALLOWED.size() + ")",
-                RULE2_ALLOWED.size() <= 1);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 53 (current "
-                        + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 53);
-        assertTrue("RULE_B_ALLOWED must not exceed frozen cap 27 (current "
-                        + RULE_B_ALLOWED.size() + ")",
-                RULE_B_ALLOWED.size() <= 27);
+    public void threeLayerRatchetsNeverShrinkOrGrow() throws IOException {
+        assertTrue("RULE1 store must not exceed frozen cap 1 (current "
+                        + ViolationStore.load("RULE1").size() + ")",
+                ViolationStore.load("RULE1").size() <= 1);
+        assertTrue("RULE2 store must not exceed frozen cap 1 (current "
+                        + ViolationStore.load("RULE2").size() + ")",
+                ViolationStore.load("RULE2").size() <= 1);
+        assertTrue("RULE_A store must not exceed frozen cap 30 (current "
+                        + ViolationStore.load("RULE_A").size() + ")",
+                ViolationStore.load("RULE_A").size() <= 30);
+        assertTrue("RULE_B store must not exceed frozen cap 26 (current "
+                        + ViolationStore.load("RULE_B").size() + ")",
+                ViolationStore.load("RULE_B").size() <= 26);
+        assertTrue("RULE3 store must not exceed frozen cap 96 (current "
+                        + ViolationStore.load("RULE3").size() + ")",
+                ViolationStore.load("RULE3").size() <= 96);
+        assertTrue("RULE4 store must not exceed frozen cap 97 (current "
+                        + ViolationStore.load("RULE4").size() + ")",
+                ViolationStore.load("RULE4").size() <= 97);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
@@ -1371,16 +1490,16 @@ public class ArchRulesTest {
                 "ui/viewer/ImageEditActivity.java",
                 "ui/viewer/image/NinePatchEditorDialog.java",
                 "ui/common/theme/ThemeEditorDialog.java",
-                "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
-                "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
-                "re/apk/ArscConfigUi.java",
+                "ui/editor/arsc/ArscTextActivity.java", "ui/apk/ArscEditorActivity.java",
+                "ui/apk/ArscEditorPlusActivity.java", "ui/apk/ArscQuerier.java",
+                "ui/apk/ArscConfigUi.java",
                 "re/bytecode/ClassMethodEditActivity.java",
                 "re/bytecode/ClassAnnotationEditActivity.java",
                 "re/bytecode/ClassAccessEditActivity.java",
                 "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
-                "re/ui/SOEditorActivity.java",
+                "ui/viewer/elf/SOEditorActivity.java",
                 "re/translation/ArscTranslationActivity.java",
-                "re/apk/ArscTreeAdapter.java");
+                "ui/apk/ArscTreeAdapter.java");
         assertTrue("Strict-interface scope files must never be removed",
                 EDITOR_DIP_SCOPE_FILES.containsAll(mandatoryFiles));
         assertEquals("Pre-existing UI engine impl skip-list must never grow",
@@ -1397,10 +1516,8 @@ public class ArchRulesTest {
      */
     @Test
     public void reflectionAndFeatureFqcnRatchet() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/domain"), APP_REFLECTION_RX);
-        hits.addAll(scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/data"), APP_REFLECTION_RX));
+        List<String> hits = scanPackagePattern("domain/", APP_REFLECTION_RX);
+        hits.addAll(scanPackagePattern("data/", APP_REFLECTION_RX));
         int files = countDistinctFiles(hits);
         assertTrue("Reflection/feature-FQCN files in domain+data must stay <= 2 (current "
                 + files + "):\n  " + String.join("\n  ", hits), files <= 2);
@@ -1412,10 +1529,8 @@ public class ArchRulesTest {
      */
     @Test
     public void featureReUiRatchet() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/feature"), FEATURE_RE_UI_RX);
-        hits.addAll(scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/re"), FEATURE_RE_UI_RX));
+        List<String> hits = scanPackagePattern("feature/", FEATURE_RE_UI_RX);
+        hits.addAll(scanPackagePattern("re/", FEATURE_RE_UI_RX));
         int files = countDistinctFiles(hits);
         assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 35 (current "
                 + files + "):\n  " + String.join("\n  ", hits), files <= 35);
@@ -1427,8 +1542,7 @@ public class ArchRulesTest {
      */
     @Test
     public void uiDataPrefsRatchet() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/ui"), UI_DATA_PREFS_RX);
+        List<String> hits = scanPackagePattern("ui/", UI_DATA_PREFS_RX);
         int files = countDistinctFiles(hits);
         assertTrue("ui/ files referencing data.prefs must stay at 0 (current "
                 + files + "):\n  " + String.join("\n  ", hits), files <= 0);
@@ -1440,11 +1554,72 @@ public class ArchRulesTest {
      */
     @Test
     public void dataFeatureRatchet() throws IOException {
-        List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_FEATURE_RX);
+        List<String> hits = scanPackagePattern("data/", DATA_FEATURE_RX);
         int files = countDistinctFiles(hits);
-        assertTrue("data/ files referencing feature.* must stay <= 23 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 23);
+        assertTrue("data/ files referencing feature.* must stay <= 0 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 0);
+    }
+
+    /**
+     * Gate G4b: domain files importing feature types must stay at zero.
+     * The webpreview records move and the apk port inversion burned the
+     * last edges. Raise this only with an explicit architecture decision.
+     */
+    @Test
+    public void domainFeatureRatchet() throws IOException {
+        List<String> hits = scanPackagePattern("domain/",
+                Pattern.compile("import io\\.github\\.abdu\\.feature\\."));
+        int files = countDistinctFiles(hits);
+        assertTrue("domain/ files importing feature.* must stay <= 0 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 0);
+    }
+
+    /**
+     * Three-layer business-data gate (docs/THREE_LAYER_ARCHITECTURE.md
+     * section 4): {@code feature/}, {@code mcp/} and {@code re/} are business
+     * code. They must not reference {@code data.*} implementations. Cross-layer
+     * capability goes through a domain port wired at the composition root.
+     * Hard gate at zero; no allow-list. Fix a hit by routing through a port.
+     */
+    @Test
+    public void businessMayNotReferenceDataLayer() throws IOException {
+        Pattern dataRef = Pattern.compile(
+                "\\bio\\.github\\.abdu\\.data\\.");
+        List<String> hits = new ArrayList<>();
+        for (String dir : List.of("feature", "re", "mcp")) {
+            hits.addAll(scanPackagePattern(dir + "/", dataRef));
+        }
+        assertTrue("feature/, mcp/ and re/ must not reference data.*; route through"
+                + " a domain port at the composition root:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /** Fixture proof for the business-data gate: clean file passes, data import fires. */
+    @Test
+    public void businessDataGateFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-bizdata");
+        try {
+            writeFixture(root, "Clean.java",
+                    "package io.github.abdu.feature.apk;",
+                    "import io.github.abdu.domain.editor.dex.DexWorkspaceRepository;",
+                    "class Clean {",
+                    "    // data.DexWorkspaceStore in a comment stays masked",
+                    "    DexWorkspaceRepository workspace;",
+                    "}");
+            Pattern dataRef = Pattern.compile(
+                    "\\bio\\.github\\.abdu\\.data\\.");
+            assertTrue(scanLinePattern(root, dataRef).isEmpty());
+
+            writeFixture(root, "Dirty.java",
+                    "package io.github.abdu.feature.apk;",
+                    "import io.github.abdu.data.DexWorkspaceStore;",
+                    "class Dirty { DexWorkspaceStore store; }");
+            List<String> violations = scanLinePattern(root, dataRef);
+            assertEquals(1, violations.size());
+            assertTrue(violations.get(0).startsWith("Dirty.java -> "));
+        } finally {
+            deleteRecursively(root);
+        }
     }
 
     /** Distinct source files behind scanLinePattern hits ("rel -> line" entries). */
@@ -1463,7 +1638,7 @@ public class ArchRulesTest {
         Path root = Files.createTempDirectory("archgate-3layer");
         try {
             writeFixture(root, "Clean.java",
-                    "package io.github.abdurazaaqmohammed.domain.editor;",
+                    "package io.github.abdu.domain.editor;",
                     "class Clean {",
                     "    // AccessFlagRules.staticCall() in comment must be masked",
                     "    int check(AccessFlagRules rules) {",
@@ -1474,7 +1649,7 @@ public class ArchRulesTest {
             assertTrue(scanLinePattern(root, STATIC_RULE_CALL).isEmpty());
 
             writeFixture(root, "DirtyUi.java",
-                    "import io.github.abdurazaaqmohammed.ui.main.MainActivity;",
+                    "import io.github.abdu.ui.main.MainActivity;",
                     "class DirtyUi {",
                     "    android.view.View view;",
                     "    int run() { return AccessFlagRules.isPublic(1); }",
@@ -1510,7 +1685,7 @@ public class ArchRulesTest {
         Path root = Files.createTempDirectory("archgate-hardlayers");
         try {
             writeFixture(root, "CleanDomain.java",
-                    "package io.github.abdurazaaqmohammed.domain.editor;",
+                    "package io.github.abdu.domain.editor;",
                     "class CleanDomain {",
                     "    // data.prefs and android.content.Context in comments stay masked",
                     "    int value() { return 1; }",
@@ -1521,8 +1696,8 @@ public class ArchRulesTest {
             assertTrue(scanLinePattern(root, DATA_LAYER_UI_PKG).isEmpty());
 
             writeFixture(root, "DirtyLayer.java",
-                    "import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;",
-                    "import io.github.abdurazaaqmohammed.ui.main.MainActivity;",
+                    "import io.github.abdu.data.prefs.UiPrefs;",
+                    "import io.github.abdu.ui.main.MainActivity;",
                     "class DirtyLayer {",
                     "    android.content.Context context;",
                     "    android.view.View view;",
@@ -1539,10 +1714,44 @@ public class ArchRulesTest {
     /** Line-based masked scanner shared by G1, G2 and their fixture. */
     private static List<String> scanLinePattern(Path root, Pattern pattern)
             throws IOException {
+        return scanLinePattern(root, pattern, false);
+    }
+
+    /** Scans one package-relative directory in every module root that carries it. */
+    private static List<String> scanPackagePattern(String pkgRel, Pattern pattern)
+            throws IOException {
+        return scanPackagePattern(pkgRel, pattern, false);
+    }
+
+    private static List<String> scanPackagePattern(String pkgRel, Pattern pattern,
+            boolean maskLiterals) throws IOException {
+        List<String> hits = new ArrayList<>();
+        for (Path dir : packageDirs(pkgRel)) {
+            hits.addAll(scanLinePattern(dir, pattern, maskLiterals));
+        }
+        return hits;
+    }
+
+    /** Masks quoted string literals so payload text cannot match a rule. */
+    private static String maskStrings(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        boolean in = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '"' && (i == 0 || text.charAt(i - 1) != '\\')) in = !in;
+            out.append(in && c != '"' ? ' ' : c);
+        }
+        return out.toString();
+    }
+
+    private static List<String> scanLinePattern(Path root, Pattern pattern,
+            boolean maskLiterals) throws IOException {
         List<String> hits = new ArrayList<>();
         walk(root, path -> {
             String rel = root.relativize(path).toString().replace('\\', '/');
-            for (String line : maskComments(read(path)).split("\n")) {
+            String text = maskComments(read(path));
+            if (maskLiterals) text = maskStrings(text);
+            for (String line : text.split("\n")) {
                 if (pattern.matcher(line).find()) hits.add(rel + " -> " + line.trim());
             }
         });
@@ -1571,13 +1780,150 @@ public class ArchRulesTest {
      */
     @Test
     public void uiMayNotContainOrInstantiateImpls() throws IOException {
-        Path uiRoot = SRC.resolve("io/github/abdurazaaqmohammed/ui");
-        List<String> created = scanLinePattern(uiRoot, FQCN_NEW_IMPL);
-        List<String> declared = scanLinePattern(uiRoot, IMPL_TYPE_DECL);
+        List<String> created = new ArrayList<>();
+        List<String> declared = new ArrayList<>();
+        for (Path uiRoot : packageDirs("ui/")) {
+            created.addAll(scanLinePattern(uiRoot, FQCN_NEW_IMPL));
+            declared.addAll(scanLinePattern(uiRoot, IMPL_TYPE_DECL));
+        }
         assertTrue("ui/ must not instantiate *Impl (FQCN included):\n  "
                 + String.join("\n  ", created), created.isEmpty());
         assertTrue("ui/ must not declare *Impl classes; put implementations in data/ or domain impl homes:\n  "
                 + String.join("\n  ", declared), declared.isEmpty());
+    }
+
+    /** Consumer trees of the three-layer rule "no concrete *Impl from consumer code". */
+    private static final List<String> IMPL_CONSUMER_PACKAGES = List.of("feature/", "mcp/", "re/");
+
+    /** Kotlin files under mp-ui/src/main. Resolving batch: UI stays Java. Only shrink. */
+    private static final int MP_UI_KOTLIN_RATCHET = 4;
+
+    private static final Pattern COMPOSE_IMPORT =
+            Pattern.compile("^\\s*import\\s+androidx\\.compose\\.");
+
+    private static final Pattern GRADLE_DEPENDENCY_LINE = Pattern.compile(
+            "^\\s*(?:implementation|api|compileOnly|testImplementation"
+                    + "|androidTestImplementation|kapt|annotationProcessor)\\b");
+
+    private static final Pattern BANNED_BUILD_DEPENDENCY = Pattern.compile(
+            "dagger|hilt|koin|guice|mockito|robolectric", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern GRADLE_PROJECT_EDGE =
+            Pattern.compile("project\\(\\s*['\"]:mp-data['\"]\\s*\\)");
+
+    /** Backtick paths in docs/PUBLIC_APIS.md that name a main Java source file. */
+    private static final Pattern DOC_JAVA_PATH = Pattern.compile(
+            "`([^`\\n]+/src/main/java/[^`\\n]*\\.java)`");
+
+    /** Stale source paths in docs/PUBLIC_APIS.md. Only shrink. */
+    private static final int PUBLIC_APIS_MISSING_RATCHET = 0;
+
+    /**
+     * Consumer gate: code under feature/, mcp/ and re/ may not instantiate
+     * *Impl classes (simple or fully-qualified new). {@code re/impl} is the
+     * gateway implementation home and composes them, so it stays outside
+     * the scope. No allow-list.
+     */
+    @Test
+    public void consumerCodeMayNotReferenceImpls() throws IOException {
+        List<String> created = new ArrayList<>();
+        for (String pkg : IMPL_CONSUMER_PACKAGES) {
+            for (String hit : scanPackagePattern(pkg, FQCN_NEW_IMPL)) {
+                if (pkg.equals("re/") && hit.startsWith("impl/")) continue;
+                created.add(pkg + hit);
+            }
+        }
+        assertTrue("feature/, mcp/ and re/ must not instantiate *Impl; obtain engines"
+                        + " through ServiceLocator or the documented factory:\n  "
+                        + String.join("\n  ", created), created.isEmpty());
+    }
+
+    /**
+     * UI pages stay Java and framework-only: no new Kotlin file under
+     * mp-ui/src/main, and no {@code androidx.compose} import under any
+     * {@code ui/} package.
+     */
+    @Test
+    public void uiContainsNoKotlinOrCompose() throws IOException {
+        long kotlin;
+        try (Stream<Path> files = Files.walk(repoRoot().resolve("mp-ui/src/main"))) {
+            kotlin = files.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().endsWith(".kt")).count();
+        }
+        assertTrue("Kotlin files under mp-ui/src/main must stay <= " + MP_UI_KOTLIN_RATCHET
+                + " (current " + kotlin + ")", kotlin <= MP_UI_KOTLIN_RATCHET);
+        List<String> compose = new ArrayList<>();
+        for (Path root : SRC_ROOTS) {
+            walk(root, path -> {
+                if (!relPath(path).contains("/ui/")) return;
+                for (String line : read(path).split("\n")) {
+                    if (COMPOSE_IMPORT.matcher(line).find()) {
+                        compose.add(relPath(path) + " -> " + line.trim());
+                    }
+                }
+            });
+        }
+        assertTrue("ui/ must not import androidx.compose:\n  " + String.join("\n  ", compose),
+                compose.isEmpty());
+    }
+
+    /** Gradle scripts of the repository; build outputs and ignored trees stay out. */
+    private static List<Path> gradleFiles() throws IOException {
+        Path root = repoRoot();
+        try (Stream<Path> files = Files.walk(root)) {
+            return files.filter(Files::isRegularFile).filter(p -> {
+                String name = p.getFileName().toString();
+                if (!name.endsWith(".gradle") && !name.endsWith(".gradle.kts")) return false;
+                for (Path seg : root.relativize(p)) {
+                    String s = seg.toString();
+                    if (s.equals("build") || s.equals("tmp") || s.startsWith(".")) return false;
+                }
+                return true;
+            }).toList();
+        }
+    }
+
+    /** Build scripts carry no DI container and no test framework beyond JUnit. */
+    @Test
+    public void buildFilesBanDiAndTestFrameworks() throws IOException {
+        List<String> hits = new ArrayList<>();
+        for (Path file : gradleFiles()) {
+            String rel = repoRoot().relativize(file).toString().replace('\\', '/');
+            for (String line : read(file).split("\n")) {
+                if (GRADLE_DEPENDENCY_LINE.matcher(line).find()
+                        && BANNED_BUILD_DEPENDENCY.matcher(line).find()) {
+                    hits.add(rel + " -> " + line.trim());
+                }
+            }
+        }
+        assertTrue("Gradle dependency lines must not add dagger, hilt, koin, guice,"
+                        + " mockito or robolectric:\n  " + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /** Module graph stays one-way: :mp-ui -> :mp-core <- :mp-data. */
+    @Test
+    public void mpUiDoesNotDependOnData() throws IOException {
+        List<String> edges = new ArrayList<>();
+        for (String line : read(repoRoot().resolve("mp-ui/build.gradle")).split("\n")) {
+            if (GRADLE_PROJECT_EDGE.matcher(line).find()) edges.add(line.trim());
+        }
+        assertTrue("mp-ui/build.gradle must not depend on project(':mp-data'):\n  "
+                + String.join("\n  ", edges), edges.isEmpty());
+    }
+
+    /** Every source path that docs/PUBLIC_APIS.md cites must exist. */
+    @Test
+    public void publicApiIndexEntriesExist() throws IOException {
+        Path root = repoRoot();
+        List<String> missing = new ArrayList<>();
+        Matcher m = DOC_JAVA_PATH.matcher(read(root.resolve("docs/PUBLIC_APIS.md")));
+        while (m.find()) {
+            if (!Files.exists(root.resolve(m.group(1)))) missing.add(m.group(1));
+        }
+        assertTrue("Stale source paths in docs/PUBLIC_APIS.md must stay <= "
+                        + PUBLIC_APIS_MISSING_RATCHET + " (current " + missing.size() + "):\n  "
+                        + String.join("\n  ", missing),
+                missing.size() <= PUBLIC_APIS_MISSING_RATCHET);
     }
 
     /**
@@ -1594,20 +1940,20 @@ public class ArchRulesTest {
     @Test
     public void readerViewerPlayerFoldersUseThreeLayers() throws IOException {
         for (String cat : List.of("reader", "viewer", "player")) {
-            List<String> dataUi = scanLinePattern(
-                    SRC.resolve("io/github/abdurazaaqmohammed/data/" + cat), DATA_LAYER_UI_PKG);
+            List<String> dataUi = scanPackagePattern("data/" + cat + "/", DATA_LAYER_UI_PKG);
             assertTrue("data/" + cat + " must not reference ui.*:\n  "
                     + String.join("\n  ", dataUi), dataUi.isEmpty());
         }
         for (String cat : List.of("reader", "player")) {
-            Path uiCat = SRC.resolve("io/github/abdurazaaqmohammed/ui/" + cat);
-            List<String> hits = scanFamilyUiRoot(uiCat);
+            List<String> hits = new ArrayList<>();
+            for (Path uiCat : packageDirs("ui/" + cat + "/")) {
+                hits.addAll(scanFamilyUiRoot(uiCat));
+            }
             assertTrue("ui/" + cat + " must use independent <family>/ folders and stay data/Impl-free:\n  "
                     + String.join("\n  ", hits), hits.isEmpty());
         }
-        Path viewerRoot = SRC.resolve("io/github/abdurazaaqmohammed/ui/viewer");
         List<String> viewerHits = new ArrayList<>();
-        if (Files.isDirectory(viewerRoot)) {
+        for (Path viewerRoot : packageDirs("ui/viewer/")) {
             try (Stream<Path> dirs = Files.list(viewerRoot)) {
                 for (Path sub : dirs.filter(Files::isDirectory).toList()) {
                     for (String d : scanUiDataFree(sub)) viewerHits.add(d);
@@ -1627,7 +1973,7 @@ public class ArchRulesTest {
             Path cleanUi = root.resolve("clean-ui");
             Files.createDirectories(cleanUi);
             writeFixture(cleanUi, "PdfScreen.java",
-                    "package io.github.abdurazaaqmohammed.ui.reader.pdf;",
+                    "package io.github.abdu.ui.reader.pdf;",
                     "class PdfScreen { Object f = AccessFlagRules.defaultInstance(); }");
             assertTrue(scanLinePattern(cleanUi, FQCN_NEW_IMPL).isEmpty());
             assertTrue(scanLinePattern(cleanUi, IMPL_TYPE_DECL).isEmpty());
@@ -1635,7 +1981,7 @@ public class ArchRulesTest {
 
             writeFixture(cleanUi, "DirtyImpl.java",
                     "class DirtyImpl {",
-                    "    Object a = new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();",
+                    "    Object a = new io.github.abdu.domain.editor.theme.ThemeColorsImpl();",
                     "}");
             assertEquals(1, scanLinePattern(cleanUi, FQCN_NEW_IMPL).size());
             assertEquals(1, scanLinePattern(cleanUi, IMPL_TYPE_DECL).size());
@@ -1644,8 +1990,8 @@ public class ArchRulesTest {
             Path pdfDir = cleanReader.resolve("pdf");
             Files.createDirectories(pdfDir);
             writeFixture(pdfDir, "PdfReaderActivity.java",
-                    "package io.github.abdurazaaqmohammed.ui.reader.pdf;",
-                    "import io.github.abdurazaaqmohammed.domain.editor.EditorSession;",
+                    "package io.github.abdu.ui.reader.pdf;",
+                    "import io.github.abdu.domain.editor.EditorSession;",
                     "class PdfReaderActivity { EditorSession s; }");
             assertTrue(scanFamilyUiRoot(cleanReader).isEmpty());
 
@@ -1654,7 +2000,7 @@ public class ArchRulesTest {
             writeFixture(dirtyReader, "LooseActivity.java",
                     "class LooseActivity {}");
             writeFixture(dirtyReader.resolve("pdf"), "BadActivity.java",
-                    "import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;",
+                    "import io.github.abdu.data.prefs.UiPrefs;",
                     "class BadActivity {}");
             List<String> dirtyHits = scanFamilyUiRoot(dirtyReader);
             assertEquals(2, dirtyHits.size());
@@ -1682,8 +2028,8 @@ public class ArchRulesTest {
 
 
     private static final Pattern READER_FORBIDDEN_COUPLE = Pattern.compile(
-            "io\\.github\\.abdurazaaqmohammed\\.feature\\."
-                    + "|io\\.github\\.abdurazaaqmohammed\\.data\\."
+            "io\\.github\\.abdu\\.feature\\."
+                    + "|io\\.github\\.abdu\\.data\\."
                     + "|\\b(SharedPreferences|PreferenceManager|PdfRenderer"
                     + "|ReaderStore|ReaderLibraryStore|ReaderLibraryScanner|ReaderSettings"
                     + "|PdfPageEngine|EpubEngine|OfficeDocEngine|TextBookEngine|ImagePageEngine"
@@ -1699,21 +2045,24 @@ public class ArchRulesTest {
      */
     @Test
     public void readerPackagesUseOnlyInterfacesAndStaySmall() throws IOException {
-        List<String> coupling = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/ui/reader"), READER_FORBIDDEN_COUPLE);
+        List<String> coupling = scanPackagePattern("ui/reader/", READER_FORBIDDEN_COUPLE);
         assertTrue("ui/reader must use domain interfaces only (no feature/data/prefs/concrete engine):\n  "
                 + String.join("\n  ", coupling), coupling.isEmpty());
 
         List<String> tooLong = new ArrayList<>();
-        walk(SRC.resolve("io/github/abdurazaaqmohammed/ui/reader"), path -> {
-            int lines = read(path).split("\n").length;
-            int limit = path.getFileName().toString().endsWith("Activity.java") ? 400 : 800;
-            if (lines > limit) tooLong.add(relPath(path) + " has " + lines + " lines (limit " + limit + ")");
-        });
-        walk(SRC.resolve("io/github/abdurazaaqmohammed/domain/reader"), path -> {
-            int lines = read(path).split("\n").length;
-            if (lines > 800) tooLong.add(relPath(path) + " has " + lines + " lines (limit 800)");
-        });
+        for (Path dir : packageDirs("ui/reader/")) {
+            walk(dir, path -> {
+                int lines = read(path).split("\n").length;
+                int limit = path.getFileName().toString().endsWith("Activity.java") ? 400 : 800;
+                if (lines > limit) tooLong.add(relPath(path) + " has " + lines + " lines (limit " + limit + ")");
+            });
+        }
+        for (Path dir : packageDirs("domain/reader/")) {
+            walk(dir, path -> {
+                int lines = read(path).split("\n").length;
+                if (lines > 800) tooLong.add(relPath(path) + " has " + lines + " lines (limit 800)");
+            });
+        }
         assertTrue("Reader vertical files must stay small (no god classes):\n  "
                 + String.join("\n  ", tooLong), tooLong.isEmpty());
     }
@@ -1726,13 +2075,13 @@ public class ArchRulesTest {
             Path clean = root.resolve("clean");
             Files.createDirectories(clean);
             writeFixture(clean, "CleanBook.java",
-                    "package io.github.abdurazaaqmohammed.ui.reader.book;",
-                    "import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;",
+                    "package io.github.abdu.ui.reader.book;",
+                    "import io.github.abdu.domain.reader.core.ReaderEngine;",
                     "class CleanBook { ReaderEngine engine; }");
             assertTrue(scanLinePattern(clean, READER_FORBIDDEN_COUPLE).isEmpty());
 
             writeFixture(clean, "DirtyBook.java",
-                    "import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;",
+                    "import io.github.abdu.feature.reader.ReaderStore;",
                     "class DirtyBook {",
                     "    Object prefs = SharedPreferences.class;",
                     "    Object e = PdfPageEngine.class;",

@@ -1,7 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.files.network.s3;
 
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
+import io.github.abdu.data.network.s3.S3RemoteClient;
+import io.github.abdu.data.network.s3.S3Signer;
+import io.github.abdu.domain.network.common.RemoteEntry;
+import io.github.abdu.feature.files.network.NetworkProfile;
 
 import okhttp3.HttpUrl;
 import okhttp3.internal.platform.Platform;
@@ -27,7 +29,13 @@ import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.zip.GZIPOutputStream;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import io.github.abdu.feature.files.network.s3.S3NetworkProtocol;
 
 /** Exercises actual signed HTTP requests, including races between stat and PUT. */
 public class S3RemoteClientTest {
@@ -67,7 +75,11 @@ public class S3RemoteClientTest {
         profile.username = "access";
         profile.password = "secret";
         profile.domain = "eu-west-2";
-        client = (S3RemoteClient) profile.connect();
+        // Mirror prod: S3NetworkProtocol.connect parses the address, then
+        // RemoteClientPortImpl.s3 constructs this client with the same args.
+        S3NetworkProtocol.Target target = S3NetworkProtocol.parse(profile.address);
+        client = new S3RemoteClient(target.endpoint(), target.bucket(), target.prefix(),
+                profile.domain, profile.username, profile.password);
     }
 
     @After public void stop() throws Exception {

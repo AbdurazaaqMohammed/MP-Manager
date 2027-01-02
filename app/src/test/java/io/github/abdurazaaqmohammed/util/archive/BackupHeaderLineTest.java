@@ -9,6 +9,7 @@ import org.junit.Test;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import io.github.abdu.util.archive.ArchiveUtil;
 
 public class BackupHeaderLineTest {
 
@@ -27,7 +28,7 @@ public class BackupHeaderLineTest {
         java.util.Arrays.fill(payload, (byte) 'x');
         ByteArrayInputStream in = new ByteArrayInputStream(payload);
         try {
-            ArchiveBrowseUtil.readAsciiLine(in);
+            ArchiveUtil.readAsciiLine(in);
             fail("expected IOException on an unterminated header line");
         } catch (IOException expected) {
         }

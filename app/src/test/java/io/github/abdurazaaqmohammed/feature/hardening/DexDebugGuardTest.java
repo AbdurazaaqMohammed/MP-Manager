@@ -9,17 +9,13 @@ import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
-import com.android.tools.smali.smali.Smali;
-import com.android.tools.smali.smali.SmaliOptions;
 import org.junit.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -29,6 +25,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.feature.hardening.DexDebugGuard;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class DexDebugGuardTest {
 
@@ -182,43 +180,5 @@ public class DexDebugGuardTest {
             zip.closeEntry();
         }
         return apk;
-    }
-
-    private static void assemble(File smali, File dex) throws IOException {
-        SmaliOptions options = new SmaliOptions();
-        options.outputDexFile = dex.getPath();
-        options.jobs = 1;
-        options.apiLevel = 21;
-        assertTrue(Smali.assemble(options, smali.getPath()));
-    }
-
-    private static List<Instruction> instructions(Method method) {
-        List<Instruction> instructions = new ArrayList<>();
-        for (Instruction instruction : method.getImplementation().getInstructions()) {
-            instructions.add(instruction);
-        }
-        return instructions;
-    }
-
-    private static Method namedMethod(ClassDef classDef, String name) {
-        for (Method method : classDef.getMethods()) {
-            if (method.getName().equals(name)) return method;
-        }
-        throw new AssertionError("Missing " + name);
-    }
-
-    private static ClassDef findClass(DexBackedDexFile dex, String type) {
-        for (ClassDef classDef : dex.getClasses()) {
-            if (type.equals(classDef.getType())) return classDef;
-        }
-        return null;
-    }
-
-    private static byte[] readAll(InputStream in) throws IOException {
-        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int read;
-        while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-        return out.toByteArray();
     }
 }

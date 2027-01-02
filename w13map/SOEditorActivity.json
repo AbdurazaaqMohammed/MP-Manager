@@ -1,0 +1,1279 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/viewer/elf/SOEditorActivity.java",
+ "lines": 507,
+ "members": [
+  {
+   "name": "EXTRA_SO_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 107,
+   "end": 107,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ORIGINAL_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 108,
+   "end": 108,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ZIP_PATH",
+   "mods": "public",
+   "type": "static final String",
+   "start": 109,
+   "end": 109,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_ZIP_ENTRY",
+   "mods": "public",
+   "type": "static final String",
+   "start": 110,
+   "end": 110,
+   "doc": ""
+  },
+  {
+   "name": "EXTRA_FUNCTION_ADDRESS",
+   "mods": "public",
+   "type": "static final String",
+   "start": 111,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "KEY_EDIT_RESULT",
+   "mods": "private",
+   "type": "static final String",
+   "start": 112,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "KEY_PENDING_FUNCTION_ADDRESS",
+   "mods": "private",
+   "type": "static final String",
+   "start": 113,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "pendingEditResult",
+   "mods": "",
+   "type": "Intent",
+   "start": 114,
+   "end": 114,
+   "doc": ""
+  },
+  {
+   "name": "pendingFunctionAddress",
+   "mods": "",
+   "type": "long",
+   "start": 115,
+   "end": 115,
+   "doc": ""
+  },
+  {
+   "name": "TAB_STRUCTURE",
+   "mods": "static",
+   "type": "final int",
+   "start": 117,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "TAB_FUNCTIONS",
+   "mods": "static",
+   "type": "final int",
+   "start": 118,
+   "end": 118,
+   "doc": ""
+  },
+  {
+   "name": "TAB_STRINGS",
+   "mods": "static",
+   "type": "final int",
+   "start": 119,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "TAB_SEARCH",
+   "mods": "static",
+   "type": "final int",
+   "start": 120,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "SORT_ADDRESS",
+   "mods": "static",
+   "type": "final int",
+   "start": 123,
+   "end": 123,
+   "doc": ""
+  },
+  {
+   "name": "SORT_NAME",
+   "mods": "static",
+   "type": "final int",
+   "start": 124,
+   "end": 124,
+   "doc": ""
+  },
+  {
+   "name": "SORT_SIZE",
+   "mods": "static",
+   "type": "final int",
+   "start": 125,
+   "end": 125,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_ALL",
+   "mods": "static",
+   "type": "final int",
+   "start": 128,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_WITHOUT_PLT",
+   "mods": "static",
+   "type": "final int",
+   "start": 129,
+   "end": 129,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_WITH_SYMBOLS",
+   "mods": "static",
+   "type": "final int",
+   "start": 130,
+   "end": 130,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_WITHOUT_SYMBOLS",
+   "mods": "static",
+   "type": "final int",
+   "start": 131,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "FILTER_PLT_STUBS",
+   "mods": "static",
+   "type": "final int",
+   "start": 132,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_ALL",
+   "mods": "static",
+   "type": "final int",
+   "start": 135,
+   "end": 135,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_NAMED",
+   "mods": "static",
+   "type": "final int",
+   "start": 136,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_UNNAMED",
+   "mods": "static",
+   "type": "final int",
+   "start": 137,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "DFILTER_ANONYMOUS",
+   "mods": "static",
+   "type": "final int",
+   "start": 138,
+   "end": 138,
+   "doc": ""
+  },
+  {
+   "name": "toolbar",
+   "mods": "",
+   "type": "Toolbar",
+   "start": 141,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "tabLayout",
+   "mods": "",
+   "type": "TabLayout",
+   "start": 142,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "body",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 143,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "scrollView",
+   "mods": "",
+   "type": "ScrollView",
+   "start": 144,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "bottomBar",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 145,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "saveBtn",
+   "mods": "",
+   "type": "ImageButton",
+   "start": 146,
+   "end": 146,
+   "doc": ""
+  },
+  {
+   "name": "searchBar",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 147,
+   "end": 147,
+   "doc": ""
+  },
+  {
+   "name": "metadataBar",
+   "mods": "",
+   "type": "TextView",
+   "start": 148,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "searchInput",
+   "mods": "",
+   "type": "AppCompatEditText",
+   "start": 149,
+   "end": 149,
+   "doc": ""
+  },
+  {
+   "name": "filterToolbar",
+   "mods": "",
+   "type": "LinearLayout",
+   "start": 150,
+   "end": 150,
+   "doc": ""
+  },
+  {
+   "name": "sortLabel",
+   "mods": "",
+   "type": "TextView",
+   "start": 151,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "filterLabel",
+   "mods": "",
+   "type": "TextView",
+   "start": 152,
+   "end": 152,
+   "doc": ""
+  },
+  {
+   "name": "soPath",
+   "mods": "",
+   "type": "String",
+   "start": 154,
+   "end": 154,
+   "doc": ""
+  },
+  {
+   "name": "originalPath",
+   "mods": "",
+   "type": "String",
+   "start": 155,
+   "end": 155,
+   "doc": ""
+  },
+  {
+   "name": "zipFilePath",
+   "mods": "",
+   "type": "String",
+   "start": 156,
+   "end": 156,
+   "doc": ""
+  },
+  {
+   "name": "zipEntryPath",
+   "mods": "",
+   "type": "String",
+   "start": 157,
+   "end": 157,
+   "doc": ""
+  },
+  {
+   "name": "fileName",
+   "mods": "",
+   "type": "String",
+   "start": 158,
+   "end": 158,
+   "doc": ""
+  },
+  {
+   "name": "elf",
+   "mods": "",
+   "type": "ElfParser",
+   "start": 160,
+   "end": 160,
+   "doc": ""
+  },
+  {
+   "name": "loaded",
+   "mods": "",
+   "type": "boolean",
+   "start": 161,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "loading",
+   "mods": "",
+   "type": "boolean",
+   "start": 162,
+   "end": 162,
+   "doc": ""
+  },
+  {
+   "name": "isDart",
+   "mods": "",
+   "type": "boolean",
+   "start": 164,
+   "end": 164,
+   "doc": ""
+  },
+  {
+   "name": "allFunctions",
+   "mods": "",
+   "type": "List<FunctionEntry>",
+   "start": 167,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "filteredFunctions",
+   "mods": "",
+   "type": "List<FunctionEntry>",
+   "start": 168,
+   "end": 168,
+   "doc": ""
+  },
+  {
+   "name": "stringsTab",
+   "mods": "final",
+   "type": "SOEditorStringsTab",
+   "start": 171,
+   "end": 171,
+   "doc": ""
+  },
+  {
+   "name": "searchTab",
+   "mods": "final",
+   "type": "SOEditorSearchTab",
+   "start": 172,
+   "end": 172,
+   "doc": ""
+  },
+  {
+   "name": "structureTab",
+   "mods": "final",
+   "type": "SOEditorStructureTab",
+   "start": 173,
+   "end": 173,
+   "doc": ""
+  },
+  {
+   "name": "overlays",
+   "mods": "final",
+   "type": "SOEditorOverlayScreens",
+   "start": 174,
+   "end": 174,
+   "doc": ""
+  },
+  {
+   "name": "patchDialogs",
+   "mods": "final",
+   "type": "SOEditorPatchDialogs",
+   "start": 175,
+   "end": 175,
+   "doc": ""
+  },
+  {
+   "name": "chrome",
+   "mods": "final",
+   "type": "SOEditorChrome",
+   "start": 178,
+   "end": 178,
+   "doc": ""
+  },
+  {
+   "name": "elfLoad",
+   "mods": "final",
+   "type": "SOEditorElfLoad",
+   "start": 179,
+   "end": 179,
+   "doc": ""
+  },
+  {
+   "name": "functionList",
+   "mods": "final",
+   "type": "SOEditorFunctionList",
+   "start": 180,
+   "end": 180,
+   "doc": ""
+  },
+  {
+   "name": "functionNav",
+   "mods": "final",
+   "type": "SOEditorFunctionNav",
+   "start": 181,
+   "end": 181,
+   "doc": ""
+  },
+  {
+   "name": "buildUi",
+   "mods": "",
+   "type": "void",
+   "start": 183,
+   "end": 183,
+   "doc": ""
+  },
+  {
+   "name": "loadElf",
+   "mods": "",
+   "type": "void",
+   "start": 184,
+   "end": 184,
+   "doc": ""
+  },
+  {
+   "name": "rebuildFunctionList",
+   "mods": "",
+   "type": "void",
+   "start": 185,
+   "end": 185,
+   "doc": ""
+  },
+  {
+   "name": "applySearchFilter",
+   "mods": "",
+   "type": "void",
+   "start": 186,
+   "end": 186,
+   "doc": ""
+  },
+  {
+   "name": "showSortMenu",
+   "mods": "",
+   "type": "void",
+   "start": 187,
+   "end": 187,
+   "doc": ""
+  },
+  {
+   "name": "showFilterMenu",
+   "mods": "",
+   "type": "void",
+   "start": 188,
+   "end": 188,
+   "doc": ""
+  },
+  {
+   "name": "updateFilterLabel",
+   "mods": "",
+   "type": "void",
+   "start": 189,
+   "end": 189,
+   "doc": ""
+  },
+  {
+   "name": "openFunctionDetail",
+   "mods": "",
+   "type": "void",
+   "start": 190,
+   "end": 190,
+   "doc": ""
+  },
+  {
+   "name": "openDisassemblyAt",
+   "mods": "",
+   "type": "void",
+   "start": 191,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "showFunctionContextMenu",
+   "mods": "",
+   "type": "void",
+   "start": 192,
+   "end": 192,
+   "doc": ""
+  },
+  {
+   "name": "getFunctionMeta",
+   "mods": "",
+   "type": "String",
+   "start": 193,
+   "end": 193,
+   "doc": ""
+  },
+  {
+   "name": "setFunctionMeta",
+   "mods": "",
+   "type": "void",
+   "start": 194,
+   "end": 194,
+   "doc": ""
+  },
+  {
+   "name": "sortMode",
+   "mods": "",
+   "type": "int",
+   "start": 197,
+   "end": 197,
+   "doc": ""
+  },
+  {
+   "name": "sortReverse",
+   "mods": "",
+   "type": "boolean",
+   "start": 198,
+   "end": 198,
+   "doc": ""
+  },
+  {
+   "name": "isDartMode",
+   "mods": "",
+   "type": "boolean",
+   "start": 201,
+   "end": 201,
+   "doc": ""
+  },
+  {
+   "name": "filterMode",
+   "mods": "",
+   "type": "int",
+   "start": 202,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "functionAdapter",
+   "mods": "",
+   "type": "SOEditorFunctionList.FunctionAdapter",
+   "start": 207,
+   "end": 207,
+   "doc": ""
+  },
+  {
+   "name": "functionPane",
+   "mods": "",
+   "type": "FrameLayout",
+   "start": 208,
+   "end": 208,
+   "doc": ""
+  },
+  {
+   "name": "emptyView",
+   "mods": "",
+   "type": "TextView",
+   "start": 209,
+   "end": 209,
+   "doc": ""
+  },
+  {
+   "name": "currentTab",
+   "mods": "",
+   "type": "int",
+   "start": 211,
+   "end": 211,
+   "doc": ""
+  },
+  {
+   "name": "tabSelectionInitialized",
+   "mods": "",
+   "type": "boolean",
+   "start": 212,
+   "end": 212,
+   "doc": ""
+  },
+  {
+   "name": "name",
+   "mods": "",
+   "type": "public String",
+   "start": 215,
+   "end": 215,
+   "doc": ""
+  },
+  {
+   "name": "rawName",
+   "mods": "",
+   "type": "public String",
+   "start": 216,
+   "end": 216,
+   "doc": ""
+  },
+  {
+   "name": "demangledName",
+   "mods": "",
+   "type": "public String",
+   "start": 217,
+   "end": 217,
+   "doc": ""
+  },
+  {
+   "name": "bindName",
+   "mods": "",
+   "type": "public String",
+   "start": 218,
+   "end": 218,
+   "doc": ""
+  },
+  {
+   "name": "va",
+   "mods": "",
+   "type": "public long",
+   "start": 219,
+   "end": 219,
+   "doc": ""
+  },
+  {
+   "name": "size",
+   "mods": "",
+   "type": "public long",
+   "start": 220,
+   "end": 220,
+   "doc": ""
+  },
+  {
+   "name": "fileOffset",
+   "mods": "",
+   "type": "public long",
+   "start": 221,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "library",
+   "mods": "",
+   "type": "public String",
+   "start": 222,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "isPLT",
+   "mods": "",
+   "type": "public boolean",
+   "start": 223,
+   "end": 223,
+   "doc": ""
+  },
+  {
+   "name": "isPltStub",
+   "mods": "",
+   "type": "public boolean",
+   "start": 224,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "hasSymbol",
+   "mods": "",
+   "type": "public boolean",
+   "start": 225,
+   "end": 225,
+   "doc": ""
+  },
+  {
+   "name": "isDart",
+   "mods": "",
+   "type": "public boolean",
+   "start": 226,
+   "end": 226,
+   "doc": ""
+  },
+  {
+   "name": "isAnonymous",
+   "mods": "",
+   "type": "public boolean",
+   "start": 227,
+   "end": 227,
+   "doc": ""
+  },
+  {
+   "name": "isAnonymousClosure",
+   "mods": "",
+   "type": "public boolean",
+   "start": 228,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "isArm32",
+   "mods": "",
+   "type": "public boolean",
+   "start": 229,
+   "end": 229,
+   "doc": ""
+  },
+  {
+   "name": "isThumb",
+   "mods": "",
+   "type": "public boolean",
+   "start": 230,
+   "end": 230,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "protected",
+   "type": "void",
+   "start": 234,
+   "end": 260,
+   "doc": ""
+  },
+  {
+   "name": "onSaveInstanceState",
+   "mods": "protected",
+   "type": "void",
+   "start": 263,
+   "end": 271,
+   "doc": ""
+  },
+  {
+   "name": "onResume",
+   "mods": "protected",
+   "type": "void",
+   "start": 274,
+   "end": 283,
+   "doc": ""
+  },
+  {
+   "name": "buildStringTabUi",
+   "mods": "",
+   "type": "void",
+   "start": 287,
+   "end": 287,
+   "doc": ""
+  },
+  {
+   "name": "extractStrings",
+   "mods": "",
+   "type": "void",
+   "start": 288,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "rebuildStringList",
+   "mods": "",
+   "type": "void",
+   "start": 289,
+   "end": 289,
+   "doc": ""
+  },
+  {
+   "name": "applyStringFilterTo",
+   "mods": "private",
+   "type": "void",
+   "start": 290,
+   "end": 290,
+   "doc": ""
+  },
+  {
+   "name": "applyStringSort",
+   "mods": "private",
+   "type": "void",
+   "start": 291,
+   "end": 291,
+   "doc": ""
+  },
+  {
+   "name": "scheduleStringSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 292,
+   "end": 292,
+   "doc": ""
+  },
+  {
+   "name": "applyStringSearchFilter",
+   "mods": "private",
+   "type": "void",
+   "start": 293,
+   "end": 293,
+   "doc": ""
+  },
+  {
+   "name": "renderStringList",
+   "mods": "private",
+   "type": "void",
+   "start": 294,
+   "end": 294,
+   "doc": ""
+  },
+  {
+   "name": "updateStringFilterLabel",
+   "mods": "private",
+   "type": "void",
+   "start": 295,
+   "end": 295,
+   "doc": ""
+  },
+  {
+   "name": "showStringSortMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 296,
+   "end": 296,
+   "doc": ""
+  },
+  {
+   "name": "showStringFilterMenu",
+   "mods": "private",
+   "type": "void",
+   "start": 297,
+   "end": 297,
+   "doc": ""
+  },
+  {
+   "name": "showXrefsSheet",
+   "mods": "private",
+   "type": "void",
+   "start": 298,
+   "end": 298,
+   "doc": ""
+  },
+  {
+   "name": "refreshXrefTabs",
+   "mods": "private",
+   "type": "void",
+   "start": 299,
+   "end": 299,
+   "doc": ""
+  },
+  {
+   "name": "renderXrefRows",
+   "mods": "private",
+   "type": "void",
+   "start": 300,
+   "end": 301,
+   "doc": ""
+  },
+  {
+   "name": "updateXrefFooter",
+   "mods": "private",
+   "type": "void",
+   "start": 302,
+   "end": 302,
+   "doc": ""
+  },
+  {
+   "name": "buildStructureTabUi",
+   "mods": "",
+   "type": "void",
+   "start": 310,
+   "end": 310,
+   "doc": ""
+  },
+  {
+   "name": "renderStructureTab",
+   "mods": "",
+   "type": "void",
+   "start": 311,
+   "end": 311,
+   "doc": ""
+  },
+  {
+   "name": "applyStructureSearch",
+   "mods": "",
+   "type": "void",
+   "start": 312,
+   "end": 312,
+   "doc": ""
+  },
+  {
+   "name": "showEntryDetail",
+   "mods": "",
+   "type": "void",
+   "start": 313,
+   "end": 313,
+   "doc": ""
+  },
+  {
+   "name": "showDialog",
+   "mods": "",
+   "type": "AlertDialog",
+   "start": 314,
+   "end": 314,
+   "doc": ""
+  },
+  {
+   "name": "updateSaveButtonState",
+   "mods": "",
+   "type": "void",
+   "start": 316,
+   "end": 318,
+   "doc": ""
+  },
+  {
+   "name": "closeOverlayScreen",
+   "mods": "",
+   "type": "void",
+   "start": 320,
+   "end": 320,
+   "doc": ""
+  },
+  {
+   "name": "updateOverlaySaveButton",
+   "mods": "",
+   "type": "void",
+   "start": 321,
+   "end": 321,
+   "doc": ""
+  },
+  {
+   "name": "soEditorShowExtraPref",
+   "mods": "private",
+   "type": "boolean",
+   "start": 322,
+   "end": 322,
+   "doc": ""
+  },
+  {
+   "name": "soEditorReadableNamesPref",
+   "mods": "",
+   "type": "boolean",
+   "start": 323,
+   "end": 323,
+   "doc": ""
+  },
+  {
+   "name": "setSoEditorReadableNamesPref",
+   "mods": "",
+   "type": "void",
+   "start": 324,
+   "end": 324,
+   "doc": ""
+  },
+  {
+   "name": "showOverflowMenu",
+   "mods": "",
+   "type": "void",
+   "start": 325,
+   "end": 325,
+   "doc": ""
+  },
+  {
+   "name": "showAddPatchDialog",
+   "mods": "",
+   "type": "void",
+   "start": 326,
+   "end": 326,
+   "doc": ""
+  },
+  {
+   "name": "renderChangesList",
+   "mods": "",
+   "type": "void",
+   "start": 327,
+   "end": 327,
+   "doc": ""
+  },
+  {
+   "name": "onBackPressed",
+   "mods": "public",
+   "type": "void",
+   "start": 331,
+   "end": 337,
+   "doc": ""
+  },
+  {
+   "name": "confirmApplyPatches",
+   "mods": "",
+   "type": "void",
+   "start": 339,
+   "end": 339,
+   "doc": ""
+  },
+  {
+   "name": "showDataSheet",
+   "mods": "",
+   "type": "void",
+   "start": 340,
+   "end": 340,
+   "doc": ""
+  },
+  {
+   "name": "reloadFromDiskInternal",
+   "mods": "",
+   "type": "void",
+   "start": 343,
+   "end": 356,
+   "doc": ""
+  },
+  {
+   "name": "queueDynamicPatch",
+   "mods": "",
+   "type": "boolean",
+   "start": 359,
+   "end": 392,
+   "doc": ""
+  },
+  {
+   "name": "buildSearchTabUi",
+   "mods": "",
+   "type": "void",
+   "start": 397,
+   "end": 397,
+   "doc": ""
+  },
+  {
+   "name": "refreshSearchStatus",
+   "mods": "",
+   "type": "void",
+   "start": 398,
+   "end": 398,
+   "doc": ""
+  },
+  {
+   "name": "showSearchDialog",
+   "mods": "private",
+   "type": "void",
+   "start": 399,
+   "end": 399,
+   "doc": ""
+  },
+  {
+   "name": "updateDialogCheckboxVisibility",
+   "mods": "private",
+   "type": "void",
+   "start": 400,
+   "end": 400,
+   "doc": ""
+  },
+  {
+   "name": "updateDialogHelperText",
+   "mods": "private",
+   "type": "void",
+   "start": 401,
+   "end": 401,
+   "doc": ""
+  },
+  {
+   "name": "runSearch",
+   "mods": "private",
+   "type": "void",
+   "start": 402,
+   "end": 402,
+   "doc": ""
+  },
+  {
+   "name": "renderSearchResults",
+   "mods": "",
+   "type": "void",
+   "start": 403,
+   "end": 403,
+   "doc": ""
+  },
+  {
+   "name": "makeSearchResultRow",
+   "mods": "private",
+   "type": "LinearLayout",
+   "start": 404,
+   "end": 404,
+   "doc": ""
+  },
+  {
+   "name": "formatHex",
+   "mods": "",
+   "type": "String",
+   "start": 409,
+   "end": 411,
+   "doc": ""
+  },
+  {
+   "name": "dp",
+   "mods": "",
+   "type": "int",
+   "start": 414,
+   "end": 417,
+   "doc": ""
+  },
+  {
+   "name": "patchQueue",
+   "mods": "final",
+   "type": "ElfPatchQueue",
+   "start": 424,
+   "end": 424,
+   "doc": ""
+  },
+  {
+   "name": "cachedDartStrings",
+   "mods": "",
+   "type": "volatile List<DartObjectPool.DartStringEntry>",
+   "start": 426,
+   "end": 426,
+   "doc": ""
+  },
+  {
+   "name": "text",
+   "mods": "",
+   "type": "public String",
+   "start": 429,
+   "end": 429,
+   "doc": ""
+  },
+  {
+   "name": "textLower",
+   "mods": "",
+   "type": "public String",
+   "start": 430,
+   "end": 430,
+   "doc": ""
+  },
+  {
+   "name": "subtitle",
+   "mods": "",
+   "type": "public String",
+   "start": 431,
+   "end": 431,
+   "doc": ""
+  },
+  {
+   "name": "addrHexLower",
+   "mods": "",
+   "type": "public String",
+   "start": 432,
+   "end": 432,
+   "doc": ""
+  },
+  {
+   "name": "va",
+   "mods": "",
+   "type": "public long",
+   "start": 433,
+   "end": 433,
+   "doc": ""
+  },
+  {
+   "name": "offset",
+   "mods": "",
+   "type": "public long",
+   "start": 434,
+   "end": 434,
+   "doc": ""
+  },
+  {
+   "name": "size",
+   "mods": "",
+   "type": "public int",
+   "start": 435,
+   "end": 435,
+   "doc": ""
+  },
+  {
+   "name": "section",
+   "mods": "",
+   "type": "public String",
+   "start": 436,
+   "end": 436,
+   "doc": ""
+  },
+  {
+   "name": "encoding",
+   "mods": "",
+   "type": "public String",
+   "start": 437,
+   "end": 437,
+   "doc": ""
+  },
+  {
+   "name": "tag",
+   "mods": "",
+   "type": "public String",
+   "start": 438,
+   "end": 438,
+   "doc": ""
+  },
+  {
+   "name": "score",
+   "mods": "",
+   "type": "public int",
+   "start": 439,
+   "end": 439,
+   "doc": ""
+  },
+  {
+   "name": "poolCount",
+   "mods": "",
+   "type": "public int",
+   "start": 440,
+   "end": 440,
+   "doc": ""
+  },
+  {
+   "name": "indirectCount",
+   "mods": "",
+   "type": "public int",
+   "start": 441,
+   "end": 441,
+   "doc": ""
+  },
+  {
+   "name": "hasVa",
+   "mods": "",
+   "type": "public boolean",
+   "start": 442,
+   "end": 442,
+   "doc": ""
+  },
+  {
+   "name": "ofDartEntry",
+   "mods": "",
+   "type": "static StringEntry",
+   "start": 444,
+   "end": 478,
+   "doc": ""
+  },
+  {
+   "name": "ofHit",
+   "mods": "",
+   "type": "static StringEntry",
+   "start": 480,
+   "end": 505,
+   "doc": ""
+  }
+ ],
+ "sha": "5caf3f8c3878"
+}

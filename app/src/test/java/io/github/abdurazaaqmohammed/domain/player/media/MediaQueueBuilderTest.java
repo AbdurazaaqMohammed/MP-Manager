@@ -4,8 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
-import io.github.abdurazaaqmohammed.domain.files.ElevatedDirSizer;
+import io.github.abdu.domain.files.DirSizeStore;
+import io.github.abdu.domain.files.ElevatedDirSizer;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -18,6 +18,9 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.abdu.domain.player.media.MediaQueueBuilder;
+import io.github.abdu.domain.player.media.PlayerQueueItem;
+import io.github.abdu.domain.player.media.PlayerSessionPort;
 
 /** JVM tests for the media queue builder extracted from MainActivity. */
 public class MediaQueueBuilderTest {

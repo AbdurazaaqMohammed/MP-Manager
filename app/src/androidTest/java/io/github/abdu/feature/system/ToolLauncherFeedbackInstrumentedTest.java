@@ -1,0 +1,156 @@
+package io.github.abdu.feature.system;
+import io.github.abdu.ui.system.ToolLauncher;
+
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
+import android.widget.TextView;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.filters.SdkSuppress;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
+import static io.github.abdu.testsupport.InstrumentedFlowSupport.*;
+
+/**
+ * ToolLauncher feedback routing (Wave A): the single raw
+ * `Toast.makeText` site (tool requires root) now routes through static
+ * `MpFeedback` helpers anchored at the host bottom bar. Driven legs:
+ * both helper overloads show their marker/localized Snackbar on the
+ * real MainActivity host. The real unavailable-tool leg needs an
+ * unrooted host (on a rooted host the same call proceeds to the
+ * tool's own surface instead) and is not driven here.
+ */
+@SdkSuppress(minSdkVersion = 29)
+public class ToolLauncherFeedbackInstrumentedTest {
+
+    private static final String MARKER = "probe-tool-launcher-marker";
+
+    private final android.app.Instrumentation instrumentation =
+            InstrumentationRegistry.getInstrumentation();
+    private Context context;
+    private SharedPreferences prefs;
+    private Map<String, ?> prefsBefore;
+    private MainActivity host;
+    private final ConcurrentLinkedQueue<String> toastTexts = new ConcurrentLinkedQueue<>();
+
+    @Before public void setUp() throws Exception {
+        context = instrumentation.getTargetContext();
+        assertTrue("Requires isolated regression package",
+                context.getPackageName().endsWith(".editorregression"));
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsBefore = new HashMap<>(prefs.getAll());
+        shellRead(instrumentation, "appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
+        instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
+                .putString("working_mode", "non_root")
+                .putString("su_command", "/system/bin/false")
+                .putBoolean("startup_request_root", false)
+                .putBoolean("root_file_ops", false)
+                .commit()));
+        instrumentation.runOnMainSync(AppFont::invalidate);
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
+            if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                for (CharSequence text : event.getText()) {
+                    if (text != null) toastTexts.add(text.toString());
+                }
+            }
+        });
+        host = (MainActivity) instrumentation.startActivitySync(
+                new Intent(context, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        instrumentation.waitForIdleSync();
+        pollUntil(() -> host.findViewById(R.id.bottomBar) != null, "Bottom bar present");
+    }
+
+    @After public void tearDown() {
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(null);
+        toastTexts.clear();
+        if (host != null && !host.isDestroyed()) {
+            instrumentation.runOnMainSync(host::finish);
+            instrumentation.waitForIdleSync();
+        }
+        host = null;
+        if (prefsBefore != null) {
+            instrumentation.runOnMainSync(() -> {
+                restore(prefs, prefsBefore);
+                AppFont.invalidate();
+                ThemeRegistry.reload(context);
+            });
+        }
+    }
+
+    @Test public void feedbackHelpersShowMarkers() throws Exception {
+        Method byText = ToolLauncher.class.getDeclaredMethod(
+                "feedback", Activity.class, CharSequence.class);
+        byText.setAccessible(true);
+        Method byRes = ToolLauncher.class.getDeclaredMethod(
+                "feedback", Activity.class, int.class);
+        byRes.setAccessible(true);
+        toastTexts.clear();
+        instrumentation.runOnMainSync(() -> invoke(byText, host, MARKER));
+        assertFeedbackShown(MARKER);
+        toastTexts.clear();
+        instrumentation.runOnMainSync(() -> invoke(byRes, host, R.string.tool_requires_root));
+        assertFeedbackShown(context.getString(R.string.tool_requires_root));
+    }
+
+    private void assertFeedbackShown(String expected) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 4_000;
+        boolean[] seen = {false};
+        while (SystemClock.uptimeMillis() < deadline && !seen[0]) {
+            seen[0] = toastTexts.contains(expected) || snackbarShown(expected);
+            if (!seen[0]) Thread.sleep(200);
+        }
+        assertTrue("Feedback shown via MpFeedback: " + expected, seen[0]);
+        assertTrue("Activity still alive", !host.isDestroyed());
+    }
+
+    private boolean snackbarShown(String expected) {
+        boolean[] found = {false};
+        instrumentation.runOnMainSync(() -> {
+            View decor = host.getWindow().getDecorView();
+            for (TextView text : all(decor, TextView.class)) {
+                if (text.getText() != null && expected.contentEquals(text.getText())) {
+                    found[0] = true;
+                    return;
+                }
+            }
+        });
+        return found[0];
+    }
+
+    private void pollUntil(java.util.function.BooleanSupplier condition, String what)
+            throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] ok = {false};
+            instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+            if (ok[0]) return;
+            Thread.sleep(150);
+        }
+        boolean[] ok = {false};
+        instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
+        assertTrue(what, ok[0]);
+    }
+}

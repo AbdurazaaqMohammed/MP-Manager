@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerImportOps.java",
+ "lines": 26,
+ "members": [
+  {
+   "name": "SqliteViewerImportOps",
+   "mods": "",
+   "type": "private",
+   "start": 9,
+   "end": 10,
+   "doc": ""
+  },
+  {
+   "name": "convertImportValue",
+   "mods": "static",
+   "type": "Object",
+   "start": 12,
+   "end": 25,
+   "doc": ""
+  }
+ ],
+ "sha": "a0cb67f29def"
+}

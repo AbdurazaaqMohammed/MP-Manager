@@ -1,13 +1,11 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
-import io.github.abdurazaaqmohammed.utils.ZstdBridge;
+import io.github.abdu.util.archive.ArchiveBrowseUtil;
+import io.github.abdu.util.archive.ArchiveUtil;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import org.junit.Assume;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -20,6 +18,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.zip.CRC32;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Roundtrip coverage for the zstd (.zst) codec: detection, browsing and
@@ -29,11 +28,6 @@ public class ZstdArchiveTest {
 
     @Rule
     public TemporaryFolder folder = new TemporaryFolder();
-
-    private static void assumeNativeZstd() {
-        Assume.assumeTrue("native zstd not available on this host",
-                ZstdBridge.isLoaded());
-    }
 
     @Test
     public void singleFileZstdRoundtrip() throws Exception {

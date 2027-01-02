@@ -7,10 +7,12 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.organizer.OrganizerRuleValidator;
+import io.github.abdu.domain.editor.organizer.OrganizerRuleValidatorImpl;
 
 /** Plain JUnit4 tests for {@link OrganizerRuleValidator}. */
 public class OrganizerRuleValidatorTest {
-    private static final io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidator svc_organizerRuleValidator = new io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidatorImpl();
+    private static final io.github.abdu.domain.editor.organizer.OrganizerRuleValidator svc_organizerRuleValidator = new io.github.abdu.domain.editor.organizer.OrganizerRuleValidatorImpl();
 
 
     @Test

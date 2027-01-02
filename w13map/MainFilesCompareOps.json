@@ -1,0 +1,111 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/files/MainFilesCompareOps.java",
+ "lines": 172,
+ "members": [
+  {
+   "name": "MainFilesCompareOps",
+   "mods": "",
+   "type": "private",
+   "start": 15,
+   "end": 15,
+   "doc": ""
+  },
+  {
+   "name": "collectDexCompareItems",
+   "mods": "public",
+   "type": "static List<Object>",
+   "start": 22,
+   "end": 49,
+   "doc": "Returns the selected files when the selection is exactly one APK or one or"
+  },
+  {
+   "name": "isAxmlComparable",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 52,
+   "end": 57,
+   "doc": ""
+  },
+  {
+   "name": "isArchiveExtension",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 59,
+   "end": 61,
+   "doc": ""
+  },
+  {
+   "name": "extensionOf",
+   "mods": "public",
+   "type": "static String",
+   "start": 63,
+   "end": 66,
+   "doc": ""
+  },
+  {
+   "name": "needsAxmlStaging",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 73,
+   "end": 76,
+   "doc": "True for a nested archive entry: it must be extracted to a file before"
+  },
+  {
+   "name": "resolveAxmlCompareFile",
+   "mods": "public",
+   "type": "static File",
+   "start": 78,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "isComparableEntry",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 93,
+   "end": 111,
+   "doc": ""
+  },
+  {
+   "name": "resolveCompareFile",
+   "mods": "public",
+   "type": "static File",
+   "start": 113,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "allRealFiles",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 128,
+   "end": 133,
+   "doc": ""
+  },
+  {
+   "name": "toFileList",
+   "mods": "public",
+   "type": "static List<File>",
+   "start": 135,
+   "end": 139,
+   "doc": ""
+  },
+  {
+   "name": "resolveCompareFileList",
+   "mods": "public",
+   "type": "static List<File>",
+   "start": 141,
+   "end": 148,
+   "doc": ""
+  },
+  {
+   "name": "singleDexItemList",
+   "mods": "public",
+   "type": "static List<Object>",
+   "start": 150,
+   "end": 171,
+   "doc": ""
+  }
+ ],
+ "sha": "1d55494bc451"
+}

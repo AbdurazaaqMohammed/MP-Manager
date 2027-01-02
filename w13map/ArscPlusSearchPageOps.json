@@ -1,0 +1,63 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusSearchPageOps.java",
+ "lines": 226,
+ "members": [
+  {
+   "name": "ArscPlusSearchPageOps",
+   "mods": "",
+   "type": "private",
+   "start": 43,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "buildExplorerPage",
+   "mods": "public",
+   "type": "static View",
+   "start": 46,
+   "end": 69,
+   "doc": ""
+  },
+  {
+   "name": "buildHistoryPage",
+   "mods": "public",
+   "type": "static View",
+   "start": 71,
+   "end": 77,
+   "doc": ""
+  },
+  {
+   "name": "buildSearchPage",
+   "mods": "public",
+   "type": "static View",
+   "start": 79,
+   "end": 102,
+   "doc": ""
+  },
+  {
+   "name": "buildSearchTypes",
+   "mods": "public",
+   "type": "static String[]",
+   "start": 104,
+   "end": 112,
+   "doc": ""
+  },
+  {
+   "name": "updateSearchInfo",
+   "mods": "public",
+   "type": "static void",
+   "start": 114,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "openSearchDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 123,
+   "end": 225,
+   "doc": ""
+  }
+ ],
+ "sha": "8c1fca185bca"
+}

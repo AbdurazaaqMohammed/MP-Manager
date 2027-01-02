@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerInfoTab.java",
+ "lines": 173,
+ "members": [
+  {
+   "name": "SqliteViewerInfoTab",
+   "mods": "",
+   "type": "private",
+   "start": 90,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "buildInfoPage",
+   "mods": "static",
+   "type": "ScrollView",
+   "start": 93,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "renderInfo",
+   "mods": "static",
+   "type": "void",
+   "start": 101,
+   "end": 142,
+   "doc": ""
+  },
+  {
+   "name": "addInfoRow",
+   "mods": "private",
+   "type": "static void",
+   "start": 144,
+   "end": 165,
+   "doc": ""
+  },
+  {
+   "name": "shortFingerprint",
+   "mods": "private",
+   "type": "static String",
+   "start": 167,
+   "end": 171,
+   "doc": ""
+  }
+ ],
+ "sha": "8efb3c4ef98a"
+}

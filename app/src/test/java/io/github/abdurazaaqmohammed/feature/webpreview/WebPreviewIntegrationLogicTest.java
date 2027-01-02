@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.webpreview;
+import io.github.abdu.domain.viewer.web.ArchiveInspectionResult;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -17,12 +18,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebProjectEntryResolver;
+import io.github.abdu.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdu.domain.viewer.web.ArchiveSubProject;
+import io.github.abdu.feature.webpreview.detector.WebProjectDetector;
+import io.github.abdu.feature.webpreview.integration.FileTypeResolver;
+import io.github.abdu.feature.webpreview.integration.SharedWebPreviewHelper;
+import io.github.abdu.feature.webpreview.integration.WebPreviewEligibilityChecker;
+import io.github.abdu.ui.webpreview.integration.WebProjectEntryResolver;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class WebPreviewIntegrationLogicTest {
 
@@ -214,9 +217,9 @@ public class WebPreviewIntegrationLogicTest {
             zos.write("<h1>About</h1>".getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
         }
-        ArchiveProjectAnalyzer.ArchiveInspectionResult res = ArchiveProjectAnalyzer.inspect(webZip);
+        ArchiveInspectionResult res = ArchiveProjectAnalyzer.inspect(webZip);
         assertEquals(1, res.subProjects.size());
-        ArchiveProjectAnalyzer.ArchiveSubProject sub = res.subProjects.get(0);
+        ArchiveSubProject sub = res.subProjects.get(0);
         assertEquals("webroot/index.html", res.overallReport.selectedEntry);
         assertEquals("index.html",
                 WebProjectEntryResolver.normalizeEntryForSubProject(sub, res.overallReport.selectedEntry));
@@ -227,19 +230,5 @@ public class WebPreviewIntegrationLogicTest {
         assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, "other/index.html"));
         assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, "webroot/missing.html"));
         assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, null));
-    }
-
-    private static void writeFile(File f, String content) throws Exception {
-        try (FileOutputStream fos = new FileOutputStream(f)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    private static void writeZip(File zipFile, String entryName, String content) throws Exception {
-        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
-            zos.putNextEntry(new ZipEntry(entryName));
-            zos.write(content.getBytes(StandardCharsets.UTF_8));
-            zos.closeEntry();
-        }
     }
 }

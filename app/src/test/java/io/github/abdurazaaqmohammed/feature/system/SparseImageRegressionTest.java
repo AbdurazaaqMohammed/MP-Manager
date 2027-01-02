@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
-import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
+import io.github.abdu.feature.system.SystemImageEngine;
 import org.junit.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -9,7 +9,9 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 public class SparseImageRegressionTest {
     private byte[] fixture(boolean extended) throws Exception {

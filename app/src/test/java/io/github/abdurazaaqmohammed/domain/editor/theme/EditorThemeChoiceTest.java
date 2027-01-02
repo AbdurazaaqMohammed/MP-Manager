@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.theme;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.editor.theme.EditorThemeChoice;
 
 public class EditorThemeChoiceTest {
 

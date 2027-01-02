@@ -8,6 +8,12 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import io.github.abdu.feature.files.FontMetricsHelper;
+import io.github.abdu.ui.common.components.MpFields;
+import io.github.abdu.ui.common.theme.ThemeRegistry;
+import io.github.abdu.ui.common.util.AppFont;
+import io.github.abdu.ui.files.FileOpener;
+import io.github.abdu.util.misc.AppExecutors;
 
 /**
  * Source-level invariants for the font-preview dialog after the Wave C
@@ -17,16 +23,18 @@ import java.nio.file.Files;
  */
 public class FontPreviewDialogInvariantTest {
 
-    private static final String FILE_OPENER =
-            "app/src/main/java/io/github/abdurazaaqmohammed/feature/files/FileOpener.java";
+    private static final String FILE_VIEWERS =
+            "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpenerViewers.java";
+    private static final String FILE_TOOL_DIALOGS =
+            "mp-ui/src/main/java/io/github/abdu/ui/files/FileOpenerToolDialogs.java";
     private static final String FONT_PREVIEW_STRINGS =
-            "app/src/main/res/values/strings_font_preview.xml";
+            "mp-ui/src/main/res/values/strings_font_preview.xml";
 
     @Test
     public void fontPreviewParsesTypefaceAndSfntOffUiThread() throws Exception {
-        String source = readRepoText(FILE_OPENER);
-        String preview = segment(source, "private void showFontPreview(",
-                "private void showFontPreviewDialog(");
+        String source = readRepoText(FILE_VIEWERS);
+        String preview = segment(source, "void showFontPreview(",
+                "private static void showFontPreviewDialog(");
 
         assertTrue("Typeface parsing must run on the IO executor",
                 preview.contains("AppExecutors.io().execute"));
@@ -37,14 +45,14 @@ public class FontPreviewDialogInvariantTest {
         assertTrue("Dialog must be built back on the UI thread",
                 preview.contains("AppExecutors.runOnUiIfAlive"));
         assertTrue("Dialog building must be delegated to showFontPreviewDialog",
-                preview.contains("showFontPreviewDialog(readable, fileName, tf, sfnt)"));
+                preview.contains("showFontPreviewDialog(opener, readable, fileName, tf, sfnt)"));
     }
 
     @Test
     public void fontPreviewDialogKeepsBuilderContextThemeAndSharedFields() throws Exception {
-        String source = readRepoText(FILE_OPENER);
-        String dialog = segment(source, "private void showFontPreviewDialog(",
-                "private String buildFontMetaText(");
+        String source = readRepoText(FILE_VIEWERS);
+        String dialog = segment(source, "private static void showFontPreviewDialog(",
+                "private static String buildFontMetaText(");
 
         assertTrue("Dialog views must use the builder context",
                 dialog.contains("dialogUtil.getDialogBuilder()"));
@@ -70,9 +78,9 @@ public class FontPreviewDialogInvariantTest {
 
     @Test
     public void fontPreviewUsesLocalizedMetricsStrings() throws Exception {
-        String source = readRepoText(FILE_OPENER);
-        String dialog = segment(source, "private void showFontPreviewDialog(",
-                "private void showPdfViewer(");
+        String source = readRepoText(FILE_VIEWERS);
+        String dialog = segment(source, "private static void showFontPreviewDialog(",
+                "void showPdfViewer(");
 
         assertTrue("Hint must be localized", dialog.contains("R.string.font_preview_custom_hint"));
         assertTrue("Sample must be localized", dialog.contains("R.string.font_preview_sample"));
@@ -88,9 +96,9 @@ public class FontPreviewDialogInvariantTest {
 
     @Test
     public void shellScriptDialogKeepsWaveCTheming() throws Exception {
-        String source = readRepoText(FILE_OPENER);
-        String shell = segment(source, "private void showShellScriptDialog(",
-                "private void importSignature(");
+        String source = readRepoText(FILE_TOOL_DIALOGS);
+        String shell = segment(source, "void showShellScriptDialog(",
+                "void importSignature(");
 
         assertTrue("Shell dialog must keep builder context", shell.contains("builder.getContext()"));
         assertTrue("Shell dialog must keep the shared Material check box",

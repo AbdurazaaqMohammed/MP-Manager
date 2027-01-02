@@ -1,0 +1,47 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootPipeStreamOps.java",
+ "lines": 187,
+ "members": [
+  {
+   "name": "RootPipeStreamOps",
+   "mods": "",
+   "type": "private",
+   "start": 19,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "openReadPipe",
+   "mods": "public",
+   "type": "static ParcelFileDescriptor",
+   "start": 30,
+   "end": 65,
+   "doc": "Streams a root-only file into a pipe and hands out the read end."
+  },
+  {
+   "name": "closeQuietly",
+   "mods": "public",
+   "type": "static void",
+   "start": 67,
+   "end": 72,
+   "doc": ""
+  },
+  {
+   "name": "streamFromRoot",
+   "mods": "public",
+   "type": "static long",
+   "start": 74,
+   "end": 132,
+   "doc": ""
+  },
+  {
+   "name": "streamToRoot",
+   "mods": "public",
+   "type": "static void",
+   "start": 140,
+   "end": 186,
+   "doc": "Binary-safe root write-back: streams a local staged file into"
+  }
+ ],
+ "sha": "958c50e03461"
+}

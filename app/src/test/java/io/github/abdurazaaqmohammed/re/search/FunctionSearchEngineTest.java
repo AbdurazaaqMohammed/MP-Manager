@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.search;
 
+import io.github.abdu.re.api.FunctionSearchEngine;
+
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -15,7 +17,7 @@ import java.util.List;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmInstruction;
+import io.github.abdu.domain.viewer.nativecode.ArmInstruction;
 
 public class FunctionSearchEngineTest {
 

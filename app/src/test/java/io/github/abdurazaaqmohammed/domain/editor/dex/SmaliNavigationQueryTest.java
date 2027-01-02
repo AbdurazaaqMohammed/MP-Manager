@@ -1,9 +1,9 @@
 package io.github.abdurazaaqmohammed.domain.editor.dex;
 
-import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
-import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
-import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+import io.github.abdu.domain.editor.DocumentId;
+import io.github.abdu.domain.editor.EditorDocumentImpl;
+import io.github.abdu.domain.editor.EditorSessionImpl;
+import io.github.abdu.domain.editor.TextEdit;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -12,6 +12,8 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import io.github.abdu.domain.editor.EditBatch;
+import io.github.abdu.domain.editor.dex.SmaliNavigationQuery;
 
 /**
  * Navigation query checks: parsing, offset mapping into the snapshot,
@@ -156,10 +158,10 @@ public class SmaliNavigationQueryTest {
                 + "    const-string v0, \"edited\"\n"
                 + "    return-object v0\n"
                 + ".end method";
-        assertTrue(session.apply(io.github.abdurazaaqmohammed.domain.editor.EditBatch.of(
+        assertTrue(session.apply(io.github.abdu.domain.editor.EditBatch.of(
                 session.document().revision(),
                 Collections.singletonList(
-                        io.github.abdurazaaqmohammed.domain.editor.TextEdit.replace(
+                        io.github.abdu.domain.editor.TextEdit.replace(
                                 greet.startOffset, greet.endOffset, replacement)))).applied());
 
         SmaliNavigationQuery.Result after = SmaliNavigationQuery.query(session.document().snapshot());

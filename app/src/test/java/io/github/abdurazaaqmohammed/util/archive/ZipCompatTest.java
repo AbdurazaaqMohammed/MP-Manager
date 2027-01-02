@@ -1,8 +1,7 @@
 package io.github.abdurazaaqmohammed.util.archive;
 
-import io.github.abdurazaaqmohammed.util.archive.MpZstdOutputStream;
-import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
-import io.github.abdurazaaqmohammed.utils.ZstdBridge;
+import io.github.abdu.util.archive.MpZstdOutputStream;
+import io.github.abdu.util.archive.ZipCompat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -29,6 +28,8 @@ import java.util.List;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import io.github.abdu.util.archive.ZipCharset;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Regression coverage for archives whose compression method zip4j cannot
@@ -58,11 +59,6 @@ public class ZipCompatTest {
         File out = folder.newFile("extracted.bin");
         ZipCompat.extractEntry(zip, "module/framework.dex", out);
         assertTrue(Arrays.equals(payload, Files.readAllBytes(out.toPath())));
-    }
-
-    private static void assumeNativeZstd() {
-        Assume.assumeTrue("native zstd not available on this host",
-                ZstdBridge.isLoaded());
     }
 
     @Test
@@ -207,12 +203,6 @@ public class ZipCompatTest {
         } finally {
             deflater.end();
         }
-    }
-
-    private static byte[] payload(int size) {
-        byte[] data = new byte[size];
-        for (int i = 0; i < size; i++) data[i] = (byte) ('a' + (i % 26));
-        return data;
     }
 
     private static byte[] xzCompress(byte[] data) throws IOException {

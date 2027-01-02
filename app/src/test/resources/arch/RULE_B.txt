@@ -1,0 +1,3 @@
+# Exact-pair allow-list for RULE_B.
+# The test prunes stale entries and fails once; commit the file and rerun.
+# Never grow. One entry per line: path -> fully.qualified.Target

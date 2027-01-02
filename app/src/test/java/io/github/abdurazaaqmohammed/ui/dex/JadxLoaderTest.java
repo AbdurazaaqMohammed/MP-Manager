@@ -19,8 +19,8 @@ import java.util.Collections;
 import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
 import jadx.core.dex.attributes.AFlag;
-import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
-import io.github.abdurazaaqmohammed.re.dex.JadxLoader;
+import io.github.abdu.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdu.re.dex.JadxLoader;
 
 public class JadxLoaderTest {
 

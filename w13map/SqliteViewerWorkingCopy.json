@@ -1,0 +1,47 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/database/SqliteViewerWorkingCopy.java",
+ "lines": 186,
+ "members": [
+  {
+   "name": "SqliteViewerWorkingCopy",
+   "mods": "",
+   "type": "private",
+   "start": 90,
+   "end": 91,
+   "doc": ""
+  },
+  {
+   "name": "prepareWorkingCopy",
+   "mods": "static",
+   "type": "File",
+   "start": 93,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "stageSidecar",
+   "mods": "private",
+   "type": "static void",
+   "start": 128,
+   "end": 161,
+   "doc": ""
+  },
+  {
+   "name": "workDir",
+   "mods": "private",
+   "type": "static File",
+   "start": 163,
+   "end": 169,
+   "doc": ""
+  },
+  {
+   "name": "cleanupStaleCopies",
+   "mods": "private",
+   "type": "static void",
+   "start": 171,
+   "end": 184,
+   "doc": ""
+  }
+ ],
+ "sha": "15aca0c37b45"
+}

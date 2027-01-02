@@ -1,0 +1,4 @@
+# Exact-pair allow-list for RULE4.
+# The test prunes stale entries and fails once; commit the file and rerun.
+# Never grow. One entry per line: path -> fully.qualified.Target
+io/github/abdu/mcp/McpServerService.java -> android.app.Service

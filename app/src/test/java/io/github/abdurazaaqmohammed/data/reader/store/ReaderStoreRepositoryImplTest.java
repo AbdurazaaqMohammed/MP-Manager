@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.data.reader.store;
-import io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl;
+import io.github.abdu.feature.reader.store.ReaderStoreRepositoryImpl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -17,11 +17,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
-import io.github.abdurazaaqmohammed.domain.reader.library.BookState;
-import io.github.abdurazaaqmohammed.domain.reader.library.Quote;
-import io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
+import io.github.abdu.domain.reader.library.Bookmark;
+import io.github.abdu.domain.reader.library.BookState;
+import io.github.abdu.domain.reader.library.Quote;
+import io.github.abdu.domain.reader.library.ReaderStoreRepository;
+import io.github.abdu.feature.reader.ReaderStore;
 
 public class ReaderStoreRepositoryImplTest {
 
@@ -127,7 +127,7 @@ public class ReaderStoreRepositoryImplTest {
         // And legacy store writes -> repository reads.
         legacyLoaded.unit = 12;
         legacyLoaded.fraction = 0.75f;
-        legacyLoaded.bookmarks.add(new ReaderStore.Bookmark(12, 0.75f, "legacy bookmark", 555L));
+        legacyLoaded.bookmarks.add(new Bookmark(12, 0.75f, "legacy bookmark", 555L));
         legacy.save(book, legacyLoaded);
         BookState viaRepo = reopened.load(book);
         assertEquals(12, viaRepo.unit);

@@ -1,0 +1,221 @@
+package io.github.abdu.data.network.http;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.io.File;
+import java.security.SecureRandom;
+import java.util.Locale;
+
+import io.github.abdu.data.network.common.NetworkHostSupport;
+import io.github.abdu.domain.network.common.ValidationResult;
+import io.github.abdu.domain.network.http.HttpFileServerPort;
+import io.github.abdu.domain.network.http.HttpFileServerRuntimePort;
+import io.github.abdu.domain.network.http.HttpServerConfig;
+import io.github.abdu.domain.network.http.HttpServerSettings;
+import io.github.abdu.domain.network.http.HttpServerStatus;
+import io.github.abdu.domain.network.http.HttpServerTexts;
+
+/** Delegating adapter for HTTP file server settings, validation, and service state. */
+public final class HttpFileServerPortImpl implements HttpFileServerPort {
+    private static final String PREFS = "http_server_settings";
+    private static final String PREF_PORT = "port";
+    private static final String PREF_PIN = "pin";
+    private static final String PREF_ROOT = "root";
+
+    private final Context appContext;
+    private final HttpFileServerRuntimePort runtime;
+    private final NetworkHostSupport hosts = new NetworkHostSupport();
+    private final SecureRandom random = new SecureRandom();
+    private final HttpServerTexts texts;
+
+    public HttpFileServerPortImpl(Context context, HttpFileServerRuntimePort runtime,
+                                  HttpServerTexts texts) {
+        this.appContext = NetworkHostSupport.appContext(context);
+        this.runtime = runtime;
+        this.texts = texts;
+    }
+
+    @Override
+    public int defaultPort() {
+        return HttpServerConfig.DEFAULT_PORT;
+    }
+
+    @Override
+    public HttpServerSettings loadSettings() {
+        SharedPreferences prefs = prefs();
+        int port = prefs.getInt(PREF_PORT, HttpServerConfig.DEFAULT_PORT);
+        String root = prefs.getString(PREF_ROOT, defaultRootPath());
+        String pin = prefs.getString(PREF_PIN, generatePin());
+        return new HttpServerSettings(port, pin, root, false);
+    }
+
+    @Override
+    public void saveSettings(HttpServerSettings settings) {
+        if (settings == null) return;
+        persist(settings.port(), settings.pin(),
+                settings.rootPath() == null ? "" : settings.rootPath());
+    }
+
+    @Override
+    public String defaultRootPath() {
+        return hosts.defaultSubfolderPath(appContext, "HttpShared");
+    }
+
+    @Override
+    public String generatePin() {
+        return String.format(Locale.ROOT, "%04d", random.nextInt(10000));
+    }
+
+    @Override
+    public HttpServerStatus status() {
+        return runtime.status();
+    }
+
+    @Override
+    public boolean isValidPort(int port) {
+        return port >= 1024 && port <= 65535;
+    }
+
+    @Override
+    public boolean isValidPin(String pin) {
+        return HttpServerConfig.isValidPin(pin == null ? null : pin.trim());
+    }
+
+    @Override
+    public boolean isValidRoot(String rootPath) {
+        return HttpServerConfig.isValidRoot(
+                rootPath == null ? null : new File(rootPath.trim()));
+    }
+
+    @Override
+    public int parsePortOrDefault(String portText) {
+        try {
+            return Integer.parseInt(portText == null ? "" : portText.trim());
+        } catch (Exception ignored) {
+            return HttpServerConfig.DEFAULT_PORT;
+        }
+    }
+
+    @Override
+    public ValidationResult validate(HttpServerSettings settings) {
+        if (settings == null) {
+            return rootError(false);
+        }
+        if (!isValidPort(settings.port())) {
+            return ValidationResult.error("port", texts.portInvalid());
+        }
+        String pin = settings.pin() == null ? "" : settings.pin().trim();
+        if (!HttpServerConfig.isValidPin(pin)) {
+            return ValidationResult.error("pin", texts.pinInvalid());
+        }
+        String rootPath = settings.rootPath() == null ? "" : settings.rootPath().trim();
+        File root = new File(rootPath);
+        if (!HttpServerConfig.isValidRoot(root)) {
+            return rootError(false);
+        }
+        try {
+            new HttpServerConfig(settings.port(), pin, root, settings.writable());
+        } catch (IllegalArgumentException e) {
+            return rootError(settings.writable());
+        }
+        return ValidationResult.ok();
+    }
+
+    @Override
+    public ValidationResult validate(String portText, String pin, String rootPath, boolean writable) {
+        Integer port = parseStrictPort(portText);
+        if (port == null) {
+            return ValidationResult.error("port", texts.portInvalid());
+        }
+        return validate(new HttpServerSettings(port, pin, rootPath, writable));
+    }
+
+    @Override
+    public ValidationResult start(HttpServerSettings settings) {
+        ValidationResult checked = validate(settings);
+        if (!checked.valid()) return checked;
+        final HttpServerConfig config;
+        try {
+            String pin = settings.pin() == null ? "" : settings.pin().trim();
+            String rootPath = settings.rootPath() == null ? "" : settings.rootPath().trim();
+            config = new HttpServerConfig(settings.port(), pin, new File(rootPath), settings.writable());
+        } catch (IllegalArgumentException e) {
+            return rootError(settings.writable());
+        }
+        persist(config.port, config.pin, config.root.getAbsolutePath());
+        runtime.start(config);
+        return ValidationResult.ok();
+    }
+
+    @Override
+    public ValidationResult start(String portText, String pin, String rootPath, boolean writable) {
+        Integer port = parseStrictPort(portText);
+        if (port == null) {
+            return ValidationResult.error("port", texts.portInvalid());
+        }
+        return start(new HttpServerSettings(port, pin, rootPath, writable));
+    }
+
+    @Override
+    public void stop() {
+        runtime.stop();
+    }
+
+    @Override
+    public boolean needsLocalNetworkPermission() {
+        return NetworkHostSupport.needsLocalNetworkPermission(appContext);
+    }
+
+    @Override
+    public boolean needsNotificationPermission() {
+        return NetworkHostSupport.needsNotificationPermission(appContext);
+    }
+
+    @Override
+    public String localNetworkPermissionName() {
+        return Manifest.permission.ACCESS_LOCAL_NETWORK;
+    }
+
+    @Override
+    public String notificationPermissionName() {
+        return Manifest.permission.POST_NOTIFICATIONS;
+    }
+
+    @Override
+    public String localAddress() {
+        return hosts.localIpv4Address(appContext);
+    }
+
+    @Override
+    public String serverUrl(int port) {
+        return "http://" + localAddress() + ":" + port;
+    }
+
+    private SharedPreferences prefs() {
+        return appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private void persist(int port, String pin, String rootPath) {
+        prefs().edit()
+                .putInt(PREF_PORT, port)
+                .putString(PREF_PIN, pin == null ? "" : pin)
+                .putString(PREF_ROOT, rootPath == null ? "" : rootPath)
+                .apply();
+    }
+
+    private Integer parseStrictPort(String portText) {
+        try {
+            int port = Integer.parseInt(portText == null ? "" : portText.trim());
+            return isValidPort(port) ? port : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private ValidationResult rootError(boolean writable) {
+        return ValidationResult.error("root", writable
+                ? texts.rootWritableInvalid() : texts.rootInvalid());
+    }
+}

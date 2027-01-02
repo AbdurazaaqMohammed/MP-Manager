@@ -1,0 +1,175 @@
+{
+ "file": "mp-core/src/main/java/io/github/abdu/privilege/internal/RootPermissionHelper.java",
+ "lines": 283,
+ "members": [
+  {
+   "name": "ACCESSIBILITY_SERVICE",
+   "mods": "private",
+   "type": "static final String",
+   "start": 30,
+   "end": 30,
+   "doc": ""
+  },
+  {
+   "name": "hasUsageAccess",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 32,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "hasOverlay",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 46,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "hasAccessibility",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 54,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "hasAccessibilityFor",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 58,
+   "end": 84,
+   "doc": ""
+  },
+  {
+   "name": "isRootShellReady",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 86,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "isShizukuShellReady",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 102,
+   "end": 113,
+   "doc": ""
+  },
+  {
+   "name": "hasElevatedShell",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 115,
+   "end": 117,
+   "doc": ""
+  },
+  {
+   "name": "hasAllInspector",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 119,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "grantViaRoot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 123,
+   "end": 131,
+   "doc": ""
+  },
+  {
+   "name": "shizukuGrant",
+   "mods": "private",
+   "type": "static boolean",
+   "start": 133,
+   "end": 143,
+   "doc": ""
+  },
+  {
+   "name": "grantUsageAccessViaRoot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 145,
+   "end": 147,
+   "doc": ""
+  },
+  {
+   "name": "grantOverlayViaRoot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 149,
+   "end": 151,
+   "doc": ""
+  },
+  {
+   "name": "grantWriteSecureViaRoot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 153,
+   "end": 155,
+   "doc": ""
+  },
+  {
+   "name": "enableAccessibilityViaRoot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 157,
+   "end": 159,
+   "doc": ""
+  },
+  {
+   "name": "enableAccessibilityForViaElevated",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 161,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "disableAccessibilityViaRoot",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 193,
+   "end": 195,
+   "doc": ""
+  },
+  {
+   "name": "disableAccessibilityForViaElevated",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 197,
+   "end": 228,
+   "doc": ""
+  },
+  {
+   "name": "removeServiceFromList",
+   "mods": "public",
+   "type": "static String",
+   "start": 234,
+   "end": 256,
+   "doc": "Removes every matching component from an Android enabled-services list."
+  },
+  {
+   "name": "removeServiceFromListBothForms",
+   "mods": "static",
+   "type": "String",
+   "start": 259,
+   "end": 261,
+   "doc": ""
+  },
+  {
+   "name": "tryAutoGrantInspector",
+   "mods": "public",
+   "type": "static boolean",
+   "start": 263,
+   "end": 282,
+   "doc": ""
+  }
+ ],
+ "sha": "ea9dfe7fb2ad"
+}

@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.network;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
+import io.github.abdu.domain.network.FileHttpServerRules;
 
 public class FileHttpServerRulesTest {
     private final FileHttpServerRules r = FileHttpServerRules.defaultInstance;

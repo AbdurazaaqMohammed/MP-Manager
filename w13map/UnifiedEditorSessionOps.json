@@ -1,0 +1,127 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorSessionOps.java",
+ "lines": 211,
+ "members": [
+  {
+   "name": "UnifiedEditorSessionOps",
+   "mods": "",
+   "type": "private",
+   "start": 14,
+   "end": 14,
+   "doc": ""
+  },
+  {
+   "name": "bindEditorSession",
+   "mods": "static",
+   "type": "void",
+   "start": 20,
+   "end": 33,
+   "doc": "Binds one business session to this view. Binding the same session"
+  },
+  {
+   "name": "attachSessionAndProject",
+   "mods": "static",
+   "type": "void",
+   "start": 40,
+   "end": 53,
+   "doc": "Binds a business session for any text family and projects the given text"
+  },
+  {
+   "name": "bindDexBusinessSession",
+   "mods": "static",
+   "type": "void",
+   "start": 60,
+   "end": 66,
+   "doc": "Obtains the DEX business session for this tab and binds it. DEX smali"
+  },
+  {
+   "name": "undoFromBusiness",
+   "mods": "static",
+   "type": "boolean",
+   "start": 72,
+   "end": 77,
+   "doc": "Undoes through the session, projects the result into the view, and"
+  },
+  {
+   "name": "redoFromBusiness",
+   "mods": "static",
+   "type": "boolean",
+   "start": 83,
+   "end": 88,
+   "doc": "Redoes through the session, projects the result into the view, and"
+  },
+  {
+   "name": "canUndoFromBusiness",
+   "mods": "static",
+   "type": "boolean",
+   "start": 90,
+   "end": 92,
+   "doc": ""
+  },
+  {
+   "name": "canRedoFromBusiness",
+   "mods": "static",
+   "type": "boolean",
+   "start": 94,
+   "end": 96,
+   "doc": ""
+  },
+  {
+   "name": "isBusinessDirty",
+   "mods": "static",
+   "type": "boolean",
+   "start": 98,
+   "end": 100,
+   "doc": ""
+  },
+  {
+   "name": "projectFromDocument",
+   "mods": "static",
+   "type": "void",
+   "start": 109,
+   "end": 124,
+   "doc": "Projects the business snapshot into the view. After binding, the"
+  },
+  {
+   "name": "refreshBusinessState",
+   "mods": "private",
+   "type": "static void",
+   "start": 127,
+   "end": 136,
+   "doc": ""
+  },
+  {
+   "name": "launchExternalEditor",
+   "mods": "static",
+   "type": "void",
+   "start": 139,
+   "end": 144,
+   "doc": ""
+  },
+  {
+   "name": "setText",
+   "mods": "static",
+   "type": "void",
+   "start": 146,
+   "end": 167,
+   "doc": ""
+  },
+  {
+   "name": "replaceTextUndoable",
+   "mods": "static",
+   "type": "boolean",
+   "start": 173,
+   "end": 200,
+   "doc": "Replaces the whole buffer as one undoable batch edit. Unlike setText this"
+  },
+  {
+   "name": "updateUndoRedoButtons",
+   "mods": "static",
+   "type": "void",
+   "start": 202,
+   "end": 210,
+   "doc": ""
+  }
+ ],
+ "sha": "e8df41b94ece"
+}
