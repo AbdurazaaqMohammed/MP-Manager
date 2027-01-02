@@ -1,6 +1,6 @@
-# SidebarAdapter — 497L  (sha 5869443d92cc)
+# SidebarAdapter — 492L  (sha 34be0623be5b)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/files/SidebarAdapter.java` · 成员 90 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/files/SidebarAdapter.java` · 成员 89 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -70,27 +70,26 @@
 | 328-330 | public | `boolean dragMoveEntry(...)` | Smoothly reorders items or section blocks during {@code ItemTouchHelper} dragging via |
 | 332-338 | public | `List<String> getPinnedOrderIds(...)` |  |
 | 340-344 | public | `List<File> getBookmarkListForGroup(...)` |  |
-| 346-349 | private | `int indexOf(...)` |  |
-| 352-358 | public | `int getItemViewType(...)` |  |
-| 362-371 | public | `ViewHolder onCreateViewHolder(...)` |  |
-| 373-384 | public | `void setMarqueeActive(...)` |  |
-| 386-390 | private | `static void applyMarquee(...)` |  |
-| 393-396 | public | `void onViewAttachedToWindow(...)` |  |
-| 398-409 | package | `<VH extends RecyclerView.ViewHolder> void postAttachMarquee(...)` |  |
-| 412-415 | public | `void onViewDetachedFromWindow(...)` |  |
-| 418-421 | public | `void onViewRecycled(...)` |  |
-| 424-426 | public | `void onBindViewHolder(...)` |  |
-| 430-436 | public | `View getView(...)` |  |
-| 439-439 | package | `final int viewType(...)` |  |
-| 440-440 | package | `final TextView headerTitle(...)` |  |
-| 441-441 | package | `final ImageView headerDragHandle(...)` |  |
-| 442-442 | package | `final ImageView headerToggle(...)` |  |
-| 443-443 | package | `final TextView storageName(...)` |  |
-| 444-444 | package | `final TextView storageUsedPercent(...)` |  |
-| 445-445 | package | `final TextView storageFreeSpace(...)` |  |
-| 446-446 | package | `final ProgressBar storageProgress(...)` |  |
-| 447-447 | package | `final ImageView optionIcon(...)` |  |
-| 448-448 | package | `final TextView optionText(...)` |  |
-| 449-449 | package | `final ImageView optionDragHandle(...)` |  |
-| 450-450 | package | `final ImageButton optionHideButton(...)` |  |
-| 452-495 | package | ` ViewHolder(...)` |  |
+| 347-353 | public | `int getItemViewType(...)` |  |
+| 357-366 | public | `ViewHolder onCreateViewHolder(...)` |  |
+| 368-379 | public | `void setMarqueeActive(...)` |  |
+| 381-385 | private | `static void applyMarquee(...)` |  |
+| 388-391 | public | `void onViewAttachedToWindow(...)` |  |
+| 393-404 | package | `<VH extends RecyclerView.ViewHolder> void postAttachMarquee(...)` |  |
+| 407-410 | public | `void onViewDetachedFromWindow(...)` |  |
+| 413-416 | public | `void onViewRecycled(...)` |  |
+| 419-421 | public | `void onBindViewHolder(...)` |  |
+| 425-431 | public | `View getView(...)` |  |
+| 434-434 | package | `final int viewType(...)` |  |
+| 435-435 | package | `final TextView headerTitle(...)` |  |
+| 436-436 | package | `final ImageView headerDragHandle(...)` |  |
+| 437-437 | package | `final ImageView headerToggle(...)` |  |
+| 438-438 | package | `final TextView storageName(...)` |  |
+| 439-439 | package | `final TextView storageUsedPercent(...)` |  |
+| 440-440 | package | `final TextView storageFreeSpace(...)` |  |
+| 441-441 | package | `final ProgressBar storageProgress(...)` |  |
+| 442-442 | package | `final ImageView optionIcon(...)` |  |
+| 443-443 | package | `final TextView optionText(...)` |  |
+| 444-444 | package | `final ImageView optionDragHandle(...)` |  |
+| 445-445 | package | `final ImageButton optionHideButton(...)` |  |
+| 447-490 | package | ` ViewHolder(...)` |  |

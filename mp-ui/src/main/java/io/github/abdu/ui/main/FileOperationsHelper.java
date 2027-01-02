@@ -266,10 +266,6 @@ public class FileOperationsHelper implements FileOpsPort {
     private volatile List<?> measuredItems;
     private volatile TransferMeasureHelper.MeasureInfo measuredInfo;
 
-    private FileUtils.Measure measureItems(List<?> items) {
-        return measureInfo(items).total;
-    }
-
     /** Cached totals only — never measures, so it is safe on the UI thread. */
     private FileUtils.Measure cachedMeasure(List<?> items) {
         TransferMeasureHelper.MeasureInfo info = measuredInfo;

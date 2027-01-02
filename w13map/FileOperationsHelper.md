@@ -1,6 +1,6 @@
-# FileOperationsHelper — 2696L  (sha 1d8584a806da)
+# FileOperationsHelper — 2692L  (sha f9b97924ee99)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java` · 成员 102 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java` · 成员 101 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -33,76 +33,75 @@
 | 264-264 | private | `static final int PROGRESS_COUNT_CAP(...)` |  |
 | 266-266 | private | `volatile List<?> measuredItems(...)` |  |
 | 267-267 | private | `volatile TransferMeasureHelper.MeasureInfo measuredInfo(...)` |  |
-| 269-271 | private | `FileUtils.Measure measureItems(...)` |  |
-| 274-279 | private | `FileUtils.Measure cachedMeasure(...)` |  |
-| 290-296 | package | `TransferMeasureHelper.MeasureInfo measureInfo(...)` | File and byte totals for {@code items}, computed at most once per list |
-| 298-343 | private | `TransferMeasureHelper.MeasureInfo computeMeasure(...)` |  |
-| 354-408 | package | `ShellProgress.Listener shellProgress(...)` | Bridges {@link ShellProgress} counters from a single elevated shell process |
-| 414-422 | package | `DestSizePoller newPoller(...)` | Starts a sampler for the item currently being written, so one large file |
-| 424-426 | public | `void copyItemsAsync(...)` |  |
-| 429-432 | public | `void copyItemsToFolder(...)` |  |
-| 435-438 | public | `void moveItemsToFolder(...)` |  |
-| 440-443 | public | `void copyAsync(...)` |  |
-| 445-449 | public | `void moveAsync(...)` |  |
-| 451-457 | public | `void copy(...)` |  |
-| 459-465 | public | `void copyMultiple(...)` |  |
-| 467-491 | public | `void move(...)` |  |
-| 493-533 | public | `void moveZipEntryWithSigning(...)` |  |
-| 535-548 | private | `static List<String> collectPlanTargets(...)` |  |
-| 550-560 | private | `boolean confirmMoveSources(...)` |  |
-| 562-564 | package | `boolean moveToDestination(...)` |  |
-| 566-832 | package | `boolean moveToDestination(...)` |  |
-| 839-857 | private | `void clearReplacedDestination(...)` | Removes whatever already sits at the planned destination, so "replace" |
-| 859-865 | private | `static long copySize(...)` |  |
-| 867-873 | private | `static void deleteRecursive(...)` |  |
-| 875-893 | package | `File getUnusedDest(...)` |  |
-| 900-941 | package | `boolean dirHasEntry(...)` | Existence test inside one folder, backed by a single directory listing. |
-| 943-945 | package | `void clearDirListingCache(...)` |  |
-| 947-960 | private | `void syncDirTimes(...)` |  |
-| 962-964 | package | `boolean copyToDestination(...)` |  |
-| 966-992 | package | `boolean copyToDestination(...)` |  |
-| 1001-1007 | package | `boolean isArchivePaneTarget(...)` | True when {@code destinationFolder} is the archive the other pane is |
-| 1020-1069 | package | `boolean transferIntoSafPane(...)` | Copies (or moves) the selection into a provider-backed pane. |
-| 1080-1180 | package | `boolean transferFromSafPane(...)` | Copies (or moves) provider documents out to the other pane. The plain |
-| 1182-1342 | package | `boolean copyToRegularFolder(...)` |  |
-| 1345-1348 | package | `FileUtils.TransferListener transferListener(...)` |  |
-| 1354-1357 | package | `TransferControl transferControl(...)` | The pause / cancel token of the live dialog, or null when there is no |
-| 1364-1367 | package | `void checkpointTransfer(...)` | Safe point between two items of the plain (non-batch) loops. Without it a |
-| 1369-1376 | private | `static long sizeOf(...)` |  |
-| 1378-1384 | private | `static long bytesOf(...)` |  |
-| 1394-1397 | package | `Map<Object, File> planCopies(...)` | Works out where every item should land before anything is written, so all |
-| 1403-1406 | package | `Map<Object, File> planMoves(...)` | Same conflict handling as {@link #planCopies} for moves, so a move offers |
-| 1408-1462 | package | `Map<Object, File> planTransfers(...)` |  |
-| 1464-1467 | private | `String transferLabel(...)` |  |
-| 1469-1483 | private | `File resolveDestination(...)` |  |
-| 1485-1508 | private | `CopyConflictDialog.Conflict describeConflict(...)` |  |
-| 1510-1533 | private | `CopyConflictDialog.Conflict describeZipConflict(...)` |  |
-| 1535-1547 | private | `boolean candidateExists(...)` |  |
-| 1550-1553 | private | `boolean existsAt(...)` |  |
-| 1555-1563 | private | `boolean isSameDirectory(...)` |  |
-| 1565-1567 | private | `String getDuplicateName(...)` |  |
-| 1569-1581 | private | `String getDuplicateName(...)` |  |
-| 1584-1589 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
-| 1591-1593 | package | `UiPrefsPort uiPrefs(...)` |  |
-| 1595-1597 | public | `boolean copyToZip(...)` |  |
-| 1599-1734 | private | `boolean copyToZip(...)` |  |
-| 1736-1913 | package | `boolean stageItemsIntoZipSession(...)` |  |
-| 1915-1944 | package | `void stagePlainItemRecursive(...)` |  |
-| 1946-1963 | package | `boolean shouldStageAdd(...)` |  |
-| 1965-1986 | private | `SignWrapper requireZipSigner(...)` |  |
-| 1988-2144 | private | `void performAddToZip(...)` |  |
-| 2147-2154 | private | `static boolean hasRawDescendant(...)` |  |
-| 2156-2161 | private | `static String normalizeEntryPath(...)` |  |
-| 2164-2186 | private | `static void addEmptyFolders(...)` |  |
-| 2188-2207 | private | `boolean shouldAdd(...)` |  |
-| 2209-2212 | private | `void markExistingForRemoval(...)` |  |
-| 2214-2224 | private | `String summarizeItems(...)` |  |
-| 2226-2257 | package | `boolean copyFromZip(...)` |  |
-| 2259-2261 | public | `void extractZipEntry(...)` |  |
-| 2263-2378 | public | `void extractZipEntry(...)` |  |
-| 2380-2382 | public | `void deleteZipEntry(...)` |  |
-| 2387-2452 | public | `void deleteZipEntry(...)` | Confirmation, prompt and progress dialogs for archive entry delete and extract. |
-| 2460-2503 | public | `void createArchiveEntry(...)` | Creates an empty file or folder inside the zip-family archive the pane is |
-| 2505-2649 | public | `void extractArchive(...)` |  |
-| 2652-2667 | package | `int archiveEntryCount(...)` |  |
-| 2675-2694 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |
+| 270-275 | private | `FileUtils.Measure cachedMeasure(...)` |  |
+| 286-292 | package | `TransferMeasureHelper.MeasureInfo measureInfo(...)` | File and byte totals for {@code items}, computed at most once per list |
+| 294-339 | private | `TransferMeasureHelper.MeasureInfo computeMeasure(...)` |  |
+| 350-404 | package | `ShellProgress.Listener shellProgress(...)` | Bridges {@link ShellProgress} counters from a single elevated shell process |
+| 410-418 | package | `DestSizePoller newPoller(...)` | Starts a sampler for the item currently being written, so one large file |
+| 420-422 | public | `void copyItemsAsync(...)` |  |
+| 425-428 | public | `void copyItemsToFolder(...)` |  |
+| 431-434 | public | `void moveItemsToFolder(...)` |  |
+| 436-439 | public | `void copyAsync(...)` |  |
+| 441-445 | public | `void moveAsync(...)` |  |
+| 447-453 | public | `void copy(...)` |  |
+| 455-461 | public | `void copyMultiple(...)` |  |
+| 463-487 | public | `void move(...)` |  |
+| 489-529 | public | `void moveZipEntryWithSigning(...)` |  |
+| 531-544 | private | `static List<String> collectPlanTargets(...)` |  |
+| 546-556 | private | `boolean confirmMoveSources(...)` |  |
+| 558-560 | package | `boolean moveToDestination(...)` |  |
+| 562-828 | package | `boolean moveToDestination(...)` |  |
+| 835-853 | private | `void clearReplacedDestination(...)` | Removes whatever already sits at the planned destination, so "replace" |
+| 855-861 | private | `static long copySize(...)` |  |
+| 863-869 | private | `static void deleteRecursive(...)` |  |
+| 871-889 | package | `File getUnusedDest(...)` |  |
+| 896-937 | package | `boolean dirHasEntry(...)` | Existence test inside one folder, backed by a single directory listing. |
+| 939-941 | package | `void clearDirListingCache(...)` |  |
+| 943-956 | private | `void syncDirTimes(...)` |  |
+| 958-960 | package | `boolean copyToDestination(...)` |  |
+| 962-988 | package | `boolean copyToDestination(...)` |  |
+| 997-1003 | package | `boolean isArchivePaneTarget(...)` | True when {@code destinationFolder} is the archive the other pane is |
+| 1016-1065 | package | `boolean transferIntoSafPane(...)` | Copies (or moves) the selection into a provider-backed pane. |
+| 1076-1176 | package | `boolean transferFromSafPane(...)` | Copies (or moves) provider documents out to the other pane. The plain |
+| 1178-1338 | package | `boolean copyToRegularFolder(...)` |  |
+| 1341-1344 | package | `FileUtils.TransferListener transferListener(...)` |  |
+| 1350-1353 | package | `TransferControl transferControl(...)` | The pause / cancel token of the live dialog, or null when there is no |
+| 1360-1363 | package | `void checkpointTransfer(...)` | Safe point between two items of the plain (non-batch) loops. Without it a |
+| 1365-1372 | private | `static long sizeOf(...)` |  |
+| 1374-1380 | private | `static long bytesOf(...)` |  |
+| 1390-1393 | package | `Map<Object, File> planCopies(...)` | Works out where every item should land before anything is written, so all |
+| 1399-1402 | package | `Map<Object, File> planMoves(...)` | Same conflict handling as {@link #planCopies} for moves, so a move offers |
+| 1404-1458 | package | `Map<Object, File> planTransfers(...)` |  |
+| 1460-1463 | private | `String transferLabel(...)` |  |
+| 1465-1479 | private | `File resolveDestination(...)` |  |
+| 1481-1504 | private | `CopyConflictDialog.Conflict describeConflict(...)` |  |
+| 1506-1529 | private | `CopyConflictDialog.Conflict describeZipConflict(...)` |  |
+| 1531-1543 | private | `boolean candidateExists(...)` |  |
+| 1546-1549 | private | `boolean existsAt(...)` |  |
+| 1551-1559 | private | `boolean isSameDirectory(...)` |  |
+| 1561-1563 | private | `String getDuplicateName(...)` |  |
+| 1565-1577 | private | `String getDuplicateName(...)` |  |
+| 1580-1585 | package | `FileUtils.ConflictStyle conflictStyle(...)` |  |
+| 1587-1589 | package | `UiPrefsPort uiPrefs(...)` |  |
+| 1591-1593 | public | `boolean copyToZip(...)` |  |
+| 1595-1730 | private | `boolean copyToZip(...)` |  |
+| 1732-1909 | package | `boolean stageItemsIntoZipSession(...)` |  |
+| 1911-1940 | package | `void stagePlainItemRecursive(...)` |  |
+| 1942-1959 | package | `boolean shouldStageAdd(...)` |  |
+| 1961-1982 | private | `SignWrapper requireZipSigner(...)` |  |
+| 1984-2140 | private | `void performAddToZip(...)` |  |
+| 2143-2150 | private | `static boolean hasRawDescendant(...)` |  |
+| 2152-2157 | private | `static String normalizeEntryPath(...)` |  |
+| 2160-2182 | private | `static void addEmptyFolders(...)` |  |
+| 2184-2203 | private | `boolean shouldAdd(...)` |  |
+| 2205-2208 | private | `void markExistingForRemoval(...)` |  |
+| 2210-2220 | private | `String summarizeItems(...)` |  |
+| 2222-2253 | package | `boolean copyFromZip(...)` |  |
+| 2255-2257 | public | `void extractZipEntry(...)` |  |
+| 2259-2374 | public | `void extractZipEntry(...)` |  |
+| 2376-2378 | public | `void deleteZipEntry(...)` |  |
+| 2383-2448 | public | `void deleteZipEntry(...)` | Confirmation, prompt and progress dialogs for archive entry delete and extract. |
+| 2456-2499 | public | `void createArchiveEntry(...)` | Creates an empty file or folder inside the zip-family archive the pane is |
+| 2501-2645 | public | `void extractArchive(...)` |  |
+| 2648-2663 | package | `int archiveEntryCount(...)` |  |
+| 2671-2690 | package | `long archiveUncompressedSize(...)` | Total uncompressed size the extraction will write, so the dialog can show |

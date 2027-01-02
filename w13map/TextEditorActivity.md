@@ -1,6 +1,6 @@
-# TextEditorActivity — 580L  (sha 40f0e3e116cf)
+# TextEditorActivity — 576L  (sha 4b65624adf41)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java` · 成员 124 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java` · 成员 123 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -89,42 +89,41 @@
 | 348-350 | private | `void setupListeners(...)` |  |
 | 352-354 | private | `String getTabMinimizeTitle(...)` |  |
 | 356-359 | package | `void updateTabsList(...)` |  |
-| 361-363 | private | `String getTabLabel(...)` |  |
-| 365-367 | package | `void updateTitleBar(...)` |  |
-| 369-371 | package | `void selectTab(...)` |  |
-| 373-375 | private | `void handleIntent(...)` |  |
-| 377-379 | package | `void loadTabContent(...)` |  |
-| 381-384 | package | `void feedback(...)` |  |
-| 386-388 | package | `void feedback(...)` |  |
-| 390-392 | package | `void applyDialogChrome(...)` |  |
-| 399-401 | package | `Content readTabText(...)` | never becomes an empty-but-loaded tab, which is what left the |
-| 403-405 | package | `void saveTabText(...)` |  |
+| 361-363 | package | `void updateTitleBar(...)` |  |
+| 365-367 | package | `void selectTab(...)` |  |
+| 369-371 | private | `void handleIntent(...)` |  |
+| 373-375 | package | `void loadTabContent(...)` |  |
+| 377-380 | package | `void feedback(...)` |  |
+| 382-384 | package | `void feedback(...)` |  |
+| 386-388 | package | `void applyDialogChrome(...)` |  |
+| 395-397 | package | `Content readTabText(...)` | never becomes an empty-but-loaded tab, which is what left the |
+| 399-401 | package | `void saveTabText(...)` |  |
+| 403-405 | package | `void pickSaveCopyDir(...)` |  |
 | 407-409 | package | `void pickSaveCopyDir(...)` |  |
 | 411-413 | package | `void pickSaveCopyDir(...)` |  |
-| 415-417 | package | `void pickSaveCopyDir(...)` |  |
-| 419-421 | package | `String tabText(...)` |  |
-| 423-426 | public | `void updateUndoRedo(...)` |  |
-| 429-443 | public | `void onContentModified(...)` |  |
-| 446-458 | public | `void onUndoRedoChanged(...)` |  |
-| 461-464 | public | `boolean isAxmlMode(...)` |  |
-| 467-469 | public | `void onToggleAxmlMode(...)` |  |
-| 471-473 | package | `boolean isXmlFile(...)` |  |
-| 475-478 | public | `boolean supportsCharset(...)` |  |
-| 481-484 | public | `void onCharsetChanged(...)` |  |
-| 487-490 | public | `boolean supportsReload(...)` |  |
-| 493-496 | public | `boolean supportsAxmlMode(...)` |  |
-| 499-505 | private | `static TextFileEncoding findEncoding(...)` |  |
-| 508-512 | public | `void onReloadWithCharset(...)` |  |
-| 515-517 | public | `void onReloadRequested(...)` |  |
-| 519-521 | private | `void reloadCurrentTab(...)` |  |
-| 524-526 | public | `TextFileEncoding getTextFileEncoding(...)` |  |
-| 528-530 | public | `void changeTextFileEncoding(...)` |  |
-| 533-535 | public | `void onCloseRequested(...)` |  |
-| 538-540 | public | `void onPreferencesRequested(...)` |  |
-| 543-546 | protected | `void onDestroy(...)` |  |
-| 549-555 | public | `void onBackPressed(...)` |  |
-| 557-563 | package | `void saveFile(...)` |  |
-| 565-567 | package | `void saveButtonFlow(...)` |  |
-| 569-571 | package | `void finishWithArchiveResult(...)` |  |
-| 573-575 | package | `void saveFile(...)` |  |
-| 577-579 | package | `void updateWebPreviewButtonVisibility(...)` |  |
+| 415-417 | package | `String tabText(...)` |  |
+| 419-422 | public | `void updateUndoRedo(...)` |  |
+| 425-439 | public | `void onContentModified(...)` |  |
+| 442-454 | public | `void onUndoRedoChanged(...)` |  |
+| 457-460 | public | `boolean isAxmlMode(...)` |  |
+| 463-465 | public | `void onToggleAxmlMode(...)` |  |
+| 467-469 | package | `boolean isXmlFile(...)` |  |
+| 471-474 | public | `boolean supportsCharset(...)` |  |
+| 477-480 | public | `void onCharsetChanged(...)` |  |
+| 483-486 | public | `boolean supportsReload(...)` |  |
+| 489-492 | public | `boolean supportsAxmlMode(...)` |  |
+| 495-501 | private | `static TextFileEncoding findEncoding(...)` |  |
+| 504-508 | public | `void onReloadWithCharset(...)` |  |
+| 511-513 | public | `void onReloadRequested(...)` |  |
+| 515-517 | private | `void reloadCurrentTab(...)` |  |
+| 520-522 | public | `TextFileEncoding getTextFileEncoding(...)` |  |
+| 524-526 | public | `void changeTextFileEncoding(...)` |  |
+| 529-531 | public | `void onCloseRequested(...)` |  |
+| 534-536 | public | `void onPreferencesRequested(...)` |  |
+| 539-542 | protected | `void onDestroy(...)` |  |
+| 545-551 | public | `void onBackPressed(...)` |  |
+| 553-559 | package | `void saveFile(...)` |  |
+| 561-563 | package | `void saveButtonFlow(...)` |  |
+| 565-567 | package | `void finishWithArchiveResult(...)` |  |
+| 569-571 | package | `void saveFile(...)` |  |
+| 573-575 | package | `void updateWebPreviewButtonVisibility(...)` |  |

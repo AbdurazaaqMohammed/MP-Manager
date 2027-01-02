@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/text/TextEditorActivity.java",
- "lines": 580,
+ "lines": 576,
  "members": [
   {
    "name": "NEXT_TAB_ID",
@@ -683,15 +683,15 @@
    "doc": ""
   },
   {
-   "name": "getTabLabel",
-   "mods": "private",
-   "type": "String",
+   "name": "updateTitleBar",
+   "mods": "",
+   "type": "void",
    "start": 361,
    "end": 363,
    "doc": ""
   },
   {
-   "name": "updateTitleBar",
+   "name": "selectTab",
    "mods": "",
    "type": "void",
    "start": 365,
@@ -699,63 +699,63 @@
    "doc": ""
   },
   {
-   "name": "selectTab",
-   "mods": "",
+   "name": "handleIntent",
+   "mods": "private",
    "type": "void",
    "start": 369,
    "end": 371,
    "doc": ""
   },
   {
-   "name": "handleIntent",
-   "mods": "private",
+   "name": "loadTabContent",
+   "mods": "",
    "type": "void",
    "start": 373,
    "end": 375,
    "doc": ""
   },
   {
-   "name": "loadTabContent",
+   "name": "feedback",
    "mods": "",
    "type": "void",
    "start": 377,
-   "end": 379,
+   "end": 380,
    "doc": ""
   },
   {
    "name": "feedback",
    "mods": "",
    "type": "void",
-   "start": 381,
+   "start": 382,
    "end": 384,
-   "doc": ""
-  },
-  {
-   "name": "feedback",
-   "mods": "",
-   "type": "void",
-   "start": 386,
-   "end": 388,
    "doc": ""
   },
   {
    "name": "applyDialogChrome",
    "mods": "static",
    "type": "void",
-   "start": 390,
-   "end": 392,
+   "start": 386,
+   "end": 388,
    "doc": ""
   },
   {
    "name": "readTabText",
    "mods": "",
    "type": "Content",
-   "start": 399,
-   "end": 401,
+   "start": 395,
+   "end": 397,
    "doc": "never becomes an empty-but-loaded tab, which is what left the"
   },
   {
    "name": "saveTabText",
+   "mods": "",
+   "type": "void",
+   "start": 399,
+   "end": 401,
+   "doc": ""
+  },
+  {
+   "name": "pickSaveCopyDir",
    "mods": "",
    "type": "void",
    "start": 403,
@@ -779,191 +779,191 @@
    "doc": ""
   },
   {
-   "name": "pickSaveCopyDir",
-   "mods": "",
-   "type": "void",
-   "start": 415,
-   "end": 417,
-   "doc": ""
-  },
-  {
    "name": "tabText",
    "mods": "",
    "type": "String",
-   "start": 419,
-   "end": 421,
+   "start": 415,
+   "end": 417,
    "doc": ""
   },
   {
    "name": "updateUndoRedo",
    "mods": "public",
    "type": "void",
-   "start": 423,
-   "end": 426,
+   "start": 419,
+   "end": 422,
    "doc": ""
   },
   {
    "name": "onContentModified",
    "mods": "public",
    "type": "void",
-   "start": 429,
-   "end": 443,
+   "start": 425,
+   "end": 439,
    "doc": ""
   },
   {
    "name": "onUndoRedoChanged",
    "mods": "public",
    "type": "void",
-   "start": 446,
-   "end": 458,
+   "start": 442,
+   "end": 454,
    "doc": ""
   },
   {
    "name": "isAxmlMode",
    "mods": "public",
    "type": "boolean",
-   "start": 461,
-   "end": 464,
+   "start": 457,
+   "end": 460,
    "doc": ""
   },
   {
    "name": "onToggleAxmlMode",
    "mods": "public",
    "type": "void",
-   "start": 467,
-   "end": 469,
+   "start": 463,
+   "end": 465,
    "doc": ""
   },
   {
    "name": "isXmlFile",
    "mods": "",
    "type": "boolean",
-   "start": 471,
-   "end": 473,
+   "start": 467,
+   "end": 469,
    "doc": ""
   },
   {
    "name": "supportsCharset",
    "mods": "public",
    "type": "boolean",
-   "start": 475,
-   "end": 478,
+   "start": 471,
+   "end": 474,
    "doc": ""
   },
   {
    "name": "onCharsetChanged",
    "mods": "public",
    "type": "void",
-   "start": 481,
-   "end": 484,
+   "start": 477,
+   "end": 480,
    "doc": ""
   },
   {
    "name": "supportsReload",
    "mods": "public",
    "type": "boolean",
-   "start": 487,
-   "end": 490,
+   "start": 483,
+   "end": 486,
    "doc": ""
   },
   {
    "name": "supportsAxmlMode",
    "mods": "public",
    "type": "boolean",
-   "start": 493,
-   "end": 496,
+   "start": 489,
+   "end": 492,
    "doc": ""
   },
   {
    "name": "findEncoding",
    "mods": "private",
    "type": "static TextFileEncoding",
-   "start": 499,
-   "end": 505,
+   "start": 495,
+   "end": 501,
    "doc": ""
   },
   {
    "name": "onReloadWithCharset",
    "mods": "public",
    "type": "void",
-   "start": 508,
-   "end": 512,
+   "start": 504,
+   "end": 508,
    "doc": ""
   },
   {
    "name": "onReloadRequested",
    "mods": "public",
    "type": "void",
-   "start": 515,
-   "end": 517,
+   "start": 511,
+   "end": 513,
    "doc": ""
   },
   {
    "name": "reloadCurrentTab",
    "mods": "private",
    "type": "void",
-   "start": 519,
-   "end": 521,
+   "start": 515,
+   "end": 517,
    "doc": ""
   },
   {
    "name": "getTextFileEncoding",
    "mods": "public",
    "type": "TextFileEncoding",
-   "start": 524,
-   "end": 526,
+   "start": 520,
+   "end": 522,
    "doc": ""
   },
   {
    "name": "changeTextFileEncoding",
    "mods": "public",
    "type": "void",
-   "start": 528,
-   "end": 530,
+   "start": 524,
+   "end": 526,
    "doc": ""
   },
   {
    "name": "onCloseRequested",
    "mods": "public",
    "type": "void",
-   "start": 533,
-   "end": 535,
+   "start": 529,
+   "end": 531,
    "doc": ""
   },
   {
    "name": "onPreferencesRequested",
    "mods": "public",
    "type": "void",
-   "start": 538,
-   "end": 540,
+   "start": 534,
+   "end": 536,
    "doc": ""
   },
   {
    "name": "onDestroy",
    "mods": "protected",
    "type": "void",
-   "start": 543,
-   "end": 546,
+   "start": 539,
+   "end": 542,
    "doc": ""
   },
   {
    "name": "onBackPressed",
    "mods": "public",
    "type": "void",
-   "start": 549,
-   "end": 555,
+   "start": 545,
+   "end": 551,
    "doc": ""
   },
   {
    "name": "saveFile",
    "mods": "",
    "type": "void",
-   "start": 557,
-   "end": 563,
+   "start": 553,
+   "end": 559,
    "doc": ""
   },
   {
    "name": "saveButtonFlow",
+   "mods": "",
+   "type": "void",
+   "start": 561,
+   "end": 563,
+   "doc": ""
+  },
+  {
+   "name": "finishWithArchiveResult",
    "mods": "",
    "type": "void",
    "start": 565,
@@ -971,7 +971,7 @@
    "doc": ""
   },
   {
-   "name": "finishWithArchiveResult",
+   "name": "saveFile",
    "mods": "",
    "type": "void",
    "start": 569,
@@ -979,21 +979,13 @@
    "doc": ""
   },
   {
-   "name": "saveFile",
+   "name": "updateWebPreviewButtonVisibility",
    "mods": "",
    "type": "void",
    "start": 573,
    "end": 575,
    "doc": ""
-  },
-  {
-   "name": "updateWebPreviewButtonVisibility",
-   "mods": "",
-   "type": "void",
-   "start": 577,
-   "end": 579,
-   "doc": ""
   }
  ],
- "sha": "40f0e3e116cf"
+ "sha": "4b65624adf41"
 }

@@ -1,4 +1,4 @@
-# TranslationEntriesUiHelper — 791L  (sha 35bb21d07d09)
+# TranslationEntriesUiHelper — 790L  (sha 156e14f1c4e1)
 
 来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java` · 成员 61 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
@@ -57,11 +57,11 @@
 | 546-559 | private | `void onImportFileSelected(...)` |  |
 | 561-583 | private | `void updateImportDialogFileUi(...)` |  |
 | 585-603 | private | `void startImportEntriesPicker(...)` |  |
-| 610-615 | package | `List<TranslationEntriesCodec.Entry> snapshotAllEntries(...)` | Background snapshot, encode, file/SAF export, and import I/O helpers |
-| 617-644 | package | `List<TranslationEntriesCodec.Entry> snapshotAllEntries(...)` |  |
-| 646-648 | package | `String formatDisplayName(...)` |  |
-| 650-667 | package | `String encodeEntriesPayload(...)` |  |
-| 669-701 | package | `void exportToFile(...)` |  |
-| 703-727 | package | `void exportToUri(...)` |  |
-| 729-786 | package | `void importFromUri(...)` |  |
-| 788-790 | package | `String queryDisplayName(...)` |  |
+| 609-614 | package | `List<TranslationEntriesCodec.Entry> snapshotAllEntries(...)` | Background snapshot, encode, file/SAF export, and import I/O helpers |
+| 616-643 | package | `List<TranslationEntriesCodec.Entry> snapshotAllEntries(...)` |  |
+| 645-647 | package | `String formatDisplayName(...)` |  |
+| 649-666 | package | `String encodeEntriesPayload(...)` |  |
+| 668-700 | package | `void exportToFile(...)` |  |
+| 702-726 | package | `void exportToUri(...)` |  |
+| 728-785 | package | `void importFromUri(...)` |  |
+| 787-789 | package | `String queryDisplayName(...)` |  |

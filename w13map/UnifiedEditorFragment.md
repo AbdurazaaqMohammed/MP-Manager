@@ -1,6 +1,6 @@
-# UnifiedEditorFragment — 3995L  (sha 4debc3627a11)
+# UnifiedEditorFragment — 3947L  (sha 843ccd017ee3)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java` · 成员 319 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java` · 成员 316 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -269,57 +269,54 @@
 | 3255-3265 | private | `void showLinebreakDialog(...)` |  |
 | 3267-3278 | public | `void showStatistics(...)` |  |
 | 3280-3286 | package | `void applyMessageDialogChrome(...)` |  |
-| 3288-3304 | package | `private void copySelection(...)` |  |
-| 3306-3323 | private | `void cutSelection(...)` |  |
-| 3325-3334 | private | `void pasteSelection(...)` |  |
-| 3336-3339 | package | `void setClipboard(...)` |  |
-| 3341-3346 | package | `CharSequence getClipboard(...)` |  |
-| 3348-3348 | package | `public void navigateTo(...)` |  |
-| 3351-3353 | public | `void navigateToLine(...)` |  |
-| 3355-3357 | public | `void navigateTo(...)` |  |
-| 3359-3397 | private | `void navigateTo(...)` |  |
-| 3399-3401 | private | `void scrollSelectionIntoView(...)` |  |
-| 3416-3450 | private | `void scrollSelectionIntoView(...)` | Makes sure the selection ends up on screen, with the SAME animated scroll |
-| 3452-3458 | public | `void showMethodFieldList(...)` |  |
-| 3460-3463 | public | `void extractMethodFieldInfo(...)` |  |
-| 3466-3474 | public | `void _updateEditorLineNumber(...)` |  |
-| 3476-3481 | public | `void smali2java(...)` |  |
-| 3483-3490 | public | `void showInstructionsQuery(...)` |  |
-| 3493-3493 | package | `private final String currentClassName(...)` |  |
-| 3494-3494 | package | ` TextActionCallback(...)` |  |
-| 3497-3505 | package | `public io.github.abdu.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
-| 3508-3523 | package | `public void onClickGoTo(...)` |  |
-| 3526-3530 | package | `private void notifyGoToDexOnly(...)` |  |
-| 3532-3607 | package | `private void handleTraceStringClick(...)` |  |
-| 3610-3631 | package | `public void onClickTranslate(...)` |  |
-| 3634-3634 | package | `public void onLongClickTranslate(...)` |  |
-| 3637-3641 | private | `static String extractProto(...)` |  |
-| 3643-3659 | private | `void showLabelsCompletion(...)` |  |
-| 3663-3663 | package | `Supplier<List<ResolveInfo>> translationServicesOverrideForTest(...)` |  |
-| 3665-3674 | private | `List<ResolveInfo> queryTranslationServices(...)` |  |
-| 3676-3711 | private | `void showAvailableTranslationDlg(...)` |  |
-| 3713-3716 | public | `static void clearCache(...)` |  |
-| 3718-3723 | private | `static synchronized String[] getSmaliInstructions(...)` |  |
-| 3725-3743 | public | `static synchronized void ensureLanguageInitialized(...)` |  |
-| 3745-3758 | private | `static String currentEditorThemeName(...)` |  |
-| 3760-3766 | private | `static void initTMStatic(...)` |  |
-| 3768-3773 | public | `static void dismissEditorWindow(...)` |  |
-| 3775-3791 | public | `String getCurrentLineSmaliInstruction(...)` |  |
-| 3794-3794 | package | `private final WeakReference<UnifiedEditorFragment> fragmentRef(...)` |  |
-| 3795-3795 | package | `private final String target(...)` |  |
-| 3796-3796 | package | `private final Content text(...)` |  |
-| 3797-3797 | package | `private final Handler mainHandler(...)` |  |
-| 3799-3803 | package | ` ExtractMethodFieldInfoTask(...)` |  |
-| 3805-3810 | package | `void execute(...)` |  |
-| 3812-3817 | package | `protected TextLocation doInBackground(...)` |  |
-| 3819-3831 | package | `protected void onPostExecute(...)` |  |
-| 3833-3847 | package | `private TextLocation findMethodLocation(...)` |  |
-| 3849-3859 | package | `private TextLocation findFieldLocation(...)` |  |
-| 3866-3943 | public | `static void performFindAndReplace(...)` | Static UI helper methods extracted from {@link UnifiedEditorFragment}. |
-| 3945-3968 | public | `static void showCharsetDialog(...)` |  |
-| 3970-3974 | public | `static void applyFontToListRows(...)` |  |
-| 3976-3985 | public | `static void applyAppFontToTextViews(...)` |  |
-| 3988-3988 | package | `final int lineNumber(...)` |  |
-| 3989-3989 | package | `final int startColumn(...)` |  |
-| 3990-3990 | package | `final int endColumn(...)` |  |
-| 3991-3993 | package | ` TextLocation(...)` |  |
+| 3288-3291 | package | `void setClipboard(...)` |  |
+| 3293-3298 | package | `CharSequence getClipboard(...)` |  |
+| 3300-3300 | package | `public void navigateTo(...)` |  |
+| 3303-3305 | public | `void navigateToLine(...)` |  |
+| 3307-3309 | public | `void navigateTo(...)` |  |
+| 3311-3349 | private | `void navigateTo(...)` |  |
+| 3351-3353 | private | `void scrollSelectionIntoView(...)` |  |
+| 3368-3402 | private | `void scrollSelectionIntoView(...)` | Makes sure the selection ends up on screen, with the SAME animated scroll |
+| 3404-3410 | public | `void showMethodFieldList(...)` |  |
+| 3412-3415 | public | `void extractMethodFieldInfo(...)` |  |
+| 3418-3426 | public | `void _updateEditorLineNumber(...)` |  |
+| 3428-3433 | public | `void smali2java(...)` |  |
+| 3435-3442 | public | `void showInstructionsQuery(...)` |  |
+| 3445-3445 | package | `private final String currentClassName(...)` |  |
+| 3446-3446 | package | ` TextActionCallback(...)` |  |
+| 3449-3457 | package | `public io.github.abdu.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability(...)` |  |
+| 3460-3475 | package | `public void onClickGoTo(...)` |  |
+| 3478-3482 | package | `private void notifyGoToDexOnly(...)` |  |
+| 3484-3559 | package | `private void handleTraceStringClick(...)` |  |
+| 3562-3583 | package | `public void onClickTranslate(...)` |  |
+| 3586-3586 | package | `public void onLongClickTranslate(...)` |  |
+| 3589-3593 | private | `static String extractProto(...)` |  |
+| 3595-3611 | private | `void showLabelsCompletion(...)` |  |
+| 3615-3615 | package | `Supplier<List<ResolveInfo>> translationServicesOverrideForTest(...)` |  |
+| 3617-3626 | private | `List<ResolveInfo> queryTranslationServices(...)` |  |
+| 3628-3663 | private | `void showAvailableTranslationDlg(...)` |  |
+| 3665-3668 | public | `static void clearCache(...)` |  |
+| 3670-3675 | private | `static synchronized String[] getSmaliInstructions(...)` |  |
+| 3677-3695 | public | `static synchronized void ensureLanguageInitialized(...)` |  |
+| 3697-3710 | private | `static String currentEditorThemeName(...)` |  |
+| 3712-3718 | private | `static void initTMStatic(...)` |  |
+| 3720-3725 | public | `static void dismissEditorWindow(...)` |  |
+| 3727-3743 | public | `String getCurrentLineSmaliInstruction(...)` |  |
+| 3746-3746 | package | `private final WeakReference<UnifiedEditorFragment> fragmentRef(...)` |  |
+| 3747-3747 | package | `private final String target(...)` |  |
+| 3748-3748 | package | `private final Content text(...)` |  |
+| 3749-3749 | package | `private final Handler mainHandler(...)` |  |
+| 3751-3755 | package | ` ExtractMethodFieldInfoTask(...)` |  |
+| 3757-3762 | package | `void execute(...)` |  |
+| 3764-3769 | package | `protected TextLocation doInBackground(...)` |  |
+| 3771-3783 | package | `protected void onPostExecute(...)` |  |
+| 3785-3799 | package | `private TextLocation findMethodLocation(...)` |  |
+| 3801-3811 | package | `private TextLocation findFieldLocation(...)` |  |
+| 3818-3895 | public | `static void performFindAndReplace(...)` | Static UI helper methods extracted from {@link UnifiedEditorFragment}. |
+| 3897-3920 | public | `static void showCharsetDialog(...)` |  |
+| 3922-3926 | public | `static void applyFontToListRows(...)` |  |
+| 3928-3937 | public | `static void applyAppFontToTextViews(...)` |  |
+| 3940-3940 | package | `final int lineNumber(...)` |  |
+| 3941-3941 | package | `final int startColumn(...)` |  |
+| 3942-3942 | package | `final int endColumn(...)` |  |
+| 3943-3945 | package | ` TextLocation(...)` |  |

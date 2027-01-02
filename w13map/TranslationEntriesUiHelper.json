@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java",
- "lines": 791,
+ "lines": 790,
  "members": [
   {
    "name": "REQUEST_EXPORT_ENTRIES",
@@ -430,66 +430,66 @@
    "name": "snapshotAllEntries",
    "mods": "static",
    "type": "List<TranslationEntriesCodec.Entry>",
-   "start": 610,
-   "end": 615,
+   "start": 609,
+   "end": 614,
    "doc": "Background snapshot, encode, file/SAF export, and import I/O helpers"
   },
   {
    "name": "snapshotAllEntries",
    "mods": "static",
    "type": "List<TranslationEntriesCodec.Entry>",
-   "start": 617,
-   "end": 644,
+   "start": 616,
+   "end": 643,
    "doc": ""
   },
   {
    "name": "formatDisplayName",
    "mods": "static",
    "type": "String",
-   "start": 646,
-   "end": 648,
+   "start": 645,
+   "end": 647,
    "doc": ""
   },
   {
    "name": "encodeEntriesPayload",
    "mods": "static",
    "type": "String",
-   "start": 650,
-   "end": 667,
+   "start": 649,
+   "end": 666,
    "doc": ""
   },
   {
    "name": "exportToFile",
    "mods": "static",
    "type": "void",
-   "start": 669,
-   "end": 701,
+   "start": 668,
+   "end": 700,
    "doc": ""
   },
   {
    "name": "exportToUri",
    "mods": "static",
    "type": "void",
-   "start": 703,
-   "end": 727,
+   "start": 702,
+   "end": 726,
    "doc": ""
   },
   {
    "name": "importFromUri",
    "mods": "static",
    "type": "void",
-   "start": 729,
-   "end": 786,
+   "start": 728,
+   "end": 785,
    "doc": ""
   },
   {
    "name": "queryDisplayName",
    "mods": "static",
    "type": "String",
-   "start": 788,
-   "end": 790,
+   "start": 787,
+   "end": 789,
    "doc": ""
   }
  ],
- "sha": "35bb21d07d09"
+ "sha": "156e14f1c4e1"
 }

@@ -2935,11 +2935,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         updateNavigationButtons();
     }
 
-    /** Network listing is generation-guarded just like SAF: a late response cannot replace a newer pane. */
-    private void loadRemoteFolder(RemoteFile folder, boolean pane1, boolean addToHistory) {
-        guardPaneArchiveExit(pane1, null, () -> loadRemoteFolderUnchecked(folder, pane1, addToHistory));
-    }
-
     private void loadRemoteFolderUnchecked(RemoteFile folder, boolean pane1, boolean addToHistory) {
         final long gen = pane1 ? paneLoadGen1 : paneLoadGen2;
         saveCurrentPaneScroll(pane1);
@@ -3365,7 +3360,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     /**
-     * Archive dialog flow (previously {@code MainArchiveDialogsHelper}); body kept
+     * Archive dialog flow; body kept
      * verbatim with host members accessed directly.
      */
     private void showPendingArchiveChangesDialog(ArchiveStagingSession session, boolean pane1) {
@@ -6495,7 +6490,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      * preferences backup and, only when one is found, offers to restore it. There is
      * no folder-choice prompt; when nothing is found the flow simply completes, which
      * also releases the gate that holds automatic backups during first run.
-     * (Previously {@code FirstRunSetupHelper}.)
      */
     private static boolean flowActive;
     private static WeakReference<MainActivity> activeActivity;

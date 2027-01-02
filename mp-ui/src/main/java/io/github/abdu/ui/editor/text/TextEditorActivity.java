@@ -358,10 +358,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
     }
 
-    private String getTabLabel(EditorTab tab) {
-        return (tab.modified ? "\u25CF " : "") + tab.title;
-    }
-
     void updateTitleBar() {
         TextEditorChromeOps.updateTitleBar(this);
     }

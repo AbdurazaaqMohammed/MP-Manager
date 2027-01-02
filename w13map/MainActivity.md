@@ -1,6 +1,6 @@
-# MainActivity — 7142L  (sha 58d1d4867fca)
+# MainActivity — 7136L  (sha 1612c8808635)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/main/MainActivity.java` · 成员 486 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/main/MainActivity.java` · 成员 485 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -251,242 +251,241 @@
 | 2876-2878 | public | `void loadSafFolderInPane(...)` | Lists a provider-backed folder (a granted SAF tree or an exported |
 | 2880-2906 | private | `void loadSafFolderInPaneUnchecked(...)` |  |
 | 2908-2936 | private | `void bindSafFolder(...)` |  |
-| 2939-2941 | private | `void loadRemoteFolder(...)` |  |
-| 2943-2988 | private | `void loadRemoteFolderUnchecked(...)` |  |
-| 2990-2994 | public | `long beginNetworkPaneLoad(...)` |  |
-| 2996-2998 | public | `boolean isNetworkPaneLoadCurrent(...)` |  |
-| 3000-3016 | public | `void bindFtpFolder(...)` |  |
-| 3019-3029 | package | `boolean samePlainFolderShown(...)` |  |
-| 3039-3046 | private | `File[] filterNotHidden(...)` | Background-safe first half of a plain-folder load: storage listing plus |
-| 3048-3052 | private | `boolean folderStillExists(...)` |  |
-| 3054-3063 | package | `File findNearestExistingParent(...)` |  |
-| 3065-3175 | package | `File[] listPlainFolder(...)` |  |
-| 3182-3241 | private | `void bindListedFolder(...)` | Main-thread second half of a plain-folder load: everything after the |
-| 3243-3246 | package | `void setPaneBuildType(...)` |  |
-| 3252-3257 | private | `static boolean isPlainLocalBuildFolder(...)` | Folder-type half of the plain-local guard (see isPlainLocalPaneShown). |
-| 3260-3267 | private | `boolean isPlainLocalPaneShown(...)` |  |
-| 3269-3278 | private | `void ensureBuildButtonViews(...)` |  |
-| 3280-3284 | package | `void updateBuildButtons(...)` |  |
-| 3286-3311 | package | `void ensureArchiveSaveButtonViews(...)` |  |
-| 3313-3318 | public | `void updateArchiveSaveButtons(...)` |  |
-| 3320-3341 | private | `void updateArchiveSaveButton(...)` |  |
-| 3343-3352 | private | `void onSaveArchiveButtonClicked(...)` |  |
-| 3354-3365 | private | `void onSaveArchiveButtonLongClicked(...)` |  |
-| 3371-3818 | private | `void showPendingArchiveChangesDialog(...)` | Archive dialog flow (previously {@code MainArchiveDialogsHelper}); body kept |
-| 3820-3828 | package | `String formatStagedOpLabel(...)` |  |
-| 3834-3853 | public | `void refreshPanesViewingArchive(...)` | Reloads whichever pane(s) are currently browsing {@code zipFile} (preserving subdir & scroll), |
-| 3855-3863 | private | `void runBypassingExitGuard(...)` |  |
-| 3865-3874 | private | `boolean isNestedDescendantOf(...)` |  |
-| 3877-3916 | private | `File dirtyArchiveIfLeaving(...)` |  |
-| 3918-3929 | public | `void guardPaneArchiveExit(...)` |  |
-| 3931-3953 | private | `void showUnsavedArchiveDialog(...)` |  |
-| 3955-3965 | package | `void guardAppExit(...)` |  |
-| 3967-3984 | package | `void persistDirtyPaneState(...)` |  |
-| 3986-4003 | private | `void updateBuildButton(...)` |  |
-| 4005-4028 | private | `void onBuildButtonClicked(...)` |  |
-| 4034-4068 | public | `static String detectDecompiledApkBuildType(...)` | Returns the matching {@link BuildOptions} type constant when {@code files} |
-| 4074-4101 | public | `static String detectDecompiledApkBuildType(...)` | Checks whether {@code folder} is a decompiled APK root without listing |
-| 4103-4119 | private | `static boolean hasDecompiledCodeDir(...)` |  |
-| 4124-4328 | public | `void showBuildApkDialog(...)` | Shows the Build Options dialog for a decompiled APK folder and builds/signs the output APK. |
-| 4331-4333 | public | `void compileResourceFolder(...)` |  |
-| 4336-4338 | public | `void compileSmaliFolder(...)` |  |
-| 4340-4374 | private | `void runFolderCompile(...)` |  |
-| 4377-4387 | private | `static TextInputLayout slotDropdown(...)` |  |
-| 4389-4391 | private | `static int indexOfValue(...)` |  |
-| 4393-4395 | public | `void loadZipFolderInPane(...)` |  |
-| 4401-4404 | public | `void loadZipFolderInPane(...)` | adapter is bound (e.g. scroll restore). Null to skip. |
-| 4406-4546 | package | `void loadZipFolderInPaneUnchecked(...)` |  |
-| 4549-4562 | package | `boolean sameZipFolderShown(...)` |  |
-| 4569-4670 | package | `ZipRead readZipFolder(...)` | Background-safe half of an archive listing: entry scan + filter. Works |
-| 4673-4711 | package | `void bindZipFolder(...)` |  |
-| 4713-4723 | package | `void clearArchivePasswordNotice(...)` |  |
-| 4725-4768 | private | `void maybeShowArchivePasswordNotice(...)` |  |
-| 4770-4775 | package | `void updatePaneEmptyState(...)` |  |
-| 4777-4779 | public | `void loadFolderInPane(...)` |  |
-| 4782-4785 | package | `void invalidatePaneLoad(...)` |  |
-| 4787-4792 | private | `void cancelPaneIconLoader(...)` |  |
-| 4801-4803 | public | `void loadFolderInPaneAsync(...)` | Cold-start / non-interactive plain-folder load: listing, filtering and |
-| 4805-4807 | public | `void loadFolderInPaneAsync(...)` |  |
-| 4813-4822 | public | `void loadFolderInPaneAsync(...)` | adapter is bound (e.g. scroll restore). Null to skip. |
-| 4824-4888 | package | `void loadFolderInPaneAsyncUnchecked(...)` |  |
-| 4896-4920 | package | `void runWhenIdle(...)` | Runs {@code r} on the main thread once the message queue goes idle |
-| 4922-4924 | package | `void runWhenIdle(...)` |  |
-| 4931-4937 | private | `static boolean canWriteNormally(...)` | True when the app uid itself can write to this directory. Read-only corners such as |
-| 4939-4955 | package | `void createLocalEntry(...)` |  |
-| 4957-4966 | private | `boolean mkdirViaRoot(...)` |  |
-| 4968-4979 | private | `boolean touchViaRoot(...)` |  |
-| 4982-5011 | package | `void showShizukuGuideOnce(...)` |  |
-| 5013-5021 | private | `void bindBottomLongPress(...)` |  |
-| 5023-5028 | private | `void applyBottomButtonEnabled(...)` |  |
-| 5030-5035 | package | `boolean showMsgOnLongPress(...)` |  |
-| 5040-5040 | private | `ImageView pluginToolbarButton(...)` |  |
-| 5050-5078 | package | `void setupPluginToolbarButton(...)` | Adds the native plugin-actions button to the top toolbar: metrics |
-| 5086-5106 | public | `void refreshPluginToolbarButton(...)` | Visibility refresh driven off the UI thread: discovery goes through the |
-| 5115-5134 | private | `void showToolbarActionsMenu(...)` | Native popup listing toolbar.actions hook entries. Order, hiding and |
-| 5136-5160 | private | `void presentToolbarActionsMenu(...)` |  |
-| 5163-5175 | private | `void dispatchHookEntry(...)` |  |
-| 5177-5184 | public | `void reloadCurrentFolder(...)` |  |
-| 5186-5189 | package | `void setupPullToRefresh(...)` |  |
-| 5195-5220 | public | `void refreshPane(...)` | Refreshes the given pane and automatically refreshes the other pane so both stay in sync. |
-| 5222-5222 | package | `long refreshGen1(...)` |  |
-| 5223-5223 | package | `long refreshGen2(...)` |  |
-| 5224-5224 | package | `boolean refreshFade1(...)` |  |
-| 5225-5225 | package | `boolean refreshFade2(...)` |  |
-| 5228-5236 | private | `void markRefreshLoad(...)` |  |
-| 5238-5238 | package | `String shownLocation1(...)` |  |
-| 5239-5239 | package | `String shownLocation2(...)` |  |
-| 5240-5240 | package | `Set<String> shownEntries1(...)` |  |
-| 5241-5241 | package | `Set<String> shownEntries2(...)` |  |
-| 5243-5268 | private | `boolean updateShownListing(...)` |  |
-| 5270-5301 | package | `void playPaneTransition(...)` |  |
-| 5303-5305 | public | `void reloadPane(...)` |  |
-| 5311-5314 | public | `void reloadPane(...)` | Reloads a pane and automatically reloads the other pane too, |
-| 5316-5316 | package | `boolean isSyncingOpposite(...)` |  |
-| 5318-5328 | package | `File unwrapLocalFolder(...)` |  |
-| 5330-5353 | private | `void reloadOnePane(...)` |  |
-| 5356-5369 | package | `int[] capturePaneScroll(...)` |  |
-| 5371-5392 | package | `void restorePaneScroll(...)` |  |
-| 5394-5410 | public | `boolean isSameLocationInPanes(...)` |  |
-| 5417-5425 | public | `boolean arePanesInSameFolder(...)` | Whether both panes sit in the same folder, resolving symlinks so that |
-| 5427-5427 | private | `final Map<String, int[]> folderScrollPositions1(...)` |  |
-| 5428-5428 | private | `final Map<String, int[]> folderScrollPositions2(...)` |  |
-| 5430-5453 | public | `void saveCurrentPaneScroll(...)` |  |
-| 5455-5462 | public | `int[] getSavedScrollForLocation(...)` |  |
-| 5464-5480 | public | `void highlightAndFocusItems(...)` |  |
-| 5482-5484 | public | `void highlightAndFocusItem(...)` |  |
-| 5486-5507 | package | `void focusFirstItem(...)` |  |
-| 5509-5515 | public | `void refreshPaneAfterChange(...)` |  |
-| 5517-5521 | public | `void flashPaneItem(...)` |  |
-| 5524-5542 | public | `boolean locateFileInPane(...)` |  |
-| 5545-5569 | public | `boolean locateZipEntryInPane(...)` |  |
-| 5571-5590 | private | `void highlightLocatedItemAfterBind(...)` |  |
-| 5592-5592 | package | `Set<String> greenNames1(...)` |  |
-| 5593-5593 | package | `Set<String> greenNames2(...)` |  |
-| 5595-5598 | public | `static final int COLOR_DIFF_ADDED(...)` |  |
-| 5600-5605 | public | `void setDiffColorsPane2(...)` |  |
-| 5607-5610 | public | `Integer getDiffColor(...)` |  |
-| 5612-5618 | public | `void clearDiffColors(...)` |  |
-| 5620-5675 | public | `void performFolderCompare(...)` |  |
-| 5677-5683 | public | `void markGreen(...)` |  |
-| 5685-5691 | public | `void unmarkGreen(...)` |  |
-| 5693-5719 | public | `void focusAndBlinkItem(...)` |  |
-| 5721-5728 | public | `boolean isGreen(...)` |  |
-| 5730-5739 | public | `void clearGreen(...)` |  |
-| 5741-5741 | package | `Map<String, ArchiveParent> archiveParents(...)` |  |
-| 5742-5748 | public | `void noteArchiveParent(...)` |  |
-| 5750-5757 | public | `ArchiveParent archiveParentOf(...)` |  |
-| 5767-5769 | public | `android.content.Context context(...)` |  |
-| 5772-5772 | public | `void ensureFridaBundle(...)` |  |
-| 5774-5774 | public | `void ensureFridaInject(...)` |  |
-| 5775-5775 | package | `public Context hostContext(...)` |  |
-| 5776-5776 | package | `public void feedback(...)` |  |
-| 5778-5778 | public | `void promptDecompileAction(...)` |  |
-| 5779-5779 | package | `public Handler mainHandler(...)` |  |
-| 5780-5780 | package | `public boolean uiAlive(...)` |  |
-| 5781-5781 | package | `public Resources rss(...)` |  |
-| 5782-5782 | package | `public void setImagePickCallback(...)` |  |
-| 5783-5783 | package | `public void showAntisplitDialog(...)` |  |
-| 5784-5784 | package | `public BookmarksAdapter createBookmarksAdapter(...)` |  |
-| 5785-5785 | package | `public void showBookmarkShortcutDialog(...)` |  |
-| 5786-5786 | package | `public <T extends View> T hostViewById(...)` |  |
-| 5787-5787 | package | `public MaterialAlertDialogBuilder hostDialogBuilder(...)` |  |
-| 5788-5788 | package | `public boolean openToolLauncher(...)` |  |
-| 5789-5789 | package | `public void pinToolShortcut(...)` |  |
-| 5790-5790 | package | `public void showMinimizedProcessesList(...)` |  |
-| 5791-5791 | package | `public void showMenuEditTip(...)` |  |
-| 5792-5792 | package | `public void showBookmarkShortcut(...)` |  |
-| 5793-5793 | package | `public void showArchivePasswords(...)` |  |
-| 5794-5794 | package | `public void ensurePluginTrusted(...)` |  |
-| 5795-5795 | package | `public void showRecycleBinDialog(...)` |  |
-| 5796-5796 | package | `public void closeRightMenuDrawer(...)` |  |
-| 5797-5797 | package | `public void swapPaneFolders(...)` |  |
-| 5798-5798 | package | `public void showBatchReplaceDialog(...)` |  |
-| 5799-5799 | package | `public void showAxmlBulkReplaceDialog(...)` |  |
-| 5800-5800 | package | `public Class<?> mainActivityClass(...)` |  |
-| 5801-5801 | package | `public android.view.View.OnClickListener showSignSettingsDialog(...)` |  |
-| 5802-5802 | package | `public androidx.appcompat.app.AppCompatActivity hostActivity(...)` |  |
-| 5803-5803 | package | `public int lastPaneSelected(...)` |  |
-| 5804-5804 | package | `public android.view.View.OnClickListener signSettingsDialogListener(...)` |  |
-| 5805-5805 | package | `public File pane1Folder(...)` |  |
-| 5806-5806 | package | `public File pane2Folder(...)` |  |
-| 5807-5807 | package | `public void showError(...)` |  |
-| 5808-5808 | package | `public io.github.abdu.ui.network.NetworkConnectionsDialog createConnectionsDialog(...)` |  |
-| 5809-5809 | package | `public ActivityResultLauncher<String> registerLocalNetworkPermission(...)` |  |
-| 5810-5810 | package | `public ActivityResultLauncher<String[]> registerPrivateKeyPicker(...)` |  |
-| 5813-5815 | public | `boolean isDrawableXmlEntry(...)` |  |
-| 5818-5820 | public | `android.content.Intent dexCompareIntentForFile(...)` |  |
-| 5823-5827 | public | `android.content.Intent nativeReIntentForFile(...)` |  |
-| 5830-5833 | public | `void showDrawablePreviewDialog(...)` |  |
-| 5836-5838 | public | `void showFlutterToolsDialog(...)` |  |
-| 5841-5844 | public | `String resolvePermissionShortComment(...)` |  |
-| 5847-5849 | public | `android.os.Handler uiHandler(...)` |  |
-| 5852-5854 | public | `int theme(...)` |  |
-| 5857-5859 | public | `File paneFolder(...)` |  |
-| 5861-5872 | package | `boolean isStagedArchive(...)` |  |
-| 5874-5876 | public | `void leaveArchive(...)` |  |
-| 5884-5890 | public | `void leaveArchive(...)` | Steps out of an archive that is currently open at its root. Nested archives |
-| 5892-5912 | private | `void leaveArchiveUnchecked(...)` |  |
-| 5914-5916 | public | `MainFilesArrayAdapter getCurrentFilesAdapter(...)` |  |
-| 5918-5920 | public | `RecyclerView paneView(...)` |  |
-| 5922-5926 | public | `MainFilesArrayAdapter paneFilesAdapter(...)` |  |
-| 5929-5932 | public | `void startSamePanePaste(...)` |  |
-| 5934-5943 | public | `void refreshAllPanes(...)` |  |
-| 5951-5990 | package | `void reloadPaneAsync(...)` | onResume/programmatic refresh without main-thread I/O: plain folders |
-| 5992-6032 | public | `void setCurrentFolder(...)` |  |
-| 6034-6048 | private | `void updateFolderCount(...)` |  |
-| 6050-6068 | private | `void navigatePathBreadcrumb(...)` |  |
-| 6070-6104 | public | `void setCurrentPane(...)` |  |
-| 6106-6111 | public | `void setSelectedPane(...)` |  |
-| 6114-6117 | public | `void setCurrentArchiveFolder(...)` |  |
-| 6119-6142 | public | `void setCurrentFolder(...)` |  |
-| 6144-6175 | package | `void checkPendingEditorResult(...)` |  |
-| 6178-6191 | protected | `void onNewIntent(...)` |  |
-| 6194-6387 | protected | `void onResume(...)` |  |
-| 6389-6399 | private | `static boolean isDirectlyReadableFile(...)` |  |
-| 6401-6411 | package | `void ensurePaneNotBlank(...)` |  |
-| 6413-6445 | package | `void openSharedArchiveInPane1(...)` |  |
-| 6447-6491 | package | `void openBookmarkShortcut(...)` |  |
-| 6500-6500 | private | `static boolean flowActive(...)` | Handles the first-run flow on fresh installs once storage permission is granted: |
-| 6501-6501 | private | `static WeakReference<MainActivity> activeActivity(...)` |  |
-| 6502-6502 | private | `static AlertDialog activeDialog(...)` |  |
-| 6504-6518 | public | `static void maybeRun(...)` |  |
-| 6520-6522 | public | `static boolean isFlowActive(...)` |  |
-| 6524-6529 | public | `static void onHostDestroyed(...)` |  |
-| 6531-6539 | private | `static void dismissActiveDialog(...)` |  |
-| 6541-6545 | private | `static void clearState(...)` |  |
-| 6547-6549 | private | `static boolean isAlive(...)` |  |
-| 6551-6554 | private | `static boolean isCurrentHostAlive(...)` |  |
-| 6556-6571 | private | `static void checkForBackupAndPrompt(...)` |  |
-| 6573-6592 | private | `static void showRestoreDialog(...)` |  |
-| 6594-6626 | private | `static void applyRestore(...)` |  |
-| 6629-6672 | protected | `void onDestroy(...)` |  |
-| 6674-6676 | public | `void showSearchDialog(...)` |  |
-| 6684-6687 | public | `void exitApp(...)` | Fully stops the app: aborts long-running work, stops every service it |
-| 6689-6792 | private | `void performExitApp(...)` |  |
-| 6795-6840 | package | `void showRecycleBinDialog(...)` |  |
-| 6842-6880 | private | `void showRecycleBinItemDialog(...)` |  |
-| 6882-6884 | public | `void showFindInFilesDialog(...)` |  |
-| 6886-6888 | public | `void showSettingsDialog(...)` |  |
-| 6891-6906 | public | `void refreshVisibleFileLists(...)` |  |
-| 6908-6910 | public | `void refreshBottomBar(...)` |  |
-| 6912-6930 | package | `void maybePromptLegacyBottomBarReset(...)` |  |
-| 6933-6938 | public | `void reloadPaneHighlight(...)` |  |
-| 6940-6943 | public | `boolean isNotHidden(...)` |  |
-| 6945-6947 | package | `boolean isNotHidden(...)` |  |
-| 6949-6951 | public | `void showSortDialog(...)` |  |
-| 6953-6955 | package | `void showEditHiddenFilesDialog(...)` |  |
-| 6958-6960 | public | `void refreshRightMenuDrawer(...)` |  |
-| 6963-6966 | public | `void refreshMinimizedProcessesUi(...)` |  |
-| 6968-6974 | private | `void startBatteryMonitor(...)` |  |
-| 6976-6980 | private | `void stopBatteryMonitor(...)` |  |
-| 6982-7005 | private | `int readBatteryCurrent(...)` |  |
-| 7007-7054 | private | `void updateBatteryStatus(...)` |  |
-| 7056-7108 | public | `void showHiddenFilesMenu(...)` |  |
-| 7110-7112 | public | `void sortFiles(...)` |  |
-| 7114-7116 | package | `void sortZipEntries(...)` |  |
-| 7119-7119 | package | `void onImagePicked(...)` |  |
-| 7122-7122 | public | `static ImagePickCallback overlayImageCallback(...)` |  |
-| 7124-7126 | public | `void showFtpServerDialog(...)` |  |
-| 7128-7130 | public | `void showFtpClientDialog(...)` |  |
-| 7132-7134 | public | `void fetchFtpDirAndLoad(...)` |  |
-| 7136-7141 | private | `void loadFtpFolderInPane(...)` |  |
+| 2938-2983 | private | `void loadRemoteFolderUnchecked(...)` |  |
+| 2985-2989 | public | `long beginNetworkPaneLoad(...)` |  |
+| 2991-2993 | public | `boolean isNetworkPaneLoadCurrent(...)` |  |
+| 2995-3011 | public | `void bindFtpFolder(...)` |  |
+| 3014-3024 | package | `boolean samePlainFolderShown(...)` |  |
+| 3034-3041 | private | `File[] filterNotHidden(...)` | Background-safe first half of a plain-folder load: storage listing plus |
+| 3043-3047 | private | `boolean folderStillExists(...)` |  |
+| 3049-3058 | package | `File findNearestExistingParent(...)` |  |
+| 3060-3170 | package | `File[] listPlainFolder(...)` |  |
+| 3177-3236 | private | `void bindListedFolder(...)` | Main-thread second half of a plain-folder load: everything after the |
+| 3238-3241 | package | `void setPaneBuildType(...)` |  |
+| 3247-3252 | private | `static boolean isPlainLocalBuildFolder(...)` | Folder-type half of the plain-local guard (see isPlainLocalPaneShown). |
+| 3255-3262 | private | `boolean isPlainLocalPaneShown(...)` |  |
+| 3264-3273 | private | `void ensureBuildButtonViews(...)` |  |
+| 3275-3279 | package | `void updateBuildButtons(...)` |  |
+| 3281-3306 | package | `void ensureArchiveSaveButtonViews(...)` |  |
+| 3308-3313 | public | `void updateArchiveSaveButtons(...)` |  |
+| 3315-3336 | private | `void updateArchiveSaveButton(...)` |  |
+| 3338-3347 | private | `void onSaveArchiveButtonClicked(...)` |  |
+| 3349-3360 | private | `void onSaveArchiveButtonLongClicked(...)` |  |
+| 3366-3813 | private | `void showPendingArchiveChangesDialog(...)` | Archive dialog flow; body kept |
+| 3815-3823 | package | `String formatStagedOpLabel(...)` |  |
+| 3829-3848 | public | `void refreshPanesViewingArchive(...)` | Reloads whichever pane(s) are currently browsing {@code zipFile} (preserving subdir & scroll), |
+| 3850-3858 | private | `void runBypassingExitGuard(...)` |  |
+| 3860-3869 | private | `boolean isNestedDescendantOf(...)` |  |
+| 3872-3911 | private | `File dirtyArchiveIfLeaving(...)` |  |
+| 3913-3924 | public | `void guardPaneArchiveExit(...)` |  |
+| 3926-3948 | private | `void showUnsavedArchiveDialog(...)` |  |
+| 3950-3960 | package | `void guardAppExit(...)` |  |
+| 3962-3979 | package | `void persistDirtyPaneState(...)` |  |
+| 3981-3998 | private | `void updateBuildButton(...)` |  |
+| 4000-4023 | private | `void onBuildButtonClicked(...)` |  |
+| 4029-4063 | public | `static String detectDecompiledApkBuildType(...)` | Returns the matching {@link BuildOptions} type constant when {@code files} |
+| 4069-4096 | public | `static String detectDecompiledApkBuildType(...)` | Checks whether {@code folder} is a decompiled APK root without listing |
+| 4098-4114 | private | `static boolean hasDecompiledCodeDir(...)` |  |
+| 4119-4323 | public | `void showBuildApkDialog(...)` | Shows the Build Options dialog for a decompiled APK folder and builds/signs the output APK. |
+| 4326-4328 | public | `void compileResourceFolder(...)` |  |
+| 4331-4333 | public | `void compileSmaliFolder(...)` |  |
+| 4335-4369 | private | `void runFolderCompile(...)` |  |
+| 4372-4382 | private | `static TextInputLayout slotDropdown(...)` |  |
+| 4384-4386 | private | `static int indexOfValue(...)` |  |
+| 4388-4390 | public | `void loadZipFolderInPane(...)` |  |
+| 4396-4399 | public | `void loadZipFolderInPane(...)` | adapter is bound (e.g. scroll restore). Null to skip. |
+| 4401-4541 | package | `void loadZipFolderInPaneUnchecked(...)` |  |
+| 4544-4557 | package | `boolean sameZipFolderShown(...)` |  |
+| 4564-4665 | package | `ZipRead readZipFolder(...)` | Background-safe half of an archive listing: entry scan + filter. Works |
+| 4668-4706 | package | `void bindZipFolder(...)` |  |
+| 4708-4718 | package | `void clearArchivePasswordNotice(...)` |  |
+| 4720-4763 | private | `void maybeShowArchivePasswordNotice(...)` |  |
+| 4765-4770 | package | `void updatePaneEmptyState(...)` |  |
+| 4772-4774 | public | `void loadFolderInPane(...)` |  |
+| 4777-4780 | package | `void invalidatePaneLoad(...)` |  |
+| 4782-4787 | private | `void cancelPaneIconLoader(...)` |  |
+| 4796-4798 | public | `void loadFolderInPaneAsync(...)` | Cold-start / non-interactive plain-folder load: listing, filtering and |
+| 4800-4802 | public | `void loadFolderInPaneAsync(...)` |  |
+| 4808-4817 | public | `void loadFolderInPaneAsync(...)` | adapter is bound (e.g. scroll restore). Null to skip. |
+| 4819-4883 | package | `void loadFolderInPaneAsyncUnchecked(...)` |  |
+| 4891-4915 | package | `void runWhenIdle(...)` | Runs {@code r} on the main thread once the message queue goes idle |
+| 4917-4919 | package | `void runWhenIdle(...)` |  |
+| 4926-4932 | private | `static boolean canWriteNormally(...)` | True when the app uid itself can write to this directory. Read-only corners such as |
+| 4934-4950 | package | `void createLocalEntry(...)` |  |
+| 4952-4961 | private | `boolean mkdirViaRoot(...)` |  |
+| 4963-4974 | private | `boolean touchViaRoot(...)` |  |
+| 4977-5006 | package | `void showShizukuGuideOnce(...)` |  |
+| 5008-5016 | private | `void bindBottomLongPress(...)` |  |
+| 5018-5023 | private | `void applyBottomButtonEnabled(...)` |  |
+| 5025-5030 | package | `boolean showMsgOnLongPress(...)` |  |
+| 5035-5035 | private | `ImageView pluginToolbarButton(...)` |  |
+| 5045-5073 | package | `void setupPluginToolbarButton(...)` | Adds the native plugin-actions button to the top toolbar: metrics |
+| 5081-5101 | public | `void refreshPluginToolbarButton(...)` | Visibility refresh driven off the UI thread: discovery goes through the |
+| 5110-5129 | private | `void showToolbarActionsMenu(...)` | Native popup listing toolbar.actions hook entries. Order, hiding and |
+| 5131-5155 | private | `void presentToolbarActionsMenu(...)` |  |
+| 5158-5170 | private | `void dispatchHookEntry(...)` |  |
+| 5172-5179 | public | `void reloadCurrentFolder(...)` |  |
+| 5181-5184 | package | `void setupPullToRefresh(...)` |  |
+| 5190-5215 | public | `void refreshPane(...)` | Refreshes the given pane and automatically refreshes the other pane so both stay in sync. |
+| 5217-5217 | package | `long refreshGen1(...)` |  |
+| 5218-5218 | package | `long refreshGen2(...)` |  |
+| 5219-5219 | package | `boolean refreshFade1(...)` |  |
+| 5220-5220 | package | `boolean refreshFade2(...)` |  |
+| 5223-5231 | private | `void markRefreshLoad(...)` |  |
+| 5233-5233 | package | `String shownLocation1(...)` |  |
+| 5234-5234 | package | `String shownLocation2(...)` |  |
+| 5235-5235 | package | `Set<String> shownEntries1(...)` |  |
+| 5236-5236 | package | `Set<String> shownEntries2(...)` |  |
+| 5238-5263 | private | `boolean updateShownListing(...)` |  |
+| 5265-5296 | package | `void playPaneTransition(...)` |  |
+| 5298-5300 | public | `void reloadPane(...)` |  |
+| 5306-5309 | public | `void reloadPane(...)` | Reloads a pane and automatically reloads the other pane too, |
+| 5311-5311 | package | `boolean isSyncingOpposite(...)` |  |
+| 5313-5323 | package | `File unwrapLocalFolder(...)` |  |
+| 5325-5348 | private | `void reloadOnePane(...)` |  |
+| 5351-5364 | package | `int[] capturePaneScroll(...)` |  |
+| 5366-5387 | package | `void restorePaneScroll(...)` |  |
+| 5389-5405 | public | `boolean isSameLocationInPanes(...)` |  |
+| 5412-5420 | public | `boolean arePanesInSameFolder(...)` | Whether both panes sit in the same folder, resolving symlinks so that |
+| 5422-5422 | private | `final Map<String, int[]> folderScrollPositions1(...)` |  |
+| 5423-5423 | private | `final Map<String, int[]> folderScrollPositions2(...)` |  |
+| 5425-5448 | public | `void saveCurrentPaneScroll(...)` |  |
+| 5450-5457 | public | `int[] getSavedScrollForLocation(...)` |  |
+| 5459-5475 | public | `void highlightAndFocusItems(...)` |  |
+| 5477-5479 | public | `void highlightAndFocusItem(...)` |  |
+| 5481-5502 | package | `void focusFirstItem(...)` |  |
+| 5504-5510 | public | `void refreshPaneAfterChange(...)` |  |
+| 5512-5516 | public | `void flashPaneItem(...)` |  |
+| 5519-5537 | public | `boolean locateFileInPane(...)` |  |
+| 5540-5564 | public | `boolean locateZipEntryInPane(...)` |  |
+| 5566-5585 | private | `void highlightLocatedItemAfterBind(...)` |  |
+| 5587-5587 | package | `Set<String> greenNames1(...)` |  |
+| 5588-5588 | package | `Set<String> greenNames2(...)` |  |
+| 5590-5593 | public | `static final int COLOR_DIFF_ADDED(...)` |  |
+| 5595-5600 | public | `void setDiffColorsPane2(...)` |  |
+| 5602-5605 | public | `Integer getDiffColor(...)` |  |
+| 5607-5613 | public | `void clearDiffColors(...)` |  |
+| 5615-5670 | public | `void performFolderCompare(...)` |  |
+| 5672-5678 | public | `void markGreen(...)` |  |
+| 5680-5686 | public | `void unmarkGreen(...)` |  |
+| 5688-5714 | public | `void focusAndBlinkItem(...)` |  |
+| 5716-5723 | public | `boolean isGreen(...)` |  |
+| 5725-5734 | public | `void clearGreen(...)` |  |
+| 5736-5736 | package | `Map<String, ArchiveParent> archiveParents(...)` |  |
+| 5737-5743 | public | `void noteArchiveParent(...)` |  |
+| 5745-5752 | public | `ArchiveParent archiveParentOf(...)` |  |
+| 5762-5764 | public | `android.content.Context context(...)` |  |
+| 5767-5767 | public | `void ensureFridaBundle(...)` |  |
+| 5769-5769 | public | `void ensureFridaInject(...)` |  |
+| 5770-5770 | package | `public Context hostContext(...)` |  |
+| 5771-5771 | package | `public void feedback(...)` |  |
+| 5773-5773 | public | `void promptDecompileAction(...)` |  |
+| 5774-5774 | package | `public Handler mainHandler(...)` |  |
+| 5775-5775 | package | `public boolean uiAlive(...)` |  |
+| 5776-5776 | package | `public Resources rss(...)` |  |
+| 5777-5777 | package | `public void setImagePickCallback(...)` |  |
+| 5778-5778 | package | `public void showAntisplitDialog(...)` |  |
+| 5779-5779 | package | `public BookmarksAdapter createBookmarksAdapter(...)` |  |
+| 5780-5780 | package | `public void showBookmarkShortcutDialog(...)` |  |
+| 5781-5781 | package | `public <T extends View> T hostViewById(...)` |  |
+| 5782-5782 | package | `public MaterialAlertDialogBuilder hostDialogBuilder(...)` |  |
+| 5783-5783 | package | `public boolean openToolLauncher(...)` |  |
+| 5784-5784 | package | `public void pinToolShortcut(...)` |  |
+| 5785-5785 | package | `public void showMinimizedProcessesList(...)` |  |
+| 5786-5786 | package | `public void showMenuEditTip(...)` |  |
+| 5787-5787 | package | `public void showBookmarkShortcut(...)` |  |
+| 5788-5788 | package | `public void showArchivePasswords(...)` |  |
+| 5789-5789 | package | `public void ensurePluginTrusted(...)` |  |
+| 5790-5790 | package | `public void showRecycleBinDialog(...)` |  |
+| 5791-5791 | package | `public void closeRightMenuDrawer(...)` |  |
+| 5792-5792 | package | `public void swapPaneFolders(...)` |  |
+| 5793-5793 | package | `public void showBatchReplaceDialog(...)` |  |
+| 5794-5794 | package | `public void showAxmlBulkReplaceDialog(...)` |  |
+| 5795-5795 | package | `public Class<?> mainActivityClass(...)` |  |
+| 5796-5796 | package | `public android.view.View.OnClickListener showSignSettingsDialog(...)` |  |
+| 5797-5797 | package | `public androidx.appcompat.app.AppCompatActivity hostActivity(...)` |  |
+| 5798-5798 | package | `public int lastPaneSelected(...)` |  |
+| 5799-5799 | package | `public android.view.View.OnClickListener signSettingsDialogListener(...)` |  |
+| 5800-5800 | package | `public File pane1Folder(...)` |  |
+| 5801-5801 | package | `public File pane2Folder(...)` |  |
+| 5802-5802 | package | `public void showError(...)` |  |
+| 5803-5803 | package | `public io.github.abdu.ui.network.NetworkConnectionsDialog createConnectionsDialog(...)` |  |
+| 5804-5804 | package | `public ActivityResultLauncher<String> registerLocalNetworkPermission(...)` |  |
+| 5805-5805 | package | `public ActivityResultLauncher<String[]> registerPrivateKeyPicker(...)` |  |
+| 5808-5810 | public | `boolean isDrawableXmlEntry(...)` |  |
+| 5813-5815 | public | `android.content.Intent dexCompareIntentForFile(...)` |  |
+| 5818-5822 | public | `android.content.Intent nativeReIntentForFile(...)` |  |
+| 5825-5828 | public | `void showDrawablePreviewDialog(...)` |  |
+| 5831-5833 | public | `void showFlutterToolsDialog(...)` |  |
+| 5836-5839 | public | `String resolvePermissionShortComment(...)` |  |
+| 5842-5844 | public | `android.os.Handler uiHandler(...)` |  |
+| 5847-5849 | public | `int theme(...)` |  |
+| 5852-5854 | public | `File paneFolder(...)` |  |
+| 5856-5867 | package | `boolean isStagedArchive(...)` |  |
+| 5869-5871 | public | `void leaveArchive(...)` |  |
+| 5879-5885 | public | `void leaveArchive(...)` | Steps out of an archive that is currently open at its root. Nested archives |
+| 5887-5907 | private | `void leaveArchiveUnchecked(...)` |  |
+| 5909-5911 | public | `MainFilesArrayAdapter getCurrentFilesAdapter(...)` |  |
+| 5913-5915 | public | `RecyclerView paneView(...)` |  |
+| 5917-5921 | public | `MainFilesArrayAdapter paneFilesAdapter(...)` |  |
+| 5924-5927 | public | `void startSamePanePaste(...)` |  |
+| 5929-5938 | public | `void refreshAllPanes(...)` |  |
+| 5946-5985 | package | `void reloadPaneAsync(...)` | onResume/programmatic refresh without main-thread I/O: plain folders |
+| 5987-6027 | public | `void setCurrentFolder(...)` |  |
+| 6029-6043 | private | `void updateFolderCount(...)` |  |
+| 6045-6063 | private | `void navigatePathBreadcrumb(...)` |  |
+| 6065-6099 | public | `void setCurrentPane(...)` |  |
+| 6101-6106 | public | `void setSelectedPane(...)` |  |
+| 6109-6112 | public | `void setCurrentArchiveFolder(...)` |  |
+| 6114-6137 | public | `void setCurrentFolder(...)` |  |
+| 6139-6170 | package | `void checkPendingEditorResult(...)` |  |
+| 6173-6186 | protected | `void onNewIntent(...)` |  |
+| 6189-6382 | protected | `void onResume(...)` |  |
+| 6384-6394 | private | `static boolean isDirectlyReadableFile(...)` |  |
+| 6396-6406 | package | `void ensurePaneNotBlank(...)` |  |
+| 6408-6440 | package | `void openSharedArchiveInPane1(...)` |  |
+| 6442-6486 | package | `void openBookmarkShortcut(...)` |  |
+| 6494-6494 | private | `static boolean flowActive(...)` | Handles the first-run flow on fresh installs once storage permission is granted: |
+| 6495-6495 | private | `static WeakReference<MainActivity> activeActivity(...)` |  |
+| 6496-6496 | private | `static AlertDialog activeDialog(...)` |  |
+| 6498-6512 | public | `static void maybeRun(...)` |  |
+| 6514-6516 | public | `static boolean isFlowActive(...)` |  |
+| 6518-6523 | public | `static void onHostDestroyed(...)` |  |
+| 6525-6533 | private | `static void dismissActiveDialog(...)` |  |
+| 6535-6539 | private | `static void clearState(...)` |  |
+| 6541-6543 | private | `static boolean isAlive(...)` |  |
+| 6545-6548 | private | `static boolean isCurrentHostAlive(...)` |  |
+| 6550-6565 | private | `static void checkForBackupAndPrompt(...)` |  |
+| 6567-6586 | private | `static void showRestoreDialog(...)` |  |
+| 6588-6620 | private | `static void applyRestore(...)` |  |
+| 6623-6666 | protected | `void onDestroy(...)` |  |
+| 6668-6670 | public | `void showSearchDialog(...)` |  |
+| 6678-6681 | public | `void exitApp(...)` | Fully stops the app: aborts long-running work, stops every service it |
+| 6683-6786 | private | `void performExitApp(...)` |  |
+| 6789-6834 | package | `void showRecycleBinDialog(...)` |  |
+| 6836-6874 | private | `void showRecycleBinItemDialog(...)` |  |
+| 6876-6878 | public | `void showFindInFilesDialog(...)` |  |
+| 6880-6882 | public | `void showSettingsDialog(...)` |  |
+| 6885-6900 | public | `void refreshVisibleFileLists(...)` |  |
+| 6902-6904 | public | `void refreshBottomBar(...)` |  |
+| 6906-6924 | package | `void maybePromptLegacyBottomBarReset(...)` |  |
+| 6927-6932 | public | `void reloadPaneHighlight(...)` |  |
+| 6934-6937 | public | `boolean isNotHidden(...)` |  |
+| 6939-6941 | package | `boolean isNotHidden(...)` |  |
+| 6943-6945 | public | `void showSortDialog(...)` |  |
+| 6947-6949 | package | `void showEditHiddenFilesDialog(...)` |  |
+| 6952-6954 | public | `void refreshRightMenuDrawer(...)` |  |
+| 6957-6960 | public | `void refreshMinimizedProcessesUi(...)` |  |
+| 6962-6968 | private | `void startBatteryMonitor(...)` |  |
+| 6970-6974 | private | `void stopBatteryMonitor(...)` |  |
+| 6976-6999 | private | `int readBatteryCurrent(...)` |  |
+| 7001-7048 | private | `void updateBatteryStatus(...)` |  |
+| 7050-7102 | public | `void showHiddenFilesMenu(...)` |  |
+| 7104-7106 | public | `void sortFiles(...)` |  |
+| 7108-7110 | package | `void sortZipEntries(...)` |  |
+| 7113-7113 | package | `void onImagePicked(...)` |  |
+| 7116-7116 | public | `static ImagePickCallback overlayImageCallback(...)` |  |
+| 7118-7120 | public | `void showFtpServerDialog(...)` |  |
+| 7122-7124 | public | `void showFtpClientDialog(...)` |  |
+| 7126-7128 | public | `void fetchFtpDirAndLoad(...)` |  |
+| 7130-7135 | private | `void loadFtpFolderInPane(...)` |  |

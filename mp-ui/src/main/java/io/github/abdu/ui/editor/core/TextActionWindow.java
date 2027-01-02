@@ -850,24 +850,6 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 		return TextActionGoToHelper.resolveGoToTarget(capability, lineText, column, selectedText);
 	}
 	
-	private void onHandleStateChangedFinal(final CodeEditor codeEditor, HandleStateChangeEvent handleStateChangeEvent, Unsubscribe unsubscribe) {
-		if (handleStateChangeEvent.getEditor().getCursor().isSelected() || handleStateChangeEvent.getHandleType() != 0 || handleStateChangeEvent.isHeld()) {
-			return;
-		}
-		displayWindow();
-		codeEditor.postDelayedInLifecycle(new Runnable() {
-			@Override
-			public void run() {
-				if (!codeEditor.getEventHandler().shouldDrawInsertHandle() && !codeEditor.getCursor().isSelected()) {
-					TextActionWindow.this.dismiss();
-				} else if (codeEditor.getCursor().isSelected()) {
-				} else {
-					codeEditor.postDelayedInLifecycle(this, 100L);
-				}
-			}
-		}, 100L);
-	}
-	
 	
 	private void updateButtonStates() {
 		updatePasteButtonState();

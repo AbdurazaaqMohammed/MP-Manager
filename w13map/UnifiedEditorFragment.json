@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdu/ui/editor/core/UnifiedEditorFragment.java",
- "lines": 3995,
+ "lines": 3947,
  "members": [
   {
    "name": "TYPE_TEXT",
@@ -2123,437 +2123,413 @@
    "doc": ""
   },
   {
-   "name": "copySelection",
-   "mods": "",
-   "type": "private void",
-   "start": 3288,
-   "end": 3304,
-   "doc": ""
-  },
-  {
-   "name": "cutSelection",
-   "mods": "private",
-   "type": "void",
-   "start": 3306,
-   "end": 3323,
-   "doc": ""
-  },
-  {
-   "name": "pasteSelection",
-   "mods": "private",
-   "type": "void",
-   "start": 3325,
-   "end": 3334,
-   "doc": ""
-  },
-  {
    "name": "setClipboard",
    "mods": "",
    "type": "void",
-   "start": 3336,
-   "end": 3339,
+   "start": 3288,
+   "end": 3291,
    "doc": ""
   },
   {
    "name": "getClipboard",
    "mods": "",
    "type": "CharSequence",
-   "start": 3341,
-   "end": 3346,
+   "start": 3293,
+   "end": 3298,
    "doc": ""
   },
   {
    "name": "navigateTo",
    "mods": "",
    "type": "public void",
-   "start": 3348,
-   "end": 3348,
+   "start": 3300,
+   "end": 3300,
    "doc": ""
   },
   {
    "name": "navigateToLine",
    "mods": "public",
    "type": "void",
-   "start": 3351,
-   "end": 3353,
+   "start": 3303,
+   "end": 3305,
    "doc": ""
   },
   {
    "name": "navigateTo",
    "mods": "public",
    "type": "void",
-   "start": 3355,
-   "end": 3357,
+   "start": 3307,
+   "end": 3309,
    "doc": ""
   },
   {
    "name": "navigateTo",
    "mods": "private",
    "type": "void",
-   "start": 3359,
-   "end": 3397,
+   "start": 3311,
+   "end": 3349,
    "doc": ""
   },
   {
    "name": "scrollSelectionIntoView",
    "mods": "private",
    "type": "void",
-   "start": 3399,
-   "end": 3401,
+   "start": 3351,
+   "end": 3353,
    "doc": ""
   },
   {
    "name": "scrollSelectionIntoView",
    "mods": "private",
    "type": "void",
-   "start": 3416,
-   "end": 3450,
+   "start": 3368,
+   "end": 3402,
    "doc": "Makes sure the selection ends up on screen, with the SAME animated scroll"
   },
   {
    "name": "showMethodFieldList",
    "mods": "public",
    "type": "void",
-   "start": 3452,
-   "end": 3458,
+   "start": 3404,
+   "end": 3410,
    "doc": ""
   },
   {
    "name": "extractMethodFieldInfo",
    "mods": "public",
    "type": "void",
-   "start": 3460,
-   "end": 3463,
+   "start": 3412,
+   "end": 3415,
    "doc": ""
   },
   {
    "name": "_updateEditorLineNumber",
    "mods": "public",
    "type": "void",
-   "start": 3466,
-   "end": 3474,
+   "start": 3418,
+   "end": 3426,
    "doc": ""
   },
   {
    "name": "smali2java",
    "mods": "public",
    "type": "void",
-   "start": 3476,
-   "end": 3481,
+   "start": 3428,
+   "end": 3433,
    "doc": ""
   },
   {
    "name": "showInstructionsQuery",
    "mods": "public",
    "type": "void",
-   "start": 3483,
-   "end": 3490,
+   "start": 3435,
+   "end": 3442,
    "doc": ""
   },
   {
    "name": "currentClassName",
    "mods": "",
    "type": "private final String",
-   "start": 3493,
-   "end": 3493,
+   "start": 3445,
+   "end": 3445,
    "doc": ""
   },
   {
    "name": "TextActionCallback",
    "mods": "",
    "type": "",
-   "start": 3494,
-   "end": 3494,
+   "start": 3446,
+   "end": 3446,
    "doc": ""
   },
   {
    "name": "getGoToCapability",
    "mods": "",
    "type": "public io.github.abdu.ui.editor.core.TextActionGoToHelper.GoToCapability",
-   "start": 3497,
-   "end": 3505,
+   "start": 3449,
+   "end": 3457,
    "doc": ""
   },
   {
    "name": "onClickGoTo",
    "mods": "",
    "type": "public void",
-   "start": 3508,
-   "end": 3523,
+   "start": 3460,
+   "end": 3475,
    "doc": ""
   },
   {
    "name": "notifyGoToDexOnly",
    "mods": "",
    "type": "private void",
-   "start": 3526,
-   "end": 3530,
+   "start": 3478,
+   "end": 3482,
    "doc": ""
   },
   {
    "name": "handleTraceStringClick",
    "mods": "",
    "type": "private void",
-   "start": 3532,
-   "end": 3607,
+   "start": 3484,
+   "end": 3559,
    "doc": ""
   },
   {
    "name": "onClickTranslate",
    "mods": "",
    "type": "public void",
-   "start": 3610,
-   "end": 3631,
+   "start": 3562,
+   "end": 3583,
    "doc": ""
   },
   {
    "name": "onLongClickTranslate",
    "mods": "",
    "type": "public void",
-   "start": 3634,
-   "end": 3634,
+   "start": 3586,
+   "end": 3586,
    "doc": ""
   },
   {
    "name": "extractProto",
    "mods": "private",
    "type": "static String",
-   "start": 3637,
-   "end": 3641,
+   "start": 3589,
+   "end": 3593,
    "doc": ""
   },
   {
    "name": "showLabelsCompletion",
    "mods": "private",
    "type": "void",
-   "start": 3643,
-   "end": 3659,
+   "start": 3595,
+   "end": 3611,
    "doc": ""
   },
   {
    "name": "translationServicesOverrideForTest",
    "mods": "static",
    "type": "Supplier<List<ResolveInfo>>",
-   "start": 3663,
-   "end": 3663,
+   "start": 3615,
+   "end": 3615,
    "doc": ""
   },
   {
    "name": "queryTranslationServices",
    "mods": "private",
    "type": "List<ResolveInfo>",
-   "start": 3665,
-   "end": 3674,
+   "start": 3617,
+   "end": 3626,
    "doc": ""
   },
   {
    "name": "showAvailableTranslationDlg",
    "mods": "private",
    "type": "void",
-   "start": 3676,
-   "end": 3711,
+   "start": 3628,
+   "end": 3663,
    "doc": ""
   },
   {
    "name": "clearCache",
    "mods": "public",
    "type": "static void",
-   "start": 3713,
-   "end": 3716,
+   "start": 3665,
+   "end": 3668,
    "doc": ""
   },
   {
    "name": "getSmaliInstructions",
    "mods": "private",
    "type": "static synchronized String[]",
-   "start": 3718,
-   "end": 3723,
+   "start": 3670,
+   "end": 3675,
    "doc": ""
   },
   {
    "name": "ensureLanguageInitialized",
    "mods": "public",
    "type": "static synchronized void",
-   "start": 3725,
-   "end": 3743,
+   "start": 3677,
+   "end": 3695,
    "doc": ""
   },
   {
    "name": "currentEditorThemeName",
    "mods": "private",
    "type": "static String",
-   "start": 3745,
-   "end": 3758,
+   "start": 3697,
+   "end": 3710,
    "doc": ""
   },
   {
    "name": "initTMStatic",
    "mods": "private",
    "type": "static void",
-   "start": 3760,
-   "end": 3766,
+   "start": 3712,
+   "end": 3718,
    "doc": ""
   },
   {
    "name": "dismissEditorWindow",
    "mods": "public",
    "type": "static void",
-   "start": 3768,
-   "end": 3773,
+   "start": 3720,
+   "end": 3725,
    "doc": ""
   },
   {
    "name": "getCurrentLineSmaliInstruction",
    "mods": "public",
    "type": "String",
-   "start": 3775,
-   "end": 3791,
+   "start": 3727,
+   "end": 3743,
    "doc": ""
   },
   {
    "name": "fragmentRef",
    "mods": "",
    "type": "private final WeakReference<UnifiedEditorFragment>",
-   "start": 3794,
-   "end": 3794,
+   "start": 3746,
+   "end": 3746,
    "doc": ""
   },
   {
    "name": "target",
    "mods": "",
    "type": "private final String",
-   "start": 3795,
-   "end": 3795,
+   "start": 3747,
+   "end": 3747,
    "doc": ""
   },
   {
    "name": "text",
    "mods": "",
    "type": "private final Content",
-   "start": 3796,
-   "end": 3796,
+   "start": 3748,
+   "end": 3748,
    "doc": ""
   },
   {
    "name": "mainHandler",
    "mods": "",
    "type": "private final Handler",
-   "start": 3797,
-   "end": 3797,
+   "start": 3749,
+   "end": 3749,
    "doc": ""
   },
   {
    "name": "ExtractMethodFieldInfoTask",
    "mods": "",
    "type": "",
-   "start": 3799,
-   "end": 3803,
+   "start": 3751,
+   "end": 3755,
    "doc": ""
   },
   {
    "name": "execute",
    "mods": "",
    "type": "void",
-   "start": 3805,
-   "end": 3810,
+   "start": 3757,
+   "end": 3762,
    "doc": ""
   },
   {
    "name": "doInBackground",
    "mods": "",
    "type": "protected TextLocation",
-   "start": 3812,
-   "end": 3817,
+   "start": 3764,
+   "end": 3769,
    "doc": ""
   },
   {
    "name": "onPostExecute",
    "mods": "",
    "type": "protected void",
-   "start": 3819,
-   "end": 3831,
+   "start": 3771,
+   "end": 3783,
    "doc": ""
   },
   {
    "name": "findMethodLocation",
    "mods": "",
    "type": "private TextLocation",
-   "start": 3833,
-   "end": 3847,
+   "start": 3785,
+   "end": 3799,
    "doc": ""
   },
   {
    "name": "findFieldLocation",
    "mods": "",
    "type": "private TextLocation",
-   "start": 3849,
-   "end": 3859,
+   "start": 3801,
+   "end": 3811,
    "doc": ""
   },
   {
    "name": "performFindAndReplace",
    "mods": "public",
    "type": "static void",
-   "start": 3866,
-   "end": 3943,
+   "start": 3818,
+   "end": 3895,
    "doc": "Static UI helper methods extracted from {@link UnifiedEditorFragment}."
   },
   {
    "name": "showCharsetDialog",
    "mods": "public",
    "type": "static void",
-   "start": 3945,
-   "end": 3968,
+   "start": 3897,
+   "end": 3920,
    "doc": ""
   },
   {
    "name": "applyFontToListRows",
    "mods": "public",
    "type": "static void",
-   "start": 3970,
-   "end": 3974,
+   "start": 3922,
+   "end": 3926,
    "doc": ""
   },
   {
    "name": "applyAppFontToTextViews",
    "mods": "public",
    "type": "static void",
-   "start": 3976,
-   "end": 3985,
+   "start": 3928,
+   "end": 3937,
    "doc": ""
   },
   {
    "name": "lineNumber",
    "mods": "",
    "type": "final int",
-   "start": 3988,
-   "end": 3988,
+   "start": 3940,
+   "end": 3940,
    "doc": ""
   },
   {
    "name": "startColumn",
    "mods": "",
    "type": "final int",
-   "start": 3989,
-   "end": 3989,
+   "start": 3941,
+   "end": 3941,
    "doc": ""
   },
   {
    "name": "endColumn",
    "mods": "",
    "type": "final int",
-   "start": 3990,
-   "end": 3990,
+   "start": 3942,
+   "end": 3942,
    "doc": ""
   },
   {
    "name": "TextLocation",
    "mods": "",
    "type": "",
-   "start": 3991,
-   "end": 3993,
+   "start": 3943,
+   "end": 3945,
    "doc": ""
   }
  ],
- "sha": "4debc3627a11"
+ "sha": "843ccd017ee3"
 }

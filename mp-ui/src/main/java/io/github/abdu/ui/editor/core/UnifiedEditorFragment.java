@@ -3285,54 +3285,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
-        private void copySelection() {
-        Cursor cursor = editor.getCursor();
-        if (cursor.isSelected()) {
-            Content text = editor.getText();
-            StringBuilder sb = new StringBuilder();
-            int startLine = cursor.getLeftLine(), startCol = cursor.getLeftColumn();
-            int endLine = cursor.getRightLine(), endCol = cursor.getRightColumn();
-            for (int i = startLine; i <= endLine; i++) {
-                String lineStr = text.getLineString(i);
-                if (startLine == endLine) sb.append(lineStr.substring(startCol, endCol));
-                else if (i == startLine) sb.append(lineStr.substring(startCol)).append('\n');
-                else if (i == endLine) sb.append(lineStr.substring(0, endCol));
-                else sb.append(lineStr).append('\n');
-            }
-            setClipboard(sb);
-        }
-    }
-
-    private void cutSelection() {
-        Cursor cursor = editor.getCursor();
-        if (cursor.isSelected()) {
-            Content text = editor.getText();
-            StringBuilder sb = new StringBuilder();
-            int startLine = cursor.getLeftLine(), startCol = cursor.getLeftColumn();
-            int endLine = cursor.getRightLine(), endCol = cursor.getRightColumn();
-            for (int i = startLine; i <= endLine; i++) {
-                String lineStr = text.getLineString(i);
-                if (startLine == endLine) sb.append(lineStr.substring(startCol, endCol));
-                else if (i == startLine) sb.append(lineStr.substring(startCol)).append('\n');
-                else if (i == endLine) sb.append(lineStr.substring(0, endCol));
-                else sb.append(lineStr).append('\n');
-            }
-            setClipboard(sb);
-            text.delete(startLine, startCol, endLine, endCol);
-        }
-    }
-
-    private void pasteSelection() {
-        CharSequence clip = getClipboard();
-        if (clip != null) {
-            Cursor cursor = editor.getCursor();
-            Content text = editor.getText();
-            if (cursor.isSelected())
-                text.replace(cursor.getLeftLine(), cursor.getLeftColumn(), cursor.getRightLine(), cursor.getRightColumn(), clip);
-            else text.insert(cursor.getLeftLine(), cursor.getLeftColumn(), clip);
-        }
-    }
-
     void setClipboard(CharSequence text) {
         ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
         clipboard.setPrimaryClip(ClipData.newPlainText("editor_text", text));

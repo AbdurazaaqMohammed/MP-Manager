@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdu/ui/main/FileOperationsHelper.java",
- "lines": 2696,
+ "lines": 2692,
  "members": [
   {
    "name": "UPDATE_MODE_REPLACE_ALL",
@@ -235,138 +235,138 @@
    "doc": ""
   },
   {
-   "name": "measureItems",
-   "mods": "private",
-   "type": "FileUtils.Measure",
-   "start": 269,
-   "end": 271,
-   "doc": ""
-  },
-  {
    "name": "cachedMeasure",
    "mods": "private",
    "type": "FileUtils.Measure",
-   "start": 274,
-   "end": 279,
+   "start": 270,
+   "end": 275,
    "doc": ""
   },
   {
    "name": "measureInfo",
    "mods": "",
    "type": "TransferMeasureHelper.MeasureInfo",
-   "start": 290,
-   "end": 296,
+   "start": 286,
+   "end": 292,
    "doc": "File and byte totals for {@code items}, computed at most once per list"
   },
   {
    "name": "computeMeasure",
    "mods": "private",
    "type": "TransferMeasureHelper.MeasureInfo",
-   "start": 298,
-   "end": 343,
+   "start": 294,
+   "end": 339,
    "doc": ""
   },
   {
    "name": "shellProgress",
    "mods": "",
    "type": "ShellProgress.Listener",
-   "start": 354,
-   "end": 408,
+   "start": 350,
+   "end": 404,
    "doc": "Bridges {@link ShellProgress} counters from a single elevated shell process"
   },
   {
    "name": "newPoller",
    "mods": "",
    "type": "DestSizePoller",
-   "start": 414,
-   "end": 422,
+   "start": 410,
+   "end": 418,
    "doc": "Starts a sampler for the item currently being written, so one large file"
   },
   {
    "name": "copyItemsAsync",
    "mods": "public",
    "type": "void",
-   "start": 424,
-   "end": 426,
+   "start": 420,
+   "end": 422,
    "doc": ""
   },
   {
    "name": "copyItemsToFolder",
    "mods": "public",
    "type": "void",
-   "start": 429,
-   "end": 432,
+   "start": 425,
+   "end": 428,
    "doc": ""
   },
   {
    "name": "moveItemsToFolder",
    "mods": "public",
    "type": "void",
-   "start": 435,
-   "end": 438,
+   "start": 431,
+   "end": 434,
    "doc": ""
   },
   {
    "name": "copyAsync",
    "mods": "public",
    "type": "void",
-   "start": 440,
-   "end": 443,
+   "start": 436,
+   "end": 439,
    "doc": ""
   },
   {
    "name": "moveAsync",
    "mods": "public",
    "type": "void",
-   "start": 445,
-   "end": 449,
+   "start": 441,
+   "end": 445,
    "doc": ""
   },
   {
    "name": "copy",
    "mods": "public",
    "type": "void",
-   "start": 451,
-   "end": 457,
+   "start": 447,
+   "end": 453,
    "doc": ""
   },
   {
    "name": "copyMultiple",
    "mods": "public",
    "type": "void",
-   "start": 459,
-   "end": 465,
+   "start": 455,
+   "end": 461,
    "doc": ""
   },
   {
    "name": "move",
    "mods": "public",
    "type": "void",
-   "start": 467,
-   "end": 491,
+   "start": 463,
+   "end": 487,
    "doc": ""
   },
   {
    "name": "moveZipEntryWithSigning",
    "mods": "public",
    "type": "void",
-   "start": 493,
-   "end": 533,
+   "start": 489,
+   "end": 529,
    "doc": ""
   },
   {
    "name": "collectPlanTargets",
    "mods": "private",
    "type": "static List<String>",
-   "start": 535,
-   "end": 548,
+   "start": 531,
+   "end": 544,
    "doc": ""
   },
   {
    "name": "confirmMoveSources",
    "mods": "private",
    "type": "boolean",
-   "start": 550,
+   "start": 546,
+   "end": 556,
+   "doc": ""
+  },
+  {
+   "name": "moveToDestination",
+   "mods": "",
+   "type": "boolean",
+   "start": 558,
    "end": 560,
    "doc": ""
   },
@@ -375,70 +375,70 @@
    "mods": "",
    "type": "boolean",
    "start": 562,
-   "end": 564,
-   "doc": ""
-  },
-  {
-   "name": "moveToDestination",
-   "mods": "",
-   "type": "boolean",
-   "start": 566,
-   "end": 832,
+   "end": 828,
    "doc": ""
   },
   {
    "name": "clearReplacedDestination",
    "mods": "private",
    "type": "void",
-   "start": 839,
-   "end": 857,
+   "start": 835,
+   "end": 853,
    "doc": "Removes whatever already sits at the planned destination, so \"replace\""
   },
   {
    "name": "copySize",
    "mods": "private",
    "type": "static long",
-   "start": 859,
-   "end": 865,
+   "start": 855,
+   "end": 861,
    "doc": ""
   },
   {
    "name": "deleteRecursive",
    "mods": "private",
    "type": "static void",
-   "start": 867,
-   "end": 873,
+   "start": 863,
+   "end": 869,
    "doc": ""
   },
   {
    "name": "getUnusedDest",
    "mods": "",
    "type": "File",
-   "start": 875,
-   "end": 893,
+   "start": 871,
+   "end": 889,
    "doc": ""
   },
   {
    "name": "dirHasEntry",
    "mods": "",
    "type": "boolean",
-   "start": 900,
-   "end": 941,
+   "start": 896,
+   "end": 937,
    "doc": "Existence test inside one folder, backed by a single directory listing."
   },
   {
    "name": "clearDirListingCache",
    "mods": "",
    "type": "void",
-   "start": 943,
-   "end": 945,
+   "start": 939,
+   "end": 941,
    "doc": ""
   },
   {
    "name": "syncDirTimes",
    "mods": "private",
    "type": "void",
-   "start": 947,
+   "start": 943,
+   "end": 956,
+   "doc": ""
+  },
+  {
+   "name": "copyToDestination",
+   "mods": "",
+   "type": "boolean",
+   "start": 958,
    "end": 960,
    "doc": ""
   },
@@ -447,166 +447,166 @@
    "mods": "",
    "type": "boolean",
    "start": 962,
-   "end": 964,
-   "doc": ""
-  },
-  {
-   "name": "copyToDestination",
-   "mods": "",
-   "type": "boolean",
-   "start": 966,
-   "end": 992,
+   "end": 988,
    "doc": ""
   },
   {
    "name": "isArchivePaneTarget",
    "mods": "",
    "type": "boolean",
-   "start": 1001,
-   "end": 1007,
+   "start": 997,
+   "end": 1003,
    "doc": "True when {@code destinationFolder} is the archive the other pane is"
   },
   {
    "name": "transferIntoSafPane",
    "mods": "",
    "type": "boolean",
-   "start": 1020,
-   "end": 1069,
+   "start": 1016,
+   "end": 1065,
    "doc": "Copies (or moves) the selection into a provider-backed pane."
   },
   {
    "name": "transferFromSafPane",
    "mods": "",
    "type": "boolean",
-   "start": 1080,
-   "end": 1180,
+   "start": 1076,
+   "end": 1176,
    "doc": "Copies (or moves) provider documents out to the other pane. The plain"
   },
   {
    "name": "copyToRegularFolder",
    "mods": "",
    "type": "boolean",
-   "start": 1182,
-   "end": 1342,
+   "start": 1178,
+   "end": 1338,
    "doc": ""
   },
   {
    "name": "transferListener",
    "mods": "",
    "type": "FileUtils.TransferListener",
-   "start": 1345,
-   "end": 1348,
+   "start": 1341,
+   "end": 1344,
    "doc": ""
   },
   {
    "name": "transferControl",
    "mods": "",
    "type": "TransferControl",
-   "start": 1354,
-   "end": 1357,
+   "start": 1350,
+   "end": 1353,
    "doc": "The pause / cancel token of the live dialog, or null when there is no"
   },
   {
    "name": "checkpointTransfer",
    "mods": "",
    "type": "void",
-   "start": 1364,
-   "end": 1367,
+   "start": 1360,
+   "end": 1363,
    "doc": "Safe point between two items of the plain (non-batch) loops. Without it a"
   },
   {
    "name": "sizeOf",
    "mods": "private",
    "type": "static long",
-   "start": 1369,
-   "end": 1376,
+   "start": 1365,
+   "end": 1372,
    "doc": ""
   },
   {
    "name": "bytesOf",
    "mods": "private",
    "type": "static long",
-   "start": 1378,
-   "end": 1384,
+   "start": 1374,
+   "end": 1380,
    "doc": ""
   },
   {
    "name": "planCopies",
    "mods": "",
    "type": "Map<Object, File>",
-   "start": 1394,
-   "end": 1397,
+   "start": 1390,
+   "end": 1393,
    "doc": "Works out where every item should land before anything is written, so all"
   },
   {
    "name": "planMoves",
    "mods": "",
    "type": "Map<Object, File>",
-   "start": 1403,
-   "end": 1406,
+   "start": 1399,
+   "end": 1402,
    "doc": "Same conflict handling as {@link #planCopies} for moves, so a move offers"
   },
   {
    "name": "planTransfers",
    "mods": "",
    "type": "Map<Object, File>",
-   "start": 1408,
-   "end": 1462,
+   "start": 1404,
+   "end": 1458,
    "doc": ""
   },
   {
    "name": "transferLabel",
    "mods": "private",
    "type": "String",
-   "start": 1464,
-   "end": 1467,
+   "start": 1460,
+   "end": 1463,
    "doc": ""
   },
   {
    "name": "resolveDestination",
    "mods": "private",
    "type": "File",
-   "start": 1469,
-   "end": 1483,
+   "start": 1465,
+   "end": 1479,
    "doc": ""
   },
   {
    "name": "describeConflict",
    "mods": "private",
    "type": "CopyConflictDialog.Conflict",
-   "start": 1485,
-   "end": 1508,
+   "start": 1481,
+   "end": 1504,
    "doc": ""
   },
   {
    "name": "describeZipConflict",
    "mods": "private",
    "type": "CopyConflictDialog.Conflict",
-   "start": 1510,
-   "end": 1533,
+   "start": 1506,
+   "end": 1529,
    "doc": ""
   },
   {
    "name": "candidateExists",
    "mods": "private",
    "type": "boolean",
-   "start": 1535,
-   "end": 1547,
+   "start": 1531,
+   "end": 1543,
    "doc": ""
   },
   {
    "name": "existsAt",
    "mods": "private",
    "type": "boolean",
-   "start": 1550,
-   "end": 1553,
+   "start": 1546,
+   "end": 1549,
    "doc": ""
   },
   {
    "name": "isSameDirectory",
    "mods": "private",
    "type": "boolean",
-   "start": 1555,
+   "start": 1551,
+   "end": 1559,
+   "doc": ""
+  },
+  {
+   "name": "getDuplicateName",
+   "mods": "private",
+   "type": "String",
+   "start": 1561,
    "end": 1563,
    "doc": ""
   },
@@ -615,142 +615,142 @@
    "mods": "private",
    "type": "String",
    "start": 1565,
-   "end": 1567,
-   "doc": ""
-  },
-  {
-   "name": "getDuplicateName",
-   "mods": "private",
-   "type": "String",
-   "start": 1569,
-   "end": 1581,
+   "end": 1577,
    "doc": ""
   },
   {
    "name": "conflictStyle",
    "mods": "",
    "type": "FileUtils.ConflictStyle",
-   "start": 1584,
-   "end": 1589,
+   "start": 1580,
+   "end": 1585,
    "doc": ""
   },
   {
    "name": "uiPrefs",
    "mods": "static",
    "type": "UiPrefsPort",
-   "start": 1591,
-   "end": 1593,
+   "start": 1587,
+   "end": 1589,
    "doc": ""
   },
   {
    "name": "copyToZip",
    "mods": "public",
    "type": "boolean",
-   "start": 1595,
-   "end": 1597,
+   "start": 1591,
+   "end": 1593,
    "doc": ""
   },
   {
    "name": "copyToZip",
    "mods": "private",
    "type": "boolean",
-   "start": 1599,
-   "end": 1734,
+   "start": 1595,
+   "end": 1730,
    "doc": ""
   },
   {
    "name": "stageItemsIntoZipSession",
    "mods": "",
    "type": "boolean",
-   "start": 1736,
-   "end": 1913,
+   "start": 1732,
+   "end": 1909,
    "doc": ""
   },
   {
    "name": "stagePlainItemRecursive",
    "mods": "",
    "type": "void",
-   "start": 1915,
-   "end": 1944,
+   "start": 1911,
+   "end": 1940,
    "doc": ""
   },
   {
    "name": "shouldStageAdd",
    "mods": "",
    "type": "boolean",
-   "start": 1946,
-   "end": 1963,
+   "start": 1942,
+   "end": 1959,
    "doc": ""
   },
   {
    "name": "requireZipSigner",
    "mods": "private",
    "type": "SignWrapper",
-   "start": 1965,
-   "end": 1986,
+   "start": 1961,
+   "end": 1982,
    "doc": ""
   },
   {
    "name": "performAddToZip",
    "mods": "private",
    "type": "void",
-   "start": 1988,
-   "end": 2144,
+   "start": 1984,
+   "end": 2140,
    "doc": ""
   },
   {
    "name": "hasRawDescendant",
    "mods": "private",
    "type": "static boolean",
-   "start": 2147,
-   "end": 2154,
+   "start": 2143,
+   "end": 2150,
    "doc": ""
   },
   {
    "name": "normalizeEntryPath",
    "mods": "private",
    "type": "static String",
-   "start": 2156,
-   "end": 2161,
+   "start": 2152,
+   "end": 2157,
    "doc": ""
   },
   {
    "name": "addEmptyFolders",
    "mods": "private",
    "type": "static void",
-   "start": 2164,
-   "end": 2186,
+   "start": 2160,
+   "end": 2182,
    "doc": ""
   },
   {
    "name": "shouldAdd",
    "mods": "private",
    "type": "boolean",
-   "start": 2188,
-   "end": 2207,
+   "start": 2184,
+   "end": 2203,
    "doc": ""
   },
   {
    "name": "markExistingForRemoval",
    "mods": "private",
    "type": "void",
-   "start": 2209,
-   "end": 2212,
+   "start": 2205,
+   "end": 2208,
    "doc": ""
   },
   {
    "name": "summarizeItems",
    "mods": "private",
    "type": "String",
-   "start": 2214,
-   "end": 2224,
+   "start": 2210,
+   "end": 2220,
    "doc": ""
   },
   {
    "name": "copyFromZip",
    "mods": "",
    "type": "boolean",
-   "start": 2226,
+   "start": 2222,
+   "end": 2253,
+   "doc": ""
+  },
+  {
+   "name": "extractZipEntry",
+   "mods": "public",
+   "type": "void",
+   "start": 2255,
    "end": 2257,
    "doc": ""
   },
@@ -759,14 +759,14 @@
    "mods": "public",
    "type": "void",
    "start": 2259,
-   "end": 2261,
+   "end": 2374,
    "doc": ""
   },
   {
-   "name": "extractZipEntry",
+   "name": "deleteZipEntry",
    "mods": "public",
    "type": "void",
-   "start": 2263,
+   "start": 2376,
    "end": 2378,
    "doc": ""
   },
@@ -774,50 +774,42 @@
    "name": "deleteZipEntry",
    "mods": "public",
    "type": "void",
-   "start": 2380,
-   "end": 2382,
-   "doc": ""
-  },
-  {
-   "name": "deleteZipEntry",
-   "mods": "public",
-   "type": "void",
-   "start": 2387,
-   "end": 2452,
+   "start": 2383,
+   "end": 2448,
    "doc": "Confirmation, prompt and progress dialogs for archive entry delete and extract."
   },
   {
    "name": "createArchiveEntry",
    "mods": "public",
    "type": "void",
-   "start": 2460,
-   "end": 2503,
+   "start": 2456,
+   "end": 2499,
    "doc": "Creates an empty file or folder inside the zip-family archive the pane is"
   },
   {
    "name": "extractArchive",
    "mods": "public",
    "type": "void",
-   "start": 2505,
-   "end": 2649,
+   "start": 2501,
+   "end": 2645,
    "doc": ""
   },
   {
    "name": "archiveEntryCount",
    "mods": "static",
    "type": "int",
-   "start": 2652,
-   "end": 2667,
+   "start": 2648,
+   "end": 2663,
    "doc": ""
   },
   {
    "name": "archiveUncompressedSize",
    "mods": "static",
    "type": "long",
-   "start": 2675,
-   "end": 2694,
+   "start": 2671,
+   "end": 2690,
    "doc": "Total uncompressed size the extraction will write, so the dialog can show"
   }
  ],
- "sha": "1d8584a806da"
+ "sha": "f9b97924ee99"
 }

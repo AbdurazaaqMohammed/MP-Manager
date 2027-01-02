@@ -604,7 +604,6 @@ final class TranslationEntriesUiHelper {
 
     /**
      * Background snapshot, encode, file/SAF export, and import I/O helpers
-     * merged from TranslationEntriesIoHelper.
      */
 
     static List<TranslationEntriesCodec.Entry> snapshotAllEntries(

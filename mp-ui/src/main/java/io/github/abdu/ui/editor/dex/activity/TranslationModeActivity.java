@@ -2108,9 +2108,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     // ------------------------------------------------------------------
-    // dialog builders and shared dialog chrome (merged from
-    // TranslationModeActivityMergeHelper, TranslationModeActivityMergeHelperNav
-    // and TranslationModeActivityMergeHelperService)
+    // dialog builders and shared dialog chrome
     // ------------------------------------------------------------------
 
     public interface TranslateSingleAction {

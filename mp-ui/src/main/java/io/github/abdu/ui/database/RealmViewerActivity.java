@@ -1110,7 +1110,4 @@ public class RealmViewerActivity extends BaseActivity {
         return DbViewerShared.wrap();
     }
 
-    private LinearLayout.LayoutParams matchWrap() {
-        return new LinearLayout.LayoutParams(match(), wrap());
-    }
 }

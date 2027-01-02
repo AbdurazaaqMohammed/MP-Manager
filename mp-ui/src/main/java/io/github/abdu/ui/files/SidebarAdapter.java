@@ -343,11 +343,6 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         return group == null ? new ArrayList<>() : new ArrayList<>(group);
     }
 
-    private int indexOf(SidebarEntry entry) {
-        for (int i = 0; i < entries.size(); i++) if (entries.get(i) == entry) return i;
-        return -1;
-    }
-
     @Override
     public int getItemViewType(int position) {
         SidebarEntry entry = getEntry(position);

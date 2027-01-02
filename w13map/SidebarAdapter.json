@@ -1,6 +1,6 @@
 {
  "file": "mp-ui/src/main/java/io/github/abdu/ui/files/SidebarAdapter.java",
- "lines": 497,
+ "lines": 492,
  "members": [
   {
    "name": "SidebarEntry",
@@ -531,103 +531,135 @@
    "doc": ""
   },
   {
-   "name": "indexOf",
-   "mods": "private",
-   "type": "int",
-   "start": 346,
-   "end": 349,
-   "doc": ""
-  },
-  {
    "name": "getItemViewType",
    "mods": "public",
    "type": "int",
-   "start": 352,
-   "end": 358,
+   "start": 347,
+   "end": 353,
    "doc": ""
   },
   {
    "name": "onCreateViewHolder",
    "mods": "public",
    "type": "ViewHolder",
-   "start": 362,
-   "end": 371,
+   "start": 357,
+   "end": 366,
    "doc": ""
   },
   {
    "name": "setMarqueeActive",
    "mods": "public",
    "type": "void",
-   "start": 373,
-   "end": 384,
+   "start": 368,
+   "end": 379,
    "doc": ""
   },
   {
    "name": "applyMarquee",
    "mods": "private",
    "type": "static void",
-   "start": 386,
-   "end": 390,
+   "start": 381,
+   "end": 385,
    "doc": ""
   },
   {
    "name": "onViewAttachedToWindow",
    "mods": "public",
    "type": "void",
-   "start": 393,
-   "end": 396,
+   "start": 388,
+   "end": 391,
    "doc": ""
   },
   {
    "name": "postAttachMarquee",
    "mods": "static",
    "type": "<VH extends RecyclerView.ViewHolder> void",
-   "start": 398,
-   "end": 409,
+   "start": 393,
+   "end": 404,
    "doc": ""
   },
   {
    "name": "onViewDetachedFromWindow",
    "mods": "public",
    "type": "void",
-   "start": 412,
-   "end": 415,
+   "start": 407,
+   "end": 410,
    "doc": ""
   },
   {
    "name": "onViewRecycled",
    "mods": "public",
    "type": "void",
-   "start": 418,
-   "end": 421,
+   "start": 413,
+   "end": 416,
    "doc": ""
   },
   {
    "name": "onBindViewHolder",
    "mods": "public",
    "type": "void",
-   "start": 424,
-   "end": 426,
+   "start": 419,
+   "end": 421,
    "doc": ""
   },
   {
    "name": "getView",
    "mods": "public",
    "type": "View",
-   "start": 430,
-   "end": 436,
+   "start": 425,
+   "end": 431,
    "doc": ""
   },
   {
    "name": "viewType",
    "mods": "",
    "type": "final int",
+   "start": 434,
+   "end": 434,
+   "doc": ""
+  },
+  {
+   "name": "headerTitle",
+   "mods": "",
+   "type": "final TextView",
+   "start": 435,
+   "end": 435,
+   "doc": ""
+  },
+  {
+   "name": "headerDragHandle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 436,
+   "end": 436,
+   "doc": ""
+  },
+  {
+   "name": "headerToggle",
+   "mods": "",
+   "type": "final ImageView",
+   "start": 437,
+   "end": 437,
+   "doc": ""
+  },
+  {
+   "name": "storageName",
+   "mods": "",
+   "type": "final TextView",
+   "start": 438,
+   "end": 438,
+   "doc": ""
+  },
+  {
+   "name": "storageUsedPercent",
+   "mods": "",
+   "type": "final TextView",
    "start": 439,
    "end": 439,
    "doc": ""
   },
   {
-   "name": "headerTitle",
+   "name": "storageFreeSpace",
    "mods": "",
    "type": "final TextView",
    "start": 440,
@@ -635,15 +667,15 @@
    "doc": ""
   },
   {
-   "name": "headerDragHandle",
+   "name": "storageProgress",
    "mods": "",
-   "type": "final ImageView",
+   "type": "final ProgressBar",
    "start": 441,
    "end": 441,
    "doc": ""
   },
   {
-   "name": "headerToggle",
+   "name": "optionIcon",
    "mods": "",
    "type": "final ImageView",
    "start": 442,
@@ -651,7 +683,7 @@
    "doc": ""
   },
   {
-   "name": "storageName",
+   "name": "optionText",
    "mods": "",
    "type": "final TextView",
    "start": 443,
@@ -659,69 +691,29 @@
    "doc": ""
   },
   {
-   "name": "storageUsedPercent",
-   "mods": "",
-   "type": "final TextView",
-   "start": 444,
-   "end": 444,
-   "doc": ""
-  },
-  {
-   "name": "storageFreeSpace",
-   "mods": "",
-   "type": "final TextView",
-   "start": 445,
-   "end": 445,
-   "doc": ""
-  },
-  {
-   "name": "storageProgress",
-   "mods": "",
-   "type": "final ProgressBar",
-   "start": 446,
-   "end": 446,
-   "doc": ""
-  },
-  {
-   "name": "optionIcon",
-   "mods": "",
-   "type": "final ImageView",
-   "start": 447,
-   "end": 447,
-   "doc": ""
-  },
-  {
-   "name": "optionText",
-   "mods": "",
-   "type": "final TextView",
-   "start": 448,
-   "end": 448,
-   "doc": ""
-  },
-  {
    "name": "optionDragHandle",
    "mods": "",
    "type": "final ImageView",
-   "start": 449,
-   "end": 449,
+   "start": 444,
+   "end": 444,
    "doc": ""
   },
   {
    "name": "optionHideButton",
    "mods": "",
    "type": "final ImageButton",
-   "start": 450,
-   "end": 450,
+   "start": 445,
+   "end": 445,
    "doc": ""
   },
   {
    "name": "ViewHolder",
    "mods": "",
    "type": "",
-   "start": 452,
-   "end": 495,
+   "start": 447,
+   "end": 490,
    "doc": ""
   }
  ],
- "sha": "5869443d92cc"
+ "sha": "34be0623be5b"
 }
