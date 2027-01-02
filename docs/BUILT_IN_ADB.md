@@ -23,6 +23,9 @@ After you connect, you can select the option to keep Wireless debugging on. MP M
 `WRITE_SECURE_SETTINGS` through your connection. It turns the switch on when you open the app.
 It needs Wi-Fi. It does not run a background service.
 
+Android asks a question for each new network. Tick "Always allow on this network" before you allow it.
+If you do not, Android can set the switch to off again.
+
 ## Parts
 
 - `AdbAccess` is the entry point for other code.
@@ -56,6 +59,12 @@ Discovery finds a new port when that one fails. The app stores no code and no ad
 
 The app writes to a temporary file beside the target first. It replaces the target only after the size matches.
 
+## Tests
+
+An emulator test pairs, opens `data` and `obb`, starts the app again, and changes the switch.
+It also makes sure that the option to keep Wireless debugging on works. It runs on Android 13 to 16.
+
 ## Not verified
 
-The author connected on one phone and saw it work. The option to keep Wireless debugging on has no device test.
+The Android 11 emulator image did not let the ADB shell read `Android/data`. Android 11 and 12 have no result.
+One person opened the folders on a real phone. The option to keep Wireless debugging on has no real phone test.

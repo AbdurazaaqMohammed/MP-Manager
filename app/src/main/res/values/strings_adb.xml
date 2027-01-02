@@ -28,7 +28,7 @@
     <string name="adb_keep_failed">The system refused. On some phones, first turn on “USB debugging (Security settings)”.</string>
     <string name="adb_step_count">Step %1$d of %2$d</string>
     <string name="adb_step_developer">Turn on Developer options.\n\nOpen About phone and tap “Build number” 7 times. On some phones it is under “Software information”.\n\nAlready on? Tap “Next step”.</string>
-    <string name="adb_step_wireless">Turn on Wireless debugging in Developer options. Wi-Fi must be on. Allow the network if asked.\n\nAlready paired? Turn it on, then tap Retry.\n\nTip: also turn on “Disable adb authorization timeout”.</string>
+    <string name="adb_step_wireless">Turn on Wireless debugging in Developer options. Wi-Fi must be on. If the phone asks about the network, tick “Always allow on this network”, then allow.\n\nAlready paired? Turn it on, then tap Retry.\n\nTip: also turn on “Disable adb authorization timeout”.</string>
     <string name="adb_step_pair">Pair once.\n\n1. Tap “Pair with notification”.\n2. In Wireless debugging, tap “Pair device with pairing code”.\n3. Type that code in the MP Manager notification.</string>
     <string name="adb_step_next">Next step</string>
     <string name="adb_step_previous">Previous step</string>
