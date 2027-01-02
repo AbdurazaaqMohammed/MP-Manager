@@ -176,14 +176,13 @@ public class ProgressManagerDialogInstrumentedTest {
 
     @Test public void doubleBackCancels() throws Exception {
         showProgress("probe-back");
-        dispatchBack();
-        Thread.sleep(600);
-        assertFalse("First back only arms the cancel (feedback shown)",
-                isCancelledMain());
-        assertTrue("Progress dialog survives the first back",
-                findProgressRoot("probe-back") != null);
-
-        dispatchBack();
+        instrumentation.runOnMainSync(() -> {
+            dispatchBack();
+            assertFalse("First back only arms the cancel (feedback shown)", isCancelled());
+            assertTrue("Progress dialog survives the first back",
+                    findProgressRoot("probe-back") != null);
+            dispatchBack();
+        });
         pollUntil(this::isCancelled, "Second back within the window cancels");
     }
 
@@ -200,18 +199,15 @@ public class ProgressManagerDialogInstrumentedTest {
         return findProgressRoot(title);
     }
 
-    private void dispatchBack() throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            AlertDialog dialog = progress.dialog;
-            assertNotNull("Progress dialog present", dialog);
-            assertTrue("Progress dialog showing", dialog.isShowing());
-            long now = SystemClock.uptimeMillis();
-            dialog.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
-                    KeyEvent.KEYCODE_BACK, 0));
-            dialog.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
-                    KeyEvent.KEYCODE_BACK, 0));
-        });
-        instrumentation.waitForIdleSync();
+    private void dispatchBack() {
+        AlertDialog dialog = progress.dialog;
+        assertNotNull("Progress dialog present", dialog);
+        assertTrue("Progress dialog showing", dialog.isShowing());
+        long now = SystemClock.uptimeMillis();
+        dialog.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_BACK, 0));
+        dialog.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
+                KeyEvent.KEYCODE_BACK, 0));
     }
 
     private boolean isCancelled() {
@@ -222,12 +218,6 @@ public class ProgressManagerDialogInstrumentedTest {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-    }
-
-    private boolean isCancelledMain() throws Exception {
-        boolean[] cancelled = {false};
-        instrumentation.runOnMainSync(() -> cancelled[0] = isCancelled());
-        return cancelled[0];
     }
 
     private View findProgressRoot(String title) {

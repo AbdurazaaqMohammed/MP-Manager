@@ -1925,3 +1925,54 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+## Progress dialog Back-event timing
+
+PR #418 merged at `ee310f7cc` after CI run `53279626867` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr418-post-merge-compliance.log`.
+The completed PR #413 full run recorded four failures across 1,207 methods.
+It recorded 1,193 passes and ten assumption skips with complete protocol records.
+The parser returned one for the four failures.
+
+Log: `build/pr362-candidate413-full-final.log`.
+Report: `build/pr362-candidate413-full-final-result.json`.
+Two failures predate the LAN and translation observer repairs.
+The Web Preview helper timed out; its separate API 31 replay passed in 143.848 seconds.
+The progress dialog failed its second-Back cancellation assertion.
+These focused passes do not replace the full-run failures.
+
+A five-run diagnostic reproduced the progress failure during its fifth class replay.
+The second Back arrived 2.073 seconds after the first, outside the two-second cancellation window.
+Log: `build/pr362-progress-back-state-5.log`.
+The test previously inserted idle waits and a sleep between Back events.
+The test now sends both events within one main-thread callback.
+It retains the first-Back survival checks and the second-Back cancellation assertion.
+
+Three repaired API 31 class replays each passed three methods.
+The runs took 21.349, 26.654, and 26.574 seconds.
+The repaired API 36 class passed three methods in 37.965 seconds.
+All four parsers returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-progress-back-fixed-1.log` through `-3.log` and `build/pr362-progress-back-fixed-api36.log`.
+
+The APK build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-progress-back-build.log`.
+The UI audit returned zero with zero violations across one Java file.
+Design review: remove test scheduling delays without changing production behavior, dependencies, or public APIs.
+The active PR #416 full run predates this repair and the Logcat row repair.
+Complete device acceptance remains open.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.util.io.ProgressManagerDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-progress-back-fixed-1.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.util.io.ProgressManagerDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-progress-back-fixed-2.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.util.io.ProgressManagerDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-progress-back-fixed-3.log 2>&1'
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.util.io.ProgressManagerDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-progress-back-fixed-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/util/io/ProgressManagerDialogInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```

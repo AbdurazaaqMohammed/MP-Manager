@@ -609,6 +609,20 @@ The PR #416 run passed all twelve LAN methods and all three translation feedback
 The complete device matrix remains open.
 
 
+
+### Progress dialog Back-event timing
+
+PR #418 merged the Logcat row fixture repair at `ee310f7cc` after CI run `53279626867` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The PR #413 full run completed 1,207 methods: 1,193 passed, four failed, and ten skipped.
+The progress diagnostic reproduced a second Back after 2.073 seconds, outside the two-second cancellation window.
+The fixture now sends both events within one main-thread callback and retains all cancellation assertions.
+Three API 31 class replays and one API 36 class replay each passed three methods.
+
+The active PR #416 full run predates this repair and the Logcat row repair.
+The complete device matrix remains open.
+
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
