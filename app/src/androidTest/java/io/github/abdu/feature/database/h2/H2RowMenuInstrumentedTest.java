@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.feature.database.DatabaseRuntimeLibs;
 import io.github.abdu.ui.common.util.AppFont;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * H2 row context menu (§8.172, #162 H2 remainder): shared BaseDialog
@@ -407,23 +408,6 @@ public class H2RowMenuInstrumentedTest {
         throw new AssertionError("Save button never enabled");
     }
 
-    private static View findSaveButton(View view, String saveLabel) {
-        if (view instanceof android.widget.Button
-                && (saveLabel.equals(view.getContentDescription() == null
-                        ? "" : view.getContentDescription().toString())
-                        || (view instanceof TextView textView
-                                && saveLabel.equals(textView.getText().toString())))) {
-            return view;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findSaveButton(group.getChildAt(i), saveLabel);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private void clickButton(View dialog, int id) throws Exception {
         instrumentation.runOnMainSync(() -> {
             View button = dialog.findViewById(id);
@@ -479,31 +463,6 @@ public class H2RowMenuInstrumentedTest {
                 }
             }
             Thread.sleep(200);
-        }
-        return null;
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
         }
         return null;
     }

@@ -20,9 +20,7 @@ import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.material.color.MaterialColors;
-import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TypeBlock;
-import com.reandroid.arsc.container.SpecTypePair;
 
 import org.junit.After;
 import org.junit.Before;
@@ -37,7 +35,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -251,19 +248,6 @@ public class ArscTextDialogsInstrumentedTest {
         return launchedActivity;
     }
 
-    private static TypeBlock firstTypeBlock(ArscDataPort data) {
-        for (PackageBlock pkg : data.packages()) {
-            for (SpecTypePair spec : pkg.listSpecTypePairs()) {
-                Iterator<TypeBlock> blocks = spec.getTypeBlocks();
-                while (blocks.hasNext()) {
-                    TypeBlock block = blocks.next();
-                    if (block != null) return block;
-                }
-            }
-        }
-        return null;
-    }
-
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
@@ -302,15 +286,6 @@ public class ArscTextDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
     }
 
     private File extractArsc() throws Exception {

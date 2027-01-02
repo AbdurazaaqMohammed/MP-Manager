@@ -212,15 +212,6 @@ public class LiveCodeEditorFeedbackInstrumentedTest {
         throw new AssertionError("Popup dismissed");
     }
 
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
-    }
-
     private LiveCodeEditor readCodeEditor() {
         try {
             Field workspaceField = LiveReloadActivity.class.getDeclaredField("workspace");

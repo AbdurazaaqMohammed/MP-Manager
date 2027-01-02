@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGaller
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.ThemeDialogs;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Dialog-window coverage; WindowInspector is available from API 29. */
 @SdkSuppress(minSdkVersion = 29)
@@ -240,16 +241,5 @@ public class ThemeDialogsInstrumentedTest {
             if (find(root, content) != null) return root;
         }
         throw new AssertionError("Dialog window not found for " + content.getSimpleName());
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 }

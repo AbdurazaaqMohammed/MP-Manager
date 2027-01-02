@@ -14,7 +14,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.test.filters.SdkSuppress;
@@ -35,6 +34,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGaller
 import io.github.abdu.ui.viewer.image.NinePatchEditorDialog;
 import io.github.abdu.util.ninepatch.NinePatchChunk;
 import io.github.abdu.util.ninepatch.NinePatchPng;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Nine-patch editor dialog (§8.75/§8.83): themed chrome, keyboard div editing,
@@ -226,34 +226,6 @@ public class NinePatchEditorDialogInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findTextStartingWith(View view, String prefix) {
-        if (view instanceof TextView textView
-                && textView.getText() != null
-                && textView.getText().toString().startsWith(prefix)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextStartingWith(group.getChildAt(i), prefix);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static Button findButton(View view, String text) {
-        if (view instanceof Button button && text.equals(button.getText().toString())) {
-            return button;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                Button found = findButton(group.getChildAt(i), text);
                 if (found != null) return found;
             }
         }

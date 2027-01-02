@@ -1,6 +1,5 @@
 package io.github.abdu.ui.main;
 
-import io.github.abdu.ui.common.util.UIHelper;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -16,15 +15,12 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.radiobutton.MaterialRadioButton;
 
 import org.junit.After;
 import org.junit.Before;
@@ -34,15 +30,14 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Build Options dialog (§8.62/§8.92): builder-context construction, Material
@@ -201,17 +196,6 @@ public class BuildOptionsDialogInstrumentedTest {
             c = wrapper.getBaseContext();
         }
         return c instanceof Activity activity ? activity : null;
-    }
-
-    private static void deleteRecursively(File file) {
-        if (file == null || !file.exists()) return;
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) deleteRecursively(child);
-            }
-        }
-        file.delete();
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

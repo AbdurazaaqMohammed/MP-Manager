@@ -11,7 +11,6 @@ import android.content.Intent;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
@@ -31,6 +30,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * SQLCipher passphrase prompt (§8.157, #162 cipher cluster): shared
@@ -222,17 +222,6 @@ public class SqlitePassphrasePromptInstrumentedTest {
                 }
             }
             Thread.sleep(200);
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
         }
         return null;
     }

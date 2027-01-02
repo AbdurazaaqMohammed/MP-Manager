@@ -19,7 +19,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,6 +26,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.feature.system.appops.AppItem;
 import io.github.abdu.feature.system.appops.AppOpsCache;
 import io.github.abdu.ui.system.appops.AppOpsActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * AppOpsActivity recreation: the search query, chip filter and list
@@ -167,13 +167,6 @@ public class AppOpsActivityRecreationInstrumentedTest {
     private int firstVisible() {
         return ((LinearLayoutManager) recycler().getLayoutManager())
                 .findFirstVisibleItemPosition();
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return (T) field.get(target);
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)

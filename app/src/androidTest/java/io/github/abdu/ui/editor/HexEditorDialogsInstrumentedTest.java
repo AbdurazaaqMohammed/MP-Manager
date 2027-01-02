@@ -59,6 +59,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.MinimizedEditors;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * HexEditorActivity dialog tail (Wave F): the eleven former raw
@@ -819,17 +820,6 @@ public class HexEditorDialogsInstrumentedTest {
                 collectByType(group.getChildAt(i), type, out);
             }
         }
-    }
-
-    private static <T extends View> T findByType(View root, Class<T> type) {
-        if (type.isInstance(root)) return type.cast(root);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = findByType(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private void setTextOnMain(EditText edit, String text) {

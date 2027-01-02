@@ -45,7 +45,6 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.io.RandomAccessFile;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -67,6 +66,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import io.github.abdu.ui.viewer.elf.SOEditorActivity;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Actual create UI -> add flow -> password/signing -> nested writeback fixtures. */
 @SdkSuppress(minSdkVersion = 29)
@@ -530,8 +530,6 @@ public class ArchiveEntryCreationInstrumentedTest {
         }
         return archive;
     }
-
-    private static byte[] bytes(String value) { return value.getBytes(StandardCharsets.UTF_8); }
     private static byte[] read(ZipFile zip, String name) throws Exception {
         try (java.io.InputStream input = zip.getInputStream(zip.getFileHeader(name))) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();

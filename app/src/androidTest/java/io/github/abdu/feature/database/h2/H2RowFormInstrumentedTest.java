@@ -37,6 +37,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.feature.database.DatabaseRuntimeLibs;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * H2 row-form + open-failure dialogs (§8.168, #162 H2 surface): shared
@@ -199,23 +200,6 @@ public class H2RowFormInstrumentedTest {
         throw new AssertionError("Save button never enabled");
     }
 
-    private static View findSaveButton(View view, String saveLabel) {
-        if (view instanceof android.widget.Button
-                && (saveLabel.equals(view.getContentDescription() == null
-                        ? "" : view.getContentDescription().toString())
-                        || (view instanceof TextView textView
-                                && saveLabel.equals(textView.getText().toString())))) {
-            return view;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findSaveButton(group.getChildAt(i), saveLabel);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private void dismissSavedDialogIfPresent() throws Exception {
         View saved = pollDialog(context.getString(R.string.database_saved), 3_000);
         if (saved != null) {
@@ -357,34 +341,6 @@ public class H2RowFormInstrumentedTest {
                 }
             }
             Thread.sleep(200);
-        }
-        return null;
-    }
-
-    private static TextInputLayout findLayoutByHintContaining(View view, String needle) {
-        if (view instanceof TextInputLayout layout && layout.getHint() != null
-                && layout.getHint().toString().contains(needle)) {
-            return layout;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextInputLayout found = findLayoutByHintContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
         }
         return null;
     }

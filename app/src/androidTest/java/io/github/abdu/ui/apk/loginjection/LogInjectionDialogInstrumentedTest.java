@@ -69,6 +69,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.misc.SettingsBackupHelper;
 import io.github.abdu.domain.loginjection.LogInjector;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * #213: real MainActivity and attached AppCompat options window, with deterministic
@@ -702,12 +703,6 @@ public class LogInjectionDialogInstrumentedTest {
     private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
     private SharedPreferences internalPrefs() {
         return context.getSharedPreferences(SettingsBackupHelper.INTERNAL_STATE_PREF, Context.MODE_PRIVATE);
-    }
-
-    private static Rect bounds(View view) {
-        int[] location = new int[2];
-        view.getLocationOnScreen(location);
-        return new Rect(location[0], location[1], location[0] + view.getWidth(), location[1] + view.getHeight());
     }
 
     private static boolean isDescendant(View child, View ancestor) {

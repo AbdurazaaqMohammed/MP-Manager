@@ -14,8 +14,6 @@ import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -33,7 +31,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -42,6 +39,7 @@ import java.util.zip.ZipOutputStream;
 
 import io.github.abdu.feature.reader.ReaderStore;
 import io.github.abdu.ui.reader.library.ReaderLibraryActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Drives the real SAF folder-picker flow on device: opens the library via
@@ -287,14 +285,6 @@ public class ReaderLibrarySafPickerInstrumentedTest {
         View decor = onMain(() -> activity.getWindow().getDecorView());
         collectTexts(decor, texts);
         return texts;
-    }
-
-    private static void collectTexts(View view, List<String> out) {
-        if (view instanceof TextView) out.add(((TextView) view).getText().toString());
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collectTexts(group.getChildAt(i), out);
-        }
     }
 
     private byte[] epubBytes(String title, String author) throws Exception {

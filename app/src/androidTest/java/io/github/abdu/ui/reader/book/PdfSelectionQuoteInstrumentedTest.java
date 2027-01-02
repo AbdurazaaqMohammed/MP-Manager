@@ -1,6 +1,5 @@
 package io.github.abdu.ui.reader.book;
 
-import io.github.abdu.domain.reader.library.Bookmark;
 import io.github.abdu.domain.reader.library.Quote;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -41,6 +40,7 @@ import io.github.abdu.feature.reader.ReaderStore;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdu.ui.reader.pdf.PdfHighlightOverlay;
 import io.github.abdu.ui.reader.pdf.PdfZoomImageView;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * PDF word selection quote: long-press on a known drawn word hit-tests via
@@ -236,17 +236,6 @@ public class PdfSelectionQuoteInstrumentedTest {
             if (!overlay.getBitmapRects().isEmpty()) return overlay;
         }
         return null;
-    }
-
-    private static void collectOverlays(View view,
-                                        List<PdfHighlightOverlay> out) {
-        if (view instanceof PdfHighlightOverlay) {
-            out.add((PdfHighlightOverlay) view);
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collectOverlays(group.getChildAt(i), out);
-        }
     }
 
     private TextView findTextContaining(String needle) {

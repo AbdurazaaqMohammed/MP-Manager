@@ -13,7 +13,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
@@ -36,6 +35,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * SQLite BLOB editor (§8.159, #162 blob residue): shared BaseDialog
@@ -236,23 +236,6 @@ public class SqliteBlobEditorInstrumentedTest {
         throw new AssertionError("Save button never enabled");
     }
 
-    private static View findSaveButton(View view, String saveLabel) {
-        if (view instanceof android.widget.Button
-                && (saveLabel.equals(view.getContentDescription() == null
-                        ? "" : view.getContentDescription().toString())
-                        || (view instanceof TextView textView
-                                && saveLabel.equals(textView.getText().toString())))) {
-            return view;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findSaveButton(group.getChildAt(i), saveLabel);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private void clickButton(View dialog, int id) throws Exception {
         instrumentation.runOnMainSync(() -> {
             View button = dialog.findViewById(id);
@@ -303,31 +286,6 @@ public class SqliteBlobEditorInstrumentedTest {
                 }
             }
             Thread.sleep(200);
-        }
-        return null;
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
         }
         return null;
     }

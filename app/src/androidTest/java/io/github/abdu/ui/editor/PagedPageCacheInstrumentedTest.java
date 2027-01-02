@@ -21,7 +21,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -32,6 +31,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.domain.editor.text.PagedPageCache;
 import io.github.abdu.domain.editor.text.PagedTextFile;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Paged editor page-turn cache (P1.4a): opening a page fills the cache with
@@ -280,17 +280,6 @@ public class PagedPageCacheInstrumentedTest {
                 "Paged file never became ready");
     }
 
-    private static String editorTextOf(Object fragment) {
-        try {
-            Object editor = fragment.getClass().getMethod("getEditor").invoke(fragment);
-            if (editor == null) return "";
-            Object text = editor.getClass().getMethod("getText").invoke(editor);
-            return text == null ? "" : text.toString();
-        } catch (Exception e) {
-            throw new AssertionError("reflective editor text failed", e);
-        }
-    }
-
     private static int intField(Object target, String name) {
         return ((Number) getField(target, name)).intValue();
     }
@@ -317,16 +306,6 @@ public class PagedPageCacheInstrumentedTest {
 
     private boolean mainBoolean(Object target, String name) {
         return (Boolean) mainGet(target, name);
-    }
-
-    private static Object getField(Object target, String name) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (Exception e) {
-            throw new AssertionError("Cannot read field " + name, e);
-        }
     }
 
     private boolean isDirtyOnMain(Object target) {

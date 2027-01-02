@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdu.domain.editor.text.PagedTextFile;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Async dirty-page commit from {@code onSaveInstanceState} (§8.78 deferral,
@@ -145,17 +146,6 @@ public class PagedAsyncSaveStateInstrumentedTest {
         }
     }
 
-    private static String editorTextOf(Object fragment) {
-        try {
-            Object editor = fragment.getClass().getMethod("getEditor").invoke(fragment);
-            if (editor == null) return "";
-            Object text = editor.getClass().getMethod("getText").invoke(editor);
-            return text == null ? "" : text.toString();
-        } catch (Exception e) {
-            throw new AssertionError("reflective editor text failed", e);
-        }
-    }
-
     // onSaveInstanceState is protected in PagedTextEditorActivity; invoke it
     // reflectively to trigger the async dirty-page commit from this package.
     private static void invokeSaveInstanceState(PagedTextEditorActivity activity, Bundle outState) {
@@ -203,16 +193,6 @@ public class PagedAsyncSaveStateInstrumentedTest {
             }
         });
         return value.get();
-    }
-
-    private static Object getField(Object target, String name) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (Exception e) {
-            throw new AssertionError("Cannot read field " + name, e);
-        }
     }
 
     private boolean isDirtyOnMain(Object target) {

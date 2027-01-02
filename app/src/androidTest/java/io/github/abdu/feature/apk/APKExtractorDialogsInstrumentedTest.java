@@ -11,7 +11,6 @@ import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.CompoundButton;
 import android.widget.ListView;
@@ -250,27 +249,6 @@ public class APKExtractorDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
-    }
-
-    private static <T extends View> T first(View root, Class<T> type) {
-        if (root == null) return null;
-        if (type.isInstance(root)) return type.cast(root);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = first(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private String shellRead(String command) throws Exception {

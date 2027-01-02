@@ -32,6 +32,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * SQLite row-form editor (§8.154, #162 row-form residue): builder-context
@@ -471,20 +472,6 @@ public class SqliteRowFormInstrumentedTest {
         throw new AssertionError("Activity did not begin finishing after Discard");
     }
 
-    private static TextInputLayout findLayoutByHintContaining(View view, String needle) {
-        if (view instanceof TextInputLayout layout && layout.getHint() != null
-                && layout.getHint().toString().contains(needle)) {
-            return layout;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextInputLayout found = findLayoutByHintContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     /**
      * Tools menu (§8.162): shared construction, exact item set/order,
      * Integrity-check dispatch lands on the migrated result dialog with
@@ -641,23 +628,6 @@ public class SqliteRowFormInstrumentedTest {
         throw new AssertionError("Save button never enabled");
     }
 
-    private static View findSaveButton(View view, String saveLabel) {
-        if (view instanceof android.widget.Button
-                && (saveLabel.equals(view.getContentDescription() == null
-                        ? "" : view.getContentDescription().toString())
-                        || (view instanceof TextView textView
-                                && saveLabel.equals(textView.getText().toString())))) {
-            return view;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findSaveButton(group.getChildAt(i), saveLabel);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private void clickButton(View dialog, int id) throws Exception {
         instrumentation.runOnMainSync(() -> {
             View button = dialog.findViewById(id);
@@ -756,31 +726,6 @@ public class SqliteRowFormInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findTextViewStartingWith(group.getChildAt(i), prefix);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

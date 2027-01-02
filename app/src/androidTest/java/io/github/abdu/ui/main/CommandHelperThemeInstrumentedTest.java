@@ -70,6 +70,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.main.CommandHelper;
 import io.github.abdu.ui.main.CommandHelperSettingsDialog;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Real MainActivity dialogs and displayed dropdown rows; never starts a Termux command. */
 @SdkSuppress(minSdkVersion = 30)
@@ -784,30 +785,11 @@ public class CommandHelperThemeInstrumentedTest {
         }
     }
 
-    private static void assertFullyVisible(View view) {
-        Rect visible = new Rect();
-        assertTrue("Control is on screen: " + describe(view), view.getGlobalVisibleRect(visible));
-        assertEquals("Control fits horizontally: " + describe(view), view.getWidth(), visible.width());
-        assertEquals("Control fits vertically: " + describe(view), view.getHeight(), visible.height());
-    }
-
     private static void assertNoEllipsis(TextView view) {
         assertNotNull("Text is laid out", view.getLayout());
         for (int i = 0; i < view.getLineCount(); i++) {
             assertEquals("Control text fits: " + describe(view), 0, view.getLayout().getEllipsisCount(i));
         }
-    }
-
-    private static String describe(View view) {
-        CharSequence label = view instanceof TextView text ? text.getText()
-                : view instanceof TextInputLayout field ? field.getHint() : view.getContentDescription();
-        return view.getClass().getSimpleName() + " [" + label + ", id=" + view.getId() + "]";
-    }
-
-    private static Rect bounds(View view) {
-        int[] location = new int[2];
-        view.getLocationOnScreen(location);
-        return new Rect(location[0], location[1], location[0] + view.getWidth(), location[1] + view.getHeight());
     }
 
     private static TextView button(View root, String value) {

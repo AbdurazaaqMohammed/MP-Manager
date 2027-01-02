@@ -31,7 +31,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,6 +40,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * ApkEditorSwitcher selected-state tokens (§8.61/§8.93): the selected drawer
@@ -167,16 +167,6 @@ public class ApkEditorSwitcherColorInstrumentedTest {
             method.invoke(activity);
         } catch (Exception e) {
             throw new AssertionError("updateDrawerHomeState invocation failed", e);
-        }
-    }
-
-    private static Object getField(Object target, String name) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (Exception e) {
-            throw new AssertionError("Cannot read field " + name, e);
         }
     }
 

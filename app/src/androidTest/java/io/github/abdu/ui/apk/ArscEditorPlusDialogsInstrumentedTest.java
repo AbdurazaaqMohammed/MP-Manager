@@ -511,15 +511,6 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         assertTrue(what, ok[0]);
     }
 
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
-    }
-
     private File extractRealArsc() throws Exception {
         File out = File.createTempFile("probe-resources-", ".arsc", context.getFilesDir());
         try (ZipFile zip = new ZipFile(new File(context.getApplicationInfo().sourceDir))) {

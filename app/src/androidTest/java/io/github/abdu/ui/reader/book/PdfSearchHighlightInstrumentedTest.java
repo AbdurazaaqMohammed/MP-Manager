@@ -14,7 +14,6 @@ import android.graphics.Paint;
 import android.graphics.pdf.PdfDocument;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
@@ -36,6 +35,7 @@ import io.github.abdu.feature.reader.MupdfPack;
 import io.github.abdu.feature.reader.PdfPageEngine;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdu.ui.reader.pdf.PdfHighlightOverlay;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * PDF search highlighting: before a search the page overlay is empty;
@@ -179,17 +179,6 @@ public class PdfSearchHighlightInstrumentedTest {
         View decor = onMain(() -> activity.getWindow().getDecorView());
         collectOverlays(decor, found);
         return found;
-    }
-
-    private static void collectOverlays(View view,
-                                        List<PdfHighlightOverlay> out) {
-        if (view instanceof PdfHighlightOverlay) {
-            out.add((PdfHighlightOverlay) view);
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collectOverlays(group.getChildAt(i), out);
-        }
     }
 
     private PdfPageEngine pdfEngine(UnifiedReaderActivity activity) {

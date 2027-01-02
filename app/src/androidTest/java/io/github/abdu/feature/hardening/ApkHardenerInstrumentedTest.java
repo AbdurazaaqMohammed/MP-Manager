@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * On-device binary round-trip for the hardening pipeline (§8.73/§8.98): the
@@ -184,16 +185,5 @@ public class ApkHardenerInstrumentedTest {
                 .filter(name -> name.startsWith("META-INF/"))
                 .mapToInt(name -> 1)
                 .sum();
-    }
-
-    private static void deleteRecursively(File file) {
-        if (file == null || !file.exists()) return;
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) deleteRecursively(child);
-            }
-        }
-        file.delete();
     }
 }

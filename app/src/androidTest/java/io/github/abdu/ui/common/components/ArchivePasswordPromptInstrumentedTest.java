@@ -18,7 +18,6 @@ import android.text.InputType;
 import android.text.method.PasswordTransformationMethod;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.view.inspector.WindowInspector;
@@ -49,6 +48,7 @@ import io.github.abdu.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Real shared prompts on a controlled host; no archive I/O or credential-cache changes. */
 @SdkSuppress(minSdkVersion = 29)
@@ -272,16 +272,5 @@ public class ArchivePasswordPromptInstrumentedTest {
         } finally {
             screenshot.recycle();
         }
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 }

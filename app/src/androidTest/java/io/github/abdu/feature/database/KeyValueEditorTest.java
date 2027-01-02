@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import io.github.abdu.feature.database.kv.KeyValueEditor;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** LevelDB and RocksDB directory editing, including verified save-back. */
 public class KeyValueEditorTest {
@@ -139,10 +140,6 @@ public class KeyValueEditorTest {
         assertTrue(KeyValueEditor.preview(new byte[]{0, 1, 2}).startsWith("000102"));
         assertArrayEquals(new byte[]{0x0a, 0x0b}, KeyValueEditor.parseHex("0a 0b"));
         assertNull(KeyValueEditor.parseHex("zz"));
-    }
-
-    private static byte[] bytes(String value) {
-        return value.getBytes(StandardCharsets.UTF_8);
     }
 
     private static void deleteTree(File file) {

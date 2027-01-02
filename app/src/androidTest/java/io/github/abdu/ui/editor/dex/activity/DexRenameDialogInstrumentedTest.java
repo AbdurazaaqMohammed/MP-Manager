@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.model.TreeNode;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * DEX rename dialog (§8.60/§8.91): shared outlined field and checkbox, 48dp
@@ -226,20 +227,6 @@ public class DexRenameDialogInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private static MaterialCheckBox findCheckBox(View view, String text) {
-        if (view instanceof MaterialCheckBox checkBox
-                && text.contentEquals(checkBox.getText())) {
-            return checkBox;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                MaterialCheckBox found = findCheckBox(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private static TextView findText(View view, String text) {
         if (view instanceof TextView textView && text.equals(textView.getText().toString())) {
             return textView;
@@ -247,17 +234,6 @@ public class DexRenameDialogInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

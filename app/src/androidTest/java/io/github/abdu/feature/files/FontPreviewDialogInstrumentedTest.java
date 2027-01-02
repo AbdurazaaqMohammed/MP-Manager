@@ -14,7 +14,6 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
@@ -39,6 +38,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Font-preview dialog (§8.150, #148 residue): the shared-foundation wiring
@@ -245,31 +245,6 @@ public class FontPreviewDialogInstrumentedTest {
 
     private TextView findMeta(View dialog) {
         return findTextViewContaining(dialog, "Preview ");
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private View pollDialogStartingWith(String titlePrefix, long timeoutMs)

@@ -7,8 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
-import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
@@ -118,17 +116,5 @@ public class NativeReFeedbackInstrumentedTest {
         boolean[] ok = {false};
         INSTRUMENTATION.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private static <T extends View> T first(View root, Class<T> type) {
-        if (root == null) return null;
-        if (type.isInstance(root)) return type.cast(root);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = first(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 }

@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Search-history dropdown (§8.59/§8.88): content built in the shared popup
@@ -247,17 +248,6 @@ public class SearchHistoryDropdownInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

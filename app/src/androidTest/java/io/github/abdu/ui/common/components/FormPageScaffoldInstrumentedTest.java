@@ -52,6 +52,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGaller
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.FormReferenceActivity;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Behavioral and rendered-layout coverage for {@link FormPageScaffold} through
@@ -509,18 +510,6 @@ public class FormPageScaffoldInstrumentedTest {
     private TextView textView(String text) {
         for (View view : descendants(form.getWindow().getDecorView())) {
             if (view instanceof TextView label && text.contentEquals(label.getText())) return label;
-        }
-        return null;
-    }
-
-    @Nullable
-    private static ScrollView findScrollView(View root) {
-        if (root instanceof ScrollView scroll) return scroll;
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                ScrollView found = findScrollView(group.getChildAt(i));
-                if (found != null) return found;
-            }
         }
         return null;
     }

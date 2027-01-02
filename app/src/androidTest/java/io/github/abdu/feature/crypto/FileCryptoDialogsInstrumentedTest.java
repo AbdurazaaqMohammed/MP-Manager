@@ -9,7 +9,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
@@ -226,13 +225,6 @@ public class FileCryptoDialogsInstrumentedTest {
                 + " count=" + diag[2] + " " + diagText[0] + ")", restoredOk[0]);
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return (T) field.get(target);
-    }
-
     @Test public void pickInstalledAppShowsAndCancels() throws Exception {
         Method pick = FileCryptoActivity.class.getDeclaredMethod("pickInstalledApp");
         pick.setAccessible(true);
@@ -339,27 +331,6 @@ public class FileCryptoDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
-    }
-
-    private static <T extends View> T first(View root, Class<T> type) {
-        if (root == null) return null;
-        if (type.isInstance(root)) return type.cast(root);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = first(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static io.github.abdu.domain.crypto.CryptoFinding makeFinding(

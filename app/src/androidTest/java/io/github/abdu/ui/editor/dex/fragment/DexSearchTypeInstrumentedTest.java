@@ -13,7 +13,6 @@ import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
 import android.widget.Spinner;
@@ -46,6 +45,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
 import io.github.abdu.ui.editor.dex.fragment.SearchFragment;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Dex search-type selector (§8.64 residue, §8.105): the exposed dropdown
@@ -272,17 +272,6 @@ public class DexSearchTypeInstrumentedTest {
             button.performClick();
         });
         instrumentation.waitForIdleSync();
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static Activity ownerActivity(View root) {

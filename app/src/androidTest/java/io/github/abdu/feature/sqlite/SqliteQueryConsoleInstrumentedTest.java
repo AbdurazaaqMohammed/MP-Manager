@@ -51,6 +51,7 @@ import io.github.abdu.plugins.themes.ThemePacks;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * SQLite query console (§8.167, #162 query surface): MpFields outlined
@@ -673,31 +674,6 @@ public class SqliteQueryConsoleInstrumentedTest {
                 }
             }
             Thread.sleep(200);
-        }
-        return null;
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
         }
         return null;
     }

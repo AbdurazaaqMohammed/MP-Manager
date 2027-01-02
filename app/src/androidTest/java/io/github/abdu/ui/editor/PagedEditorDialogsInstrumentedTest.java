@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Paged-editor dialogs (§8.78 residue, §8.89): the UTF-8 open-failure dialog
@@ -187,16 +188,6 @@ public class PagedEditorDialogsInstrumentedTest {
             button.performClick();
         });
         instrumentation.waitForIdleSync();
-    }
-
-    private static Object getField(Object target, String name) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (Exception e) {
-            throw new AssertionError("Cannot read field " + name, e);
-        }
     }
 
     private void setBooleanField(Object target, String name, boolean value) {

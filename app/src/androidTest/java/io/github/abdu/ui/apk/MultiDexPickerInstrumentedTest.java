@@ -29,12 +29,12 @@ import org.junit.Test;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Multi-DEX picker (§8.61/§8.104): the shared UiButtons multi-choice panel
@@ -218,17 +218,6 @@ public class MultiDexPickerInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 MaterialButton found = findButton(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

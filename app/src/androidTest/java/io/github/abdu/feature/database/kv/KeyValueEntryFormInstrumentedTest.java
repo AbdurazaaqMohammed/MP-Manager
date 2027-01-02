@@ -28,8 +28,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -39,6 +37,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Key-value entry form (§8.180, #162 KV surface): shared BaseDialog
@@ -703,17 +702,6 @@ public class KeyValueEntryFormInstrumentedTest {
         throw new AssertionError("Entry still in DB: " + key);
     }
 
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private void pollDatabaseEntry(String key, String value, long timeoutMs)
             throws Exception {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
@@ -788,23 +776,6 @@ public class KeyValueEntryFormInstrumentedTest {
             Thread.sleep(250);
         }
         throw new AssertionError("Save button never enabled");
-    }
-
-    private static View findSaveButton(View view, String saveLabel) {
-        if (view instanceof android.widget.Button
-                && (saveLabel.equals(view.getContentDescription() == null
-                        ? "" : view.getContentDescription().toString())
-                        || (view instanceof TextView textView
-                                && saveLabel.equals(textView.getText().toString())))) {
-            return view;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findSaveButton(group.getChildAt(i), saveLabel);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private void pollHeightAtLeast(View view, int minPx, long timeoutMs)
@@ -903,20 +874,6 @@ public class KeyValueEntryFormInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 MaterialCheckBox found = findCheckBoxByText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
                 if (found != null) return found;
             }
         }

@@ -13,7 +13,6 @@ import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
@@ -213,17 +212,6 @@ public class ApkCloneDialogInstrumentedTest {
         File lastShown;
 
         @Override public void showSignatureHealthDialog(File apk) { lastShown = apk; }
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private boolean rowTextContains(View row, String needle) {

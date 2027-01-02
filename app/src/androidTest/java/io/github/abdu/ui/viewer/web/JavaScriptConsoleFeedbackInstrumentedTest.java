@@ -21,7 +21,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
@@ -202,13 +201,6 @@ public class JavaScriptConsoleFeedbackInstrumentedTest {
     private int firstVisible() {
         return ((LinearLayoutManager) logList().getLayoutManager())
                 .findFirstVisibleItemPosition();
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return (T) field.get(target);
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)

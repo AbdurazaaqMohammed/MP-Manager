@@ -34,7 +34,6 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -202,13 +201,6 @@ public class ToolsHubDialogInstrumentedTest {
     private int firstVisible() {
         return ((GridLayoutManager) grid().getLayoutManager())
                 .findFirstVisibleItemPosition();
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return (T) field.get(target);
     }
 
     @Test public void pluginInfoDialogChrome() throws Exception {

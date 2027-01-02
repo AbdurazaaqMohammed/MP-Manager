@@ -62,6 +62,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.main.CommandHelperSettingsDialog;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Profile manager forms, preferences, token copying and rendered built-in themes. */
 @SdkSuppress(minSdkVersion = 30)
@@ -495,25 +496,6 @@ public class CommandHelperSettingsThemeInstrumentedTest {
     private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
     private SharedPreferences profilePrefs() { return context.getSharedPreferences("command_helper", Context.MODE_PRIVATE); }
     private ClipboardManager clipboard() { return (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE); }
-
-    private static Rect bounds(View view) {
-        int[] location = new int[2];
-        view.getLocationOnScreen(location);
-        return new Rect(location[0], location[1], location[0] + view.getWidth(), location[1] + view.getHeight());
-    }
-
-    private static void assertFullyVisible(View view) {
-        Rect visible = new Rect();
-        assertTrue("Control is on screen: " + describe(view), view.getGlobalVisibleRect(visible));
-        assertEquals("Control fits horizontally: " + describe(view), view.getWidth(), visible.width());
-        assertEquals("Control fits vertically: " + describe(view), view.getHeight(), visible.height());
-    }
-
-    private static String describe(View view) {
-        CharSequence label = view instanceof TextView text ? text.getText()
-                : view instanceof TextInputLayout field ? field.getHint() : view.getContentDescription();
-        return view.getClass().getSimpleName() + " [" + label + ", id=" + view.getId() + "]";
-    }
 
     private static <T extends View> List<T> all(View view, Class<T> type) {
         List<T> matches = new ArrayList<>();

@@ -48,6 +48,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Behavioral coverage for the debug-only shared-control reference page. */
 public class ComponentGalleryInstrumentedTest {
@@ -443,17 +444,6 @@ public class ComponentGalleryInstrumentedTest {
             Thread.yield();
         }
         assertTrue("Gallery decor must be laid out", view.getWidth() > 0 && view.getHeight() > 0);
-    }
-
-    private static ScrollView findScrollView(View root) {
-        if (root instanceof ScrollView scroll) return scroll;
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                ScrollView found = findScrollView(group.getChildAt(i));
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static List<View> descendants(View root) {

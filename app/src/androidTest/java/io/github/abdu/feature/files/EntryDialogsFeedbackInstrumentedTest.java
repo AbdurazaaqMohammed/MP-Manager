@@ -196,15 +196,6 @@ public class EntryDialogsFeedbackInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
-    }
-
     private String shellRead(String command) throws Exception {
         try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation()
                 .executeShellCommand(command);

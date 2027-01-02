@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.domain.editor.text.PagedTextFile;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Untouched paged-editor pages keep their bytes (§8.78 deferral, §8.121):
@@ -172,16 +173,6 @@ public class PagedUntouchedPagesInstrumentedTest {
             }
         });
         return value.get();
-    }
-
-    private static Object getField(Object target, String name) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (Exception e) {
-            throw new AssertionError("Cannot read field " + name, e);
-        }
     }
 
     private boolean isDirtyOnMain(Object target) {

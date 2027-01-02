@@ -285,17 +285,6 @@ public class OpenWithDrawerGestureInstrumentedTest {
         return null;
     }
 
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private static android.app.Activity ownerActivity(View root) {
         Context owner = root.getContext();
         while (owner instanceof android.content.ContextWrapper wrapper) {

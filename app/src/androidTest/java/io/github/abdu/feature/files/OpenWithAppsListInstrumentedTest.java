@@ -45,6 +45,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.text.MimeUtil;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * More-apps list behind the Open With grid (§8.67 residue, §8.85): builder-context
@@ -282,19 +283,6 @@ public class OpenWithAppsListInstrumentedTest {
                 ? textView.getText().toString() : null;
     }
 
-    private static Button findButton(View view, String text) {
-        if (view instanceof Button button && text.equals(button.getText().toString())) {
-            return button;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                Button found = findButton(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private static TextView findText(View view, String text) {
         if (view instanceof TextView textView && text.equals(textView.getText().toString())) {
             return textView;
@@ -302,31 +290,6 @@ public class OpenWithAppsListInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findTextStartingWith(View view, String prefix) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().startsWith(prefix)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextStartingWith(group.getChildAt(i), prefix);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

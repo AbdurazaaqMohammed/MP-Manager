@@ -29,7 +29,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -40,6 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.domain.editor.text.PagedSearch;
 import io.github.abdu.domain.editor.text.PagedTextFile;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Exercises Search all pages through its real menu, input and result list.
@@ -419,28 +419,6 @@ public class PagedCrossSearchInstrumentedTest {
         return null;
     }
 
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static String editorTextOf(Object fragment) {
-        try {
-            Object editor = fragment.getClass().getMethod("getEditor").invoke(fragment);
-            if (editor == null) return "";
-            Object text = editor.getClass().getMethod("getText").invoke(editor);
-            return text == null ? "" : text.toString();
-        } catch (Exception e) {
-            throw new AssertionError("reflective editor text failed", e);
-        }
-    }
-
     private void pollReady(PagedTextEditorActivity activity, long timeoutMs) throws Exception {
         waitFor(activity, () -> mainGet(activity, "paged") != null, timeoutMs,
                 "Paged file never became ready");
@@ -472,16 +450,6 @@ public class PagedCrossSearchInstrumentedTest {
 
     private boolean mainBoolean(Object target, String name) {
         return (Boolean) mainGet(target, name);
-    }
-
-    private static Object getField(Object target, String name) {
-        try {
-            Field field = target.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (Exception e) {
-            throw new AssertionError("Cannot read field " + name, e);
-        }
     }
 
     private boolean isDirtyOnMain(Object target) {

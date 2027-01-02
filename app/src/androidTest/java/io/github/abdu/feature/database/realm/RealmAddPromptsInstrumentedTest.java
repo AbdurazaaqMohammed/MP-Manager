@@ -37,6 +37,7 @@ import io.github.abdu.feature.database.DatabaseRuntimeLibs;
 import io.github.abdu.feature.database.realm.RealmEditor.ClassInfo;
 import io.realm.DynamicRealm;
 import io.realm.RealmConfiguration;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Realm add-class/add-field prompts (§8.174, #162 Realm surface): shared
@@ -482,20 +483,6 @@ public class RealmAddPromptsInstrumentedTest {
         return null;
     }
 
-    private static TextInputLayout findLayoutByHintContaining(View view, String needle) {
-        if (view instanceof TextInputLayout layout && layout.getHint() != null
-                && layout.getHint().toString().contains(needle)) {
-            return layout;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextInputLayout found = findLayoutByHintContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     /**
      * Row context menu (§8.177): shared construction, exact item set/order,
      * Edit dispatch into the §8.176 row form, Delete dispatch into the
@@ -917,23 +904,6 @@ public class RealmAddPromptsInstrumentedTest {
         throw new AssertionError("Save button never enabled");
     }
 
-    private static View findSaveButton(View view, String saveLabel) {
-        if (view instanceof android.widget.Button
-                && (saveLabel.equals(view.getContentDescription() == null
-                        ? "" : view.getContentDescription().toString())
-                        || (view instanceof TextView textView
-                                && saveLabel.equals(textView.getText().toString())))) {
-            return view;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findSaveButton(group.getChildAt(i), saveLabel);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private View findButtonByText(View root, String text) {
         if (root instanceof android.widget.Button button
                 && button.getText() != null
@@ -1066,44 +1036,6 @@ public class RealmAddPromptsInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextInputLayout found = findLayoutByHint(group.getChildAt(i), hint);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findTextViewExact(View view, String text) {
-        if (view instanceof TextView textView && text.equals(textView.getText().toString())) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewExact(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findTextViewContaining(View view, String needle) {
-        if (view instanceof TextView textView && textView.getText() != null
-                && textView.getText().toString().contains(needle)) {
-            return textView;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = findTextViewContaining(group.getChildAt(i), needle);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

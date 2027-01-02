@@ -67,6 +67,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.files.MainFilesArrayAdapter;
 import io.github.abdu.ui.main.SortDirectionToggle;
 import io.github.abdu.ui.files.BottomBarButtonCatalog;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Real sort/hidden-file dialogs and preference results on the cache directory; no file operations. */
 @SdkSuppress(minSdkVersion = 30)
@@ -591,12 +592,6 @@ public class SortDialogThemeInstrumentedTest {
         assertNotNull("Label is laid out", view.getLayout());
         for (int line = 0; line < view.getLineCount(); line++)
             assertEquals("Label fits", 0, view.getLayout().getEllipsisCount(line));
-    }
-
-    private static Rect bounds(View view) {
-        int[] location = new int[2];
-        view.getLocationOnScreen(location);
-        return new Rect(location[0], location[1], location[0] + view.getWidth(), location[1] + view.getHeight());
     }
 
     private static TextView text(View root, String label) {

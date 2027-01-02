@@ -46,6 +46,7 @@ import io.github.abdu.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Signing dialog disabled states + keystore-maker chips (§8.63 residue,
@@ -303,17 +304,6 @@ public class SigningDisabledStateInstrumentedTest {
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(new byte[]{0x10, 0x20, 0x30});
         }
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static <T extends View> List<T> findAll(View view, Class<T> type) {

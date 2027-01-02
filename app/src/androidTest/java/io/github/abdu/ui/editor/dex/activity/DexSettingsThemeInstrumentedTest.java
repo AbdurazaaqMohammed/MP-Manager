@@ -61,6 +61,7 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.editor.dex.fragment.SettingsFragment;
 import io.github.abdu.ui.editor.dex.activity.SettingsActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Dex settings chrome and unchanged preference behavior in the isolated regression package. */
 @SdkSuppress(minSdkVersion = 30)
@@ -409,17 +410,6 @@ public class DexSettingsThemeInstrumentedTest {
     private SharedPreferences defaults() { return PreferenceManager.getDefaultSharedPreferences(context); }
     private SharedPreferences editorPrefs() { return context.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE); }
     private SharedPreferences packPrefs() { return context.getSharedPreferences("theme_packs", Context.MODE_PRIVATE); }
-
-    private static Rect bounds(View view) {
-        int[] location = new int[2];
-        view.getLocationOnScreen(location);
-        return new Rect(location[0], location[1], location[0] + view.getWidth(), location[1] + view.getHeight());
-    }
-
-    private static int pixelAt(Bitmap bitmap, View view, int x, int y) {
-        Rect rect = bounds(view);
-        return bitmap.getPixel(rect.left + x, rect.top + y);
-    }
 
     private static TextView shownText(View view, CharSequence text) {
         if (view instanceof TextView && view.isShown()

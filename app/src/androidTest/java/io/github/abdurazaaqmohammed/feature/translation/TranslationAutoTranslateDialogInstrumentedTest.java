@@ -47,6 +47,7 @@ import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.dex.activity.TranslationModeActivity;
 import io.github.abdu.ui.editor.dex.utils.AutoTranslateClient;
 import io.github.abdu.domain.translation.SavedDictionaryHelper;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * TranslationMode auto-translate dialogs (Wave E, guarded modder tree, two
@@ -518,15 +519,6 @@ public class TranslationAutoTranslateDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private static void deleteTree(File directory) {
-        if (directory == null || !directory.exists()) return;
-        File[] children = directory.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        directory.delete();
     }
 
     private String shellRead(String command) throws Exception {

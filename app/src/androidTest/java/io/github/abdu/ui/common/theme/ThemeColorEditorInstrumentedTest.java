@@ -47,6 +47,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 import io.github.abdu.ui.common.views.ColorWheelView;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Real color subdialogs on the gallery host, using unsaved in-memory theme drafts. */
 @SdkSuppress(minSdkVersion = 29)
@@ -306,10 +307,6 @@ public class ThemeColorEditorInstrumentedTest {
         primaryChip = null;
     }
 
-    private static void cancelIfAttached(View root) {
-        if (root != null && root.isAttachedToWindow()) root.findViewById(android.R.id.button2).performClick();
-    }
-
     private void settle(View root) throws Exception {
         CountDownLatch frames = new CountDownLatch(1);
         instrumentation.runOnMainSync(() -> root.postOnAnimation(() ->
@@ -332,17 +329,6 @@ public class ThemeColorEditorInstrumentedTest {
         } finally {
             screenshot.recycle();
         }
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static TextView findText(View view, String text) {

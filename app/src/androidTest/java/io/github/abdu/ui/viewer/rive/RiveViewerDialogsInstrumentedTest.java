@@ -41,6 +41,7 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.viewer.rive.RiveViewerActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Rive viewer dialogs (Wave F #236): the download-consent dialog, the MIT
@@ -345,15 +346,6 @@ public class RiveViewerDialogsInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private static void deleteTree(File directory) {
-        if (directory == null || !directory.exists()) return;
-        File[] children = directory.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        directory.delete();
     }
 
     private String shellRead(String command) throws Exception {

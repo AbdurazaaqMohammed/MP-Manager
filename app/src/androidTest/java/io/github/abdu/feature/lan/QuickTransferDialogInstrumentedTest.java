@@ -45,6 +45,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.network.lan.QuickTransferDialog;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Quick-transfer dialogs (Wave F, #251 intake): builder-context
@@ -421,16 +422,6 @@ public class QuickTransferDialogInstrumentedTest {
         return owner instanceof android.app.Activity activity ? activity : null;
     }
 
-    private static boolean hasAncestorOfType(View view, Class<? extends View> type) {
-        View current = view;
-        while (current != null) {
-            if (type.isInstance(current.getParent())) return true;
-            if (current.getParent() instanceof View parent) current = parent;
-            else return false;
-        }
-        return false;
-    }
-
     private static <T extends View> List<T> all(View root, Class<T> type) {
         List<T> result = new ArrayList<>();
         if (type.isInstance(root)) result.add(type.cast(root));
@@ -440,15 +431,6 @@ public class QuickTransferDialogInstrumentedTest {
             }
         }
         return result;
-    }
-
-    private static void deleteTree(File directory) {
-        if (directory == null || !directory.exists()) return;
-        File[] children = directory.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        directory.delete();
     }
 
     private String shellRead(String command) throws Exception {

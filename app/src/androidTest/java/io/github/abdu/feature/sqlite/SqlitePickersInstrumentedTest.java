@@ -52,6 +52,7 @@ import io.github.abdu.plugins.themes.ThemePacks;
 import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * SQLite delimiter + page-size pickers (§8.163, #162 pickers): shared
@@ -729,17 +730,6 @@ public class SqlitePickersInstrumentedTest {
                 }
             }
             Thread.sleep(200);
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
         }
         return null;
     }

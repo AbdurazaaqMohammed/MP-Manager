@@ -9,7 +9,6 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
@@ -26,7 +25,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -40,6 +38,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Real-UI coverage of {@link ThemeEditorDialog} on the emulator: the editor
@@ -457,16 +456,6 @@ public class ThemeEditorDialogInstrumentedTest {
     }
 
     // ---------- fixtures ----------
-
-    /** 16x16 solid PNG bytes. */
-    private static byte[] pngBytes(int color) {
-        Bitmap bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
-        bitmap.eraseColor(color);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
-        bitmap.recycle();
-        return out.toByteArray();
-    }
 
     private static String base64(byte[] bytes) {
         return android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);

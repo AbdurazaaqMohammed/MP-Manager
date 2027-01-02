@@ -38,6 +38,7 @@ import io.github.abdu.feature.reader.ReaderLibraryStore;
 import io.github.abdu.feature.reader.ReaderStore;
 import io.github.abdu.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdu.ui.reader.library.ReaderLibraryActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Library end-to-end: scan a fixture folder, metadata titles show, tapping
@@ -198,14 +199,6 @@ public class ReaderLibraryInstrumentedTest {
         View decor = onMain(() -> activity.getWindow().getDecorView());
         TextView title = findText(decor, text);
         return title == null ? null : (View) title.getParent();
-    }
-
-    private static void collectTexts(View view, List<String> out) {
-        if (view instanceof TextView) out.add(((TextView) view).getText().toString());
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) collectTexts(group.getChildAt(i), out);
-        }
     }
 
     private static TextView findText(View view, String text) {

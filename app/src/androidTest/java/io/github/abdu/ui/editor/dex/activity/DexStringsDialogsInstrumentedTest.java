@@ -52,6 +52,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.adapter.StringAdapter;
 import io.github.abdu.ui.editor.dex.model.TreeNode;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Sibling DexEditorActivity dialogs (§8.60 residue, §8.94): string edit,
@@ -317,19 +318,6 @@ public class DexStringsDialogsInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private static MaterialCheckBox findCheckBox(View view, String text) {
-        if (view instanceof MaterialCheckBox checkBox && text.contentEquals(checkBox.getText())) {
-            return checkBox;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                MaterialCheckBox found = findCheckBox(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private static MaterialSwitch findMaterialSwitch(View view, String text) {
         if (view instanceof MaterialSwitch switchControl
                 && text.contentEquals(switchControl.getText())) {
@@ -365,17 +353,6 @@ public class DexStringsDialogsInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

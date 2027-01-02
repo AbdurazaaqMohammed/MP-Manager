@@ -43,6 +43,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.main.ArchiveIntegrityDialog;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * ArchiveIntegrityDialog lifecycle coverage (§8.66/§8.107): the password
@@ -382,17 +383,6 @@ public class ArchiveIntegrityDialogInstrumentedTest {
         return null;
     }
 
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
     private static Activity ownerActivity(View root) {
         Context c = root.getContext();
         while (c instanceof android.content.ContextWrapper wrapper) {
@@ -400,17 +390,6 @@ public class ArchiveIntegrityDialogInstrumentedTest {
             c = wrapper.getBaseContext();
         }
         return c instanceof Activity activity ? activity : null;
-    }
-
-    private static void deleteRecursively(File file) {
-        if (file == null || !file.exists()) return;
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) deleteRecursively(child);
-            }
-        }
-        file.delete();
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

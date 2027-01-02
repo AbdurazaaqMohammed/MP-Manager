@@ -54,10 +54,8 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -71,6 +69,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.util.text.FileSize;
 import io.github.abdu.feature.dumper.PartitionItem;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Exercises PartitionDumperDialog's safety warning and browse/action/slot/details
@@ -1234,30 +1233,5 @@ public class PartitionDumperDialogsInstrumentedTest {
             Thread.sleep(50);
         }
         throw new AssertionError(description);
-    }
-
-    private static Throwable appendFailure(Throwable previous, Throwable next) {
-        if (previous == null) return next;
-        previous.addSuppressed(next);
-        return previous;
-    }
-
-    private static void restorePreferences(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            String key = entry.getKey();
-            if (value instanceof String text) edit.putString(key, text);
-            else if (value instanceof Boolean flag) edit.putBoolean(key, flag);
-            else if (value instanceof Integer number) edit.putInt(key, number);
-            else if (value instanceof Long number) edit.putLong(key, number);
-            else if (value instanceof Float number) edit.putFloat(key, number);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add((String) item);
-                edit.putStringSet(key, strings);
-            }
-        }
-        assertTrue("Original preferences restored", edit.commit());
     }
 }

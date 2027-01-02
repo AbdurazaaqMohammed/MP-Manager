@@ -69,6 +69,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.util.misc.TextFileEncoding;
 import io.github.rosemoe.sora.text.LineSeparator;
 import io.github.rosemoe.sora.widget.CodeEditor;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Editor status strip + Dex search dialog rows (§8.64/§8.95): strip buttons
@@ -2119,17 +2120,6 @@ public class EditorStatusStripInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static <T extends View> T findByType(View root, Class<T> type) {
-        if (type.isInstance(root)) return type.cast(root);
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = findByType(group.getChildAt(i), type);
                 if (found != null) return found;
             }
         }

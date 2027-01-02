@@ -40,6 +40,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.arsc.DictionaryUiHelper;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Saved-dictionary manager/summary/delete dialogs (Wave E): shared
@@ -353,15 +354,6 @@ public class DictionaryUiHelperInstrumentedTest {
                 "{\"one\":\"uno\"}", StandardCharsets.UTF_8);
         Files.writeString(new File(dictDir, "zebra_one.json").toPath(),
                 "{\"z\":\"z\"}", StandardCharsets.UTF_8);
-    }
-
-    private static void deleteTree(File directory) {
-        if (directory == null || !directory.exists()) return;
-        File[] children = directory.listFiles();
-        if (children != null) {
-            for (File child : children) deleteTree(child);
-        }
-        directory.delete();
     }
 
     private static android.app.Activity ownerActivity(View root) {

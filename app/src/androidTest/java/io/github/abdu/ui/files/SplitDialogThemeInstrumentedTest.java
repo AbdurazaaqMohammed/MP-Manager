@@ -61,6 +61,7 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.util.text.FileSize;
 import io.github.abdu.ui.files.SplitDialog;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Real split form and callbacks on a controlled host; no split/merge file operations. */
 @SdkSuppress(minSdkVersion = 30)
@@ -505,19 +506,6 @@ public class SplitDialogThemeInstrumentedTest {
             instrumentation.runOnMainSync(() -> ActivityLifecycleMonitorRegistry.getInstance()
                     .removeLifecycleCallback(callback));
         }
-    }
-
-    private static Rect bounds(View view) {
-        int[] location = new int[2];
-        view.getLocationOnScreen(location);
-        return new Rect(location[0], location[1], location[0] + view.getWidth(), location[1] + view.getHeight());
-    }
-
-    private static TextView text(View view, String value) {
-        for (TextView candidate : all(view, TextView.class)) {
-            if (value.contentEquals(candidate.getText())) return candidate;
-        }
-        return null;
     }
 
     private static <T extends View> T first(View view, Class<T> type) {

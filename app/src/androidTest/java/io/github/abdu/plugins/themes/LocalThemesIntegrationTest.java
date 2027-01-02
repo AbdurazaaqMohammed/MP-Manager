@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import io.github.abdu.plugins.themes.LocalThemes;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * End-to-end coverage for in-app local themes on the real backend: create
@@ -87,16 +88,6 @@ public class LocalThemesIntegrationTest {
 
     private void track(LocalThemes.Draft draft) {
         if (draft.key != null) createdKeys.add(draft.key);
-    }
-
-    /** 16x16 solid PNG bytes. */
-    private static byte[] pngBytes(int color) {
-        Bitmap bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
-        bitmap.eraseColor(color);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
-        bitmap.recycle();
-        return out.toByteArray();
     }
 
     // ---------- save / read / apply / restart / delete ----------

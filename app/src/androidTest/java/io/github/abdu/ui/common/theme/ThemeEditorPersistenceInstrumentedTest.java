@@ -46,6 +46,7 @@ import io.github.abdu.plugins.themes.ThemePacks;
 import io.github.abdu.ui.common.views.ColorWheelView;
 import io.github.abdu.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPaletteTestActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Real imports, color OK/Reset, asynchronous editor Save, and the reopened saved draft. */
 @SdkSuppress(minSdkVersion = 29)
@@ -390,10 +391,6 @@ public class ThemeEditorPersistenceInstrumentedTest {
         Log.i(TAG, SystemClock.uptimeMillis() + " " + message);
     }
 
-    private static void cancelIfAttached(View root) {
-        if (root != null && root.isAttachedToWindow()) root.findViewById(android.R.id.button2).performClick();
-    }
-
     private static String hex(int color) {
         return String.format(Locale.ROOT, "#%08X", color);
     }
@@ -405,17 +402,6 @@ public class ThemeEditorPersistenceInstrumentedTest {
         assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
         bitmap.recycle();
         return Base64.getEncoder().encodeToString(output.toByteArray());
-    }
-
-    private static <T extends View> T find(View view, Class<T> type) {
-        if (type.isInstance(view)) return type.cast(view);
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = find(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private static TextView findText(View view, String text) {

@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -214,13 +213,6 @@ public class FridaConsoleDialogsInstrumentedTest {
         }, "Scrollback text and offset restored (textLen=" + actual[0]
                 + " expectedLen=" + expectedText.length() + " scrollY=" + actual[1]
                 + " expectedScrollY=" + expectedScrollY + ")");
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T fieldOf(Object target, String name) throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return (T) field.get(target);
     }
 
     @After public void tearDown() throws Exception {
@@ -478,15 +470,6 @@ public class FridaConsoleDialogsInstrumentedTest {
         int style = actual == null ? android.graphics.Typeface.NORMAL : actual.getStyle();
         assertEquals("App font applied to " + role,
                 android.graphics.Typeface.create(font, style), actual);
-    }
-
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
     }
 
     private String shellRead(String command) throws Exception {

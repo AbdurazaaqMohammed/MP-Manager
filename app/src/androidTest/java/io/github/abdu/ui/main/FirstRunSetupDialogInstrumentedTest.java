@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.util.misc.SettingsAutoBackupManager;
 import io.github.abdu.util.misc.SettingsBackupHelper;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * First-run restore offer (§8.54/§8.82): the non-cancelable dialog appears over
@@ -208,19 +209,6 @@ public class FirstRunSetupDialogInstrumentedTest {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findText(group.getChildAt(i), text);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static Button findButton(View view, String text) {
-        if (view instanceof Button button && text.equals(button.getText().toString())) {
-            return button;
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                Button found = findButton(group.getChildAt(i), text);
                 if (found != null) return found;
             }
         }

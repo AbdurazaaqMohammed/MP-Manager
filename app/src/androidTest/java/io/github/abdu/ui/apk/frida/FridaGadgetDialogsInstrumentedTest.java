@@ -43,10 +43,8 @@ import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -66,6 +64,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.apk.frida.FridaGadgetDialog;
 import io.github.abdu.ui.apk.frida.FridaGadgetBundleDialogs;
 import io.github.abdu.util.misc.SettingsBackupHelper;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Frida gadget patch dialog and download prompts over a MainActivity host with
@@ -594,30 +593,5 @@ public class FridaGadgetDialogsInstrumentedTest {
         try (Stream<java.nio.file.Path> stream = Files.walk(root.toPath())) {
             stream.sorted((a, b) -> b.compareTo(a)).forEach(path -> path.toFile().delete());
         }
-    }
-
-    private static Throwable appendFailure(Throwable previous, Throwable next) {
-        if (previous == null) return next;
-        previous.addSuppressed(next);
-        return previous;
-    }
-
-    private static void restorePreferences(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            String key = entry.getKey();
-            if (value instanceof String text) edit.putString(key, text);
-            else if (value instanceof Boolean flag) edit.putBoolean(key, flag);
-            else if (value instanceof Integer number) edit.putInt(key, number);
-            else if (value instanceof Long number) edit.putLong(key, number);
-            else if (value instanceof Float number) edit.putFloat(key, number);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add((String) item);
-                edit.putStringSet(key, strings);
-            }
-        }
-        assertTrue("Original preferences restored", edit.commit());
     }
 }
