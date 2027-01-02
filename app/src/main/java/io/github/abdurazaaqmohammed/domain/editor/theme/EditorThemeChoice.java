@@ -9,6 +9,7 @@ public final class EditorThemeChoice {
 
     public static final String GRAY_KEY = "drac";
     public static final String BLACK_KEY = "blk";
+    public static final String WHITE_KEY = "wht";
 
     private EditorThemeChoice() {
     }

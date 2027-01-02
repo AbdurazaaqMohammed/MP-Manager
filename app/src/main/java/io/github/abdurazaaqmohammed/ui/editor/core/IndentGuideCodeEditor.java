@@ -10,6 +10,10 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -66,8 +70,14 @@ public class IndentGuideCodeEditor extends CodeEditor {
     private static volatile java.lang.reflect.Field sLayoutField;
     @Nullable
     private static volatile java.lang.reflect.Method sSetCachedLineNumberWidthMethod;
+    @Nullable
+    private MotionEvent deferredFlingDown;
+    private float flingDownX;
+    private float flingDownY;
+    private int touchSlop;
 
     private void initEditorEnhancements() {
+        touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         // Sora's EditorRenderer reuses `tmpRect` inside drawLineInfoPanel() and then
         // draws `tmpRect` instead of `verticalScrollBarRect` when no thumb drawable
         // is installed, painting a solid rectangle directly over the line indicator.
@@ -92,14 +102,71 @@ public class IndentGuideCodeEditor extends CodeEditor {
     }
 
     @Override
-    public boolean onTouchEvent(android.view.MotionEvent event) {
-        if (event.getActionMasked() == android.view.MotionEvent.ACTION_MOVE && !isWordwrap()
+    public boolean onTouchEvent(MotionEvent event) {
+        if (isEnabled() && !event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                clearDeferredFlingDown();
+                if (getScroller() != null && !getScroller().isFinished()) {
+                    // Stop inertial scrolling immediately on first contact and hold back ACTION_DOWN
+                    // until drag/pinch begins so a stop-fling tap never moves the cursor or opens IME.
+                    getScroller().forceFinished(true);
+                    releaseEdgeEffects();
+                    invalidate();
+                    deferredFlingDown = MotionEvent.obtain(event);
+                    flingDownX = event.getX();
+                    flingDownY = event.getY();
+                    return true;
+                }
+            } else if (deferredFlingDown != null) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    clearDeferredFlingDown();
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_MOVE) {
+                    float dx = event.getX() - flingDownX;
+                    float dy = event.getY() - flingDownY;
+                    if (dx * dx + dy * dy <= touchSlop * touchSlop) {
+                        return true;
+                    }
+                    replayDeferredFlingDown();
+                } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                    replayDeferredFlingDown();
+                }
+            }
+        }
+        if (event.getActionMasked() == MotionEvent.ACTION_MOVE && !isWordwrap()
                 && (canScrollHorizontally(-1) || canScrollHorizontally(1))) {
             if (getParent() != null) {
                 getParent().requestDisallowInterceptTouchEvent(true);
             }
         }
         return super.onTouchEvent(event);
+    }
+
+    private void replayDeferredFlingDown() {
+        MotionEvent down = deferredFlingDown;
+        deferredFlingDown = null;
+        if (down != null) {
+            try {
+                super.onTouchEvent(down);
+            } finally {
+                down.recycle();
+            }
+        }
+    }
+
+    private void clearDeferredFlingDown() {
+        if (deferredFlingDown != null) {
+            deferredFlingDown.recycle();
+            deferredFlingDown = null;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        clearDeferredFlingDown();
+        super.onDetachedFromWindow();
     }
 
     @Override

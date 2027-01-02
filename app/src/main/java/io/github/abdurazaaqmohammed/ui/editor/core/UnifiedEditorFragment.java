@@ -24,6 +24,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.ToolbarTitlePopup;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
@@ -263,8 +264,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     }
                 });
             });
-    private LinearLayout searchPanel, replacePanel, linearHeader;
+    private LinearLayout searchPanel, replacePanel, linearHeader, linearRight;
+    private ToolbarTitlePopup headerTitlePopup;
     private SymbolDrawerView symbolInputView;
+    private View symbolToggleBar;
+    private ImageView symbolToggleArrow;
+    private boolean symbolBarExpanded;
     private SoraSymbolActionHost symbolActionHost;
     private TextInputLayout searchInputLayout;
     private EditText searchInput, replaceInput;
@@ -272,7 +277,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private MaterialButton btnReplaceAll;
     //private SymbolInputView symbolInput;
     private ProgressBar loadingProgress;
-    private TextView textviewLineNo, methodName, textviewLeft;
+    private TextView textviewLineNo, textviewLineNoDivider, methodName, textviewLeft;
+    private String headerTitleOverride = null;
     //private View symbolInputContainer;
 
     private String className = "";
@@ -436,14 +442,58 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             getArguments().putString("className", this.className);
             getArguments().putString("title", this.title);
         }
-        if (textviewLeft != null) {
-            textviewLeft.setText(!TextUtils.isEmpty(this.title) ? this.title : getString(R.string.ellipsis));
+        updateHeaderTitle();
+    }
+
+    /** Sets the full display name shown in the slim header bar below the toolbar. */
+    public void setHeaderTitle(@Nullable String headerTitle) {
+        this.headerTitleOverride = headerTitle;
+        updateHeaderTitle();
+    }
+
+    private boolean isDocumentDirty() {
+        Activity activity = getActivity();
+        if (activity instanceof TextEditorActivity textActivity) return textActivity.isCurrentTabModified();
+        if (activity instanceof ArscTextActivity arscActivity) return arscActivity.isBufferDirty();
+        if (activity instanceof DexEditorActivity dexActivity) {
+            if (isSmali && isBusinessDirty()) return true;
+            DexEditorActivity.EditorTab tab = dexActivity.getTabForClassName(className, type == TYPE_JAVA ? 1 : 0);
+            return tab != null && tab.isModified;
+        }
+        return isBusinessDirty();
+    }
+
+    /** Refreshes the slim header bar text and its unsaved marker. */
+    public void updateHeaderTitle() {
+        if (textviewLeft == null) return;
+        String display;
+        if (!TextUtils.isEmpty(headerTitleOverride)) {
+            display = headerTitleOverride;
+        } else if ((isSmali || type == TYPE_JAVA) && !TextUtils.isEmpty(className)) {
+            display = className.replace('/', '.');
+        } else if (!TextUtils.isEmpty(fileName)) {
+            display = fileName;
+        } else if (!TextUtils.isEmpty(title)) {
+            display = title;
+        } else {
+            display = getString(R.string.ellipsis);
+        }
+        if (isDocumentDirty() && !display.startsWith("*")) {
+            display = "*" + display;
+        }
+        if (!TextUtils.equals(textviewLeft.getText(), display)) {
+            textviewLeft.setText(display);
         }
     }
+
+    private static final String STATE_SYMBOL_BAR_EXPANDED = "symbol_bar_expanded";
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            symbolBarExpanded = savedInstanceState.getBoolean(STATE_SYMBOL_BAR_EXPANDED, false);
+        }
         if (getArguments() != null) {
             className = getArguments().getString("className", "");
             title = getArguments().getString("title", "");
@@ -451,6 +501,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             type = getArguments().getInt("type", TYPE_TEXT);
         }
         isSmali = (type == TYPE_SMALI);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_SYMBOL_BAR_EXPANDED, symbolBarExpanded);
     }
 
     @Nullable
@@ -477,6 +533,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         maybeApplyThemeInPlace();
         applyPreferences();
         reloadActionWindowIfMenuOrderChanged();
+        refreshStatusStrip();
         Activity activity = getActivity();
         if (pendingJsonTranslationFile != null) {
             String completed = COMPLETED_JSON_TRANSLATIONS.remove(
@@ -506,6 +563,15 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void initViews(View view) {
         editor = view.findViewById(R.id.editor);
         symbolInputView = view.findViewById(R.id.symbol_input_view);
+        symbolToggleBar = view.findViewById(R.id.symbol_toggle_bar);
+        symbolToggleArrow = view.findViewById(R.id.symbol_toggle_arrow);
+        if (symbolToggleBar != null) {
+            symbolToggleBar.setOnClickListener(v -> {
+                symbolBarExpanded = !symbolBarExpanded;
+                applySymbolBarVisibility();
+            });
+        }
+        applySymbolBarVisibility();
         searchPanel = view.findViewById(R.id.search_panel);
         replacePanel = view.findViewById(R.id.replace_panel);
         searchInputLayout = view.findViewById(R.id.search_input_layout);
@@ -521,7 +587,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 //        symbolInputContainer = view.findViewById(R.id.symbol_input_container);
         loadingProgress = view.findViewById(R.id.loading_progress);
         linearHeader = view.findViewById(R.id.linear_header);
+        linearRight = view.findViewById(R.id.linear_right);
         textviewLineNo = view.findViewById(R.id.textview_lineNo);
+        textviewLineNoDivider = view.findViewById(R.id.textview_lineNo_divider);
         methodName = view.findViewById(R.id.methodName);
         if (methodName != null) {
             methodName.setOnClickListener(v -> {
@@ -594,7 +662,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             symbolInputView.setTranslationY(0);
         }
 
-        if (textviewLeft != null) textviewLeft.setText(!TextUtils.isEmpty(title) ? title : getString(R.string.ellipsis));
+        updateHeaderTitle();
 
         setupHeaderListeners();
         setupSearchListeners();
@@ -635,12 +703,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         };
 
         if (linearLeft != null) {
-            linearLeft.setOnClickListener(v -> {
-                Activity act = getActivity();
-                if (act instanceof DexEditorActivity) ((DexEditorActivity) act).toggleDrawer();
-            });
+            linearLeft.setOnClickListener(v -> showHeaderTitlePopup());
             linearLeft.setOnLongClickListener(v -> {
-                if (getContext() == null) return false;
+                if (getContext() == null || !isSmali || TextUtils.isEmpty(className)) return false;
                 PopupMenus.show(v, menu -> {
                     menu.add(1, 1, 1, title);
                     menu.add(2, 2, 2, className.replace('/', '.'));
@@ -666,6 +731,34 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             linearRight.setOnLongClickListener(selectMethodListener);
         }
         if (textviewLineNo != null) textviewLineNo.setOnLongClickListener(selectMethodListener);
+    }
+
+    private void showHeaderTitlePopup() {
+        if (headerTitlePopup == null) {
+            Activity activity = getActivity();
+            if (activity == null) return;
+            View anchor = activity.findViewById(R.id.toolbar);
+            if (anchor == null) anchor = activity.findViewById(R.id._toolbar);
+            if (anchor == null) anchor = linearHeader;
+            if (anchor == null) return;
+            headerTitlePopup = ToolbarTitlePopup.forAnchor(activity, anchor, this::resolveFullPopupTitle);
+        }
+        headerTitlePopup.show();
+    }
+
+    private CharSequence resolveFullPopupTitle() {
+        Activity activity = getActivity();
+        if (activity instanceof DexEditorActivity dexActivity) {
+            return dexActivity.getFullTitlePopupText();
+        }
+        if (activity instanceof TextEditorActivity textActivity) {
+            return textActivity.getFullTitlePopupText();
+        }
+        if (activity instanceof ArscTextActivity arscActivity) {
+            return arscActivity.getFullTitlePopupText();
+        }
+        if (!TextUtils.isEmpty(headerTitleOverride)) return headerTitleOverride;
+        return !TextUtils.isEmpty(fileName) ? fileName : title;
     }
 
     private void setupSearchListeners() {
@@ -739,6 +832,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     callback.onUndoRedoChanged(editor.canUndo(), editor.canRedo());
                 }
             }
+            updateHeaderTitle();
             if (editorPrefs != null && editorPrefs.getBoolean("pref_show_invisible_characters", false)) {
                 EditorHelper.updateInvisibleCharacters(editor, true);
             }
@@ -783,6 +877,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private TextView statusEolBtn;
     private TextView statusCharsetBtn;
 
+    private void applySymbolBarVisibility() {
+        if (symbolInputView != null) {
+            symbolInputView.setVisibility(symbolBarExpanded ? View.VISIBLE : View.GONE);
+        }
+        if (symbolToggleArrow != null) {
+            symbolToggleArrow.setImageResource(
+                    symbolBarExpanded ? R.drawable.ic_arrow_down_mt : R.drawable.ic_arrow_up_mt);
+        }
+    }
+
     private void setupInteractiveStatusStrip(@NonNull View root) {
         statusCursorBtn = root.findViewById(R.id.status_cursor_btn);
         statusEolBtn = root.findViewById(R.id.status_eol_btn);
@@ -816,9 +920,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void updateInteractiveStatusStrip() {
         if (editor == null) return;
         if (statusCursorBtn != null) {
-            int line = editor.getCursor().getLeftLine();
-            int col = editor.getCursor().getLeftColumn();
-            statusCursorBtn.setText(EditorStatusHelper.formatCursorLabel(line, col));
+            int line = Math.max(0, editor.getCursor().getLeftLine()) + 1;
+            int col = Math.max(0, editor.getCursor().getLeftColumn()) + 1;
+            statusCursorBtn.setText(line + ":" + col);
         }
         if (statusEolBtn != null) {
             // O(1): Sora tracks the separator used when the file was loaded
@@ -857,9 +961,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     /**
-     * Refresh entry point used by TextEditorActivity after tab switches and
-     * encoding changes. Delegates to the interactive strip update and keeps
-     * the EOL control enabled state in sync with editor editability.
+     * Refresh entry point used by host activities after tab switches, saves,
+     * and encoding changes. Keeps EOL editability and the unsaved marker in sync.
      */
     public void refreshStatusStrip() {
         if (statusEolBtn != null && editor != null) {
@@ -868,6 +971,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             statusEolBtn.setAlpha(editable ? 1.0f : 0.5f);
         }
         updateInteractiveStatusStrip();
+        updateHeaderTitle();
     }
 
     private void loadSmaliInBackground() {
@@ -904,22 +1008,27 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void updateSmaliCursorInfo() {
         Cursor cursor = editor.getCursor();
         Content text = editor.getText();
-        int line = cursor.getLeftLine() + 1;
-        int column = cursor.getLeftColumn() + 1;
         if (!isReload && !isInitializing && !isClosing) {
             positionManager.savePosition(className, cursor.getLeftLine(), cursor.getLeftColumn());
         }
         currentMethodInfo = SmaliCursorUtils.getMethodInfo(text, cursor.getLeftLine());
         StringBuilder positionText = new StringBuilder();
-        positionText.append(String.format("%d:%d", line, column));
         if (currentMethodInfo != null && currentMethodInfo.startLine != -1 && currentMethodInfo.endLine != -1) {
-            positionText.append(" [").append(currentMethodInfo.startLine + 1).append("-").append(currentMethodInfo.endLine + 1).append("]");
+            positionText.append("[").append(currentMethodInfo.startLine + 1).append("-").append(currentMethodInfo.endLine + 1).append("]");
         }
         if (cursor.isSelected()) {
+            if (positionText.length() > 0) positionText.append(" ");
             String selectedText = text.subSequence(cursor.getLeft(), cursor.getRight()).toString();
-            positionText.append(" (").append(selectedText.length()).append(")");
+            positionText.append("(").append(selectedText.length()).append(")");
         }
-        if (textviewLineNo != null) textviewLineNo.setText(positionText.toString());
+        if (textviewLineNo != null) {
+            boolean hasRange = positionText.length() > 0;
+            textviewLineNo.setText(positionText.toString());
+            textviewLineNo.setVisibility(hasRange ? View.VISIBLE : View.GONE);
+            if (textviewLineNoDivider != null) {
+                textviewLineNoDivider.setVisibility(hasRange ? View.VISIBLE : View.GONE);
+            }
+        }
         String currentElement;
         if (currentMethodInfo != null && currentMethodInfo.name != null) {
             currentElement = currentMethodInfo.getDisplayName() + "()";
@@ -1006,18 +1115,49 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
         }
         if (tab == null || tab.pendingLine < 0) return true;
-        if (!editor.isAttachedToWindow() || !editor.isShown() || editor.getWidth() == 0
+        if (!editor.isAttachedToWindow() || !editor.isShown()
+                || editor.getWidth() == 0 || editor.getHeight() == 0
                 || editor.getText().getLineCount() <= tab.pendingLine) {
             return false; // not ready yet: keep pending so the next attempt lands correctly
         }
         int line = tab.pendingLine;
         int col = tab.pendingColumn;
+        int scrollX = tab.pendingScrollX;
+        int scrollY = tab.pendingScrollY;
+        boolean restoreExact = tab.pendingRestoreExact;
         String q = tab.pendingQuery;
         tab.pendingLine = -1;
         tab.pendingColumn = -1;
+        tab.pendingScrollX = -1;
+        tab.pendingScrollY = -1;
+        tab.pendingRestoreExact = false;
         tab.pendingQuery = null;
-        navigateTo(line, col, q);
+        if (restoreExact) {
+            restoreExactPosition(line, col, scrollX, scrollY);
+        } else {
+            navigateTo(line, col, q);
+        }
         return true;
+    }
+
+    private void restoreExactPosition(int lineNum, int column, int scrollX, int scrollY) {
+        if (editor == null) return;
+        try {
+            int lineCount = editor.getText().getLineCount();
+            if (lineNum >= 0 && lineNum < lineCount) {
+                int colCount = editor.getText().getColumnCount(lineNum);
+                int clampedCol = (column >= 0 && column <= colCount) ? column : 0;
+                editor.getCursor().set(lineNum, clampedCol);
+                if (scrollY >= 0 && editor.getEventHandler() != null) {
+                    if (editor.getScroller() != null) editor.getScroller().forceFinished(true);
+                    int dx = scrollX >= 0 ? (scrollX - editor.getOffsetX()) : 0;
+                    int dy = scrollY - editor.getOffsetY();
+                    editor.getEventHandler().scrollBy(dx, dy);
+                } else {
+                    scrollSelectionIntoView();
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     /**
@@ -1107,19 +1247,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 Log.e("UnifiedEditor", "Error setting smali language", e);
                 editor.setEditorLanguage(new ColorPreviewLanguageWrapper(new EmptyLanguage(), editor));
             }
-            //if (symbolInputContainer != null) symbolInputContainer.setVisibility(View.VISIBLE);
-            if (linearHeader != null) linearHeader.setVisibility(View.VISIBLE);
             editor.setEditable(true);
         } else if (EditorUiStateRules.defaultInstance.isJavaEditor(type)) {
             editor.setEditorLanguage(new ColorPreviewLanguageWrapper(new JavaLanguage(), editor));
-            //if (symbolInputContainer != null) symbolInputContainer.setVisibility(View.GONE);
-            if (linearHeader != null) linearHeader.setVisibility(View.GONE);
             editor.setEditable(false);
         } else {
-            //if (symbolInputContainer != null) symbolInputContainer.setVisibility(View.GONE);
-            if (linearHeader != null) linearHeader.setVisibility(View.GONE);
             applyAutoSyntax();
         }
+        if (linearHeader != null) linearHeader.setVisibility(View.VISIBLE);
+        if (linearRight != null) linearRight.setVisibility(isSmali ? View.VISIBLE : View.GONE);
+        updateHeaderTitle();
         applyPreferences();
     }
 
@@ -1252,7 +1389,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         try {
             String baseName = ThemePackEditorColors.baseThemeAssetName(context);
             boolean isDark = baseName.startsWith("dark");
-            java.util.Map<String, String> customColors = scope != null
+            java.util.Map<String, String> customColors = scope != null && EditorColorSchemes.useSyntaxColors(context)
                     ? io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.loadThemeColors(context, scope, isDark)
                     : java.util.Collections.emptyMap();
             org.eclipse.tm4e.core.registry.IThemeSource merged =
@@ -1344,9 +1481,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (lang instanceof CustomAutoComplete) {
             lang = ((CustomAutoComplete) lang).getWrappedLanguage();
         }
-        if (lang instanceof TextMateLanguage) {
-            ((TextMateLanguage) lang).setTabSize(tabSize);
-        }
+        if (lang instanceof TextMateLanguage tm) tm.setTabSize(tabSize);
+        else if (lang instanceof FastSyntaxLanguage fast) fast.setTabSize(tabSize);
+        else if (lang instanceof MtsxLanguage mtsx) mtsx.setTabSize(tabSize);
     }
 
     /** Use the current editor preference throughout initialization; retain the legacy fallback. */
@@ -2012,6 +2149,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     @Override
     public void onDestroyView() {
+        if (headerTitlePopup != null) {
+            headerTitlePopup.dismiss();
+            headerTitlePopup = null;
+        }
+        statusCursorBtn = null;
+        statusEolBtn = null;
+        statusCharsetBtn = null;
         if (symbolInputView != null) {
             symbolInputView.setOnSymbolActionListener(null);
             symbolInputView.setOnOpenManagerListener(null);
@@ -2019,6 +2163,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
         symbolActionHost = null;
         symbolInputView = null;
+        symbolToggleBar = null;
+        symbolToggleArrow = null;
         // Detach the business binding with the view. Sora history stays off;
         // detach never re-enables it.
         if (soraBinding != null) {
@@ -3025,6 +3171,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Sets the real file name used to auto-detect the syntax, then re-applies it. */
     public void setFileName(String name) {
         this.fileName = name;
+        updateHeaderTitle();
         if (editor != null) applyAutoSyntax();
     }
 
@@ -3250,8 +3397,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         TextInputLayout field = MpFields.outlinedText(dialogContext,
                 getString(R.string.jump_to_line), null, false);
         final TextInputEditText input = (TextInputEditText) field.getEditText();
-        // Keep TYPE_CLASS_TEXT (not number): EditorStatusHelper.parseJumpTarget
-        // also accepts "line:col" targets such as "15:8".
+        // Keep TYPE_CLASS_TEXT (not number) so "line:col" targets like "15:8" work.
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setSingleLine(true);
         AppFont.applyTo(input);
@@ -3264,12 +3410,23 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         builder.setTitle(R.string.jump_to_line)
                 .setView(container)
                 .setPositiveButton(R.string.go, (dialog, which) -> {
-                    int[] target = EditorStatusHelper.parseJumpTarget(
-                            input.getText().toString(), editor.getLineCount());
-                    if (target == null) return;
-                    int col = Math.min(target[1], editor.getText().getColumnCount(target[0]));
+                    String raw = input.getText() != null ? input.getText().toString().trim() : "";
+                    if (raw.isEmpty()) return;
+                    String[] parts = raw.split(":", 2);
+                    int line, col;
+                    try {
+                        int line1 = Integer.parseInt(parts[0].trim());
+                        int col1 = parts.length == 2 && !parts[1].trim().isEmpty()
+                                ? Integer.parseInt(parts[1].trim()) : 1;
+                        if (line1 < 1 || col1 < 1) return;
+                        line = Math.min(Math.max(1, editor.getLineCount()) - 1, line1 - 1);
+                        col = col1 - 1;
+                    } catch (NumberFormatException ignored) {
+                        return;
+                    }
+                    col = Math.min(col, editor.getText().getColumnCount(line));
                     recordPosition(editor.getCursor().getLeftLine(), editor.getCursor().getLeftColumn());
-                    editor.setSelection(target[0], col, true);
+                    editor.setSelection(line, col, true);
                     editor.ensureSelectionVisible();
                 })
                 .setNegativeButton(android.R.string.cancel, null);

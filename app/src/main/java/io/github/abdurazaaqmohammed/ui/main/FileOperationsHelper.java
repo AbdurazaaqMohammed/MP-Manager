@@ -2001,7 +2001,7 @@ public class FileOperationsHelper {
     private void performAddToZip(List items, File zipFile, String currentPath, CompressionLevel compressionLevel,
                                   int updateMode, char[] destPassword, boolean createOnly) throws IOException {
         ZipParameters zipParameters = new ZipParameters();
-        zipParameters.setCompressionLevel(compressionLevel);
+        zipParameters.setCompressionLevel(CompressionLevelLabels.toZip4jLevel(compressionLevel));
         if (compressionLevel == CompressionLevel.NO_COMPRESSION)
             zipParameters.setCompressionMethod(CompressionMethod.STORE);
 

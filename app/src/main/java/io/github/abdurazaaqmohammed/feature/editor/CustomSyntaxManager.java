@@ -28,8 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -37,12 +35,12 @@ import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.model.DefaultGrammarDefinition;
+import io.github.abdurazaaqmohammed.domain.editor.mtsx.MtsxEngine;
 import io.github.abdurazaaqmohammed.domain.editor.text.CustomSyntaxRules;
-import io.github.abdurazaaqmohammed.domain.editor.dex.DexClassRenameRules;
 
 /**
  * Manages user-imported syntax definitions (.tmLanguage.json, .json, and MT Manager .mtsx).
- * Converts .mtsx grammars into TextMate JSON grammars and exposes them to UnifiedEditorFragment.
+ * Parses .mtsx grammars natively via {@link MtsxEngine} and exposes them to UnifiedEditorFragment.
  */
 public final class CustomSyntaxManager {
 
@@ -96,9 +94,10 @@ public final class CustomSyntaxManager {
         String baseSlug;
 
         if (fromMtsx) {
-            tmGrammar = convertMtsxToTextMate(content, rawName);
-            baseSlug = sanitizeSlug(tmGrammar.optString("name", stripExtension(rawName)));
-            mtColors = extractMtsxThemeColors(content, baseSlug, tmGrammar.getString("scopeName"));
+            MtsxEngine.Grammar parsed = MtsxEngine.parse(content, rawName);
+            baseSlug = sanitizeSlug(parsed.name);
+            tmGrammar = buildMtsxMetadataGrammar(parsed);
+            mtColors = buildMtsxThemeColors(parsed, baseSlug);
         } else if (lowerName.endsWith(".json") || content.trim().startsWith("{")) {
             tmGrammar = new JSONObject(content);
             if (!tmGrammar.has("scopeName") || (!tmGrammar.has("patterns") && !tmGrammar.has("repository"))) {
@@ -243,412 +242,54 @@ public final class CustomSyntaxManager {
         return null;
     }
 
-    private static boolean looksLikeMtsx(String content) {
-        return content.contains("contains:") || content.contains("keywordsToRegex(") || content.contains("lineBackground:");
+    @Nullable
+    public static File findMtsxFile(@NonNull Context context, @Nullable String scopeName) {
+        if (scopeName == null || scopeName.isEmpty()) return null;
+        for (CustomSyntaxInfo info : listCustomSyntaxes(context)) {
+            if (scopeName.equals(info.scopeName) && info.file.isFile()) {
+                File dir = info.file.getParentFile();
+                if (dir == null) return null;
+                File mtsx = new File(dir, baseNameFor(info.file) + ".mtsx");
+                return mtsx.isFile() ? mtsx : null;
+            }
+        }
+        return null;
     }
 
-    /**
-     * Converts MT Manager's .mtsx syntax DSL into a TextMate .tmLanguage.json grammar.
-     */
-    static JSONObject convertMtsxToTextMate(String mtsx, String rawFileName) throws Exception {
-        String clean = stripLineCommentsOutsideStringsAndRegex(mtsx);
+    private static boolean looksLikeMtsx(String content) {
+        return content.contains("contains:") || content.contains("styles:")
+                || content.contains("defines:") || content.contains("keywordsToRegex(")
+                || content.contains("lineBackground:");
+    }
 
-        String displayName = stripExtension(rawFileName);
-        List<String> fileTypes = new ArrayList<>();
-
-        Matcher nameArrayM = Pattern.compile("\\bname\\s*:\\s*\\[(.*?)\\]", Pattern.DOTALL).matcher(clean);
-        if (nameArrayM.find()) {
-            List<String> items = extractQuotedStrings(nameArrayM.group(1));
-            if (!items.isEmpty()) {
-                displayName = items.get(0);
-                for (int i = 1; i < items.size(); i++) {
-                    String ext = items.get(i).trim();
-                    if (ext.startsWith(".")) ext = ext.substring(1);
-                    if (!ext.isEmpty()) fileTypes.add(ext);
-                }
-            }
-        } else {
-            Matcher nameStrM = Pattern.compile("\\bname\\s*:\\s*\"([^\"]+)\"").matcher(clean);
-            if (nameStrM.find()) {
-                displayName = nameStrM.group(1);
-            }
-        }
-
-        String slug = sanitizeSlug(displayName);
-        String scopeName = "source.custom." + slug;
-
-        JSONArray patterns = new JSONArray();
-
-        // Line comment rule: comment: {startsWith: "#"}
-        Matcher commentM = Pattern.compile("\\bcomment\\s*:\\s*\\{[^}]*startsWith\\s*:\\s*\"([^\"]+)\"").matcher(clean);
-        if (commentM.find()) {
-            String prefix = Pattern.quote(commentM.group(1));
-            JSONObject rule = new JSONObject();
-            rule.put("name", "comment.line." + slug);
-            rule.put("match", prefix + ".*$");
-            patterns.put(rule);
-        }
-
-        // Parse blocks inside contains: [ ... ]
-        int containsIdx = clean.indexOf("contains:");
-        if (containsIdx >= 0) {
-            int openBracket = clean.indexOf('[', containsIdx);
-            int closeBracket = findMatchingBracket(clean, openBracket, '[', ']');
-            if (openBracket >= 0 && closeBracket > openBracket) {
-                String body = clean.substring(openBracket + 1, closeBracket);
-                List<String> entries = splitTopLevelBraces(body);
-                for (String entry : entries) {
-                    JSONObject rule = convertMtsxEntry(entry, slug);
-                    if (rule != null) patterns.put(rule);
-                }
-            }
-        }
-
-        if (patterns.length() == 0) {
-            throw new IllegalArgumentException("No valid syntax rules found in .mtsx file");
-        }
-
+    private static JSONObject buildMtsxMetadataGrammar(MtsxEngine.Grammar grammar) throws Exception {
         JSONObject root = new JSONObject();
-        root.put("name", displayName);
-        root.put("scopeName", scopeName);
+        root.put("name", grammar.name);
+        root.put("scopeName", grammar.scopeName);
         JSONArray ftArr = new JSONArray();
-        for (String ft : fileTypes) ftArr.put(ft);
+        for (String ft : grammar.fileTypes) ftArr.put(ft);
         root.put("fileTypes", ftArr);
-        root.put("patterns", patterns);
+        root.put("patterns", new JSONArray());
         return root;
     }
 
-    @Nullable
-    private static JSONObject convertMtsxEntry(String entry, String slug) throws Exception {
-        String trimmed = entry.trim();
-        if (trimmed.isEmpty()) return null;
-
-        // Builtin string rules
-        if (trimmed.contains("builtin:")) {
-            if (trimmed.contains("QUOTED_STRING") || trimmed.contains("STRING")) {
-                JSONObject rule = new JSONObject();
-                rule.put("name", "string.quoted.double." + slug);
-                rule.put("match", "\"(?:\\\\.|[^\"\\\\])*\"");
-                return rule;
-            }
-            return null;
+    private static JSONObject buildMtsxThemeColors(MtsxEngine.Grammar grammar, String slug) throws Exception {
+        JSONObject lightObj = new JSONObject();
+        JSONObject darkObj = new JSONObject();
+        for (MtsxEngine.StyleDef s : grammar.styles) {
+            String tmScope = mapMtsxColorToTextMateScope(s.name, slug);
+            lightObj.put(tmScope, String.format(Locale.ROOT, "#%06X", s.dayColor & 0xFFFFFF));
+            darkObj.put(tmScope, String.format(Locale.ROOT, "#%06X", s.nightColor & 0xFFFFFF));
         }
-
-        // Builtin number rule: {number: "10|16", iSuffixes: "t|s|l"}
-        if (trimmed.contains("number:")) {
-            JSONObject rule = new JSONObject();
-            rule.put("name", "constant.numeric." + slug);
-            rule.put("match", "(?<![\\w.])(?:-?0x[0-9a-fA-F]+[tTsSlL]?|-?\\d+(?:\\.\\d+)?[fFdDlLsStT]?)(?![\\w.])");
-            return rule;
-        }
-
-        // Match rule: {match: <expr>, 0: "keyword", ...}
-        int matchIdx = trimmed.indexOf("match:");
-        if (matchIdx < 0) return null;
-
-        String afterMatch = trimmed.substring(matchIdx + "match:".length());
-        String regexExpr = extractRegexExpression(afterMatch);
-        if (regexExpr == null || regexExpr.isEmpty()) return null;
-
-        // Extract capture group -> scope mappings
-        Map<Integer, String> captures = new LinkedHashMap<>();
-        Matcher capM = Pattern.compile("(?:^|[,\\s])(\\d+)\\s*:\\s*\"([^\"]+)\"").matcher(trimmed);
-        while (capM.find()) {
-            int group = Integer.parseInt(capM.group(1));
-            String mtsxColor = capM.group(2);
-            captures.put(group, mapMtsxColorToTextMateScope(mtsxColor, slug));
-        }
-
-        JSONObject rule = new JSONObject();
-        rule.put("match", regexExpr);
-
-        if (captures.size() == 1 && captures.containsKey(0)) {
-            rule.put("name", captures.get(0));
-        } else if (!captures.isEmpty()) {
-            JSONObject capObj = new JSONObject();
-            for (Map.Entry<Integer, String> e : captures.entrySet()) {
-                JSONObject inner = new JSONObject();
-                inner.put("name", e.getValue());
-                capObj.put(String.valueOf(e.getKey()), inner);
-            }
-            rule.put("captures", capObj);
-        } else {
-            rule.put("name", "keyword.other." + slug);
-        }
-        return rule;
-    }
-
-    @Nullable
-    private static String extractRegexExpression(String expr) {
-        // An expression can concatenate /regex/, "string", and keywordsToRegex("...") with '+'
-        StringBuilder combined = new StringBuilder();
-        int i = 0;
-        int n = expr.length();
-        while (i < n) {
-            while (i < n && Character.isWhitespace(expr.charAt(i))) i++;
-            if (i >= n) break;
-            char ch = expr.charAt(i);
-            if (ch == ',' || ch == '}') break;
-            if (ch == '+') {
-                i++;
-                continue;
-            }
-            if (ch == '/') {
-                int end = findClosingSlash(expr, i + 1);
-                if (end < 0) break;
-                combined.append(expr, i + 1, end);
-                i = end + 1;
-            } else if (ch == '"') {
-                int end = findClosingQuote(expr, i + 1);
-                if (end < 0) break;
-                combined.append(unescapeJavaString(expr.substring(i + 1, end)));
-                i = end + 1;
-            } else if (expr.startsWith("keywordsToRegex", i)) {
-                int openP = expr.indexOf('(', i);
-                int closeP = findMatchingBracket(expr, openP, '(', ')');
-                if (openP < 0 || closeP < 0) break;
-                String inner = expr.substring(openP + 1, closeP);
-                List<String> chunks = extractQuotedStrings(inner);
-                String kwRegex = buildKeywordsRegex(chunks);
-                combined.append(kwRegex);
-                i = closeP + 1;
-            } else {
-                break;
-            }
-        }
-        return combined.length() == 0 ? null : combined.toString();
-    }
-
-    private static String buildKeywordsRegex(List<String> chunks) {
-        List<String> words = new ArrayList<>();
-        for (String chunk : chunks) {
-            for (String token : chunk.trim().split("\\s+")) {
-                if (!token.isEmpty()) words.add(token);
-            }
-        }
-        if (words.isEmpty()) return "";
-        // Sort longest first so prefixes like "const" don't shadow "const-string/jumbo"
-        words.sort((a, b) -> Integer.compare(b.length(), a.length()));
-        StringBuilder sb = new StringBuilder("(?<![\\w-])(?:");
-        for (int i = 0; i < words.size(); i++) {
-            if (i > 0) sb.append('|');
-            sb.append(escapeRegex(words.get(i)));
-        }
-        sb.append(")(?![\\w/-])");
-        return sb.toString();
-    }
-
-    private static String escapeRegex(String s) {
-        StringBuilder sb = new StringBuilder(s.length() + 4);
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if ("\\.^$|?*+()[]{}".indexOf(c) >= 0) {
-                sb.append('\\');
-            }
-            sb.append(c);
-        }
-        return sb.toString();
+        JSONObject root = new JSONObject();
+        root.put("scopeName", grammar.scopeName);
+        root.put("light", lightObj);
+        root.put("dark", darkObj);
+        return root;
     }
 
     private static String mapMtsxColorToTextMateScope(String mtsxColor, String slug) {
         return CustomSyntaxRules.defaultInstance.mapMtsxColorToTextMateScope(mtsxColor, slug);
-    }
-
-    @Nullable
-    static JSONObject extractMtsxThemeColors(String mtsx, String slug, String scopeName) {
-        try {
-            String clean = stripLineCommentsOutsideStringsAndRegex(mtsx);
-            Matcher colorsM = Pattern.compile("(?m)(?:^|[,\\s])colors\\s*:\\s*\\[").matcher(clean);
-            if (!colorsM.find()) return null;
-            int openIdx = colorsM.end() - 1;
-            int closeIdx = findMatchingBracket(clean, openIdx, '[', ']');
-            if (closeIdx <= openIdx) return null;
-
-            String lineBgKey = null;
-            Matcher lbM = Pattern.compile("\\blineBackground\\s*:\\s*\\{[^}]*\\bcolor\\s*:\\s*\"([^\"]+)\"").matcher(clean);
-            if (lbM.find()) {
-                lineBgKey = lbM.group(1);
-            }
-
-            String body = clean.substring(openIdx + 1, closeIdx);
-            JSONObject lightObj = new JSONObject();
-            JSONObject darkObj = new JSONObject();
-            Matcher tokM = Pattern.compile("\"([^\"]+)\"|#([0-9a-fA-F]{6,8})").matcher(body);
-            String currentKey = null;
-            List<String> currentColors = new ArrayList<>();
-            while (tokM.find()) {
-                if (tokM.group(1) != null) {
-                    recordMtsxColorEntry(currentKey, lineBgKey, currentColors, slug, lightObj, darkObj);
-                    currentKey = tokM.group(1);
-                    currentColors.clear();
-                } else if (currentKey != null) {
-                    String hex = normalizeMtsxHex(tokM.group(2));
-                    if (hex != null) currentColors.add(hex);
-                }
-            }
-            recordMtsxColorEntry(currentKey, lineBgKey, currentColors, slug, lightObj, darkObj);
-            if (lightObj.length() == 0 && darkObj.length() == 0) return null;
-
-            JSONObject root = new JSONObject();
-            root.put("scopeName", scopeName);
-            root.put("light", lightObj);
-            root.put("dark", darkObj);
-            return root;
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private static void recordMtsxColorEntry(
-            @Nullable String key,
-            @Nullable String lineBgKey,
-            List<String> colors,
-            String slug,
-            JSONObject lightObj,
-            JSONObject darkObj) throws Exception {
-        if (key == null || colors.isEmpty() || key.equals(lineBgKey)) return;
-        String tmScope = mapMtsxColorToTextMateScope(key, slug);
-        String lightHex = colors.get(0);
-        String darkHex = colors.size() >= 2 ? colors.get(1) : lightHex;
-        lightObj.put(tmScope, lightHex);
-        darkObj.put(tmScope, darkHex);
-    }
-
-    @Nullable
-    private static String normalizeMtsxHex(String rawHex) {
-        return CustomSyntaxRules.defaultInstance.normalizeMtsxHex(rawHex);
-    }
-
-    private static String stripLineCommentsOutsideStringsAndRegex(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        boolean inQuote = false;
-        boolean inRegex = false;
-        int n = text.length();
-        for (int i = 0; i < n; i++) {
-            char c = text.charAt(i);
-            if (inQuote) {
-                out.append(c);
-                if (c == '\\' && i + 1 < n) {
-                    out.append(text.charAt(++i));
-                } else if (c == '"') {
-                    inQuote = false;
-                }
-            } else if (inRegex) {
-                out.append(c);
-                if (c == '\\' && i + 1 < n) {
-                    out.append(text.charAt(++i));
-                } else if (c == '/') {
-                    inRegex = false;
-                } else if (c == '\n') {
-                    inRegex = false;
-                }
-            } else {
-                if (c == '/' && i + 1 < n && text.charAt(i + 1) == '/') {
-                    while (i < n && text.charAt(i) != '\n') i++;
-                    if (i < n) out.append('\n');
-                } else if (c == '"') {
-                    inQuote = true;
-                    out.append(c);
-                } else if (c == '/') {
-                    inRegex = true;
-                    out.append(c);
-                } else {
-                    out.append(c);
-                }
-            }
-        }
-        return out.toString();
-    }
-
-    private static List<String> splitTopLevelBraces(String body) {
-        List<String> list = new ArrayList<>();
-        int depth = 0;
-        int start = -1;
-        boolean inQuote = false;
-        boolean inRegex = false;
-        int n = body.length();
-        for (int i = 0; i < n; i++) {
-            char c = body.charAt(i);
-            if (inQuote) {
-                if (c == '\\') i++;
-                else if (c == '"') inQuote = false;
-                continue;
-            }
-            if (inRegex) {
-                if (c == '\\') i++;
-                else if (c == '/' || c == '\n') inRegex = false;
-                continue;
-            }
-            if (c == '"') { inQuote = true; continue; }
-            if (c == '/') { inRegex = true; continue; }
-            if (c == '{') {
-                if (depth == 0) start = i;
-                depth++;
-            } else if (c == '}') {
-                depth--;
-                if (depth == 0 && start >= 0) {
-                    list.add(body.substring(start, i + 1));
-                    start = -1;
-                }
-            }
-        }
-        return list;
-    }
-
-    private static int findMatchingBracket(String s, int openIdx, char openCh, char closeCh) {
-        if (openIdx < 0 || openIdx >= s.length()) return -1;
-        int depth = 0;
-        boolean inQuote = false;
-        boolean inRegex = false;
-        for (int i = openIdx; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (inQuote) {
-                if (c == '\\') i++;
-                else if (c == '"') inQuote = false;
-                continue;
-            }
-            if (inRegex) {
-                if (c == '\\') i++;
-                else if (c == '/' || c == '\n') inRegex = false;
-                continue;
-            }
-            if (c == '"') inQuote = true;
-            else if (c == '/') inRegex = true;
-            else if (c == openCh) depth++;
-            else if (c == closeCh) {
-                depth--;
-                if (depth == 0) return i;
-            }
-        }
-        return -1;
-    }
-
-    private static int findClosingSlash(String s, int start) {
-        return CustomSyntaxRules.defaultInstance.findClosingSlash(s, start);
-    }
-
-    private static int findClosingQuote(String s, int start) {
-        return DexClassRenameRules.defaultInstance.findClosingQuote(s, start);
-    }
-
-    private static List<String> extractQuotedStrings(String s) {
-        List<String> list = new ArrayList<>();
-        int i = 0;
-        while (i < s.length()) {
-            if (s.charAt(i) == '"') {
-                int end = findClosingQuote(s, i + 1);
-                if (end < 0) break;
-                list.add(unescapeJavaString(s.substring(i + 1, end)));
-                i = end + 1;
-            } else {
-                i++;
-            }
-        }
-        return list;
-    }
-
-    private static String unescapeJavaString(String s) {
-        return s.replace("\\\"", "\"").replace("\\\\", "\\");
     }
 
     private static List<String> extractExtensions(JSONObject obj) {

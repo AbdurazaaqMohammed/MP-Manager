@@ -36,9 +36,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
-import android.text.Spannable;
-import android.text.SpannableString;
-import android.text.style.BackgroundColorSpan;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -144,12 +141,14 @@ public class SearchFragment extends Fragment {
     /** Minimum gap between two progress-dialog updates. Shared by both search tasks. */
     private static final long PROGRESS_UPDATE_INTERVAL_MS = 100;
 
+    private FastScrollerRecyclerView recyclerView;
     private LinearLayout layoutSearchInfo;
-    private View btnSearchInResults, btnReplaceInResults, btnClearResults;
+    private View btnSearchInResults, btnReplaceInResults, btnPrevSearchResults, btnClearResults;
     private TextView tvSearchInfo;
     List<TreeNode> searchResults = new ArrayList<>();
     TreeAdapter adapter;
     String currentQuery;
+    String currentHighlightQuery;
 
     String lastSearchQuery = "", lastSearchPath = "/", lastReplaceWith = "", lastSearchType = "Smali";
     boolean lastSearchSubfolders = true, lastMatchCase = false, lastIsRegex = false, lastExactlyMatch = false, lastIsHex = false, lastUseExcludeList = false;
@@ -181,7 +180,7 @@ public class SearchFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_search, container, false);
-        FastScrollerRecyclerView recyclerView = view.findViewById(R.id.search_results_rv);
+        recyclerView = view.findViewById(R.id.search_results_rv);
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setHasFixedSize(true);
         recyclerView.setItemViewCacheSize(20);
@@ -190,6 +189,7 @@ public class SearchFragment extends Fragment {
         View btnNewSearch = headerView.findViewById(R.id.btn_new_search);
         btnSearchInResults = headerView.findViewById(R.id.btn_search_in_results);
         btnReplaceInResults = headerView.findViewById(R.id.btn_replace_in_results);
+        btnPrevSearchResults = headerView.findViewById(R.id.btn_prev_search_results);
         btnClearResults = headerView.findViewById(R.id.btn_clear_results);
         layoutSearchInfo = headerView.findViewById(R.id.layout_search_info);
         tvSearchInfo = headerView.findViewById(R.id.tv_search_results_info);
@@ -198,6 +198,12 @@ public class SearchFragment extends Fragment {
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity != null) {
             searchResults = activity.searchNodes;
+            if (currentQuery == null && activity.searchDisplayQuery != null) {
+                currentQuery = activity.searchDisplayQuery;
+            }
+            if (currentHighlightQuery == null && activity.searchHighlightQuery != null) {
+                currentHighlightQuery = activity.searchHighlightQuery;
+            }
             adapter = new TreeAdapter(getContext(), searchResults, new TreeAdapter.OnNodeClickListener() {
                 @Override
                 public void onNodeClick(TreeNode node) {
@@ -242,16 +248,20 @@ public class SearchFragment extends Fragment {
                     CopyUtil.copyToClipboard(requireActivity(), node.getName());
                 }
             }, false);
-            adapter.setSearchList(true, currentQuery);
+            adapter.setSearchList(true, currentHighlightQuery != null ? currentHighlightQuery : currentQuery, true);
             recyclerView.setAdapter(new ConcatAdapter(new HeaderViewAdapter(headerView), adapter));
         }
 
         btnNewSearch.setOnClickListener(v -> checkUnsavedAndShowWarning(() -> showSearchDialog(false)));
         btnSearchInResults.setOnClickListener(v -> showSearchDialog(true));
         btnReplaceInResults.setOnClickListener(v -> showReplaceDialog());
+        btnPrevSearchResults.setOnClickListener(v -> {
+            if (activity != null) popPreviousSearchSnapshot(activity, true);
+        });
         btnClearResults.setOnClickListener(v -> clearResults());
         treeOptionsButton.setOnClickListener(this::showTreeOptionsMenu);
 
+        updateSearchInfoBar();
         updateUIState();
         return view;
     }
@@ -267,17 +277,22 @@ public class SearchFragment extends Fragment {
         }
         if (activity != null && activity.pendingStringSearchQuery != null) {
             String q = activity.pendingStringSearchQuery;
+            DexEditorActivity.NavEntry origin = activity.pendingStringSearchOrigin;
             activity.pendingStringSearchQuery = null;
-            runStringSearch(q);
+            activity.pendingStringSearchOrigin = null;
+            runStringSearch(q, origin);
         }
         if (activity != null && activity.pendingUsageSearch != null) {
             Runnable r = activity.pendingUsageSearch;
             activity.pendingUsageSearch = null;
             r.run();
+            activity.pendingUsageSearchOrigin = null;
         }
         if (adapter != null) {
             adapter.notifyDataSetChanged();
         }
+        updateSearchInfoBar();
+        updateUIState();
     }
 
     public void refreshUI() {
@@ -350,7 +365,58 @@ public class SearchFragment extends Fragment {
         btnSearchInResults.setVisibility(visibility);
         btnReplaceInResults.setVisibility(visibility);
         btnClearResults.setVisibility(visibility);
+        if (btnPrevSearchResults != null) {
+            DexEditorActivity activity = (DexEditorActivity) getActivity();
+            boolean hasPrev = activity != null && !activity.searchStack.isEmpty();
+            btnPrevSearchResults.setVisibility(hasPrev ? View.VISIBLE : View.GONE);
+        }
         layoutSearchInfo.setVisibility(hasQuery || hasResults ? View.VISIBLE : View.GONE);
+    }
+
+    private void pushPreviousSearchSnapshot(DexEditorActivity activity, DexEditorActivity.NavEntry originEntry) {
+        if (activity == null) return;
+        if (searchResults.isEmpty() && currentQuery == null) return;
+        int scrollPos = 0;
+        int scrollOffset = 0;
+        if (recyclerView != null && recyclerView.getLayoutManager() instanceof LinearLayoutManager lm) {
+            scrollPos = lm.findFirstVisibleItemPosition();
+            View first = lm.findViewByPosition(scrollPos);
+            if (first != null) scrollOffset = first.getTop();
+        }
+        Set<String> opened = adapter != null ? adapter.getOpenedKeysSnapshot() : Collections.emptySet();
+        activity.searchStack.push(new DexEditorActivity.SearchSnapshot(
+                new ArrayList<>(searchResults),
+                currentQuery,
+                currentHighlightQuery,
+                opened,
+                scrollPos,
+                scrollOffset));
+        activity.recordSearchSnapshotPushed(originEntry);
+    }
+
+    public boolean popPreviousSearchSnapshot(DexEditorActivity activity, boolean fromButton) {
+        if (activity == null || activity.searchStack.isEmpty()) return false;
+        DexEditorActivity.SearchSnapshot snap = activity.searchStack.pop();
+        if (fromButton) activity.clearLatestSearchSnapshotFlag();
+        searchResults = activity.searchNodes;
+        searchResults.clear();
+        searchResults.addAll(snap.nodes);
+        currentQuery = snap.displayQuery;
+        currentHighlightQuery = snap.highlightQuery;
+        activity.searchDisplayQuery = currentQuery;
+        activity.searchHighlightQuery = currentHighlightQuery;
+        if (adapter != null) {
+            adapter.restoreOpenedKeys(snap.openedKeys);
+            adapter.setSearchList(true, currentHighlightQuery != null ? currentHighlightQuery : currentQuery, true);
+            adapter.refreshVisibleNodes();
+            adapter.notifyDataSetChanged();
+        }
+        updateSearchInfoBar();
+        updateUIState();
+        if (recyclerView != null && recyclerView.getLayoutManager() instanceof LinearLayoutManager lm && snap.scrollPosition >= 0) {
+            recyclerView.post(() -> lm.scrollToPositionWithOffset(snap.scrollPosition, snap.scrollOffset));
+        }
+        return true;
     }
 
     private void removeNodeFromSearchResults(TreeNode node) {
@@ -370,6 +436,14 @@ public class SearchFragment extends Fragment {
     private void clearResults() {
         searchResults.clear();
         currentQuery = null;
+        currentHighlightQuery = null;
+        DexEditorActivity activity = (DexEditorActivity) getActivity();
+        if (activity != null) {
+            activity.searchStack.clear();
+            activity.searchDisplayQuery = null;
+            activity.searchHighlightQuery = null;
+            activity.clearSearchBackMarkers();
+        }
         updateSearchInfoBar();
         updateUIState();
         adapter.setSearchList(true, null);
@@ -649,8 +723,19 @@ public class SearchFragment extends Fragment {
                 return;
             }
             if (!query.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, query);
-            if (!searchInResults) { lastSearchPath = path; lastSearchSubfolders = effectiveSearchSubfolders; lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply(); }
-            searchResults.clear(); currentQuery = null; adapter.refreshVisibleNodes(); updateUIState();
+            DexEditorActivity host = (DexEditorActivity) getActivity();
+            if (!searchInResults) {
+                lastSearchPath = path; lastSearchSubfolders = effectiveSearchSubfolders; lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply();
+                if (host != null) {
+                    host.searchStack.clear();
+                    host.clearSearchBackMarkers();
+                }
+            } else if (host != null) {
+                pushPreviousSearchSnapshot(host, null);
+            }
+            searchResults.clear(); currentQuery = null; currentHighlightQuery = null;
+            if (host != null) { host.searchDisplayQuery = null; host.searchHighlightQuery = null; }
+            adapter.refreshVisibleNodes(); updateUIState();
             task.start();
             dialog.dismiss();
         });
@@ -780,20 +865,37 @@ public class SearchFragment extends Fragment {
      * string literal: searching {@code .json} must not surface {@code example.json}.
      */
     public void runStringSearch(String query) {
-        if (!(getActivity() instanceof DexEditorActivity activity) || getView() == null) {
-            if (getActivity() instanceof DexEditorActivity host) host.pendingStringSearchQuery = query;
-            return;
-        }
+        DexEditorActivity host = getActivity() instanceof DexEditorActivity ? (DexEditorActivity) getActivity() : null;
+        runStringSearch(query, host != null ? host.pendingStringSearchOrigin : null);
+    }
+
+    private void prepareNewSearch(@NonNull DexEditorActivity activity, @Nullable DexEditorActivity.NavEntry originEntry) {
         searchResults = activity.searchNodes;
-        lastSearchQuery = query;
-        lastSearchType = "String";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = true;
+        pushPreviousSearchSnapshot(activity, originEntry);
         searchResults.clear();
         currentQuery = null;
+        currentHighlightQuery = null;
+        activity.searchDisplayQuery = null;
+        activity.searchHighlightQuery = null;
         if (adapter != null) adapter.refreshVisibleNodes();
         updateUIState();
+    }
+
+    private void prepareUsageSearch(@NonNull DexEditorActivity activity) {
+        DexEditorActivity.NavEntry origin = activity.pendingUsageSearchOrigin;
+        activity.pendingUsageSearchOrigin = null;
+        prepareNewSearch(activity, origin);
+    }
+
+    public void runStringSearch(String query, DexEditorActivity.NavEntry originEntry) {
+        if (!(getActivity() instanceof DexEditorActivity activity) || getView() == null) {
+            if (getActivity() instanceof DexEditorActivity host) {
+                host.pendingStringSearchQuery = query;
+                host.pendingStringSearchOrigin = originEntry;
+            }
+            return;
+        }
+        prepareNewSearch(activity, originEntry);
         new SearchTask(this, query, "/", "String", true, true, false, true, false, null, false).start();
     }
 
@@ -821,35 +923,16 @@ public class SearchFragment extends Fragment {
         List<String> needles = new ArrayList<>();
         for (String d : defining) needles.add(d + "->" + methodName + "(");
         String display = "usages of " + methodName + proto;
-        lastSearchQuery = "->" + methodName + "(";
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
-        } catch (Exception ignored) {
-        }
-        searchResults.clear();
-        currentQuery = null;
-        if (adapter != null) adapter.refreshVisibleNodes();
-        updateUIState();
-        new UsageSearchTask(this, UsageSearchTask.KIND_METHOD, needles, -1, display, "->" + methodName + "(", slashClass, methodName, proto, defining).start();
+        String highlight = "->" + methodName + "(";
+        prepareUsageSearch(activity);
+        new UsageSearchTask(this, UsageSearchTask.KIND_METHOD, needles, -1, display, highlight, slashClass, methodName, proto, defining).start();
     }
 
     public void runOverrideSearch(String slashClass, String methodName, String proto) {
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity == null || activity.classTree == null || methodName == null || proto == null) return;
         String display = "overrides of " + methodName + proto;
-        lastSearchQuery = display;
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        searchResults.clear();
-        currentQuery = null;
-        if (adapter != null) adapter.refreshVisibleNodes();
-        updateUIState();
+        prepareUsageSearch(activity);
         new UsageSearchTask(this, UsageSearchTask.KIND_OVERRIDE, null, -1, display, methodName, slashClass, methodName, proto, null).start();
     }
 
@@ -860,59 +943,29 @@ public class SearchFragment extends Fragment {
         List<String> needles = new ArrayList<>();
         needles.add(declaring + "->" + fieldName + ":");
         String display = mode == 1 ? "get usages of " + fieldName : mode == 2 ? "put usages of " + fieldName : "usages of " + fieldName;
-        lastSearchQuery = "->" + fieldName + ":";
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
-        } catch (Exception ignored) {
-        }
-        searchResults.clear();
-        currentQuery = null;
-        if (adapter != null) adapter.refreshVisibleNodes();
-        updateUIState();
+        String highlight = "->" + fieldName + ":";
+        prepareUsageSearch(activity);
         Set<String> defining = new HashSet<>();
         defining.add(declaring);
-        new UsageSearchTask(this, UsageSearchTask.KIND_FIELD, needles, mode, display, "->" + fieldName + ":", slashClass, fieldName, fieldType, defining).start();
+        new UsageSearchTask(this, UsageSearchTask.KIND_FIELD, needles, mode, display, highlight, slashClass, fieldName, fieldType, defining).start();
     }
 
     public void runClassUsageSearch(String slashClass) {
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity == null || activity.classTree == null || slashClass == null) return;
+        String type = DexUsageHelper.toType(slashClass);
         List<String> needles = new ArrayList<>();
-        needles.add(DexUsageHelper.toType(slashClass));
+        needles.add(type);
         String display = "usages of " + slashClass.replace('/', '.');
-        lastSearchQuery = DexUsageHelper.toType(slashClass);
-        lastSearchType = "Smali";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
-        } catch (Exception ignored) {
-        }
-        searchResults.clear();
-        currentQuery = null;
-        if (adapter != null) adapter.refreshVisibleNodes();
-        updateUIState();
-        new UsageSearchTask(this, UsageSearchTask.KIND_CLASS, needles, -1, display, DexUsageHelper.toType(slashClass), slashClass, null, null, null).start();
+        prepareUsageSearch(activity);
+        new UsageSearchTask(this, UsageSearchTask.KIND_CLASS, needles, -1, display, type, slashClass, null, null, null).start();
     }
 
     public void runSubclassSearch(String slashClass) {
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity == null || activity.classTree == null || slashClass == null) return;
         String display = "subclasses of " + slashClass.replace('/', '.');
-        lastSearchQuery = display;
-        lastSearchType = "Class name";
-        lastMatchCase = true;
-        lastIsRegex = false;
-        lastExactlyMatch = false;
-        searchResults.clear();
-        currentQuery = null;
-        if (adapter != null) adapter.refreshVisibleNodes();
-        updateUIState();
+        prepareUsageSearch(activity);
         new UsageSearchTask(this, UsageSearchTask.KIND_SUBCLASS, null, -1, display, DexUsageHelper.toType(slashClass), slashClass, null, null, null).start();
     }
 
@@ -1413,10 +1466,13 @@ public class SearchFragment extends Fragment {
             SearchFragment fragment = fragmentRef.get();
             if (fragment == null) return;
             fragment.currentQuery = displayQuery;
+            fragment.currentHighlightQuery = highlightQuery;
             final DexEditorActivity activity = (DexEditorActivity) fragment.getActivity();
             if (activity != null) {
                 activity.searchNodes.clear();
                 activity.searchNodes.addAll(tree);
+                activity.searchDisplayQuery = displayQuery;
+                activity.searchHighlightQuery = highlightQuery;
                 fragment.updateSearchInfoBar();
                 fragment.updateUIState();
                 if (fragment.adapter != null) {
@@ -2253,7 +2309,6 @@ public class SearchFragment extends Fragment {
                                                 TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                                 snippet.setSnippet(true);
                                                 snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                                preHighlightSnippet(snippet, highlightQuery);
                                                 snippets.add(snippet);
                                                 match = true;
                                             }
@@ -2272,7 +2327,6 @@ public class SearchFragment extends Fragment {
                                                 TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                                 snippet.setSnippet(true);
                                                 snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                                preHighlightSnippet(snippet, highlightQuery);
                                                 snippets.add(snippet);
                                                 match = true;
                                             }
@@ -2287,17 +2341,19 @@ public class SearchFragment extends Fragment {
                                                 if (isStopped || Thread.currentThread().isInterrupted()) return;
                                                 if (!checkMatch(literal.value())) continue;
                                                 if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
-                                                TreeNode snippet = new TreeNode(literal.source(), className, 0, false);
+                                                String sourceText = literal.source();
+                                                String snippetText = sourceText;
+                                                if (literal.annotationArrayKey() != null && sourceText.startsWith("\"")) {
+                                                    String cleanValue = literal.value().replace("\n", " ").replace("\r", " ");
+                                                    snippetText = literal.annotationArrayKey() + " = {..." + cleanValue + "...}";
+                                                }
+                                                TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                                 snippet.setSnippet(true);
                                                 snippet.setLineNumber(literal.line());
                                                 if (literal.enclosingMethod() != null) {
                                                     snippet.setEnclosingMethod(literal.enclosingMethod());
                                                     snippet.setMethodLineNumber(literal.methodStartLine());
-                                                    snippet.setSubtitle(literal.enclosingMethod() + " · Line " + (literal.line() + 1));
-                                                } else {
-                                                    snippet.setSubtitle("Line " + (literal.line() + 1));
                                                 }
-                                                preHighlightSnippet(snippet, highlightQuery);
                                                 snippets.add(snippet);
                                                 match = true;
                                             }
@@ -2348,7 +2404,6 @@ public class SearchFragment extends Fragment {
                                                         TreeNode snippet = new TreeNode(line.trim(), className, 0, false);
                                                         snippet.setSnippet(true);
                                                         snippet.setLineNumber(i);
-                                                        preHighlightSnippet(snippet, highlightQuery);
                                                         snippets.add(snippet);
                                                         match = true;
                                                     }
@@ -2989,38 +3044,6 @@ public class SearchFragment extends Fragment {
             return count;
         }
 
-        private void preHighlightSnippet(TreeNode node, String query) {
-            if (query == null || query.isEmpty()) return;
-            String text = node.getName();
-            String lowerText = text.toLowerCase();
-            String lowerQuery = query.toLowerCase();
-            int firstMatch = lowerText.indexOf(lowerQuery);
-
-            if (firstMatch != -1) {
-                // Priority to highlighted part: center it in the snippet
-                int contextBefore = 40;
-                int contextAfter = 60;
-                int startLimit = Math.max(0, firstMatch - contextBefore);
-                int endLimit = Math.min(text.length(), firstMatch + query.length() + contextAfter);
-
-                String prefix = (startLimit > 0) ? "..." : "";
-                String suffix = (endLimit < text.length()) ? "..." : "";
-                String displayText = prefix + text.substring(startLimit, endLimit).replace("\n", " ").replace("\r", " ") + suffix;
-                
-                SpannableString spannable = new SpannableString(displayText);
-                String lowerDisplay = displayText.toLowerCase();
-                int s = 0;
-                while ((s = lowerDisplay.indexOf(lowerQuery, s)) != -1) {
-                    spannable.setSpan(new BackgroundColorSpan(0xFFB3E5FC), s, s + query.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    s += query.length();
-                }
-                node.setCachedSpannedName(spannable);
-            } else {
-                String cleanText = text.replace("\n", " ").replace("\r", " ");
-                node.setCachedSpannedName(cleanText);
-            }
-        }
-
         private boolean containsIgnoreCase(String str, String searchStr) {
             if (str == null || searchStr == null) return false;
             final int length = searchStr.length();
@@ -3062,10 +3085,13 @@ public class SearchFragment extends Fragment {
             SearchFragment fragment = fragmentRef.get();
             if (fragment == null) return;
             fragment.currentQuery = query;
+            fragment.currentHighlightQuery = highlightQuery;
             final DexEditorActivity activity = (DexEditorActivity) fragment.getActivity();
             if (activity != null) {
                 activity.searchNodes.clear();
                 activity.searchNodes.addAll(tree);
+                activity.searchDisplayQuery = query;
+                activity.searchHighlightQuery = highlightQuery;
                 fragment.updateSearchInfoBar();
                 fragment.updateUIState();
                 if (fragment.adapter != null) {

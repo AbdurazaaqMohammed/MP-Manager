@@ -69,6 +69,13 @@
             android:defaultValue="true"/>
 
         <SwitchPreferenceCompat
+            android:key="pref_use_syntax_colors"
+            android:title="@string/edpref_use_syntax_colors"
+            android:summary="@string/edpref_use_syntax_colors_summary"
+            android:defaultValue="true"
+            app:dependency="pref_syntax_highlight"/>
+
+        <SwitchPreferenceCompat
             android:key="pref_highlight_current_line"
             android:title="@string/edpref_highlight_current_line"
             android:summary="@string/edpref_highlight_current_line_summary"

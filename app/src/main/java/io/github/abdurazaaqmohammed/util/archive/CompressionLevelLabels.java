@@ -106,4 +106,18 @@ public final class CompressionLevelLabels {
         String normalized = normalizeZipLevel(storedName);
         return context == null ? normalized : label(context, normalized);
     }
+
+    /**
+     * Maps the four exposed compression tokens to tuned zip4j engine levels (0 / 2 / 5 / 7)
+     * for the best speed-to-size tradeoff while preserving saved preference token names.
+     */
+    public static CompressionLevel toZip4jLevel(CompressionLevel level) {
+        if (level == null) return CompressionLevel.NO_COMPRESSION;
+        return switch (level) {
+            case FASTEST -> CompressionLevel.FASTER;
+            case NORMAL -> CompressionLevel.NORMAL;
+            case ULTRA -> CompressionLevel.MAXIMUM;
+            default -> CompressionLevel.NO_COMPRESSION;
+        };
+    }
 }

@@ -34,12 +34,19 @@ public final class EditorColorSchemes {
         return switch (key) {
             case EditorThemeChoice.GRAY_KEY -> new SchemeDarcula();
             case EditorThemeChoice.BLACK_KEY -> new SchemeBlack();
+            case EditorThemeChoice.WHITE_KEY -> new SchemeWhite();
             case "ecl" -> new SchemeEclipse();
             case "vs" -> new SchemeVS2019();
             case "gh" -> new SchemeGitHub();
             case "np" -> new SchemeNotepadXX();
             default -> null;
         };
+    }
+
+    /** Returns true when imported syntax files should keep their own colors and text styles. */
+    public static boolean useSyntaxColors(Context context) {
+        return ServiceLocator.get().uiStore()
+                .open("editor_prefs").getBoolean("pref_use_syntax_colors", true);
     }
 
     /** Returns a fresh scheme for the effective key, or the gray scheme when unknown. */

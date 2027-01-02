@@ -270,7 +270,7 @@ public class ApkResultHandler {
                                                     }
                                                     zp.setCompressionMethod(store ? CompressionMethod.STORE : CompressionMethod.DEFLATE);
                                                     if (!store) {
-                                                        zp.setCompressionLevel(CompressionLevel.ULTRA);
+                                                        zp.setCompressionLevel(CompressionLevel.MAXIMUM);
                                                     }
                                                     if (cachedPassword != null && cachedPassword.length > 0
                                                             && ((origHeader != null && origHeader.isEncrypted()) || zf.isEncrypted())) {

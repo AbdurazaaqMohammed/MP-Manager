@@ -90,6 +90,22 @@
         android:textSize="16sp" />
 
     <TextView
+        android:id="@+id/btn_prev_search_results"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/back_to_prev_search"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="12dp"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:visibility="gone"
+        app:drawableStartCompat="@drawable/ic_back"
+        android:drawablePadding="16dp"
+        app:drawableTint="?attr/colorOnSurface"
+        android:textSize="16sp" />
+
+    <TextView
         android:id="@+id/btn_clear_results"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"

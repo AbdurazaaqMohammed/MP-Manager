@@ -11,9 +11,14 @@ import com.android.tools.smali.dexlib2.HiddenApiRestriction;
 public final class SmaliSearchText {
     private SmaliSearchText() {}
 
-    public record Literal(int line, int column, String source, String value, String enclosingMethod, int methodStartLine) {
+    public record Literal(int line, int column, String source, String value, String enclosingMethod,
+                          int methodStartLine, String annotationArrayKey) {
         public Literal(int line, int column, String source, String value) {
-            this(line, column, source, value, null, -1);
+            this(line, column, source, value, null, -1, null);
+        }
+
+        public Literal(int line, int column, String source, String value, String enclosingMethod, int methodStartLine) {
+            this(line, column, source, value, enclosingMethod, methodStartLine, null);
         }
     }
 
@@ -29,16 +34,17 @@ public final class SmaliSearchText {
     @FunctionalInterface
     private interface LiteralVisitor {
         void visit(int line, int lineStart, int absStart, int absEnd,
-                   String trimmedSource, String enclosingMethod, int methodStartLine) throws Exception;
+                   String trimmedSource, String enclosingMethod, int methodStartLine,
+                   String annotationArrayKey) throws Exception;
     }
 
     public static List<Literal> literals(String smali) {
         List<Literal> out = new ArrayList<>();
         try {
-            forEachLiteral(smali, (line, lineStart, absStart, absEnd, trimmedSource, method, methodStartLine) -> {
+            forEachLiteral(smali, (line, lineStart, absStart, absEnd, trimmedSource, method, methodStartLine, arrayKey) -> {
                 String raw = smali.substring(absStart, absEnd);
                 out.add(new Literal(line, absStart - lineStart, trimmedSource,
-                        unescape(raw), method, methodStartLine));
+                        unescape(raw), method, methodStartLine, arrayKey));
             });
         } catch (RuntimeException e) {
             throw e;
@@ -54,7 +60,7 @@ public final class SmaliSearchText {
         }
         final StringBuilder[] outHolder = new StringBuilder[1];
         final int[] state = new int[2]; // [0] = lastCopied, [1] = totalCount
-        forEachLiteral(smali, (line, lineStart, absStart, absEnd, trimmedSource, method, methodStartLine) -> {
+        forEachLiteral(smali, (line, lineStart, absStart, absEnd, trimmedSource, method, methodStartLine, arrayKey) -> {
             String decoded = unescape(smali.substring(absStart, absEnd));
             LiteralReplacement rep = replacer.replace(decoded);
             if (rep != null && rep.count() > 0) {
@@ -79,6 +85,8 @@ public final class SmaliSearchText {
         int start = 0, line = 0, annotationDepth = 0;
         String currentMethod = null;
         int currentMethodStartLine = -1;
+        String annotationArrayKey = null;
+        int annotationArrayDepth = -1;
         while (start < smali.length()) {
             int end = smali.indexOf('\n', start);
             if (end < 0) end = smali.length();
@@ -97,6 +105,13 @@ public final class SmaliSearchText {
             }
             if (tokenAt(trimmed, 0, ".annotation") || tokenAt(trimmed, 0, ".subannotation")
                     || (annotationDepth > 0 && subannotationValue(trimmed))) annotationDepth++;
+            if (annotationDepth > 0 && annotationArrayKey == null) {
+                String openedKey = annotationArrayStartKey(trimmed);
+                if (openedKey != null) {
+                    annotationArrayKey = openedKey;
+                    annotationArrayDepth = annotationDepth;
+                }
+            }
             if (annotationDepth > 0 || tokenAt(trimmed, 0, "const-string")
                     || tokenAt(trimmed, 0, "const-string/jumbo") || tokenAt(trimmed, 0, ".field")) {
                 boolean escaped = false;
@@ -109,18 +124,45 @@ public final class SmaliSearchText {
                     if (c == '"') {
                         if (quote < 0) quote = i;
                         else {
+                            String activeArrayKey = (annotationArrayKey != null
+                                    && annotationDepth == annotationArrayDepth) ? annotationArrayKey : null;
                             visitor.visit(line, start, start + quote + 1, start + i,
-                                    trimmed, currentMethod, currentMethodStartLine);
+                                    trimmed, currentMethod, currentMethodStartLine, activeArrayKey);
                             quote = -1;
                         }
                     }
                 }
             }
-            if (endDirective(trimmed, "annotation") || endDirective(trimmed, "subannotation"))
+            if (annotationArrayKey != null && annotationDepth == annotationArrayDepth
+                    && trimmed.equals("}")) {
+                annotationArrayKey = null;
+                annotationArrayDepth = -1;
+            }
+            if (endDirective(trimmed, "annotation") || endDirective(trimmed, "subannotation")) {
+                if (annotationDepth == annotationArrayDepth) {
+                    annotationArrayKey = null;
+                    annotationArrayDepth = -1;
+                }
                 annotationDepth = Math.max(0, annotationDepth - 1);
+            }
             start = end + 1;
             line++;
         }
+    }
+
+    /** Returns the element name when a line opens a multi-line annotation array (e.g. {@code d2 = &#123;}). */
+    private static String annotationArrayStartKey(String trimmed) {
+        if (!trimmed.endsWith("{")) return null;
+        int eq = -1;
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (c == '#' || c == '"' || c == '\'') return null;
+            if (c == '=') { eq = i; break; }
+        }
+        if (eq <= 0) return null;
+        String key = trimmed.substring(0, eq).trim();
+        String rhs = trimmed.substring(eq + 1).trim();
+        return (!key.isEmpty() && rhs.equals("{")) ? key : null;
     }
 
     /** Match complete tokens, not a literal space or an opcode/directive prefix. */

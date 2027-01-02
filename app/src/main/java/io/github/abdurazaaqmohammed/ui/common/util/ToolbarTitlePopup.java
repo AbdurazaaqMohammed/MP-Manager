@@ -52,7 +52,7 @@ public final class ToolbarTitlePopup {
     private static final int MAX_LINES = 2;
 
     private final WeakReference<Activity> activityRef;
-    private final WeakReference<Toolbar> toolbarRef;
+    private final WeakReference<View> anchorRef;
     private final Supplier<CharSequence> textSupplier;
     private final Handler handler = AppExecutors.mainHandler();
     private final int touchSlop;
@@ -78,15 +78,18 @@ public final class ToolbarTitlePopup {
     private final Runnable dismissTask = this::dismiss;
 
     private ToolbarTitlePopup(@NonNull Activity activity,
-                              @NonNull Toolbar toolbar,
-                              @NonNull Supplier<CharSequence> textSupplier) {
+                              @NonNull View anchor,
+                              @NonNull Supplier<CharSequence> textSupplier,
+                              boolean attachTouchListener) {
         this.activityRef = new WeakReference<>(activity);
-        this.toolbarRef = new WeakReference<>(toolbar);
+        this.anchorRef = new WeakReference<>(anchor);
         this.textSupplier = textSupplier;
         ViewConfiguration vc = ViewConfiguration.get(activity);
         this.touchSlop = vc.getScaledTouchSlop();
         this.longPressTimeout = ViewConfiguration.getLongPressTimeout();
-        toolbar.setOnTouchListener(this::handleToolbarTouch);
+        if (attachTouchListener && anchor instanceof Toolbar toolbar) {
+            toolbar.setOnTouchListener(this::handleToolbarTouch);
+        }
         if (activity instanceof LifecycleOwner owner) {
             owner.getLifecycle().addObserver((LifecycleEventObserver) (source, event) -> {
                 if (event == Lifecycle.Event.ON_PAUSE
@@ -102,7 +105,15 @@ public final class ToolbarTitlePopup {
     public static ToolbarTitlePopup attach(@NonNull Activity activity,
                                            @NonNull Toolbar toolbar,
                                            @NonNull Supplier<CharSequence> textSupplier) {
-        return new ToolbarTitlePopup(activity, toolbar, textSupplier);
+        return new ToolbarTitlePopup(activity, toolbar, textSupplier, true);
+    }
+
+    /** Creates a popup anchored over {@code anchor} without overriding its touch listener. */
+    @NonNull
+    public static ToolbarTitlePopup forAnchor(@NonNull Activity activity,
+                                              @NonNull View anchor,
+                                              @NonNull Supplier<CharSequence> textSupplier) {
+        return new ToolbarTitlePopup(activity, anchor, textSupplier, false);
     }
 
     private boolean handleToolbarTouch(View v, MotionEvent event) {
@@ -157,16 +168,16 @@ public final class ToolbarTitlePopup {
 
     public void show() {
         Activity activity = activityRef.get();
-        Toolbar toolbar = toolbarRef.get();
-        if (activity == null || toolbar == null
+        View anchor = anchorRef.get();
+        if (activity == null || anchor == null
                 || activity.isFinishing() || activity.isDestroyed()
-                || !toolbar.isAttachedToWindow()) {
+                || !anchor.isAttachedToWindow()) {
             return;
         }
         CharSequence raw = textSupplier.get();
         if (TextUtils.isEmpty(raw)) return;
-        int width = toolbar.getWidth();
-        int height = toolbar.getHeight();
+        int width = anchor.getWidth();
+        int height = anchor.getHeight();
         if (width <= 0 || height <= 0) return;
 
         dismiss();
@@ -218,15 +229,15 @@ public final class ToolbarTitlePopup {
         });
 
         int[] loc = new int[2];
-        toolbar.getLocationOnScreen(loc);
+        anchor.getLocationOnScreen(loc);
         shownX = loc[0];
         shownY = loc[1];
         shownWidth = width;
         shownHeight = height;
         popup = window;
         try {
-            window.showAtLocation(toolbar, Gravity.NO_GRAVITY, loc[0], loc[1]);
-            attachWindowWatchers(toolbar);
+            window.showAtLocation(anchor, Gravity.NO_GRAVITY, loc[0], loc[1]);
+            attachWindowWatchers(anchor);
             scheduleDismiss();
         } catch (Exception ignored) {
             popup = null;
@@ -234,7 +245,7 @@ public final class ToolbarTitlePopup {
         }
     }
 
-    private void attachWindowWatchers(@NonNull Toolbar toolbar) {
+    private void attachWindowWatchers(@NonNull View anchor) {
         detachWindowWatchers();
         toolbarLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
             if (popup == null) return;
@@ -255,18 +266,18 @@ public final class ToolbarTitlePopup {
                 dismiss();
             }
         };
-        toolbar.addOnLayoutChangeListener(toolbarLayoutListener);
-        toolbar.addOnAttachStateChangeListener(toolbarAttachListener);
+        anchor.addOnLayoutChangeListener(toolbarLayoutListener);
+        anchor.addOnAttachStateChangeListener(toolbarAttachListener);
     }
 
     private void detachWindowWatchers() {
-        Toolbar toolbar = toolbarRef.get();
-        if (toolbar != null) {
+        View anchor = anchorRef.get();
+        if (anchor != null) {
             if (toolbarLayoutListener != null) {
-                toolbar.removeOnLayoutChangeListener(toolbarLayoutListener);
+                anchor.removeOnLayoutChangeListener(toolbarLayoutListener);
             }
             if (toolbarAttachListener != null) {
-                toolbar.removeOnAttachStateChangeListener(toolbarAttachListener);
+                anchor.removeOnAttachStateChangeListener(toolbarAttachListener);
             }
         }
         toolbarLayoutListener = null;

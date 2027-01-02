@@ -851,6 +851,7 @@
     <string name="start_new_search">بدء بحث جديد</string>
     <string name="search_curr">البحث في النتائج الحالية</string>
     <string name="rep_curr">استبدال في النتائج الحالية</string>
+    <string name="back_to_prev_search">الرجوع للنتائج السابقة</string>
     <string name="clear_search_results">مسح نتائج البحث</string>
     <string name="installed_successfully">تم تثبيت %1$s بنجاح</string>
     <string name="paste_from">لصق من</string>
@@ -1817,6 +1818,8 @@
     <string name="edpref_word_wrap_summary">التفاف الأسطر الطويلة لتناسب الشاشة</string>
     <string name="edpref_syntax_highlight">تمييز بناء الجملة (Syntax Highlighting)</string>
     <string name="edpref_syntax_highlight_summary">تمكين تمييز بناء الجملة لملفات الكود</string>
+    <string name="edpref_use_syntax_colors">استخدام ألوان ملف الصيغة</string>
+    <string name="edpref_use_syntax_colors_summary">تطبيق الألوان وأنماط الخط المعرّفة في ملف الصيغة المستورد بدل ألوان الثيم</string>
     <string name="edpref_editing">إعدادات التحرير</string>
     <string name="edpref_tab_size">حجم علامة الجدولة (Tab)</string>
     <string name="edpref_tab_size_summary">عدد المسافات لعلامة الجدولة</string>

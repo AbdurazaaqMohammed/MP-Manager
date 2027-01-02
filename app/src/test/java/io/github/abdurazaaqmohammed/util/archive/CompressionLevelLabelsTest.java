@@ -55,4 +55,13 @@ public class CompressionLevelLabelsTest {
     @Test public void nullSafeTokenFallsBack() {
         assertEquals("", CompressionLevelLabels.label(null, ""));
     }
+
+    @Test public void exposedTokensMapToTunedZip4jLevels() {
+        assertEquals(0, CompressionLevelLabels.toZip4jLevel(CompressionLevel.NO_COMPRESSION).getLevel());
+        assertEquals(2, CompressionLevelLabels.toZip4jLevel(CompressionLevel.FASTEST).getLevel());
+        assertEquals(5, CompressionLevelLabels.toZip4jLevel(CompressionLevel.NORMAL).getLevel());
+        assertEquals(7, CompressionLevelLabels.toZip4jLevel(CompressionLevel.ULTRA).getLevel());
+        assertEquals(0, CompressionLevelLabels.toZip4jLevel(CompressionLevel.MAXIMUM).getLevel());
+        assertEquals(0, CompressionLevelLabels.toZip4jLevel(null).getLevel());
+    }
 }

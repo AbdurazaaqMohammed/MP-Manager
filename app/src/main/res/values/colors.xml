@@ -8,4 +8,9 @@
          badges stay readable on a dark surface. -->
     <color name="org_accent_move">#0288D1</color>
     <color name="org_accent_copy">#1565C0</color>
+    <color name="dex_class_badge_light">#FF254898</color>
+    <color name="dex_class_badge_dark">#FF3860AF</color>
+    <color name="dex_class_badge_text">#FFFFFFFF</color>
+    <color name="dex_search_match_highlight_light">#552196F3</color>
+    <color name="dex_search_match_highlight_dark">#A01976D2</color>
 </resources>

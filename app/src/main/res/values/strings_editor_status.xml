@@ -3,4 +3,5 @@
     <string name="editor_status_cursor_description">Cursor position</string>
     <string name="editor_status_eol_description">Line endings</string>
     <string name="editor_status_charset_description">File encoding</string>
+    <string name="editor_symbol_bar_toggle">Toggle symbol bar</string>
 </resources>

@@ -248,7 +248,7 @@ public class DexEditorActivity extends BaseActivity {
     /** The project path subtitle shown on non-translation tabs. */
     public String projectSubtitle;
     private final Stack<Integer> tabNavigationHistory = new Stack<>();
-    private final List<SearchOrigin> searchOrigins = new ArrayList<>();
+    private final List<NavEntry> backStack = new ArrayList<>();
     private boolean preserveSearchOrigins;
     private boolean suppressTabHistoryPush;
     final CompilationOptions sessionOptions = new CompilationOptions();
@@ -257,9 +257,14 @@ public class DexEditorActivity extends BaseActivity {
     // --- Member Fields ---
     public int dexVersion;
     public final List<TreeNode> searchNodes = new ArrayList<>();
+    public final Stack<SearchSnapshot> searchStack = new Stack<>();
+    public String searchDisplayQuery = null;
+    public String searchHighlightQuery = null;
     public String pendingSearchPath = null;
     public String pendingStringSearchQuery = null;
+    public NavEntry pendingStringSearchOrigin = null;
     public Runnable pendingUsageSearch = null;
+    public NavEntry pendingUsageSearchOrigin = null;
     public TabsAdapter tabsAdapter;
     private boolean needsModifiedTreeRebuild = true;
     private boolean needsExplorerRefresh = false;
@@ -314,6 +319,14 @@ public class DexEditorActivity extends BaseActivity {
             retainedView.tabs.addAll(parked.tabs);
             retainedView.history.clear();
             retainedView.history.addAll(parked.history);
+            retainedView.backStack.clear();
+            retainedView.backStack.addAll(parked.backStack);
+            retainedView.searchStack.clear();
+            retainedView.searchStack.addAll(parked.searchStack);
+            retainedView.searchNodes.clear();
+            retainedView.searchNodes.addAll(parked.searchNodes);
+            retainedView.searchDisplayQuery = parked.searchDisplayQuery;
+            retainedView.searchHighlightQuery = parked.searchHighlightQuery;
             retainedView.selectedTab = parked.selectedTab;
             retainedView.explorerTab = parked.explorerTab;
             retainedView.editorVisible = parked.editorVisible;
@@ -435,6 +448,11 @@ public class DexEditorActivity extends BaseActivity {
                 session,
                 new ArrayList<>(tabs),
                 new ArrayList<>(historyNodes),
+                new ArrayList<>(backStack),
+                new ArrayList<>(searchStack),
+                new ArrayList<>(searchNodes),
+                searchDisplayQuery,
+                searchHighlightQuery,
                 currentTabIndex,
                 explorerViewPager != null ? explorerViewPager.getCurrentItem() : 0,
                 viewPager != null && viewPager.getVisibility() == View.VISIBLE,
@@ -446,6 +464,11 @@ public class DexEditorActivity extends BaseActivity {
         final DexEditorSession session;
         final List<EditorTab> tabs;
         final List<TreeNode> history;
+        final List<NavEntry> backStack;
+        final List<SearchSnapshot> searchStack;
+        final List<TreeNode> searchNodes;
+        final String searchDisplayQuery;
+        final String searchHighlightQuery;
         final int selectedTab;
         final int explorerTab;
         final boolean editorVisible;
@@ -453,11 +476,19 @@ public class DexEditorActivity extends BaseActivity {
         final boolean saved;
 
         ParkedDexState(DexEditorSession session, List<EditorTab> tabs, List<TreeNode> history,
+                       List<NavEntry> backStack, List<SearchSnapshot> searchStack,
+                       List<TreeNode> searchNodes, String searchDisplayQuery,
+                       String searchHighlightQuery,
                        int selectedTab, int explorerTab, boolean editorVisible,
                        boolean changed, boolean saved) {
             this.session = session;
             this.tabs = tabs;
             this.history = history;
+            this.backStack = backStack;
+            this.searchStack = searchStack;
+            this.searchNodes = searchNodes;
+            this.searchDisplayQuery = searchDisplayQuery;
+            this.searchHighlightQuery = searchHighlightQuery;
             this.selectedTab = selectedTab;
             this.explorerTab = explorerTab;
             this.editorVisible = editorVisible;
@@ -470,6 +501,9 @@ public class DexEditorActivity extends BaseActivity {
             session.discardParked();
             tabs.clear();
             history.clear();
+            backStack.clear();
+            searchStack.clear();
+            searchNodes.clear();
         }
     }
 
@@ -479,8 +513,9 @@ public class DexEditorActivity extends BaseActivity {
         retainedView.tabs.addAll(tabs);
         retainedView.history.clear();
         retainedView.history.addAll(historyNodes);
-        retainedView.searchOrigins.clear();
-        retainedView.searchOrigins.addAll(searchOrigins);
+        copySearchNavTo(retainedView.backStack, retainedView.searchStack, retainedView.searchNodes);
+        retainedView.searchDisplayQuery = searchDisplayQuery;
+        retainedView.searchHighlightQuery = searchHighlightQuery;
         retainedView.selectedTab = currentTabIndex;
         retainedView.explorerTab = explorerViewPager.getCurrentItem();
         retainedView.editorVisible = viewPager.getVisibility() == View.VISIBLE;
@@ -492,7 +527,11 @@ public class DexEditorActivity extends BaseActivity {
     public static class EditorViewState extends ViewModel {
         final List<EditorTab> tabs = new ArrayList<>();
         final List<TreeNode> history = new ArrayList<>();
-        final List<SearchOrigin> searchOrigins = new ArrayList<>();
+        final List<NavEntry> backStack = new ArrayList<>();
+        final List<SearchSnapshot> searchStack = new ArrayList<>();
+        final List<TreeNode> searchNodes = new ArrayList<>();
+        String searchDisplayQuery;
+        String searchHighlightQuery;
         int selectedTab = -1;
         int explorerTab;
         boolean editorVisible;
@@ -514,14 +553,6 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
 
-        if (!searchOrigins.isEmpty()) {
-            if (viewPager != null && viewPager.getVisibility() == View.VISIBLE
-                    && viewPager.getTranslationX() != 0) {
-                return;
-            }
-            if (restoreSearchOrigin()) return;
-        }
-
         if (viewPager.getVisibility() == View.VISIBLE) {
             if (viewPager.getTranslationX() != 0) return; // Ignore back while animating
             if (!tabNavigationHistory.isEmpty()) {
@@ -531,8 +562,25 @@ public class DexEditorActivity extends BaseActivity {
                     return;
                 }
             }
+            if (!backStack.isEmpty() && backStack.get(backStack.size() - 1).kind == NavEntry.KIND_SEARCH_TAB) {
+                backStack.remove(backStack.size() - 1);
+                hideEditor();
+                if (explorerViewPager != null) explorerViewPager.setCurrentItem(2, false);
+                return;
+            }
             hideEditor();
             return;
+        }
+
+        if (!backStack.isEmpty()) {
+            if (restoreNavEntry()) return;
+        }
+
+        if (!searchStack.isEmpty() && explorerViewPager != null && explorerViewPager.getCurrentItem() == 2) {
+            Fragment f = getSupportFragmentManager().findFragmentByTag("f2002");
+            if (f instanceof SearchFragment search && search.popPreviousSearchSnapshot(this, false)) {
+                return;
+            }
         }
 
         if (!businessDirtyTabs().isEmpty() || isChanged) {
@@ -835,7 +883,7 @@ public class DexEditorActivity extends BaseActivity {
 
         tabs.clear();
         tabNavigationHistory.clear();
-        searchOrigins.clear();
+        clearSearchNavState();
         currentTabIndex = -1;
         isChanged = false;
         isSaved = false;
@@ -845,7 +893,9 @@ public class DexEditorActivity extends BaseActivity {
         if (retainedView.initialized) {
             tabs.addAll(retainedView.tabs);
             historyNodes.addAll(retainedView.history);
-            searchOrigins.addAll(retainedView.searchOrigins);
+            restoreSearchNavFrom(retainedView.backStack, retainedView.searchStack,
+                    retainedView.searchNodes, retainedView.searchDisplayQuery,
+                    retainedView.searchHighlightQuery);
             isChanged = retainedView.changed;
             isSaved = retainedView.saved;
             explorerViewPager.setCurrentItem(retainedView.explorerTab, false);
@@ -981,6 +1031,10 @@ public class DexEditorActivity extends BaseActivity {
 
     private void updateToolbar() {
         DexToolbarHelper.updateToolbar(this);
+    }
+
+    public CharSequence getFullTitlePopupText() {
+        return DexToolbarHelper.fullToolbarTitleText(this);
     }
 
     public void setToolbarSubtitle(String subtitle) {
@@ -1727,7 +1781,9 @@ public class DexEditorActivity extends BaseActivity {
 
     // open the class from the treenodes
     public void openClass(String className) {
-        if (!preserveSearchOrigins) searchOrigins.clear();
+        if (!preserveSearchOrigins && (viewPager == null || viewPager.getVisibility() != View.VISIBLE)) {
+            backStack.clear();
+        }
         // Add/Update history
         TreeNode existingNode = null;
         for (TreeNode node : historyNodes) {
@@ -1809,7 +1865,9 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     public void openClassInSmali(String className) {
-        if (!preserveSearchOrigins) searchOrigins.clear();
+        if (!preserveSearchOrigins && (viewPager == null || viewPager.getVisibility() != View.VISIBLE)) {
+            backStack.clear();
+        }
         for (int i = 0; i < tabs.size(); i++) {
             if (tabs.get(i).className.equals(className) && tabs.get(i).type == 0) {
                 showEditor(i);
@@ -1851,6 +1909,9 @@ public class DexEditorActivity extends BaseActivity {
             targetTab.pendingLine = lineNumber;
             targetTab.pendingColumn = column;
             targetTab.pendingQuery = query;
+            targetTab.pendingScrollX = -1;
+            targetTab.pendingScrollY = -1;
+            targetTab.pendingRestoreExact = false;
 
             // Navigate as soon as the editor is actually able to scroll. When a
             // result is opened from the search list the editor ViewPager is still
@@ -1863,8 +1924,9 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    /** Opens a class from search results and keeps the search origin stack. */
+    /** Opens a class from search results and records a step back to Search. */
     public void openSearchResult(String className) {
+        ensureSearchTabBackEntry();
         boolean previous = preserveSearchOrigins;
         preserveSearchOrigins = true;
         try {
@@ -1874,8 +1936,9 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    /** Opens a search result line and keeps the search origin stack. */
+    /** Opens a search result line and records a step back to Search. */
     public void openSearchResultAtLine(String className, int lineNumber, int column, String query) {
+        ensureSearchTabBackEntry();
         boolean previous = preserveSearchOrigins;
         preserveSearchOrigins = true;
         try {
@@ -1885,20 +1948,73 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    /** Saves the current class and cursor line before a search starts. */
-    private void captureSearchOrigin() {
-        if (viewPager == null || viewPager.getVisibility() != View.VISIBLE) return;
-        if (viewPager.getTranslationX() != 0) return;
-        if (currentTabIndex < 0 || currentTabIndex >= tabs.size()) return;
+    private void ensureSearchTabBackEntry() {
+        if ((viewPager == null || viewPager.getVisibility() != View.VISIBLE)
+                && explorerViewPager != null && explorerViewPager.getCurrentItem() == 2
+                && (backStack.isEmpty() || backStack.get(backStack.size() - 1).kind != NavEntry.KIND_SEARCH_TAB)) {
+            backStack.add(NavEntry.searchTab());
+        }
+    }
+
+    private void popSearchSnapshotOrFallback() {
+        Fragment f = getSupportFragmentManager().findFragmentByTag("f2002");
+        if (f instanceof SearchFragment search) {
+            search.popPreviousSearchSnapshot(this, false);
+        } else if (!searchStack.isEmpty()) {
+            SearchSnapshot snap = searchStack.pop();
+            searchNodes.clear();
+            searchNodes.addAll(snap.nodes);
+            searchDisplayQuery = snap.displayQuery;
+            searchHighlightQuery = snap.highlightQuery;
+        }
+    }
+
+    private void clearSearchNavState() {
+        backStack.clear();
+        searchStack.clear();
+        searchNodes.clear();
+        searchDisplayQuery = null;
+        searchHighlightQuery = null;
+    }
+
+    private void copySearchNavTo(List<NavEntry> dstBack, List<SearchSnapshot> dstStack, List<TreeNode> dstNodes) {
+        dstBack.clear();
+        dstBack.addAll(backStack);
+        dstStack.clear();
+        dstStack.addAll(searchStack);
+        dstNodes.clear();
+        dstNodes.addAll(searchNodes);
+    }
+
+    private void restoreSearchNavFrom(List<NavEntry> srcBack, List<SearchSnapshot> srcStack,
+                                      List<TreeNode> srcNodes, String display, String highlight) {
+        backStack.clear();
+        backStack.addAll(srcBack);
+        searchStack.clear();
+        searchStack.addAll(srcStack);
+        searchNodes.clear();
+        searchNodes.addAll(srcNodes);
+        searchDisplayQuery = display;
+        searchHighlightQuery = highlight;
+    }
+
+    /** Saves the current class, exact line/column, scroll offset, and tab history before a search starts. */
+    private NavEntry captureSearchOrigin() {
+        if (viewPager == null || viewPager.getVisibility() != View.VISIBLE) return null;
+        if (currentTabIndex < 0 || currentTabIndex >= tabs.size()) return null;
         EditorTab tab = tabs.get(currentTabIndex);
-        if (tab == null || tab.className == null) return;
+        if (tab == null || tab.className == null) return null;
         UnifiedEditorFragment fragment = getCurrentFragment();
-        if (fragment == null || fragment.getEditor() == null) return;
+        if (fragment == null || fragment.getEditor() == null) return null;
         int line;
         int column;
+        int scrollX = -1;
+        int scrollY = -1;
         try {
             line = fragment.getEditor().getCursor().getLeftLine();
             column = fragment.getEditor().getCursor().getLeftColumn();
+            scrollX = fragment.getEditor().getOffsetX();
+            scrollY = fragment.getEditor().getOffsetY();
             int firstVisible = fragment.getEditor().getFirstVisibleLine();
             int lastVisible = fragment.getEditor().getLastVisibleLine();
             if (firstVisible >= 0 && lastVisible >= firstVisible
@@ -1907,45 +2023,110 @@ public class DexEditorActivity extends BaseActivity {
                 column = 0;
             }
         } catch (Exception ignored) {
-            return;
+            return null;
         }
-        if (line < 0) return;
-        searchOrigins.add(new SearchOrigin(tab.className, tab.type, line, column));
+        if (line < 0) return null;
+        int prevExplorerTab = explorerViewPager != null ? explorerViewPager.getCurrentItem() : 0;
+        NavEntry entry = NavEntry.editorOrigin(
+                tab.className, tab.type, line, column, scrollX, scrollY,
+                prevExplorerTab, new ArrayList<>(tabNavigationHistory));
+        backStack.add(entry);
+        return entry;
     }
 
-    /** Returns to the class and line from before the last search. */
-    private boolean restoreSearchOrigin() {
-        if (searchOrigins.isEmpty()) return false;
-        SearchOrigin origin = searchOrigins.remove(searchOrigins.size() - 1);
-        if (origin == null) return true;
-        int index = findTabIndex(origin.className, origin.type);
+    /** Marks the search snapshot pushed for a navigation origin (or pushes a search-only back step). */
+    public void recordSearchSnapshotPushed(NavEntry originEntry) {
+        if (originEntry != null) {
+            originEntry.popsSearchSnapshot = true;
+        } else {
+            backStack.add(NavEntry.searchStackPop());
+        }
+    }
+
+    /** Clears one snapshot-pop marker when the user manually pops search history via header button. */
+    public void clearLatestSearchSnapshotFlag() {
+        for (int i = backStack.size() - 1; i >= 0; i--) {
+            NavEntry entry = backStack.get(i);
+            if (entry.kind == NavEntry.KIND_SEARCH_STACK_POP) {
+                backStack.remove(i);
+                return;
+            }
+            if (entry.popsSearchSnapshot) {
+                entry.popsSearchSnapshot = false;
+                return;
+            }
+        }
+    }
+
+    /** Clears search-stack back markers when starting a brand-new root search or clearing all results. */
+    public void clearSearchBackMarkers() {
+        for (int i = backStack.size() - 1; i >= 0; i--) {
+            NavEntry entry = backStack.get(i);
+            if (entry.kind == NavEntry.KIND_SEARCH_STACK_POP) {
+                backStack.remove(i);
+            } else {
+                entry.popsSearchSnapshot = false;
+            }
+        }
+    }
+
+    /** Restores the previous chronological navigation step (class line/scroll or previous search). */
+    private boolean restoreNavEntry() {
+        if (backStack.isEmpty()) return false;
+        NavEntry entry = backStack.remove(backStack.size() - 1);
+        if (entry == null) return true;
+        if (entry.kind == NavEntry.KIND_SEARCH_STACK_POP) {
+            if (explorerViewPager != null) explorerViewPager.setCurrentItem(2, false);
+            popSearchSnapshotOrFallback();
+            return true;
+        }
+        if (entry.kind == NavEntry.KIND_SEARCH_TAB) {
+            if (explorerViewPager != null) explorerViewPager.setCurrentItem(2, false);
+            return true;
+        }
+        if (entry.popsSearchSnapshot) {
+            popSearchSnapshotOrFallback();
+        }
+        if (explorerViewPager != null && entry.prevExplorerTab >= 0 && entry.prevExplorerTab < 4) {
+            explorerViewPager.setCurrentItem(entry.prevExplorerTab, false);
+        }
+        int index = findTabIndex(entry.className, entry.tabType);
         if (index < 0) {
             boolean previousPreserve = preserveSearchOrigins;
             boolean previousSuppress = suppressTabHistoryPush;
             preserveSearchOrigins = true;
             suppressTabHistoryPush = true;
             try {
-                openClass(origin.className);
+                openClass(entry.className);
             } finally {
                 preserveSearchOrigins = previousPreserve;
                 suppressTabHistoryPush = previousSuppress;
             }
-            index = findTabIndex(origin.className, origin.type);
-            if (index < 0) index = findTabIndex(origin.className, 0);
+            index = findTabIndex(entry.className, entry.tabType);
+            if (index < 0) index = findTabIndex(entry.className, 0);
         } else {
             showEditorInternal(index, false);
         }
+        tabNavigationHistory.clear();
+        if (entry.savedTabHistory != null) {
+            for (int tabIdx : entry.savedTabHistory) {
+                if (tabIdx >= 0 && tabIdx < tabs.size()) tabNavigationHistory.push(tabIdx);
+            }
+        }
         if (index < 0) return true;
         EditorTab tab = tabs.get(index);
-        if (origin.type == 0) {
-            tab.pendingLine = origin.line;
-            tab.pendingColumn = origin.column;
+        if (entry.tabType == 0) {
+            tab.pendingLine = entry.line;
+            tab.pendingColumn = entry.column;
             tab.pendingQuery = null;
+            tab.pendingScrollX = entry.scrollX;
+            tab.pendingScrollY = entry.scrollY;
+            tab.pendingRestoreExact = true;
             UnifiedEditorFragment fragment = getFragmentAtIndex(index);
             if (fragment != null) retryPendingNavigation(fragment, 0);
         } else {
             UnifiedEditorFragment fragment = getFragmentAtIndex(index);
-            if (fragment != null) fragment.navigateToLine(origin.line, origin.column);
+            if (fragment != null) fragment.navigateToLine(entry.line, entry.column);
         }
         return true;
     }
@@ -2632,6 +2813,8 @@ public class DexEditorActivity extends BaseActivity {
         if (tabsAdapter != null) {
             tabsAdapter.notifyDataSetChanged();
         }
+        UnifiedEditorFragment current = getCurrentFragment();
+        if (current != null) current.updateHeaderTitle();
         handleUndoRedo();
     }
 
@@ -2776,7 +2959,7 @@ public class DexEditorActivity extends BaseActivity {
     private void exitActivity() {
         tabs.clear();
         tabNavigationHistory.clear();
-        searchOrigins.clear();
+        clearSearchNavState();
         currentTabIndex = -1;
         if (classTree != null) classTree.setSaveStateListener((changed, saved) -> {});
         classTree = null;
@@ -3019,18 +3202,70 @@ public class DexEditorActivity extends BaseActivity {
         new DexDrawerStateController(this).updateDrawerMenuState();
     }
 
-    /** One class and cursor position to restore after a search. */
-    private static final class SearchOrigin {
+    /** One chronological back-navigation step in the DEX editor. */
+    public static final class NavEntry {
+        static final int KIND_EDITOR_ORIGIN = 0;
+        static final int KIND_SEARCH_TAB = 1;
+        static final int KIND_SEARCH_STACK_POP = 2;
+
+        final int kind;
         final String className;
-        final int type;
+        final int tabType;
         final int line;
         final int column;
+        final int scrollX;
+        final int scrollY;
+        final int prevExplorerTab;
+        final List<Integer> savedTabHistory;
+        boolean popsSearchSnapshot;
 
-        SearchOrigin(String className, int type, int line, int column) {
+        private NavEntry(int kind, String className, int tabType, int line, int column,
+                         int scrollX, int scrollY, int prevExplorerTab,
+                         List<Integer> savedTabHistory) {
+            this.kind = kind;
             this.className = className;
-            this.type = type;
+            this.tabType = tabType;
             this.line = line;
             this.column = column;
+            this.scrollX = scrollX;
+            this.scrollY = scrollY;
+            this.prevExplorerTab = prevExplorerTab;
+            this.savedTabHistory = savedTabHistory;
+        }
+
+        static NavEntry editorOrigin(String className, int tabType, int line, int column,
+                                     int scrollX, int scrollY, int prevExplorerTab,
+                                     List<Integer> savedTabHistory) {
+            return new NavEntry(KIND_EDITOR_ORIGIN, className, tabType, line, column,
+                    scrollX, scrollY, prevExplorerTab, savedTabHistory);
+        }
+
+        static NavEntry searchTab() {
+            return new NavEntry(KIND_SEARCH_TAB, null, 0, -1, -1, -1, -1, 2, null);
+        }
+
+        static NavEntry searchStackPop() {
+            return new NavEntry(KIND_SEARCH_STACK_POP, null, 0, -1, -1, -1, -1, 2, null);
+        }
+    }
+
+    /** Saved snapshot of a previous search result list so Back restores it intact. */
+    public static final class SearchSnapshot {
+        public final List<TreeNode> nodes;
+        public final String displayQuery;
+        public final String highlightQuery;
+        public final Set<String> openedKeys;
+        public final int scrollPosition;
+        public final int scrollOffset;
+
+        public SearchSnapshot(List<TreeNode> nodes, String displayQuery, String highlightQuery,
+                              Set<String> openedKeys, int scrollPosition, int scrollOffset) {
+            this.nodes = nodes;
+            this.displayQuery = displayQuery;
+            this.highlightQuery = highlightQuery;
+            this.openedKeys = openedKeys;
+            this.scrollPosition = scrollPosition;
+            this.scrollOffset = scrollOffset;
         }
     }
 
@@ -3050,6 +3285,9 @@ public class DexEditorActivity extends BaseActivity {
         // Pending navigation
         public int pendingLine = -1;
         public int pendingColumn = -1;
+        public int pendingScrollX = -1;
+        public int pendingScrollY = -1;
+        public boolean pendingRestoreExact = false;
         public String pendingQuery = null;
 
         EditorTab(String className, String title, String subtitle, String content, int type) {
@@ -3502,24 +3740,28 @@ public class DexEditorActivity extends BaseActivity {
 
     /** Switches to the Search tab and runs a "String" type search for the given exact text. */
     public void searchStringInClasses(String query) {
-        captureSearchOrigin();
+        NavEntry origin = captureSearchOrigin();
         pendingStringSearchQuery = query;
+        pendingStringSearchOrigin = origin;
         showSearchTab();
         Fragment f = getSupportFragmentManager().findFragmentByTag("f2002");
         if (f instanceof SearchFragment search && f.isAdded() && f.getView() != null) {
             pendingStringSearchQuery = null;
-            search.runStringSearch(query);
+            pendingStringSearchOrigin = null;
+            search.runStringSearch(query, origin);
         }
         // A retained Search fragment can exist without its view/activity during
         // pager changes. onResume consumes the pending query once it is ready.
     }
 
     private void runUsageOnSearchTab(Runnable search) {
-        captureSearchOrigin();
+        NavEntry origin = captureSearchOrigin();
+        pendingUsageSearchOrigin = origin;
         showSearchTab();
         Fragment f = getSupportFragmentManager().findFragmentByTag("f2002");
-        if (f instanceof SearchFragment && f.isAdded()) {
+        if (f instanceof SearchFragment && f.isAdded() && f.getView() != null) {
             search.run();
+            pendingUsageSearchOrigin = null;
         } else {
             pendingUsageSearch = search;
         }
@@ -5193,7 +5435,7 @@ public class DexEditorActivity extends BaseActivity {
                     return;
                 }
 
-                searchOrigins.clear();
+                backStack.clear();
                 showEditor(currentPos);
                 drawerLayout.closeDrawer(GravityCompat.START);
             });

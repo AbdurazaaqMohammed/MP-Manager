@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastIndentBlocks;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxScanner;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxStyle;
@@ -17,6 +18,7 @@ import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.lang.analysis.AnalyzeManager;
 import io.github.rosemoe.sora.lang.analysis.SequenceUpdateRange;
 import io.github.rosemoe.sora.lang.analysis.StyleReceiver;
+import io.github.rosemoe.sora.lang.styling.CodeBlock;
 import io.github.rosemoe.sora.lang.styling.MappedSpans;
 import io.github.rosemoe.sora.lang.styling.Span;
 import io.github.rosemoe.sora.lang.styling.SpanFactory;
@@ -60,6 +62,27 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
     @NonNull
     public FastSyntaxSpec getSpec() {
         return spec;
+    }
+
+    /** Updates tab expansion width used when computing vertical indent guide columns. */
+    public void setTabSize(int tabSize) {
+        manager.setTabSize(tabSize);
+    }
+
+    /** Attaches indent-count {@link CodeBlock}s so vertical indent guides match in fast and MTSX languages. */
+    static void applyIndentBlocks(@NonNull Styles styles, @NonNull List<FastIndentBlocks.Block> indentBlocks) {
+        if (indentBlocks.isEmpty()) return;
+        styles.setIndentCountMode(true);
+        for (FastIndentBlocks.Block b : indentBlocks) {
+            CodeBlock cb = new CodeBlock();
+            cb.startLine = b.startLine;
+            cb.startColumn = b.startColumn;
+            cb.endLine = b.endLine;
+            cb.endColumn = b.endColumn;
+            cb.toBottomOfEndLine = b.toBottomOfEndLine;
+            styles.addCodeBlock(cb);
+        }
+        styles.finishBuilding();
     }
 
     /** Applies any spec-level accent colors onto the active scheme without breaking themes. */
@@ -159,10 +182,20 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
         private volatile ContentReference contentRef;
         private volatile boolean destroyed;
         private volatile int[] lineStates = new int[0];
+        private volatile int[] lineIndents = new int[0];
+        private volatile int tabSize = 4;
         private volatile Styles currentStyles;
         private FastSyntaxScanner scanner;
         private volatile boolean pendingFullScan;
         private final AtomicInteger consecutiveFailures = new AtomicInteger();
+
+        void setTabSize(int tabSize) {
+            int clamped = Math.max(1, tabSize);
+            if (this.tabSize != clamped) {
+                this.tabSize = clamped;
+                if (contentRef != null && !destroyed) scheduleFullScanDebounced();
+            }
+        }
 
         FastAnalyzeManager(FastSyntaxSpec spec) {
             this.spec = spec;
@@ -225,6 +258,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
             currentStyles = null;
             scanner = null;
             lineStates = new int[0];
+            lineIndents = new int[0];
         }
 
         private boolean tryIncrementalLine(int line) {
@@ -234,7 +268,9 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
             ContentReference ref = contentRef;
             Styles styles = currentStyles;
             int[] states = lineStates;
-            if (recv == null || ref == null || styles == null || line < 0 || line >= states.length) {
+            int[] indents = lineIndents;
+            if (recv == null || ref == null || styles == null || line < 0
+                    || line >= states.length || line >= indents.length) {
                 return false;
             }
             ContentLine cl;
@@ -246,6 +282,9 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
                 return false;
             }
             if (cl.length() >= ULTRA_LONG_LINE_CHARS) {
+                return false;
+            }
+            if (FastIndentBlocks.leadingIndent(cl, tabSize) != indents[line]) {
                 return false;
             }
             int inState = line > 0 ? states[line - 1] : FastSyntaxScanner.STATE_NORMAL;
@@ -323,7 +362,12 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
                     nextStates[line] = state;
                 }
                 if (destroyed || gen != generation.get()) return;
+                int[] nextIndents = new int[lineCount];
+                List<FastIndentBlocks.Block> indentBlocks = FastIndentBlocks.computeBlocks(
+                        lineCount, snapshot::getLine, tabSize, nextIndents);
+                if (destroyed || gen != generation.get()) return;
                 Styles styles = new Styles(builder.build());
+                applyIndentBlocks(styles, indentBlocks);
                 AppExecutors.mainHandler().post(() -> {
                     if (destroyed || gen != generation.get() || receiver != recv) return;
                     try {
@@ -335,6 +379,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
                     if (destroyed || gen != generation.get()) return;
                     scanner = nextScanner;
                     lineStates = nextStates;
+                    lineIndents = nextIndents;
                     currentStyles = styles;
                     pendingFullScan = false;
                     consecutiveFailures.set(0);

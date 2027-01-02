@@ -141,11 +141,21 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
         this.defaultTextColor = resolveAttrColor(android.R.attr.textColorPrimary, 0xFF000000);
         this.openedTextColorResolved = resolveAttrColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888);
 
-        if (classDrawable == null) {
-            classDrawable = new GradientDrawable();
-            classDrawable.setCornerRadius(100 * density); // Fully circular for Class
-            classDrawable.setColor(resolveAttrColor(com.google.android.material.R.attr.colorPrimaryContainer, 0xFF3860AF));
+        classDrawable = new GradientDrawable();
+        classDrawable.setCornerRadius(100 * density); // Fully circular for Class
+        classDrawable.setColor(ContextCompat.getColor(context,
+                isLightTheme() ? R.color.dex_class_badge_light : R.color.dex_class_badge_dark));
+    }
+
+    private boolean isLightTheme() {
+        try {
+            TypedValue value = new TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.isLightTheme, value, true)) {
+                return value.data != 0;
+            }
+        } catch (Exception ignored) {
         }
+        return false;
     }
 
     private int resolveAttrColor(int attr, int fallback) {
@@ -167,11 +177,24 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     }
 
     public void setSearchList(boolean searchList, String query) {
+        setSearchList(searchList, query, false);
+    }
+
+    public void setSearchList(boolean searchList, String query, boolean preserveOpened) {
         this.isSearchList = searchList;
         clearCachedSpannedNamesRecursive(rootNodes);
-        openedKeys.clear();
+        if (!preserveOpened) openedKeys.clear();
         this.searchQuery = query;
         notifyDataSetChanged();
+    }
+
+    public Set<String> getOpenedKeysSnapshot() {
+        return new LinkedHashSet<>(openedKeys);
+    }
+
+    public void restoreOpenedKeys(Set<String> keys) {
+        openedKeys.clear();
+        if (keys != null) openedKeys.addAll(keys);
     }
 
     private static String openedKey(TreeNode node) {
@@ -418,6 +441,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
                 }
                 holder.smaliSymbol.setText("C");
                 holder.smaliSymbol.setTypeface(Typeface.MONOSPACE);
+                holder.smaliSymbol.setTextColor(ContextCompat.getColor(context, R.color.dex_class_badge_text));
                 if (holder.lastBackgroundType != TYPE_CLASS) {
                     holder.iconBackground.setBackground(classDrawable);
                     holder.lastBackgroundType = TYPE_CLASS;
@@ -630,9 +654,8 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
 
     private void highlightSnippet(TextView textView, TreeNode node, String query) {
         String text = node.getName();
-        String lowerText = text.toLowerCase();
-        String lowerQuery = query.toLowerCase();
-        int firstMatch = lowerText.indexOf(lowerQuery);
+        String lowerQuery = (query != null && !query.isEmpty()) ? query.toLowerCase() : null;
+        int firstMatch = lowerQuery != null ? text.toLowerCase().indexOf(lowerQuery) : -1;
 
         if (firstMatch != -1) {
             // Priority to highlighted part: center it in the snippet
@@ -640,12 +663,13 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             int contextAfter = 60;
             int startLimit = Math.max(0, firstMatch - contextBefore);
             int endLimit = Math.min(text.length(), firstMatch + query.length() + contextAfter);
-            
+
             String prefix = (startLimit > 0) ? "..." : "";
             String suffix = (endLimit < text.length()) ? "..." : "";
             String displayText = prefix + text.substring(startLimit, endLimit).replace("\n", " ").replace("\r", " ") + suffix;
 
-            int matchColor = resolveAttrColor(com.google.android.material.R.attr.colorTertiaryContainer, 0xFFB3E5FC);
+            int matchColor = ContextCompat.getColor(context,
+                    isLightTheme() ? R.color.dex_search_match_highlight_light : R.color.dex_search_match_highlight_dark);
             SpannableString spannable = new SpannableString(displayText);
             String lowerDisplay = displayText.toLowerCase();
             int s = 0;

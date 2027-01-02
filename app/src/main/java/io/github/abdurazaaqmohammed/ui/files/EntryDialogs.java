@@ -1549,7 +1549,7 @@ public class EntryDialogs {
                     CompressionLevel compressionLevel = CompressionLevel.valueOf(
                             CompressionLevelLabels.normalizeZipLevel(
                                     settings.getString("compressLevel", CompressionLevel.NO_COMPRESSION.name())));
-                    zipParameters.setCompressionLevel(compressionLevel);
+                    zipParameters.setCompressionLevel(CompressionLevelLabels.toZip4jLevel(compressionLevel));
                     if (compressionLevel == CompressionLevel.NO_COMPRESSION)
                         zipParameters.setCompressionMethod(CompressionMethod.STORE);
                     CharSequence pw = ((TextView) compressView.findViewById(R.id.pw_edittext)).getText();
