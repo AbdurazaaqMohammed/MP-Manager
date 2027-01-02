@@ -17,8 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
-import io.github.abdu.feature.editor.SyntaxApplyPolicy;
 import io.github.abdu.ui.common.theme.ThemePackEditorColors;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Pure coverage for the editor side of the theme pack v2 contract:
@@ -429,12 +429,6 @@ public class ThemePackEditorColorsTest {
     public void colorsFormat_opaqueVsTranslucent() {
         assertEquals("#00FF00", ThemePackEditorColors.toThemeColor(0xFF00FF00));
         assertEquals("#80123456", ThemePackEditorColors.toThemeColor(0x80123456));
-    }
-
-    private static Map<String, Integer> single(String key, int value) {
-        Map<String, Integer> map = new LinkedHashMap<>();
-        map.put(key, value);
-        return map;
     }
 
     // ---------- epoch-diff signature ----------

@@ -10,6 +10,7 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.file.Files;
 import io.github.abdu.feature.apk.FolderCompiler;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class FolderCompilerTest {
 
@@ -79,11 +80,5 @@ public class FolderCompilerTest {
         File dir = new File(parent, name);
         assertTrue(dir.mkdirs() || dir.isDirectory());
         return dir;
-    }
-
-    private static void deleteTree(File file) {
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTree(child);
-        file.delete();
     }
 }

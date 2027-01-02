@@ -29,6 +29,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import io.github.abdu.util.archive.IncrementalZipUpdater;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class IncrementalZipUpdaterTest {
 
@@ -497,12 +498,6 @@ public class IncrementalZipUpdaterTest {
         zos.closeEntry();
     }
 
-    private static byte[] bytes(int len, int seed) {
-        byte[] b = new byte[len];
-        for (int i = 0; i < len; i++) b[i] = (byte) ((seed * 31 + i * 7) & 0xFF);
-        return b;
-    }
-
     /** Replaces every occurrence of {@code placeholder} with {@code replacement}. */
     private static int patchAll(File file, String replacement, String placeholder)
             throws Exception {
@@ -574,15 +569,6 @@ public class IncrementalZipUpdaterTest {
             pos += 46L + nameLen + extraLen + commentLen;
         }
         return entries;
-    }
-
-    private static int u16(byte[] b, int o) {
-        return (b[o] & 0xFF) | ((b[o + 1] & 0xFF) << 8);
-    }
-
-    private static long u32(byte[] b, int o) {
-        return (b[o] & 0xFFL) | ((b[o + 1] & 0xFFL) << 8)
-                | ((b[o + 2] & 0xFFL) << 16) | ((b[o + 3] & 0xFFL) << 24);
     }
 
     private static byte[] readEntryBytes(ZipFile zf, ZipEntry e) throws Exception {

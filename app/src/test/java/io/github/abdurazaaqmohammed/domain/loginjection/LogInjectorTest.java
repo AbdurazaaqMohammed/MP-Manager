@@ -39,6 +39,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import io.github.abdu.domain.loginjection.LogInjector;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class LogInjectorTest {
 
@@ -584,11 +585,6 @@ public class LogInjectorTest {
         assertEquals(Opcode.IPUT, insns.get(6).getOpcode());
     }
 
-    private static String invokedName(Instruction instruction) {
-        return ((MethodReference) ((ReferenceInstruction) instruction).getReference())
-                .getName();
-    }
-
     private File buildFieldFixtureApk() throws Exception {
         File smaliDir = new File(dir, "field-smali");
         File cls = new File(smaliDir, "com/example/Fieldy.smali");
@@ -835,13 +831,6 @@ public class LogInjectorTest {
         int n;
         while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
         return out.toByteArray();
-    }
-
-    private static ClassDef findClass(DexBackedDexFile dex, String type) {
-        for (ClassDef classDef : dex.getClasses()) {
-            if (type.equals(classDef.getType())) return classDef;
-        }
-        return null;
     }
 
     private static Method findMethod(ClassDef classDef, String name) {

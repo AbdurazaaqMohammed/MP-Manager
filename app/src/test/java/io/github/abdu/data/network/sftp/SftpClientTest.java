@@ -24,15 +24,13 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import io.github.abdu.data.network.sftp.SftpClient;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Path escaping, cancellation and pin-matching rules of {@link SftpClient}, exercised
  * without any network I/O or SSH session.
  */
 public class SftpClientTest {
-    private static byte[] key(String seed) {
-        return ("ssh-ed25519 " + seed).getBytes(StandardCharsets.UTF_8);
-    }
 
     // --- glob escaping ------------------------------------------------------------------
 

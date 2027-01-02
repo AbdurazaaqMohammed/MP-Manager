@@ -46,6 +46,7 @@ import io.github.abdu.domain.privacy.PrivacyBytecodeEngine;
 import io.github.abdu.domain.privacy.PrivacyOptions;
 import io.github.abdu.domain.privacy.PrivacyScannerEngine;
 import io.github.abdu.domain.privacy.PrivacyStats;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * JVM tests for the privacy sanitizer engine/scanner using in-memory dexlib2 fixtures
@@ -329,13 +330,6 @@ public class PrivacySanitizerTest {
         MemoryDataStore store = new MemoryDataStore();
         pool.writeTo(store);
         return Arrays.copyOf(store.getData(), store.getSize());
-    }
-
-    private static ClassDef findClass(DexBackedDexFile dex, String type) {
-        for (ClassDef classDef : dex.getClasses()) {
-            if (type.equals(classDef.getType())) return classDef;
-        }
-        return null;
     }
 
     private static Method findMethod(ClassDef classDef, String name) {

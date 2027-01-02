@@ -9,6 +9,7 @@ import org.junit.Test;
 import java.io.File;
 import java.nio.file.Files;
 import io.github.abdu.feature.apk.Aapt2ResourceDecompiler;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class Aapt2ResourceDecompilerTest {
 
@@ -45,11 +46,5 @@ public class Aapt2ResourceDecompilerTest {
         } finally {
             deleteTree(dir);
         }
-    }
-
-    private static void deleteTree(File file) {
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTree(child);
-        file.delete();
     }
 }

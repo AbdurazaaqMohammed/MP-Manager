@@ -6,6 +6,7 @@ import static org.junit.Assert.assertSame;
 
 import org.junit.Test;
 import io.github.abdu.domain.compare.DiffCanvasMath;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class DiffCanvasMathTest {
 
@@ -128,11 +129,5 @@ public class DiffCanvasMathTest {
         assertEquals(0f, DiffCanvasMath.mapPaneScrollY(2, 5f, 2, trackStarts, paneStarts, paneEnds, 20f), EPS);
         assertEquals(40f, DiffCanvasMath.mapPaneScrollY(0, 4f, 1, new int[]{4, 4},
                 new int[]{2, 4}, new int[]{4, 4}, 20f), EPS);
-    }
-
-    private static String repeat(char c, int count) {
-        StringBuilder sb = new StringBuilder(count);
-        for (int i = 0; i < count; i++) sb.append(c);
-        return sb.toString();
     }
 }

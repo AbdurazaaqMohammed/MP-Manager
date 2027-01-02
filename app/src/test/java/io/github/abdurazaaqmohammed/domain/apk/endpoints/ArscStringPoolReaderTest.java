@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.domain.apk.endpoints;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -13,6 +12,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import io.github.abdu.domain.apk.endpoints.ArscStringPoolReader;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /** JVM fixture tests for the strict resources.arsc global string pool reader. */
 public class ArscStringPoolReaderTest {
@@ -257,15 +257,6 @@ public class ArscStringPoolReaderTest {
         writeLength(out, value.length());
         writeLength(out, bytes.length);
         out.writeBytes(bytes);
-    }
-
-    private static void writeLength(ByteArrayOutputStream out, int length) {
-        if (length > 0x7f) {
-            out.write(((length >> 8) & 0x7f) | 0x80);
-            out.write(length & 0xff);
-        } else {
-            out.write(length);
-        }
     }
 
     private static void writeUtf16(ByteArrayOutputStream out, String value) {

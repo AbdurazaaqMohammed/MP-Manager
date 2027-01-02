@@ -12,6 +12,7 @@ import io.github.abdu.domain.files.AxmlReplaceMode;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import io.github.abdu.feature.files.AxmlStringPoolPatcher;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Byte-level checks for {@link AxmlStringPoolPatcher}. Builds minimal binary
@@ -328,11 +329,6 @@ public class AxmlStringPoolPatcherTest {
         return out;
     }
 
-    private static void writeShort(ByteArrayOutputStream out, int value) {
-        out.write(value & 0xff);
-        out.write((value >> 8) & 0xff);
-    }
-
     private static void writeLength16(ByteArrayOutputStream out, int value) {
         if (value >= 0x8000) {
             writeShort(out, 0x8000 | (value >> 16));
@@ -347,13 +343,6 @@ public class AxmlStringPoolPatcherTest {
             out.write(0x80 | (value >> 8));
             out.write(value & 0xff);
         }
-    }
-
-    private static void writeInt(ByteArrayOutputStream out, int value) {
-        out.write(value & 0xff);
-        out.write((value >> 8) & 0xff);
-        out.write((value >> 16) & 0xff);
-        out.write((value >> 24) & 0xff);
     }
 
     private static int readShort(byte[] d, int off) {

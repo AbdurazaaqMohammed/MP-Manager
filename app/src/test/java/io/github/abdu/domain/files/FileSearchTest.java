@@ -13,7 +13,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -29,9 +28,9 @@ import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
-import java.util.zip.Deflater;
 import io.github.abdu.domain.files.FileSearch;
 import io.github.abdu.domain.files.ZipEntryInfo;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Regression coverage for searching inside legacy Chinese zip archives: the
@@ -55,33 +54,6 @@ public class FileSearchTest {
             gbk = false;
         }
         Assume.assumeTrue("GBK charset not available on this host", gbk);
-    }
-
-    private static Charset gbk() {
-        return Charset.forName("GBK");
-    }
-
-    private static byte[] payload(int size) {
-        byte[] data = new byte[size];
-        for (int i = 0; i < size; i++) data[i] = (byte) ('a' + (i % 26));
-        return data;
-    }
-
-    private static byte[] deflate(byte[] data) throws IOException {
-        Deflater deflater = new Deflater(Deflater.BEST_SPEED, true);
-        try {
-            deflater.setInput(data);
-            deflater.finish();
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            while (!deflater.finished()) {
-                int n = deflater.deflate(buf);
-                out.write(buf, 0, n);
-            }
-            return out.toByteArray();
-        } finally {
-            deflater.end();
-        }
     }
 
     private static final class Spec {

@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -45,6 +44,7 @@ import io.github.abdu.ui.viewer.elf.CfgView;
 import io.github.abdu.ui.viewer.elf.FunctionDetailActivity;
 import io.github.abdu.ui.viewer.elf.SOEditorActivity;
 import io.github.abdu.util.misc.AppExecutors;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Design-rule compliance gate. Enforces AGENTS.md section 3 and section 5
@@ -213,10 +213,6 @@ public class DesignRulesComplianceTest {
             if (p.resolve("settings.gradle").toFile().isFile()) return p;
         }
         throw new IllegalStateException("repo root with settings.gradle not found from " + dir);
-    }
-
-    private static String read(Path p) throws IOException {
-        return new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
     }
 
     private static boolean vendored(String rel) {

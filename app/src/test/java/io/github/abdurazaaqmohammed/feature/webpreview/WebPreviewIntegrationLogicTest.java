@@ -25,6 +25,7 @@ import io.github.abdu.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdu.feature.webpreview.integration.SharedWebPreviewHelper;
 import io.github.abdu.feature.webpreview.integration.WebPreviewEligibilityChecker;
 import io.github.abdu.ui.webpreview.integration.WebProjectEntryResolver;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class WebPreviewIntegrationLogicTest {
 
@@ -229,19 +230,5 @@ public class WebPreviewIntegrationLogicTest {
         assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, "other/index.html"));
         assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, "webroot/missing.html"));
         assertNull(WebProjectEntryResolver.normalizeEntryForSubProject(sub, null));
-    }
-
-    private static void writeFile(File f, String content) throws Exception {
-        try (FileOutputStream fos = new FileOutputStream(f)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    private static void writeZip(File zipFile, String entryName, String content) throws Exception {
-        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
-            zos.putNextEntry(new ZipEntry(entryName));
-            zos.write(content.getBytes(StandardCharsets.UTF_8));
-            zos.closeEntry();
-        }
     }
 }

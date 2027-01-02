@@ -12,6 +12,7 @@ import org.junit.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class JpegMetaStripTest {
 
@@ -45,17 +46,6 @@ public class JpegMetaStripTest {
         out.write(new byte[]{0x11, 0x22, (byte) 0xFF, 0x00, 0x33, (byte) 0xFF, (byte) 0xD3, 0x44});
         out.write(new byte[]{(byte) 0xFF, (byte) 0xD9});
         return out.toByteArray();
-    }
-
-    private static boolean contains(byte[] haystack, byte[] needle) {
-        outer:
-        for (int i = 0; i + needle.length <= haystack.length; i++) {
-            for (int j = 0; j < needle.length; j++) {
-                if (haystack[i + j] != needle[j]) continue outer;
-            }
-            return true;
-        }
-        return false;
     }
 
     @Test

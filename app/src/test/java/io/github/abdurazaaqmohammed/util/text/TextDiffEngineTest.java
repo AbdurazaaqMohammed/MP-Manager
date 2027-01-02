@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 
 import com.github.difflib.text.DiffRow;
 import io.github.abdu.util.text.TextDiffEngine;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Pure coverage for the text-compare engine: row building (ignore modes,
@@ -23,10 +24,6 @@ import io.github.abdu.util.text.TextDiffEngine;
  * requiring byte-exact equality with the new content.
  */
 public class TextDiffEngineTest {
-
-    private static List<String> lines(String... values) {
-        return Arrays.asList(values);
-    }
 
     private static List<TextDiffEngine.DiffLine> diff(List<String> oldLines, List<String> newLines,
                                                       TextDiffEngine.IgnoreMode mode, boolean matchCase) {

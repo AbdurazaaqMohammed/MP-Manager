@@ -5,7 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdu.nativelib.ElfParser;
 
 import org.junit.Assume;
 import org.junit.Test;
@@ -19,6 +18,7 @@ import java.util.Map;
 import io.github.abdu.re.elf.ElfAnalysis;
 import io.github.abdu.re.elf.ElfRelocation;
 import io.github.abdu.re.elf.ElfVersionInfo;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class ElfAnalysisTest {
 
@@ -181,20 +181,5 @@ public class ElfAnalysisTest {
                 assertEquals(d.name, names.get(d.index));
             }
         }
-    }
-
-    private static File findLib(String abi, String name) {
-        String rel = "jniLibs/" + abi + "/" + name;
-        String[] prefixes = {"app/src/main/", "src/main/", "../app/src/main/", "../../app/src/main/"};
-        for (String prefix : prefixes) {
-            File f = new File(prefix + rel);
-            if (f.isFile()) return f;
-        }
-        File dir = new File(System.getProperty("user.dir", "."));
-        for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParentFile()) {
-            File f = new File(dir, "app/src/main/" + rel);
-            if (f.isFile()) return f;
-        }
-        return null;
     }
 }

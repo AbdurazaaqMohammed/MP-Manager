@@ -2,7 +2,6 @@ package io.github.abdu.util.diff;
 
 import org.junit.Test;
 
-import java.util.Arrays;
 import java.util.List;
 
 import io.github.abdu.util.text.TextDiffEngine;
@@ -12,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 import io.github.abdu.util.diff.DiffDelta;
 import io.github.abdu.util.diff.DiffKind;
 import io.github.abdu.util.diff.LineDeltas;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class LineDeltasTest {
 
@@ -103,9 +103,5 @@ public class LineDeltasTest {
     private static List<TextDiffEngine.DiffLine> diff(List<String> left, List<String> right) {
         return TextDiffEngine.buildDiff(left, true, right, true,
                 TextDiffEngine.IgnoreMode.NONE, true);
-    }
-
-    private static List<String> lines(String... values) {
-        return Arrays.asList(values);
     }
 }

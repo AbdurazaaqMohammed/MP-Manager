@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 import io.github.abdu.domain.reader.rules.QuoteMarkupRules;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /** Pure-JVM boundary tests for {@link QuoteMarkupRules} not duplicated by the base suite. */
 public class QuoteMarkupRulesEdgeTest {
@@ -23,17 +24,6 @@ public class QuoteMarkupRulesEdgeTest {
 
     private static String jsonString(String inner) {
         return "\"" + inner + "\"";
-    }
-
-    private static int countOccurrences(String text, String needle) {
-        int count = 0;
-        int from = 0;
-        while (true) {
-            int at = text.indexOf(needle, from);
-            if (at < 0) return count;
-            count++;
-            from = at + needle.length();
-        }
     }
 
     @Test

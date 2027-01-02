@@ -59,6 +59,7 @@ import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Pure (JVM) validation coverage for the LocalThemes frontend: key
@@ -897,11 +898,5 @@ public class LocalThemesTest {
     private static JsonObject gsonImages(String json) {
         JsonElement root = com.google.gson.JsonParser.parseString(json);
         return root.getAsJsonObject().getAsJsonObject("images");
-    }
-
-    private static Map<String, Integer> single(String key, int value) {
-        Map<String, Integer> map = new LinkedHashMap<>();
-        map.put(key, value);
-        return map;
     }
 }

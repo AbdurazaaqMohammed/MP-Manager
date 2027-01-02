@@ -27,6 +27,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Golden flow across four foundations on one fixture: archive fixtures feed
@@ -131,16 +132,5 @@ public class CrossFeatureHarnessTest {
                 + "    <application android:label=\"Fixture\" android:versionCode=\""
                 + versionCode + "\" android:versionName=\"" + versionName + "\"/>\n"
                 + "</manifest>\n";
-    }
-
-    private static boolean contains(byte[] haystack, byte[] needle) {
-        outer:
-        for (int i = 0; i + needle.length <= haystack.length; i++) {
-            for (int j = 0; j < needle.length; j++) {
-                if (haystack[i + j] != needle[j]) continue outer;
-            }
-            return true;
-        }
-        return false;
     }
 }

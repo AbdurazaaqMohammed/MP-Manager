@@ -34,7 +34,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -53,6 +52,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import io.github.abdu.feature.hardening.StringEncryptor;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class StringEncryptorTest {
 
@@ -637,14 +637,6 @@ public class StringEncryptorTest {
         return crc.getValue();
     }
 
-    private static byte[] readAll(InputStream in) throws IOException {
-        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int read;
-        while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-        return out.toByteArray();
-    }
-
     private static int countPayloadInstructions(DexBackedDexFile dex) {
         int count = 0;
         for (ClassDef classDef : dex.getClasses()) {
@@ -680,13 +672,6 @@ public class StringEncryptorTest {
         for (Method method : classDef.getDirectMethods()) methods.add(method);
         for (Method method : classDef.getVirtualMethods()) methods.add(method);
         return methods;
-    }
-
-    private static ClassDef findClass(DexBackedDexFile dex, String type) {
-        for (ClassDef classDef : dex.getClasses()) {
-            if (type.equals(classDef.getType())) return classDef;
-        }
-        return null;
     }
 
     private static File assembleFixture(File dir) throws IOException {

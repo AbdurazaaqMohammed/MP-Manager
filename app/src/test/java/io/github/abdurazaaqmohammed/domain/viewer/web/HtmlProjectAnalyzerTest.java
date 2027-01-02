@@ -8,11 +8,10 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 import io.github.abdu.domain.viewer.web.DetectionStatus;
 import io.github.abdu.domain.viewer.web.HtmlProjectAnalyzer;
 import io.github.abdu.domain.viewer.web.ProjectStructureReport;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class HtmlProjectAnalyzerTest {
 
@@ -32,11 +31,5 @@ public class HtmlProjectAnalyzerTest {
         assertEquals("demo.htm", report.selectedEntry);
         assertEquals(dir.getAbsolutePath(), report.rootPath);
         assertTrue(report.missingDependencies.isEmpty());
-    }
-
-    private static void writeFile(File f, String content) throws Exception {
-        try (FileOutputStream fos = new FileOutputStream(f)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-        }
     }
 }

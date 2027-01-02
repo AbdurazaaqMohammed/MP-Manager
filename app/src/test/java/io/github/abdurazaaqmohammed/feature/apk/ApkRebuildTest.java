@@ -22,6 +22,7 @@ import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Verifies single-pass rebuildApk: replacements applied, additions appended,
@@ -29,12 +30,6 @@ import java.util.zip.ZipOutputStream;
  * 4-byte aligned and stored .so files 4096-byte aligned.
  */
 public class ApkRebuildTest {
-
-    private static byte[] bytes(int len, int seed) {
-        byte[] b = new byte[len];
-        for (int i = 0; i < len; i++) b[i] = (byte) ((seed * 31 + i * 7) & 0xFF);
-        return b;
-    }
 
     private static File writeTestApk(Map<String, byte[]> payloads, Map<String, Integer> methods) throws Exception {
         File apk = File.createTempFile("rebuildtest", ".apk");
@@ -119,15 +114,6 @@ public class ApkRebuildTest {
             }
         }
         throw new AssertionError("entry not found: " + name);
-    }
-
-    private static int u16(byte[] b, int o) {
-        return (b[o] & 0xFF) | ((b[o + 1] & 0xFF) << 8);
-    }
-
-    private static long u32(byte[] b, int o) {
-        return (b[o] & 0xFFL) | ((b[o + 1] & 0xFFL) << 8)
-                | ((b[o + 2] & 0xFFL) << 16) | ((b[o + 3] & 0xFFL) << 24);
     }
 
     @Test

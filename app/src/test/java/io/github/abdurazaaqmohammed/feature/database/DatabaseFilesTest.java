@@ -13,15 +13,14 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Map;
 import java.util.TreeMap;
 
 import io.github.abdu.domain.database.DatabaseTree;
 import io.github.abdu.feature.database.DatabaseFiles;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Transactional directory-save regressions: injected rename, copy and hash
@@ -359,12 +358,6 @@ public class DatabaseFilesTest {
         return outside;
     }
 
-    private static void assertSentinelIntact(File outside) throws Exception {
-        File sentinel = new File(outside, "sentinel.txt");
-        assertTrue("outside sentinel still present", sentinel.isFile());
-        assertEquals("do not delete", readText(sentinel));
-    }
-
     private static void createSymlink(File link, File target) throws Exception {
         try {
             Files.createSymbolicLink(link.toPath(), target.toPath());
@@ -378,23 +371,6 @@ public class DatabaseFilesTest {
                 || DatabaseFiles.isSymbolicLink(new File(root, ".dbdir.mpsave")));
         assertFalse(new File(root, ".dbdir.mpold").exists()
                 || DatabaseFiles.isSymbolicLink(new File(root, ".dbdir.mpold")));
-    }
-
-    private static Map<String, String> tree(String... alternating) {
-        Map<String, String> map = new TreeMap<>();
-        for (int i = 0; i < alternating.length; i += 2) {
-            map.put(alternating[i], alternating[i + 1]);
-        }
-        return map;
-    }
-
-    private static void writeTree(File base, Map<String, String> files) throws Exception {
-        for (Map.Entry<String, String> entry : files.entrySet()) {
-            File file = new File(base, entry.getKey());
-            File parent = file.getParentFile();
-            if (parent != null && !parent.isDirectory()) parent.mkdirs();
-            writeText(file, entry.getValue());
-        }
     }
 
     private static Map<String, String> snapshot(File base) throws Exception {
@@ -423,16 +399,6 @@ public class DatabaseFilesTest {
             throws Exception {
         assertTrue("expected a directory: " + actual, actual.isDirectory());
         assertEquals(expected, snapshot(actual));
-    }
-
-    private static void writeText(File file, String text) throws Exception {
-        try (FileOutputStream out = new FileOutputStream(file)) {
-            out.write(text.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    private static String readText(File file) throws Exception {
-        return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
     }
 
     /**

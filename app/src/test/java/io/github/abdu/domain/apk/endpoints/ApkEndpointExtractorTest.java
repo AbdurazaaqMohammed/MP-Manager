@@ -43,6 +43,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import io.github.abdu.domain.apk.endpoints.ApkEndpointExtractor;
 import io.github.abdu.domain.apk.endpoints.EndpointCategory;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /** JVM fixture tests for the APK endpoint extractor, report and export. */
 public class ApkEndpointExtractorTest {
@@ -356,14 +357,5 @@ public class ApkEndpointExtractorTest {
         System.arraycopy(stringData, 0, buffer.array(), 12 + stringsStart,
                 stringData.length);
         return buffer.array();
-    }
-
-    private static void writeLength(ByteArrayOutputStream out, int length) {
-        if (length > 0x7f) {
-            out.write(((length >> 8) & 0x7f) | 0x80);
-            out.write(length & 0xff);
-        } else {
-            out.write(length);
-        }
     }
 }

@@ -22,6 +22,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class NativeAnalyzerTest {
 
@@ -449,20 +450,5 @@ public class NativeAnalyzerTest {
         put(b, base + 28, info);
         put(b, base + 32, align);
         put(b, base + 36, entsize);
-    }
-
-    private static File findLib(String abi, String name) {
-        String rel = "jniLibs/" + abi + "/" + name;
-        String[] prefixes = {"app/src/main/", "src/main/", "../app/src/main/", "../../app/src/main/"};
-        for (String prefix : prefixes) {
-            File f = new File(prefix + rel);
-            if (f.isFile()) return f;
-        }
-        File dir = new File(System.getProperty("user.dir", "."));
-        for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParentFile()) {
-            File f = new File(dir, "app/src/main/" + rel);
-            if (f.isFile()) return f;
-        }
-        return null;
     }
 }

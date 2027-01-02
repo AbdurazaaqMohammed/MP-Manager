@@ -10,9 +10,9 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import io.github.abdu.domain.viewer.web.WebProjectFileFacts;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class WebProjectFileFactsTest {
 
@@ -129,11 +129,5 @@ public class WebProjectFileFactsTest {
 
         assertTrue(WebProjectFileFacts.hasDirectRootHtmlFile(withRootHtml));
         assertFalse(WebProjectFileFacts.hasDirectRootHtmlFile(onlyNested));
-    }
-
-    private static void writeFile(File f, String content) throws Exception {
-        try (FileOutputStream fos = new FileOutputStream(f)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-        }
     }
 }

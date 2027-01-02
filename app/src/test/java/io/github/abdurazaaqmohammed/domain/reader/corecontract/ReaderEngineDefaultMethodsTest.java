@@ -23,6 +23,7 @@ import java.util.Map;
 import io.github.abdu.domain.reader.core.ReaderEngine;
 import io.github.abdu.domain.reader.core.ReaderFormat;
 import io.github.abdu.domain.reader.epub.EpubBookPort;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /** Pure-JVM contract tests for the default methods of {@link ReaderEngine}. */
 public class ReaderEngineDefaultMethodsTest {
@@ -180,12 +181,6 @@ public class ReaderEngineDefaultMethodsTest {
         @Override public File prepareChapter(int index, String style) { return null; }
         @Override public String describe() { return "stub"; }
         @Override public void close() { }
-    }
-
-    private static String repeat(char c, int count) {
-        StringBuilder sb = new StringBuilder(count);
-        for (int i = 0; i < count; i++) sb.append(c);
-        return sb.toString();
     }
 
     private static String repeatPattern(String pattern, int count) {

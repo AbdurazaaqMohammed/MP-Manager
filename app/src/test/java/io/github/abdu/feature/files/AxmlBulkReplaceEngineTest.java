@@ -31,6 +31,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import io.github.abdu.feature.files.AxmlBulkReplaceEngine;
 import io.github.abdu.feature.files.AxmlStringPoolPatcher;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Archive-level checks for {@link AxmlBulkReplaceEngine}: preservation of
@@ -341,11 +342,6 @@ public class AxmlBulkReplaceEngineTest {
         return body.toByteArray();
     }
 
-    private static void writeShort(ByteArrayOutputStream out, int value) {
-        out.write(value & 0xff);
-        out.write((value >> 8) & 0xff);
-    }
-
     private static void writeLength(ByteArrayOutputStream out, int value) {
         if (value < 0x80) {
             out.write(value);
@@ -353,12 +349,5 @@ public class AxmlBulkReplaceEngineTest {
             out.write(0x80 | (value >> 8));
             out.write(value & 0xff);
         }
-    }
-
-    private static void writeInt(ByteArrayOutputStream out, int value) {
-        out.write(value & 0xff);
-        out.write((value >> 8) & 0xff);
-        out.write((value >> 16) & 0xff);
-        out.write((value >> 24) & 0xff);
     }
 }

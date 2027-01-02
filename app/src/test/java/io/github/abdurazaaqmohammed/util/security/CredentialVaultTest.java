@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
 
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -24,6 +23,7 @@ import static org.junit.Assert.fail;
 import io.github.abdu.util.security.AesGcmSecretCodec;
 import io.github.abdu.util.security.Credential;
 import io.github.abdu.util.security.CredentialVault;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class CredentialVaultTest {
 
@@ -249,11 +249,5 @@ public class CredentialVaultTest {
     private CredentialVault vault(SecretKey key) {
         return new CredentialVault(new File(folder.getRoot(), "credentials.bin"),
                 new AesGcmSecretCodec(key));
-    }
-
-    private static SecretKey newKey() throws Exception {
-        KeyGenerator generator = KeyGenerator.getInstance("AES");
-        generator.init(256);
-        return generator.generateKey();
     }
 }

@@ -17,7 +17,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -25,11 +24,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.zip.CRC32;
-import java.util.zip.Deflater;
 import io.github.abdu.util.archive.ArchiveBrowseUtil;
 import io.github.abdu.util.archive.ArchiveUtil;
 import io.github.abdu.util.archive.ZipCharset;
 import io.github.abdu.util.archive.ZipCompat;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /**
  * Regression coverage for legacy Chinese zip filenames: archives written by
@@ -44,11 +43,6 @@ public class ZipCharsetTest {
 
     @Rule
     public TemporaryFolder folder = new TemporaryFolder();
-
-    /** Resolved lazily so JVMs without GBK skip the tests instead of erroring in static init. */
-    private static Charset gbk() {
-        return Charset.forName("GBK");
-    }
 
     private static void assumeGbk() {
         Assume.assumeTrue("GBK charset not available on this host",
@@ -387,30 +381,6 @@ public class ZipCharsetTest {
         File zip = folder.newFile("nameprobe.zip");
         writeZip(zip, Arrays.asList(spec(nameBytes, false, deflate(payload(64)), payload(64))));
         return ZipCompat.readCentralDirectory(zip).get(0);
-    }
-
-    private static byte[] payload(int size) {
-        byte[] data = new byte[size];
-        for (int i = 0; i < size; i++) data[i] = (byte) ('a' + (i % 26));
-        return data;
-    }
-
-    /** Raw deflate (no zlib wrapper), the way zip stores it. */
-    private static byte[] deflate(byte[] data) throws IOException {
-        Deflater deflater = new Deflater(Deflater.BEST_SPEED, true);
-        try {
-            deflater.setInput(data);
-            deflater.finish();
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            while (!deflater.finished()) {
-                int n = deflater.deflate(buf);
-                out.write(buf, 0, n);
-            }
-            return out.toByteArray();
-        } finally {
-            deflater.end();
-        }
     }
 
     /** Builds the 0x7075 extra field: CRC-32 of the legacy name, then the UTF-8 name. */

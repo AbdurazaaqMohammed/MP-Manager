@@ -4,17 +4,16 @@ import com.jcraft.jsch.HostKeyRepository;
 
 import org.junit.Test;
 
-import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import io.github.abdu.data.network.sftp.SftpClient;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /** Trust-on-first-use host key pinning, exercised without any network I/O. */
 public class SftpHostKeyPinTest {
-    private static byte[] key(String seed) { return ("ssh-ed25519 " + seed).getBytes(StandardCharsets.UTF_8); }
 
     private static int check(SftpClient.PinRepository pins, byte[] key) {
         return pins.check("host", key);

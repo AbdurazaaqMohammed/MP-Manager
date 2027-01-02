@@ -2,7 +2,6 @@ package io.github.abdu.domain.loginjection;
 
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
@@ -26,7 +25,6 @@ import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali.smaliFlexLexer;
 import com.android.tools.smali.smali.smaliParser;
 import com.android.tools.smali.smali.smaliTreeWalker;
-import com.android.tools.smali.util.ExceptionWithContext;
 
 import org.antlr.runtime.CommonTokenStream;
 import org.antlr.runtime.tree.CommonTreeNodeStream;
@@ -44,7 +42,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -56,6 +53,7 @@ import static org.junit.Assert.assertTrue;
 import io.github.abdu.domain.loginjection.LogInjector;
 import io.github.abdu.re.api.ReGatewayHolder;
 import io.github.abdu.re.impl.ReBinder;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 /** Patches assembled fixtures in memory, including methods rejected by the safety checks. */
 public class LogInjectorRegisterTest {
@@ -608,10 +606,6 @@ public class LogInjectorRegisterTest {
     private static Instruction instruction(Method method, Opcode opcode) {
         for (Instruction instruction : instructions(method)) if (instruction.getOpcode() == opcode) return instruction;
         throw new AssertionError("Missing " + opcode + " in " + signature(method));
-    }
-
-    private static String invokedName(Instruction instruction) {
-        return ((MethodReference) ((ReferenceInstruction) instruction).getReference()).getName();
     }
 
     private static Instruction invokeNamed(Method method, String name) {

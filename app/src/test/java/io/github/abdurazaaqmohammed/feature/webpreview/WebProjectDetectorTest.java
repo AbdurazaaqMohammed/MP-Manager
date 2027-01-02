@@ -12,14 +12,10 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import io.github.abdu.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdu.feature.webpreview.detector.DetectionCacheStore;
@@ -27,6 +23,7 @@ import io.github.abdu.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdu.domain.viewer.web.DetectionStatus;
 import io.github.abdu.domain.viewer.web.ProjectStructureReport;
 import io.github.abdu.domain.viewer.web.WebProjectFileFacts;
+import static io.github.abdurazaaqmohammed.testkit.JvmTestSupport.*;
 
 public class WebProjectDetectorTest {
 
@@ -221,20 +218,6 @@ public class WebProjectDetectorTest {
 
     private static boolean WebPreviewCandidate(File downloadBucket) {
         return WebProjectFileFacts.isQuickCandidate(downloadBucket);
-    }
-
-    private static void writeFile(File f, String content) throws Exception {
-        try (FileOutputStream fos = new FileOutputStream(f)) {
-            fos.write(content.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    private static void writeZip(File zipFile, String entryName, String content) throws Exception {
-        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(zipFile))) {
-            zos.putNextEntry(new ZipEntry(entryName));
-            zos.write(content.getBytes(StandardCharsets.UTF_8));
-            zos.closeEntry();
-        }
     }
 
     private static final class InMemoryPersistentStore implements DetectionCacheStore {
