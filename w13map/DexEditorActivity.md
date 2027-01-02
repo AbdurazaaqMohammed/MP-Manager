@@ -1,6 +1,6 @@
-# DexEditorActivity — 5213L  (sha cc40f79fed64)
+# DexEditorActivity — 4907L  (sha ae66a57e018f)
 
-来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java` · 成员 300 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
+来源: `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java` · 成员 289 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 
 | 行 | 可见性 | 签名 | javadoc 首行 |
 |---|---|---|---|
@@ -222,85 +222,74 @@
 | 3049-3049 | package | `public int pendingColumn(...)` |  |
 | 3050-3050 | package | `public String pendingQuery(...)` |  |
 | 3052-3062 | package | ` EditorTab(...)` |  |
-| 3066-3066 | package | `FastScrollerRecyclerView rv(...)` |  |
-| 3067-3067 | package | `private int position(...)` |  |
-| 3068-3068 | package | `private RecyclerView.Adapter<?> currentAdapter(...)` |  |
-| 3069-3069 | package | `private int lastStringsVersion(...)` |  |
-| 3071-3077 | package | `public static ExplorerPageFragment newInstance(...)` |  |
-| 3080-3083 | package | `public void onCreate(...)` |  |
-| 3086-3103 | package | `public View onCreateView(...)` |  |
-| 3106-3132 | package | `private void updateSubtitle(...)` |  |
-| 3135-3151 | package | `public void locateNode(...)` |  |
-| 3153-3160 | package | `private TreeNode findNodeRecursive(...)` |  |
-| 3163-3368 | package | `public void updateUI(...)` |  |
-| 3371-3413 | public | `void showStringEditDialog(...)` |  |
-| 3416-3422 | package | `void showInvalidRegexError(...)` |  |
-| 3424-3426 | public | `AlertDialog showStringFilterDialog(...)` |  |
-| 3428-3479 | public | `void showStringReplaceAllDialog(...)` |  |
-| 3481-3489 | public | `void applyStringChanges(...)` |  |
-| 3492-3498 | public | `void updateTranslationCounter(...)` |  |
-| 3501-3512 | public | `void searchStringInClasses(...)` |  |
-| 3514-3523 | private | `void runUsageOnSearchTab(...)` |  |
-| 3525-3534 | public | `void showSearchTab(...)` |  |
-| 3537-3540 | public | `void revealSearchResultsTab(...)` |  |
-| 3542-3549 | public | `void searchMethodUsages(...)` |  |
-| 3551-3561 | public | `void traceMethodCallers(...)` |  |
-| 3563-3634 | public | `void decompileMethodToJava(...)` |  |
-| 3636-3643 | public | `void searchMethodOverrides(...)` |  |
-| 3645-3652 | public | `void searchFieldUsages(...)` |  |
-| 3654-3661 | public | `void searchClassUsages(...)` |  |
-| 3663-3670 | public | `void searchSubclasses(...)` |  |
-| 3673-3675 | package | `public ExplorerTabAdapter(...)` |  |
-| 3679-3682 | package | `public Fragment createFragment(...)` |  |
-| 3685-3687 | package | `public int getItemCount(...)` |  |
-| 3690-3692 | package | `public long getItemId(...)` |  |
-| 3695-3697 | package | `public boolean containsItem(...)` |  |
-| 3701-3701 | package | `private final WeakReference<DexEditorActivity> activityRef(...)` |  |
-| 3702-3704 | package | `private final Map<String, String> exactReplacements(...)` |  |
-| 3705-3705 | package | `private final boolean matchCase(...)` |  |
-| 3706-3706 | package | `private final Runnable onDone(...)` |  |
-| 3707-3707 | package | `private final Handler mainHandler(...)` |  |
-| 3708-3708 | package | `private ProgressManager progressDialog(...)` |  |
-| 3709-3709 | package | `private volatile boolean isStopped(...)` |  |
-| 3711-3719 | package | ` StringBatchTask(...)` |  |
-| 3721-3863 | package | `void start(...)` |  |
-| 3865-3874 | package | `private SmaliSearchText.ReplaceResult computeReplace(...)` |  |
-| 3876-3890 | package | `private String applyRules(...)` |  |
-| 3896-3974 | package | `public void run(...)` |  |
-| 3976-3989 | package | `private void handleUiThreadError(...)` |  |
-| 3991-4005 | package | `private void showErrorDialog(...)` |  |
-| 4008-4008 | package | `final String AGGREGATE_SAVE_KEY(...)` |  |
-| 4011-4017 | protected | `void onResume(...)` |  |
-| 4021-4039 | package | `public void onClick(...)` |  |
-| 4042-4042 | package | `volatile ProgressManager imageProgressDialog(...)` |  |
-| 4044-4117 | private | `void commitImages(...)` |  |
-| 4119-4119 | package | `volatile CompletableFuture<SaveResult> observingAggregate(...)` |  |
-| 4121-4144 | private | `void observeAggregate(...)` |  |
-| 4146-4209 | private | `void finishAggregateUi(...)` |  |
-| 4211-4220 | package | `TreeAdapter currentTreeAdapter(...)` |  |
-| 4222-4236 | package | `void showBatchExportDialog(...)` |  |
-| 4238-4250 | private | `void openExportFolderPicker(...)` |  |
-| 4252-4304 | private | `void runBatchExport(...)` |  |
-| 4309-4338 | package | `public void onClick(...)` |  |
-| 4341-4404 | package | `void deleteTreeTargetsWithUndo(...)` |  |
-| 4406-4426 | private | `List<EditorTab> snapshotTabsForDeletion(...)` |  |
-| 4428-4434 | private | `void showDeleteUndoSnackbar(...)` |  |
-| 4436-4465 | private | `void undoClassDeletion(...)` |  |
-| 4467-4556 | public | `void showAddClassDialog(...)` |  |
-| 4558-4560 | private | `void createAndSaveNewClass(...)` |  |
-| 4562-4629 | private | `void createAndSaveNewClass(...)` |  |
-| 4632-4634 | public | `void showRenameDialog(...)` |  |
-| 4636-4922 | package | `void executeRename(...)` |  |
-| 4924-4942 | package | `void processRenameCandidate(...)` |  |
-| 4945-4945 | package | `final File file(...)` |  |
-| 4946-4951 | package | `final String relativePath(...)` |  |
-| 4954-4998 | private | `void collectImportFiles(...)` |  |
-| 5000-5102 | package | `void importSmaliFiles(...)` |  |
-| 5104-5106 | package | `void updateDrawerHomeState(...)` |  |
-| 5108-5134 | package | `void resolveResourceIdsInCurrentSmali(...)` |  |
-| 5136-5183 | private | `void applyResourceResolutionFromFile(...)` |  |
-| 5185-5187 | private | `static void collectExpandedPaths(...)` |  |
-| 5189-5194 | private | `static Set<String> remapExpandedPaths(...)` |  |
-| 5196-5198 | private | `static void addAncestorPaths(...)` |  |
-| 5200-5202 | private | `static void restoreExpandedPaths(...)` |  |
-| 5205-5212 | private | `static String readTextQuiet(...)` |  |
+| 3065-3107 | public | `void showStringEditDialog(...)` |  |
+| 3110-3116 | package | `void showInvalidRegexError(...)` |  |
+| 3118-3120 | public | `AlertDialog showStringFilterDialog(...)` |  |
+| 3122-3173 | public | `void showStringReplaceAllDialog(...)` |  |
+| 3175-3183 | public | `void applyStringChanges(...)` |  |
+| 3186-3192 | public | `void updateTranslationCounter(...)` |  |
+| 3195-3206 | public | `void searchStringInClasses(...)` |  |
+| 3208-3217 | private | `void runUsageOnSearchTab(...)` |  |
+| 3219-3228 | public | `void showSearchTab(...)` |  |
+| 3231-3234 | public | `void revealSearchResultsTab(...)` |  |
+| 3236-3243 | public | `void searchMethodUsages(...)` |  |
+| 3245-3255 | public | `void traceMethodCallers(...)` |  |
+| 3257-3328 | public | `void decompileMethodToJava(...)` |  |
+| 3330-3337 | public | `void searchMethodOverrides(...)` |  |
+| 3339-3346 | public | `void searchFieldUsages(...)` |  |
+| 3348-3355 | public | `void searchClassUsages(...)` |  |
+| 3357-3364 | public | `void searchSubclasses(...)` |  |
+| 3367-3369 | package | `public ExplorerTabAdapter(...)` |  |
+| 3373-3376 | package | `public Fragment createFragment(...)` |  |
+| 3379-3381 | package | `public int getItemCount(...)` |  |
+| 3384-3386 | package | `public long getItemId(...)` |  |
+| 3389-3391 | package | `public boolean containsItem(...)` |  |
+| 3395-3395 | package | `private final WeakReference<DexEditorActivity> activityRef(...)` |  |
+| 3396-3398 | package | `private final Map<String, String> exactReplacements(...)` |  |
+| 3399-3399 | package | `private final boolean matchCase(...)` |  |
+| 3400-3400 | package | `private final Runnable onDone(...)` |  |
+| 3401-3401 | package | `private final Handler mainHandler(...)` |  |
+| 3402-3402 | package | `private ProgressManager progressDialog(...)` |  |
+| 3403-3403 | package | `private volatile boolean isStopped(...)` |  |
+| 3405-3413 | package | ` StringBatchTask(...)` |  |
+| 3415-3557 | package | `void start(...)` |  |
+| 3559-3568 | package | `private SmaliSearchText.ReplaceResult computeReplace(...)` |  |
+| 3570-3584 | package | `private String applyRules(...)` |  |
+| 3590-3668 | package | `public void run(...)` |  |
+| 3670-3683 | package | `private void handleUiThreadError(...)` |  |
+| 3685-3699 | package | `private void showErrorDialog(...)` |  |
+| 3702-3702 | package | `final String AGGREGATE_SAVE_KEY(...)` |  |
+| 3705-3711 | protected | `void onResume(...)` |  |
+| 3715-3733 | package | `public void onClick(...)` |  |
+| 3736-3736 | package | `volatile ProgressManager imageProgressDialog(...)` |  |
+| 3738-3811 | private | `void commitImages(...)` |  |
+| 3813-3813 | package | `volatile CompletableFuture<SaveResult> observingAggregate(...)` |  |
+| 3815-3838 | private | `void observeAggregate(...)` |  |
+| 3840-3903 | private | `void finishAggregateUi(...)` |  |
+| 3905-3914 | package | `TreeAdapter currentTreeAdapter(...)` |  |
+| 3916-3930 | package | `void showBatchExportDialog(...)` |  |
+| 3932-3944 | private | `void openExportFolderPicker(...)` |  |
+| 3946-3998 | private | `void runBatchExport(...)` |  |
+| 4003-4032 | package | `public void onClick(...)` |  |
+| 4035-4098 | package | `void deleteTreeTargetsWithUndo(...)` |  |
+| 4100-4120 | private | `List<EditorTab> snapshotTabsForDeletion(...)` |  |
+| 4122-4128 | private | `void showDeleteUndoSnackbar(...)` |  |
+| 4130-4159 | private | `void undoClassDeletion(...)` |  |
+| 4161-4250 | public | `void showAddClassDialog(...)` |  |
+| 4252-4254 | private | `void createAndSaveNewClass(...)` |  |
+| 4256-4323 | private | `void createAndSaveNewClass(...)` |  |
+| 4326-4328 | public | `void showRenameDialog(...)` |  |
+| 4330-4616 | package | `void executeRename(...)` |  |
+| 4618-4636 | package | `void processRenameCandidate(...)` |  |
+| 4639-4639 | package | `final File file(...)` |  |
+| 4640-4645 | package | `final String relativePath(...)` |  |
+| 4648-4692 | private | `void collectImportFiles(...)` |  |
+| 4694-4796 | package | `void importSmaliFiles(...)` |  |
+| 4798-4800 | package | `void updateDrawerHomeState(...)` |  |
+| 4802-4828 | package | `void resolveResourceIdsInCurrentSmali(...)` |  |
+| 4830-4877 | private | `void applyResourceResolutionFromFile(...)` |  |
+| 4879-4881 | private | `static void collectExpandedPaths(...)` |  |
+| 4883-4888 | private | `static Set<String> remapExpandedPaths(...)` |  |
+| 4890-4892 | private | `static void addAncestorPaths(...)` |  |
+| 4894-4896 | private | `static void restoreExpandedPaths(...)` |  |
+| 4899-4906 | private | `static String readTextQuiet(...)` |  |

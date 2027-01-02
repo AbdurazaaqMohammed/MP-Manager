@@ -188,7 +188,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/domain/files/FileSearch.java", 1273);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ApkResultHandler.java", 820);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/core/UnifiedEditorFragment.java", 3947);
-        FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java", 5213);
+        FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java", 4907);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/activity/TranslationEntriesUiHelper.java", 790);
         FROZEN_CAPS.put("io/github/abdu/ui/editor/dex/fragment/SearchFragment.java", 3112);
         FROZEN_CAPS.put("io/github/abdu/ui/files/BookmarksController.java", 1380);

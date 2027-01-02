@@ -85,12 +85,12 @@
 | [DexAggregateSaveController](DexAggregateSaveController.md) | 370 | 7 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexAggregateSaveController.java` |
 | [DexClassExportController](DexClassExportController.md) | 135 | 5 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexClassExportController.java` |
 | [DexDrawerStateController](DexDrawerStateController.md) | 69 | 4 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexDrawerStateController.java` |
-| [DexEditorActivity](DexEditorActivity.md) | 5213 | 300 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java` |
+| [DexEditorActivity](DexEditorActivity.md) | 4907 | 289 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexEditorActivity.java` |
 | [DexPoolPrefilter](DexPoolPrefilter.md) | 189 | 16 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/DexPoolPrefilter.java` |
 | [DexReferenceScan](DexReferenceScan.md) | 180 | 5 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/fragment/DexReferenceScan.java` |
 | [DexRenameDialogController](DexRenameDialogController.md) | 223 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexRenameDialogController.java` |
 | [DexStringDialogs](DexStringDialogs.md) | 248 | 5 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexStringDialogs.java` |
-| [DexTabNavigationController](DexTabNavigationController.md) | 534 | 33 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexTabNavigationController.java` |
+| [DexTabNavigationController](DexTabNavigationController.md) | 18 | 5 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexTabNavigationController.java` |
 | [DexTabsAdapter](DexTabsAdapter.md) | 252 | 25 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexTabsAdapter.java` |
 | [DexToolbarHelper](DexToolbarHelper.md) | 60 | 3 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexToolbarHelper.java` |
 | [DexTreeExpansionSupport](DexTreeExpansionSupport.md) | 65 | 5 | `mp-ui/src/main/java/io/github/abdu/ui/editor/dex/activity/DexTreeExpansionSupport.java` |
