@@ -85,6 +85,12 @@ def need(ok, what):
     show(what)
     if not ok:
         shot("fail")
+        print("plain adb shell:", sh("id; ls /storage/emulated/0/Android/data; ls /sdcard/Android/data 2>&1"))
+        report = find("Check folder access")
+        if report is not None:
+            tap(report)
+            time.sleep(8)
+            show("folder access report")
         raise SystemExit(f"FAILED: {what}")
 
 
@@ -204,7 +210,8 @@ def reconnect():
     sh("settings put global adb_wifi_enabled 1")
     time.sleep(4)
     wait_tap("Allow", 3)
-    need(wait_tap("Retry", 5), "on again: tap Retry")
+    # The app may reconnect by itself and close the window first.
+    wait_tap("Retry", 3)
     time.sleep(20)
     shot("on-again")
     need(find(re.escape(MARK)) is not None, "on again: data is listed")
@@ -226,6 +233,7 @@ def main():
     time.sleep(4)
     wait_tap("Allow", 4)
     print("adb_wifi_enabled =", sh("settings get global adb_wifi_enabled"))
+    print("plain adb shell:", sh("id; ls /storage/emulated/0/Android/data 2>&1"))
     adb("logcat", "-c")
 
     launch()
