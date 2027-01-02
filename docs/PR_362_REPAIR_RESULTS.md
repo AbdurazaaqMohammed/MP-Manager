@@ -1551,3 +1551,47 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+## Comparison source fixture isolation
+
+PR #411 merged at `0fde83e8c` after CI run `53254570350` passed.
+The post-merge compliance command returned zero with six passing tests.
+Log: `build/pr411-post-merge-compliance.log`.
+The diagnostic comparison replay completed five methods: four passed and one setup failed.
+Both input files no longer existed; the adapter and diff contained no rows.
+Log: `build/pr362-comparison-state.log`.
+Protocol: `build/pr362-comparison-diagnostic.log`.
+MainActivity destruction clears the shared cache, where the fixture stored those input files.
+The fixture now stores its four input files in private files and retains explicit cleanup.
+The repair changes test code only and preserves all behavior assertions.
+The first repaired class replay passed all five methods in 47.381 seconds.
+The parser returned zero with complete records, no failures, and no skips.
+Log: `build/pr362-comparison-private-first.log`.
+The test APK build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-comparison-private-build.log`.
+Design review: reuse private fixture storage without changing production behavior, dependencies, or public APIs.
+The current full run predates this repair and remains separate.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' -PeditorRegressionBuild --console=plain --no-problems-report
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.utils.TextComparisonRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-comparison-private-first.log 2>&1'
+```
+
+The ordered comparison and feedback replay passed all seven methods.
+The parser returned zero with complete records, no failures, and no skips.
+Log: `build/pr362-comparison-private-ordered.log`.
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.utils.TextComparisonRegressionTest,io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-comparison-private-ordered.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/utils/TextComparisonRegressionTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```
+
+The UI audit returned one with two existing raw-popup-menu findings at lines 80 and 325.
+This repair changes only four storage calls and adds no menu construction.
+The STE100 check and whitespace check returned zero.
