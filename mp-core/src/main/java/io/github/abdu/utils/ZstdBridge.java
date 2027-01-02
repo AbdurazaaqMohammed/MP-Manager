@@ -33,7 +33,7 @@ public final class ZstdBridge {
     /** Tolerant dlopen of a bundled JNI library; failures return false. */
     public static boolean tryLoadLibrary(String libraryName) {
         try {
-            System.loadLibrary("mp_zstd");
+            System.loadLibrary(libraryName);
             return true;
         } catch (Throwable t) {
             return false;
