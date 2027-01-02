@@ -65,6 +65,7 @@ Keep these rules when using settings ports:
 - Preserve stored preference keys and serialized item formats.
 - Add named typed methods for new settings instead of new raw string keys.
 - `AppSettingsPrefsPort` retains generic key methods for legacy and shared settings.
+- `AppSettingsPrefsAdapter` holds known business logic. See `APP_SETTINGS_PREFS_DEBT.md` for the record and the plan.
 - Do not expand generic string-key access into new typed domain features.
 
 ### 2.2 Port defaults and domain types
