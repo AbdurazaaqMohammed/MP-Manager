@@ -164,9 +164,28 @@ public class OpenWithAppsListInstrumentedTest {
         assertNull("External default cleared",
                 defaultPrefs.getString(MimeUtil.defaultAppKey(MIME), null));
 
+        awaitAppsInputFocus(apps, clearPopup);
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         instrumentation.waitForIdleSync();
         assertTrue("Apps dialog dismissed by Back", pollAppsGone(10_000));
+    }
+
+    private void awaitAppsInputFocus(View apps, View popup) throws InterruptedException {
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        AtomicReference<String> state = new AtomicReference<>();
+        while (true) {
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            instrumentation.runOnMainSync(() -> {
+                boolean attached = popup.isAttachedToWindow();
+                boolean focused = apps.hasWindowFocus();
+                state.set("popupAttached=" + attached + ", appsFocused=" + focused);
+                ready.set(!attached && focused);
+            });
+            if (ready.get()) return;
+            if (SystemClock.uptimeMillis() >= deadline) break;
+            Thread.sleep(100);
+        }
+        assertTrue("Apps dialog regains input focus: " + state.get(), false);
     }
 
     private boolean pollAppsGone(long timeoutMs) throws InterruptedException {

@@ -1261,7 +1261,7 @@ Log: `build/pr362-metadata-private-build.log`.
 The UI audit returned zero with zero violations across one Java file.
 Design review: reuse private storage and the existing fixture lifecycle without adding production behavior or dependencies.
 Both active full runs retain their original APKs and failure evidence.
-The metadata repair still needs ordered API 36 verification.
+The later ordered API 36 replays verify all five metadata methods three times.
 
 Executed commands:
 
@@ -1270,4 +1270,51 @@ Executed commands:
 adb -s emulator-5554 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
 adb -s emulator-5554 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.ApkMetadataTimingTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-metadata-private-api24.log 2>&1'
 python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/apk/ApkMetadataTimingTest.java
+```
+
+
+## Input fixture state and recovered runner evidence
+
+PR #406 merged at `f6cd2f4c9` after CI run `53222371161` passed.
+Its post-merge compliance command returned zero with six passing tests.
+Log: `build/pr406-post-merge-compliance.log`.
+
+The main API 36 runner finished at source `570c383a3` with fourteen failures across 1,207 tests.
+The protocol capture contains only 1,050 complete methods and lacks terminal completion.
+Runner logs from the same process recover 1,184 passes, fourteen failures, and nine assumption skips.
+The recovered method set has no missing methods, unexpected methods, or conflicting results.
+This recovery does not establish complete protocol evidence or a passing suite.
+Reports: `build/pr362-main-recovered-result.json` and `build/pr362-main-final-runner.log`.
+
+The settings failure reproduces on the same API 36 emulator during a focused replay.
+The pager RecyclerView holds keyboard focus outside touch mode.
+Every ancestor resolves a black surface, but the software and captured body pixels equal `#1f1f1f`.
+Touch mode removes the keyboard focus highlight and restores the black body pixel to `#000000`.
+The unchanged assertion passed in 18.531 seconds after that mode change.
+Logs: `build/pr362-focus-diagnostic.log`, `build/pr362-focus-surfaces.log`, and `build/pr362-touch-ab.log`.
+The screenshot fixture now sets touch mode, waits for rendering, and restores the previous mode afterward.
+The change removes the completed ancestor diagnostics and preserves all pixel and contrast assertions.
+
+The Open With fixture now waits for popup detachment and restored dialog focus before sending Back.
+It retains the original default-preference and Back-dismissal assertions.
+The repeated passes support the bounded wait without establishing the exact cause of every earlier Back failure.
+Three ordered API 36 replays each passed all ten settings, Open With, and metadata methods.
+Their durations were 98.505, 94.934, and 93.982 seconds.
+Each parser returned zero with complete records, ten passes, zero failures, and zero skips.
+Logs: `build/pr362-focus-group-1.log`, `build/pr362-focus-group-2.log`, and `build/pr362-focus-group-3.log`.
+The build and host gate returned zero with forty-four cached passing tests.
+Log: `build/pr362-focus-fixtures-build.log`.
+The UI audit returned zero with zero violations across two Java files.
+Design review: reuse public input APIs and existing fixtures without adding production behavior or dependencies.
+The full-run failures remain separate from these selected passes.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+1..3 | ForEach-Object { adb -s emulator-5558 shell "am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.MainSettingsThemeInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.OpenWithAppsListInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.ApkMetadataTimingTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-focus-group-$_.log 2>&1" }
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/MainSettingsThemeInstrumentedTest.java app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/OpenWithAppsListInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_REPAIR_RESULTS.md docs/PR_362_FOLLOW_UP_FIXES.md
+git diff --check
 ```

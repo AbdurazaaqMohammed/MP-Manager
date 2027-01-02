@@ -408,7 +408,20 @@ The main complete run retains its original APK and repeated gray-body failure.
 PR #405 merged the independent runtime fixtures at `b73b6b87b` after CI passed.
 The later API 36 full run exposed another metadata fixture loss beneath application cache.
 The metadata fixture now uses private files and retains its existing cleanup.
-All five metadata methods passed on API 24; ordered API 36 verification remains open.
+All five metadata methods passed on API 24.
+PR #406 merged the metadata fixture repair at `f6cd2f4c9` after CI run `53222371161` passed.
+Its post-merge compliance command passed six tests.
+Three ordered API 36 replays each passed all ten settings, Open With, and metadata methods.
+The main API 36 runner finished 1,207 tests with fourteen failures.
+Its protocol capture stopped after 1,050 complete methods.
+Same-process runner logs recover 1,184 passes, fourteen failures, and nine assumption skips.
+Keep recovered counts separate from complete protocol evidence.
+The Black settings failure reproduces with keyboard focus on the pager outside touch mode.
+A touch-mode screenshot records the expected black surface on the same device.
+The screenshot fixture now sets touch mode and restores the previous mode afterward.
+The Open With fixture now waits for popup detachment and dialog focus before sending Back.
+All original color, preference, and Back-dismissal assertions remain.
+The second full API 36 run retains its original APK and failure evidence.
 
 ## 3. Repair order
 
