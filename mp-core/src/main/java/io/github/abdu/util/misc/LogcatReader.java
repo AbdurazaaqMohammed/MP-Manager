@@ -196,7 +196,7 @@ public final class LogcatReader {
                 case ROOT:
                     // shortcut: logcat is a long-lived binary stream and only the
                     // Shizuku ShellSession implements startProcess(), so keep a
-                    // streaming root exec until a root process API exists.
+                    // streaming root exec until a root process API exists. Upgrade until=2027-04-02.
                     proc = Runtime.getRuntime().exec(new String[]{
                             PrivilegeManager.Root.suBinary(appContext), "-c", "logcat -v uid -v epoch"});
                     break;

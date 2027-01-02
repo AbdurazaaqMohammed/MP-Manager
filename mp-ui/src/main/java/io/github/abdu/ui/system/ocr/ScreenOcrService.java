@@ -107,7 +107,7 @@ public final class ScreenOcrService extends Service {
         captureThread = new HandlerThread("ocr-screen-capture");
         captureThread.start();
         // shortcut: dedicated capture looper; shared pools would add jitter to
-        // frame grabs. Upgrade if AppExecutors adds a dedicated-handler helper.
+        // frame grabs. Upgrade if AppExecutors adds a dedicated-handler helper. Upgrade until=2027-04-02.
         capture = new Handler(captureThread.getLooper());
     }
 

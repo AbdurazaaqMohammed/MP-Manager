@@ -299,7 +299,7 @@ public class FridaConsoleActivity extends BaseActivity {
         appendConsole("$ " + PrivilegeManager.Root.suBinary(this) + " -c sh " + runSh.getAbsolutePath() + "\n");
         // shortcut: frida-inject is an interactive long-lived session with live
         // stream pumping; PrivilegeManager.Root.execute buffers output and caps
-        // it at a timeout, so keep a local streaming root process here.
+        // it at a timeout, so keep a local streaming root process here. Upgrade until=2027-04-02.
         process = new ProcessBuilder(PrivilegeManager.Root.suBinary(this), "-c",
                 "sh " + ShellQuote.quoteForSh(runSh.getAbsolutePath()))
                 .redirectErrorStream(true)

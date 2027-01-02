@@ -140,6 +140,15 @@ public class DesignRulesComplianceTest {
     private static final int RAW_BUTTON_RATCHET = 0;
     private static final int RAW_FIELD_ROW_RATCHET = 8;
     private static final int BOLD_OVERRIDE_RATCHET = 9;
+    private static final int RAW_POPUP_MENU_RATCHET = 0;
+
+    /** Raw PopupMenu owner: the shared menu helper. */
+    private static final Set<String> POPUP_MENU_OWNERS = Set.of(
+            "ui/common/util/PopupMenus.java");
+
+    /** Modules whose main sources carry // shortcut: markers. */
+    private static final List<String> MAIN_SOURCE_MODULES = List.of(
+            "app", "mp-ui", "mp-core", "mp-data");
 
     /** Theme preview machinery may build preview buttons directly. */
     private static final Set<String> BUTTON_OWNERS = Set.of(
@@ -203,6 +212,10 @@ public class DesignRulesComplianceTest {
             "new TextInputLayout\\(|new TextInputEditText\\(");
     private static final Pattern BOLD_OVERRIDE_RX = Pattern.compile(
             "Typeface\\.(DEFAULT_BOLD|BOLD|BOLD_ITALIC)");
+    private static final Pattern POPUP_MENU_RX = Pattern.compile(
+            "\\bnew\\s+PopupMenu\\s*\\(");
+    private static final Pattern UNTIL_DATE_RX = Pattern.compile(
+            "until=\\d{4}-\\d{2}-\\d{2}");
 
     /** One scan result shared by all tests. */
     private static Scan scan;
@@ -303,6 +316,7 @@ public class DesignRulesComplianceTest {
                             collect(s.su, SU_RX, codeLines[i], rel, lineNo);
                             collect(s.conc, CONC_RX, line, rel, lineNo);
                             collect(s.colorJava, COLOR_JAVA_RX, line, rel, lineNo);
+                            collect(s.popupMenus, POPUP_MENU_RX, codeLines[i], rel, lineNo);
                             if (rel.startsWith("ui/")) {
                                 collect(s.buttons, BUTTON_RX, line, rel, lineNo);
                                 collect(s.fieldRows, FIELD_ROW_RX, line, rel, lineNo);
@@ -515,6 +529,52 @@ public class DesignRulesComplianceTest {
                 + String.join("\n", hits), hits.size() <= frozen);
     }
 
+    /** Shrink-only count of raw PopupMenu construction (AGENTS.md section 3). */
+    @Test
+    public void noRawPopupMenu() throws IOException {
+        Scan s = scan();
+        assertRatchet("noRawPopupMenu (show menus with PopupMenus.show)",
+                RAW_POPUP_MENU_RATCHET, withoutFiles(s.popupMenus, POPUP_MENU_OWNERS));
+    }
+
+    /**
+     * Every // shortcut: marker states its upgrade date within the 5-line
+     * exemption window below the marker (AGENTS.md section 7).
+     */
+    @Test
+    public void shortcutCommentsCarryUpgradeDate() throws IOException {
+        Path repo = repoRoot();
+        List<String> missing = new ArrayList<>();
+        int markers = 0;
+        for (String module : MAIN_SOURCE_MODULES) {
+            try (Stream<Path> walk = Files.walk(repo.resolve(module + "/src/main"))) {
+                for (Path p : walk.filter(f -> f.toString().endsWith(".java")
+                        || f.toString().endsWith(".kt")
+                        || f.toString().endsWith(".xml")).toArray(Path[]::new)) {
+                    String[] lines = read(p).split("\n", -1);
+                    for (int i = 0; i < lines.length; i++) {
+                        if (!lines[i].contains(SHORTCUT_MARKER)) continue;
+                        markers++;
+                        boolean dated = false;
+                        int end = Math.min(lines.length, i + 6);
+                        for (int j = i; j < end; j++) {
+                            dated |= UNTIL_DATE_RX.matcher(lines[j]).find();
+                        }
+                        if (!dated) {
+                            missing.add(repo.relativize(p).toString().replace('\\', '/')
+                                    + ":" + (i + 1) + ": " + lines[i].trim());
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue("scanner found no shortcut markers", markers > 0);
+        assertTrue("shortcut markers without until=YYYY-MM-DD in the 5 lines"
+                + " below: " + missing.size()
+                + ". State the limit and the upgrade date in each marker:\n"
+                + String.join("\n", missing), missing.isEmpty());
+    }
+
     @Test
     public void shortcutExemptionBudget() throws IOException {
         Scan s = scan();
@@ -541,5 +601,6 @@ public class DesignRulesComplianceTest {
         final List<String> fieldRows = new ArrayList<>();
         final List<String> boldOverrides = new ArrayList<>();
         final List<String> shortcutExempted = new ArrayList<>();
+        final List<String> popupMenus = new ArrayList<>();
     }
 }

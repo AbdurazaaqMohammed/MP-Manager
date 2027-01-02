@@ -20,7 +20,7 @@ public final class PluginEvents {
     private static final AtomicBoolean LAUNCHED = new AtomicBoolean();
     // shortcut: ordered single-thread dispatch with a 16-entry drop-on-full
     // queue needs its own executor; upgrade when AppExecutors supports
-    // bounded queues with a discard policy.
+    // bounded queues with a discard policy. Upgrade until=2027-04-02.
     private static final ThreadPoolExecutor DISPATCH = new ThreadPoolExecutor(
             1, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(16), runnable -> {
                 Thread thread = new Thread(runnable, "plugin-events");

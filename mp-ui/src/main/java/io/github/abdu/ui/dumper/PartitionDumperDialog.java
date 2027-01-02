@@ -858,7 +858,7 @@ public final class PartitionDumperDialog {
 
     // shortcut: PrivilegeManager.Root.execute buffers stdout as in-memory text and
     // cannot stream gigabyte-size binary partition data; keep a streaming root
-    // process until ShellSession exposes a root startProcess API.
+    // process until ShellSession exposes a root startProcess API. Upgrade until=2027-04-02.
     private static Process root(AppCompatActivity activity, String command) throws IOException {
         return Runtime.getRuntime().exec(new String[]{PrivilegeManager.Root.suBinary(activity), "-c", command});
     }

@@ -111,7 +111,7 @@ public class PermissionUtil {
     // Inflated dialog title/message/buttons bypass the activity inflater's
     // app-font factory, so apply it explicitly. No-op without a custom font.
     // shortcut: local copy of DialogUtil.applyAppFont. This package must not
-    // import the ui layer. Upgrade path: move this helper to a ui package.
+    // import the ui layer. Upgrade path: move this helper to a ui package. Upgrade until=2027-04-02.
     private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));

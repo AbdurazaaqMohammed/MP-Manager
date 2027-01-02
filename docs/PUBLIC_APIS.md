@@ -83,7 +83,6 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | Tool pack | `ToolPack` | `sdk/src/main/java/io/github/abdurazaaqmohammed/plugins/api/ToolPack.java` | Ship a group of tools | A second pack format | `ToolPack` implementations |
 | Host extension points | `ExtensionRegistry` | `sdk/src/main/java/io/github/abdurazaaqmohammed/plugins/ext/ExtensionRegistry.java` | Register sidebar, menu and editor extensions | A second extension bus | `ExtensionRegistry` |
 | Tool aggregation | `PluginRegistry` | `mp-core/src/main/java/io/github/abdu/plugins/api/PluginRegistry.java` | Aggregate custom and legacy tools | A second tool registry | `PluginRegistry.register` |
-| Pack hook base | `ExtensibleToolPlugin` | `mp-core/src/main/java/io/github/abdu/plugins/api/ExtensibleToolPlugin.java` | Keep SDK hooks overridable in release builds | A second hook-preservation subclass | `ExtensibleToolPlugin` |
 | Translation engines | `TranslationEnginePlugin`, `TranslationPluginRegistry` | `mp-core/src/main/java/io/github/abdurazaaqmohammed/plugins/api/` | Register translation engines | A second translation registry | `TranslationPluginRegistry` |
 
 ## Business rules and model seams — domain and feature
@@ -145,7 +144,7 @@ Compose pages from these standard components.
 ## Graph dialog frame
 
 `GraphDialogFrame` hosts a graph canvas with actions and collapsible block details.
-Path: `app/src/main/java/io/github/abdu/ui/common/components/GraphDialogFrame.java`.
+Path: `mp-ui/src/main/java/io/github/abdu/ui/common/components/GraphDialogFrame.java`.
 Consumer: `re/ui/CfgDialog`.
 Pass a canvas view and callbacks without graph model dependencies.
 Extend this frame instead of copying its controls.

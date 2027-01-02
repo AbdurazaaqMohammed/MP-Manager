@@ -83,7 +83,7 @@ public final class FileHttpServer implements Closeable {
     // shortcut: this server needs a bounded worker pool with rejection and
     // awaitTermination; AppExecutors pools are shared and unbounded. Upgrade
     // when AppExecutors offers a bounded server pool.
-    // Guarded by this, together with admission, Stop and every filesystem commit.
+    // Guarded by this, together with admission, Stop and every filesystem commit. Upgrade until=2027-04-02.
     private final Set<Socket> connections = new HashSet<>();
     private final Set<File> stagedUploads = new HashSet<>();
     private final AtomicBoolean running = new AtomicBoolean(false);

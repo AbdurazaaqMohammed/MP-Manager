@@ -160,7 +160,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     static final int MAX_AUTO_SIBLINGS = 50;
 
     UnifiedEditorFragment editorFragment;
-    // shortcut: session snapshot writes need single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
+    // shortcut: session snapshot writes need single-thread FIFO order; upgrade when AppExecutors adds a serial executor. Upgrade until=2027-04-02.
     final ExecutorService sessionWriter = Executors.newSingleThreadExecutor();
     TextSessionController.TextSessionsHolder textSessionsHolder;
 

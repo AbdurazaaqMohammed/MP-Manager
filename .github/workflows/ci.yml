@@ -22,6 +22,11 @@ on:
       - 'translations/**'
       - 'language-packs/**'
       - '.github/workflows/ci.yml'
+      - '**/*.md'
+      - 'tools/check-ste100.py'
+      - 'tools/check-ui-system.py'
+      - 'il2cppdumper-main/**'
+      - 'zero-symbol-input-view-v2/**'
 
 permissions:
   contents: read
@@ -91,3 +96,41 @@ jobs:
 
       - name: Run Unit Tests
         run: ./gradlew test
+
+      # Rule gate. The checkout is shallow, so fetch the base before a diff.
+      - name: Resolve diff base
+        id: diff-base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+            echo "base=FETCH_HEAD" >> "$GITHUB_OUTPUT"
+          else
+            git fetch --no-tags --depth=2 origin "${GITHUB_REF_NAME}"
+            echo "base=HEAD~1" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Vendored trees: apkkit/, il2cppdumper-main/, zero-symbol-input-view-v2/
+      - name: List changed Markdown files
+        id: changed-md
+        run: |
+          git diff --name-only --diff-filter=AM "${{ steps.diff-base.outputs.base }}" -- '*.md' \
+            | grep -v -E '^(apkkit|il2cppdumper-main|zero-symbol-input-view-v2)/' > ste100-files.txt || true
+          echo "files=$(tr '\n' ' ' < ste100-files.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Check STE100 on changed Markdown files
+        if: steps.changed-md.outputs.files != ''
+        env:
+          STE100_FILES: ${{ steps.changed-md.outputs.files }}
+        run: python3 tools/check-ste100.py $STE100_FILES
+
+      - name: Check UI design system
+        run: python3 tools/check-ui-system.py --strict
+
+      - name: Fail when a vendored tree changed
+        run: |
+          changed="$(git diff --name-only ${{ steps.diff-base.outputs.base }} -- apkkit/ il2cppdumper-main/ zero-symbol-input-view-v2/)"
+          if [ -n "$changed" ]; then
+            echo "Vendored trees changed:"
+            echo "$changed"
+            exit 1
+          fi

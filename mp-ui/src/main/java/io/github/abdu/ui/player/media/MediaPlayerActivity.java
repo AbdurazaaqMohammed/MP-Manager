@@ -1116,7 +1116,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         subtitleView.setShadowLayer(3f, 1f, 1f, Color.BLACK);
         switch (bgMode) {
             case 1:
-                // shortcut: subtitle background scrims, exempt by UI_STANDARD §8 (video scrims).
+                // shortcut: subtitle background scrims, exempt by UI_STANDARD §8 (video scrims). Upgrade until=2027-04-02.
                 subtitleView.setBackgroundColor(0x99000000);
                 break;
             case 2:

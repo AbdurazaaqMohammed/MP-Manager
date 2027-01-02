@@ -217,7 +217,7 @@ public final class SystemImageEngine {
             // 2. If permission denied or block device, try root
             // shortcut: identifyImage reads raw binary header bytes, which
             // PrivilegeManager.Root.execute (UTF-8 text) would corrupt; keep a
-            // streaming exec until a binary root read API exists.
+            // streaming exec until a binary root read API exists. Upgrade until=2027-04-02.
             Process p = null;
             try {
                 p = Runtime.getRuntime().exec(new String[]{

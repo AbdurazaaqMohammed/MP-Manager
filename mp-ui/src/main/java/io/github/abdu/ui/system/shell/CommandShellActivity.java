@@ -57,7 +57,7 @@ public class CommandShellActivity extends BaseActivity {
     static final String KEY_RUN_AS_ROOT = "run_as_root";
     static final int REQUEST_CODE_PICK_FILE = 2026;
     static final int REQUEST_CODE_TERMUX_PERMISSION = 2027;
-    // shortcut: the su strings are shell command content the user types, not a privileged exec — upgrade when command translation moves into the ShellCommandPort domain port.
+    // shortcut: the su strings are shell command content the user types, not a privileged exec — upgrade when command translation moves into the ShellCommandPort domain port. Upgrade until=2027-04-02.
 
     TabLayout tabLayout;
     View shellTabView;
@@ -105,7 +105,7 @@ public class CommandShellActivity extends BaseActivity {
 
     ExecutorService executor = AppExecutors.dedicatedWorker();
     final ExecutorService stdinExecutor = AppExecutors.dedicatedWorker();
-    // shortcut: the activity clears every callback on this handler at destroy, and the shared handler is process-wide — upgrade when teardown removes only this screen callbacks.
+    // shortcut: the activity clears every callback on this handler at destroy, and the shared handler is process-wide — upgrade when teardown removes only this screen callbacks. Upgrade until=2027-04-02.
     final Handler mainHandler = new Handler(Looper.getMainLooper());
     TextView exitBadgeView;
     MaterialButton ctrlKeyBtn;

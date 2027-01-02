@@ -286,7 +286,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     String initialContentText;
     // shortcut: legacy dirty flag for non-DEX text editors only.
     // PagedTextEditorActivity still calls markSaved(). DEX smali tabs
-    // use isBusinessDirty(); do not read this flag on the DEX path.
+    // use isBusinessDirty(); do not read this flag on the DEX path. Upgrade until=2027-04-02.
     boolean saved = true;
     boolean axml = false;
     /** ARSC resource editor uses a dedicated MT Manager-style highlighter, not generic XML. */
@@ -713,7 +713,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         editor.subscribeEvent(ContentChangeEvent.class, (event, unsubscribe) -> {
             if (isInitializing) return;
             // shortcut: DEX smali tabs derive dirty state from the business
-            // document; keep this flag for non-DEX editors until they migrate.
+            // document; keep this flag for non-DEX editors until they migrate. Upgrade until=2027-04-02.
             if (businessSession == null) saved = false;
             Activity act = getActivity();
             if (act instanceof DexEditorActivity) {
@@ -1696,7 +1696,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public boolean isAxml() { return axml; }
 
     // shortcut: kept for PagedTextEditorActivity, the last non-DEX caller.
-    // Remove when that lane migrates to the business session dirty state.
+    // Remove when that lane migrates to the business session dirty state. Upgrade until=2027-04-02.
     public void markSaved() { saved = true; }
 
         private void recordPosition(int line, int col) {

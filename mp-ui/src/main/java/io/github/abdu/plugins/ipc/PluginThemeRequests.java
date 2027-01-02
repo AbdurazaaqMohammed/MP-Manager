@@ -29,7 +29,7 @@ public final class PluginThemeRequests {
     public static void setTexts(java.util.function.Supplier<io.github.abdu.domain.plugins.PluginThemeTexts> supplier) { texts = supplier; }
     // shortcut: ordered single-thread imports with a 4-entry abort-on-full
     // queue need its own executor; upgrade when AppExecutors supports
-    // bounded queues with an abort policy.
+    // bounded queues with an abort policy. Upgrade until=2027-04-02.
     private static final ThreadPoolExecutor IMPORTS = new ThreadPoolExecutor(
             1, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(4), runnable -> {
                 Thread thread = new Thread(runnable, "plugin-theme-request");

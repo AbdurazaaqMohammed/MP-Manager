@@ -119,7 +119,7 @@ public final class LanTransferServer implements AutoCloseable {
         serverSocket = socket;
         // shortcut: this server needs a bounded worker pool with an abort
         // policy; AppExecutors pools are shared and unbounded. Upgrade when
-        // AppExecutors offers a bounded server pool.
+        // AppExecutors offers a bounded server pool. Upgrade until=2027-04-02.
         workers = new ThreadPoolExecutor(WORKER_COUNT, WORKER_COUNT, 0L, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(MAX_QUEUED_CONNECTIONS), runnable -> {
                     Thread thread = new Thread(runnable, "mp-lan-io");

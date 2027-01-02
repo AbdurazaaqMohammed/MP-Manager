@@ -985,7 +985,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     }
 
     // shortcut: DexEditorActivity lacks indexOfTabByClassAndType in this
-    // baseline. Upgrade to the activity helper when its owning lane lands it.
+    // baseline. Upgrade to the activity helper when its owning lane lands it. Upgrade until=2027-04-02.
     private static int indexOfTabByClassAndType(DexEditorActivity activity, String slashClass, int type) {
         for (int i = 0; i < activity.tabs.size(); i++) {
             DexEditorActivity.EditorTab tab = activity.tabs.get(i);
@@ -1054,7 +1054,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                 if (Thread.currentThread().isInterrupted()) return null;
             } else {
                 // shortcut: Fallback parses the smali file. Remove it when no
-                // caller uses the file-based updateUi path anymore.
+                // caller uses the file-based updateUi path anymore. Upgrade until=2027-04-02.
                 parseLegacyFile(methodInfoList, fieldInfoList, classInfoList, stringList);
             }
 

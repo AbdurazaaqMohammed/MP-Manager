@@ -204,7 +204,7 @@ public final class SoraEditorBinding implements ContentListener {
         } catch (IllegalArgumentException rejected) {
             // shortcut: a malformed legacy range drops its batch and the
             // view stays ahead of the document; upgrade when a view repair
-            // flow lands
+            // flow lands Upgrade until=2027-04-02.
         }
         if (onCommitted != null) onCommitted.run();
         // A refused apply also leaves the view ahead of the document. Do

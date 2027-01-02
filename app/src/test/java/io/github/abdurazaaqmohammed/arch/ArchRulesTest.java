@@ -1186,11 +1186,17 @@ public class ArchRulesTest {
     }
 
     /** Main source roots of every module that carries sources. */
-    private static List<Path> sourceRoots() {
+    /** Repository root: the nearest parent that holds {@code settings.gradle}. */
+    private static Path repoRoot() {
         Path cwd = Path.of("").toAbsolutePath();
         for (Path p = cwd; p != null; p = p.getParent()) {
-            if (p.resolve("settings.gradle").toFile().isFile()) { cwd = p; break; }
+            if (p.resolve("settings.gradle").toFile().isFile()) return p;
         }
+        throw new IllegalStateException("repo root with settings.gradle not found from " + cwd);
+    }
+
+    private static List<Path> sourceRoots() {
+        Path cwd = repoRoot();
         List<Path> roots = new ArrayList<>();
         for (String module : new String[] {"app", "mp-core", "mp-data", "mp-ui"}) {
             Path p = cwd.resolve(module + "/src/main/java");
@@ -1784,6 +1790,140 @@ public class ArchRulesTest {
                 + String.join("\n  ", created), created.isEmpty());
         assertTrue("ui/ must not declare *Impl classes; put implementations in data/ or domain impl homes:\n  "
                 + String.join("\n  ", declared), declared.isEmpty());
+    }
+
+    /** Consumer trees of the three-layer rule "no concrete *Impl from consumer code". */
+    private static final List<String> IMPL_CONSUMER_PACKAGES = List.of("feature/", "mcp/", "re/");
+
+    /** Kotlin files under mp-ui/src/main. Resolving batch: UI stays Java. Only shrink. */
+    private static final int MP_UI_KOTLIN_RATCHET = 4;
+
+    private static final Pattern COMPOSE_IMPORT =
+            Pattern.compile("^\\s*import\\s+androidx\\.compose\\.");
+
+    private static final Pattern GRADLE_DEPENDENCY_LINE = Pattern.compile(
+            "^\\s*(?:implementation|api|compileOnly|testImplementation"
+                    + "|androidTestImplementation|kapt|annotationProcessor)\\b");
+
+    private static final Pattern BANNED_BUILD_DEPENDENCY = Pattern.compile(
+            "dagger|hilt|koin|guice|mockito|robolectric", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern GRADLE_PROJECT_EDGE =
+            Pattern.compile("project\\(\\s*['\"]:mp-data['\"]\\s*\\)");
+
+    /** Backtick paths in docs/PUBLIC_APIS.md that name a main Java source file. */
+    private static final Pattern DOC_JAVA_PATH = Pattern.compile(
+            "`([^`\\n]+/src/main/java/[^`\\n]*\\.java)`");
+
+    /** Stale source paths in docs/PUBLIC_APIS.md. Only shrink. */
+    private static final int PUBLIC_APIS_MISSING_RATCHET = 0;
+
+    /**
+     * Consumer gate: code under feature/, mcp/ and re/ may not instantiate
+     * *Impl classes (simple or fully-qualified new). {@code re/impl} is the
+     * gateway implementation home and composes them, so it stays outside
+     * the scope. No allow-list.
+     */
+    @Test
+    public void consumerCodeMayNotReferenceImpls() throws IOException {
+        List<String> created = new ArrayList<>();
+        for (String pkg : IMPL_CONSUMER_PACKAGES) {
+            for (String hit : scanPackagePattern(pkg, FQCN_NEW_IMPL)) {
+                if (pkg.equals("re/") && hit.startsWith("impl/")) continue;
+                created.add(pkg + hit);
+            }
+        }
+        assertTrue("feature/, mcp/ and re/ must not instantiate *Impl; obtain engines"
+                        + " through ServiceLocator or the documented factory:\n  "
+                        + String.join("\n  ", created), created.isEmpty());
+    }
+
+    /**
+     * UI pages stay Java and framework-only: no new Kotlin file under
+     * mp-ui/src/main, and no {@code androidx.compose} import under any
+     * {@code ui/} package.
+     */
+    @Test
+    public void uiContainsNoKotlinOrCompose() throws IOException {
+        long kotlin;
+        try (Stream<Path> files = Files.walk(repoRoot().resolve("mp-ui/src/main"))) {
+            kotlin = files.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().endsWith(".kt")).count();
+        }
+        assertTrue("Kotlin files under mp-ui/src/main must stay <= " + MP_UI_KOTLIN_RATCHET
+                + " (current " + kotlin + ")", kotlin <= MP_UI_KOTLIN_RATCHET);
+        List<String> compose = new ArrayList<>();
+        for (Path root : SRC_ROOTS) {
+            walk(root, path -> {
+                if (!relPath(path).contains("/ui/")) return;
+                for (String line : read(path).split("\n")) {
+                    if (COMPOSE_IMPORT.matcher(line).find()) {
+                        compose.add(relPath(path) + " -> " + line.trim());
+                    }
+                }
+            });
+        }
+        assertTrue("ui/ must not import androidx.compose:\n  " + String.join("\n  ", compose),
+                compose.isEmpty());
+    }
+
+    /** Gradle scripts of the repository; build outputs and ignored trees stay out. */
+    private static List<Path> gradleFiles() throws IOException {
+        Path root = repoRoot();
+        try (Stream<Path> files = Files.walk(root)) {
+            return files.filter(Files::isRegularFile).filter(p -> {
+                String name = p.getFileName().toString();
+                if (!name.endsWith(".gradle") && !name.endsWith(".gradle.kts")) return false;
+                for (Path seg : root.relativize(p)) {
+                    String s = seg.toString();
+                    if (s.equals("build") || s.equals("tmp") || s.startsWith(".")) return false;
+                }
+                return true;
+            }).toList();
+        }
+    }
+
+    /** Build scripts carry no DI container and no test framework beyond JUnit. */
+    @Test
+    public void buildFilesBanDiAndTestFrameworks() throws IOException {
+        List<String> hits = new ArrayList<>();
+        for (Path file : gradleFiles()) {
+            String rel = repoRoot().relativize(file).toString().replace('\\', '/');
+            for (String line : read(file).split("\n")) {
+                if (GRADLE_DEPENDENCY_LINE.matcher(line).find()
+                        && BANNED_BUILD_DEPENDENCY.matcher(line).find()) {
+                    hits.add(rel + " -> " + line.trim());
+                }
+            }
+        }
+        assertTrue("Gradle dependency lines must not add dagger, hilt, koin, guice,"
+                        + " mockito or robolectric:\n  " + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /** Module graph stays one-way: :mp-ui -> :mp-core <- :mp-data. */
+    @Test
+    public void mpUiDoesNotDependOnData() throws IOException {
+        List<String> edges = new ArrayList<>();
+        for (String line : read(repoRoot().resolve("mp-ui/build.gradle")).split("\n")) {
+            if (GRADLE_PROJECT_EDGE.matcher(line).find()) edges.add(line.trim());
+        }
+        assertTrue("mp-ui/build.gradle must not depend on project(':mp-data'):\n  "
+                + String.join("\n  ", edges), edges.isEmpty());
+    }
+
+    /** Every source path that docs/PUBLIC_APIS.md cites must exist. */
+    @Test
+    public void publicApiIndexEntriesExist() throws IOException {
+        Path root = repoRoot();
+        List<String> missing = new ArrayList<>();
+        Matcher m = DOC_JAVA_PATH.matcher(read(root.resolve("docs/PUBLIC_APIS.md")));
+        while (m.find()) {
+            if (!Files.exists(root.resolve(m.group(1)))) missing.add(m.group(1));
+        }
+        assertTrue("Stale source paths in docs/PUBLIC_APIS.md must stay <= "
+                        + PUBLIC_APIS_MISSING_RATCHET + " (current " + missing.size() + "):\n  "
+                        + String.join("\n  ", missing),
+                missing.size() <= PUBLIC_APIS_MISSING_RATCHET);
     }
 
     /**
