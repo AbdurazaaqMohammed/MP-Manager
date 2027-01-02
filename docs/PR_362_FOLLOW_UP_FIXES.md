@@ -623,6 +623,27 @@ The active PR #416 full run predates this repair and the Logcat row repair.
 The complete device matrix remains open.
 
 
+
+### Latest merged verification source
+
+PR #419 merged the Back-event fixture repair at `7cd2a943b` after CI run `53281697703` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The repaired API 36 Logcat group passed six methods.
+The Web Preview helper passed on API 36 in 186.291 seconds with an eight-minute test limit.
+The complete PR #413 run passed 133 of the 134 mapped original failures.
+The PR #416 run passed the remaining LAN case after its observer repair.
+
+The latest API 36 full run includes all merged fixture repairs and allows eight minutes per method.
+The earlier PR #416 run continues with its original APKs and four-minute limit.
+The complete device matrix remains open.
+
+The PR #419 run failed the AAPT2 download callback assertion after 180 seconds.
+Its log confirms the download error dialog path but does not identify the error cause.
+The diagnostic assertion now reports visible dialog messages and retains the existing timeout and callback assertions.
+The API 31 consent replay passed; its ordered predecessor group passed nine methods and skipped one.
+These focused results do not resolve the API 36 full-run failure.
+
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
