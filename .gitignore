@@ -1,7 +1,9 @@
 # Gradle files
 .gradle/
 .kotlin/
-build/
+/build/
+/*/build/
+/*/*/build/
 
 # Local configuration file (sdk path, etc)
 local.properties
