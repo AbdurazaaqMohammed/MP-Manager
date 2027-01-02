@@ -324,16 +324,16 @@ Do not repeat a completed repair only because its original finding remains in th
 
 | Item | Completed repair or executed result | Remaining acceptance |
 | --- | --- | --- |
-| F01 | Foreground promotion repair merged; all four writeback cases passed on API 31 and API 37 | Complete ordered device replay |
+| F01 | Foreground promotion repair merged; all four writeback cases passed on API 31 and API 37 | API 36 ordered cases passed; complete device matrix remains |
 | F02 | JNI bindings repaired; AAPT2 and DjVu passed normal provisioning and execution on both page sizes | ARM execution and API 24 certificate-compatible provisioning |
-| F03 | Current domain interfaces and fixture controls replace obsolete test contracts | Complete ordered device replay |
-| F04 | Progress observers use the current dialog contract; ARSC feedback observes Toast and Snackbar | Complete ordered signing and feedback replay |
+| F03 | Current domain interfaces and fixture controls replace obsolete test contracts | API 36 ordered cases passed; complete device matrix remains |
+| F04 | Progress observers use the current dialog contract; ARSC feedback observes Toast and Snackbar | API 36 ordered cases passed; complete device matrix remains |
 | F05 | Shared dialog geometry, theme-pack palettes, fonts, graph chrome, and targets repaired | Complete gallery and device matrix |
 | F06 | Cache-sensitive fixtures, icon comparisons, framework prompts, and lifecycle setup repaired | Complete shared-process replay |
-| F07 | Dirty state, business history transfer, document snapshots, and compilation fixtures repaired | Complete ordered editor replay |
-| F08 | Settings destination and symbol fixtures repaired; API 24 symbol class passed eleven methods | Complete ordered symbol replay |
-| F09 | Bookmark interception, selection fixtures, safety confirmations, network rows, and picker navigation repaired | Complete ordered navigation replay |
-| F10 | DjVu rendered after normal provisioning; fixed-document selection and quote replay passed | Complete ordered reader replay |
+| F07 | Dirty state, business history transfer, document snapshots, and compilation fixtures repaired | API 36 ordered cases passed; complete device matrix remains |
+| F08 | Settings destination and symbol fixtures repaired; API 24 symbol class passed eleven methods | API 36 ordered cases passed; complete device matrix remains |
+| F09 | Bookmark interception, selection fixtures, safety confirmations, network rows, and picker navigation repaired | API 36 ordered cases passed; complete device matrix remains |
+| F10 | DjVu rendered after normal provisioning; fixed-document selection and quote replay passed | API 36 ordered cases passed; complete device matrix remains |
 
 PR #386 merged AAPT2 support at `ee4fdc332` after CI run `53146419148` passed.
 PR #389 merged font and ARSC feedback fixture repairs at `f1b62b292` after CI run `53150667632` passed.
@@ -665,6 +665,62 @@ The touch-mode setter left the focused window in non-touch mode during that diag
 A real toolbar touch cleared the focus highlight and restored the black pixel.
 The fixture now sends that touch before capture and retains the exact pixel assertion.
 The repaired API 31 settings class passed four methods.
+
+
+### PiP expansion and DjVu provisioning investigation
+
+The PR #419 full run reproduced the light-theme PiP expansion failure.
+The system log records expansion and resume of the same activity instance.
+The test still reported PiP mode throughout its fifteen-second expansion check.
+These observations do not establish the cause.
+The earlier isolated and ordered PiP passes do not resolve this intermittent failure.
+
+The same full run later timed out while waiting for the DjVu engine.
+The reader activity finished before that timeout.
+The reader diagnostic file contains no DjVu engine-open attempt during the failed method.
+The pack download code discards its exception and shows generic failure feedback.
+These observations do not establish the download error or fixture state.
+Both full runs completed with their original APKs.
+
+### Completed runs and remaining acceptance
+
+PR #427 merged the reader download cleanup repair at `24abb7dbe` after CI run `53318590772` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The lifecycle regression failed both methods before the repair and passed both methods afterward.
+The final grouped DjVu method still failed, so intermittent provisioning remains open.
+
+| Complete API 36 run | Passed | Failed | Skipped | Process crash |
+| --- | ---: | ---: | ---: | --- |
+| PR #419 source `7cd2a943b` | 1,193 | 4 | 10 | No |
+| PR #421 source `9d7bbd713` | 1,195 | 2 | 10 | No |
+
+Both runs completed all 1,207 methods, and both parsers returned one.
+The PR #419 failures concern AAPT2 consent, the old MuPDF cache fixture, PiP expansion, and DjVu provisioning.
+The PR #421 failures concern Black settings rendering and DjVu provisioning.
+The PR #421 run passed AAPT2 consent, repaired MuPDF extraction, PiP expansion, Logcat rows, and progress cancellation.
+Neither run establishes complete application acceptance.
+
+The PR #421 run passed 133 mapped original failures and failed the original DjVu method.
+The earlier complete PR #416 run passed all 134 mapped original failures.
+Five mappings retain the documented changed-contract limits.
+Do not combine separate runs into a passing full-run result.
+
+The repaired settings class first failed the exact Black surface check on API 36.
+Diagnostic replays later passed, and the final class without diagnostic logging passed four methods in 151.435 seconds.
+The original intermittent settings failure remains open.
+The ordered media diagnostic passed PiP but failed a separate settings-button visibility check.
+Three bounded DjVu download replays passed with temporary error logging; these passes do not resolve the earlier failures.
+
+The [portable evidence archive](evidence/pr362-completed421-evidence.zip) contains the complete runs and separate focused results.
+The archive includes source identities, APK hashes, parser outputs, the original-failure mapping, and the failed settings screenshot.
+Its manifest lists 55 files with sizes and SHA-256 hashes.
+Archive integrity and every manifest hash passed verification.
+
+A combined full run now uses merged source `24abb7dbef8671a3ae2427b3c0ed33c26fc60198` on emulator-5556.
+It includes the settings touch fixture and reader download cleanup repair.
+The API 36 device retains x86_64, 4 KiB pages, OCR models, sample packages, disposable storage, and Samba access.
+This run remains incomplete and retains an eight-minute method limit.
+ARM execution, API 24 provisioning, and the complete device matrix remain open.
 
 
 ## 3. Repair order
