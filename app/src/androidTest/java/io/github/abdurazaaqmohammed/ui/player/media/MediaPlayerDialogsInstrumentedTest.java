@@ -232,9 +232,21 @@ public class MediaPlayerDialogsInstrumentedTest {
             }
         });
         if (!videoBounds.isEmpty()) {
-            assertTrue("Tap restores playback controls",
-                    androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
-                            .click(videoBounds.centerX(), videoBounds.centerY()));
+            instrumentation.runOnMainSync(() -> {
+                View video = host.findViewById(R.id.videoContainer);
+                long now = SystemClock.uptimeMillis();
+                android.view.MotionEvent tap = android.view.MotionEvent.obtain(now, now,
+                        android.view.MotionEvent.ACTION_DOWN, video.getWidth() / 2f,
+                        video.getHeight() / 2f, 0);
+                tap.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                try {
+                    assertTrue("Video receives tap down", video.dispatchTouchEvent(tap));
+                    tap.setAction(android.view.MotionEvent.ACTION_UP);
+                    assertTrue("Video receives tap up", video.dispatchTouchEvent(tap));
+                } finally {
+                    tap.recycle();
+                }
+            });
         }
         pollUntil(() -> {
             View button = host.findViewById(R.id.btnSettings);

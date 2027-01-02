@@ -684,6 +684,13 @@ Both full runs completed with their original APKs.
 
 ### Completed runs and remaining acceptance
 
+The media timing diagnostic reproduced a delayed tap release after Android dispatched a long press.
+The fixture now sends both touch events through the video view in one main-thread callback.
+The repaired ordered media group passed seven methods in 195.305 seconds.
+The fixture retains the real gesture listener but does not verify system input routing.
+The separate intermittent PiP expansion failure remains open.
+Read the [media tap evidence archive](evidence/pr362-media-tap-evidence.zip) for separate failed and repaired results.
+
 The API 36 controlled focus transition reproduced the Black surface failure with a focused pager RecyclerView.
 Touch mode alone did not remove that focus highlight.
 The capture fixture now clears current focus after the toolbar touch and before settling frames.
