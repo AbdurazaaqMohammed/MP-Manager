@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system.linux;
 
+import io.github.abdurazaaqmohammed.domain.system.linux.CortexRootfsPaths;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;

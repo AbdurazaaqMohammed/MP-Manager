@@ -106,6 +106,18 @@ public final class CortexBackupManager {
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
     private volatile Listener listener;
 
+    /** Replaces the progress listener without starting a new operation. */
+    public void setListener(Listener newListener) {
+        listener = newListener;
+    }
+
+    /** Clears the progress listener only when it is still the given one. */
+    public void clearListener(Listener oldListener) {
+        if (listener == oldListener) {
+            listener = null;
+        }
+    }
+
     public boolean isRunning() {
         return running.get();
     }
