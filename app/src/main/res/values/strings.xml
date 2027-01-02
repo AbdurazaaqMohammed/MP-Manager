@@ -1215,6 +1215,7 @@ Layout Inspector
     <string name="start_new_search">Start a new search</string>
     <string name="search_curr">Search in current results</string>
     <string name="rep_curr">Replace in current results</string>
+    <string name="back_to_prev_search">Back to previous results</string>
     <string name="clear_search_results">Clear search results</string>
     <string name="minimize">Minimize</string>
     <string name="picture_in_picture">Picture in picture</string>

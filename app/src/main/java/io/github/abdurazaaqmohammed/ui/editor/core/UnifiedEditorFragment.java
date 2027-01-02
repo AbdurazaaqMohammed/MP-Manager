@@ -1006,18 +1006,49 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
         }
         if (tab == null || tab.pendingLine < 0) return true;
-        if (!editor.isAttachedToWindow() || !editor.isShown() || editor.getWidth() == 0
+        if (!editor.isAttachedToWindow() || !editor.isShown()
+                || editor.getWidth() == 0 || editor.getHeight() == 0
                 || editor.getText().getLineCount() <= tab.pendingLine) {
             return false; // not ready yet: keep pending so the next attempt lands correctly
         }
         int line = tab.pendingLine;
         int col = tab.pendingColumn;
+        int scrollX = tab.pendingScrollX;
+        int scrollY = tab.pendingScrollY;
+        boolean restoreExact = tab.pendingRestoreExact;
         String q = tab.pendingQuery;
         tab.pendingLine = -1;
         tab.pendingColumn = -1;
+        tab.pendingScrollX = -1;
+        tab.pendingScrollY = -1;
+        tab.pendingRestoreExact = false;
         tab.pendingQuery = null;
-        navigateTo(line, col, q);
+        if (restoreExact) {
+            restoreExactPosition(line, col, scrollX, scrollY);
+        } else {
+            navigateTo(line, col, q);
+        }
         return true;
+    }
+
+    private void restoreExactPosition(int lineNum, int column, int scrollX, int scrollY) {
+        if (editor == null) return;
+        try {
+            int lineCount = editor.getText().getLineCount();
+            if (lineNum >= 0 && lineNum < lineCount) {
+                int colCount = editor.getText().getColumnCount(lineNum);
+                int clampedCol = (column >= 0 && column <= colCount) ? column : 0;
+                editor.getCursor().set(lineNum, clampedCol);
+                if (scrollY >= 0 && editor.getEventHandler() != null) {
+                    if (editor.getScroller() != null) editor.getScroller().forceFinished(true);
+                    int dx = scrollX >= 0 ? (scrollX - editor.getOffsetX()) : 0;
+                    int dy = scrollY - editor.getOffsetY();
+                    editor.getEventHandler().scrollBy(dx, dy);
+                } else {
+                    scrollSelectionIntoView();
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     /**

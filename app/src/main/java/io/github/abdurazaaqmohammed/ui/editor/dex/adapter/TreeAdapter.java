@@ -167,11 +167,24 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     }
 
     public void setSearchList(boolean searchList, String query) {
+        setSearchList(searchList, query, false);
+    }
+
+    public void setSearchList(boolean searchList, String query, boolean preserveOpened) {
         this.isSearchList = searchList;
         clearCachedSpannedNamesRecursive(rootNodes);
-        openedKeys.clear();
+        if (!preserveOpened) openedKeys.clear();
         this.searchQuery = query;
         notifyDataSetChanged();
+    }
+
+    public Set<String> getOpenedKeysSnapshot() {
+        return new LinkedHashSet<>(openedKeys);
+    }
+
+    public void restoreOpenedKeys(Set<String> keys) {
+        openedKeys.clear();
+        if (keys != null) openedKeys.addAll(keys);
     }
 
     private static String openedKey(TreeNode node) {

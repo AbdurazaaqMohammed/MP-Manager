@@ -851,6 +851,7 @@
     <string name="start_new_search">بدء بحث جديد</string>
     <string name="search_curr">البحث في النتائج الحالية</string>
     <string name="rep_curr">استبدال في النتائج الحالية</string>
+    <string name="back_to_prev_search">الرجوع للنتائج السابقة</string>
     <string name="clear_search_results">مسح نتائج البحث</string>
     <string name="installed_successfully">تم تثبيت %1$s بنجاح</string>
     <string name="paste_from">لصق من</string>
