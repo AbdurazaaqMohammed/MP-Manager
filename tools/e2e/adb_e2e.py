@@ -8,6 +8,7 @@ MARK = "com.mp.e2e"
 
 
 def adb(*args, check=False):
+    print(time.strftime("%H:%M:%S"), "adb", " ".join(args)[:120], flush=True)
     r = subprocess.run(["adb", *args], capture_output=True, timeout=180)
     if check and r.returncode:
         raise RuntimeError(f"adb {args}: {r.stderr.decode(errors='replace')}")
@@ -19,7 +20,7 @@ def sh(cmd):
 
 
 def nodes():
-    for _ in range(5):
+    for _ in range(3):
         sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
         xml = sh("cat /sdcard/ui.xml 2>/dev/null")
         if xml.startswith("<?xml"):
@@ -111,8 +112,10 @@ def enable_developer_options():
     """Tap Build number seven times, as a person does."""
     sh("am start -a android.settings.DEVICE_INFO_SETTINGS")
     time.sleep(5)
-    for _ in range(25):
-        n = find("Build number")
+    for _ in range(12):
+        ns = nodes()
+        print("about phone:", [label(x) for x in ns if label(x)], flush=True)
+        n = find("Build number", ns)
         if n is not None:
             x, y = center(n)
             for _ in range(8):
