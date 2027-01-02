@@ -549,6 +549,21 @@ Its protocol capture stopped updating after 974 completed methods, while TestRun
 The complete device matrix remains open.
 
 
+
+### LAN port-release observation
+
+PR #414 merged the destruction observer at `e80732357` after CI run `53263741618` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The API 36 replay passed receiver closure but exposed immediate port-rebind failures.
+Diagnostics measured port availability zero and twelve milliseconds after initial bind failures.
+The port check now retries BindException for at most five seconds and retains its bind assertion.
+Three ordered API 36 activity and shutdown replays each passed twelve methods.
+
+The active full run predates both LAN observation repairs.
+Its translation feedback case also failed; the separate unchanged class replay passed all three methods.
+The complete device matrix remains open.
+
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.

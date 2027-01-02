@@ -1725,3 +1725,59 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+## LAN port-release observation
+
+PR #414 merged at `e80732357` after CI run `53263741618` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr414-post-merge-compliance.log`.
+Two API 36 ordered replays each passed eleven methods and failed one immediate port rebind.
+Both receiver-close assertions passed after the main-thread destruction repair.
+Logs: `build/pr362-lan-destroy-ordered-api36.log` and `build/pr362-lan-ordered-api36-repeat.log`.
+
+A diagnostic retained the original failure and measured subsequent rebind availability.
+Two failures became bindable after zero and twelve milliseconds.
+Logs: `build/pr362-lan-port-delay-state-2.log` and `build/pr362-lan-port-delay-state-4.log`.
+The port check now retries BindException for at most five seconds.
+It retains the same socket bind and port assertion.
+It still fails when the port remains unavailable at the deadline.
+
+Three ordered API 36 activity and shutdown replays each passed twelve methods.
+The runs took 52.473, 53.448, and 52.584 seconds.
+All three parsers returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-lan-port-wait-1.log` through `build/pr362-lan-port-wait-3.log`.
+The APK build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-lan-port-wait-build.log`.
+
+The UI audit returned zero with zero violations across one Java file.
+Design review: extend the existing bounded observation without changing production behavior, dependencies, or public APIs.
+The active full run predates both LAN observation repairs.
+Its translation feedback case also failed; the separate unchanged class replay passed three methods in 21.789 seconds.
+Log: `build/pr362-translation-feedback-replay.log`.
+These focused passes do not replace the full-run failures.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+```
+
+```powershell
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.lan.LanTransferActivityInstrumentedTest,io.github.abdurazaaqmohammed.feature.lan.LanTransferShutdownInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-lan-port-wait-1.log 2>&1'
+```
+
+```powershell
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.lan.LanTransferActivityInstrumentedTest,io.github.abdurazaaqmohammed.feature.lan.LanTransferShutdownInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-lan-port-wait-2.log 2>&1'
+```
+
+```powershell
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.lan.LanTransferActivityInstrumentedTest,io.github.abdurazaaqmohammed.feature.lan.LanTransferShutdownInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-lan-port-wait-3.log 2>&1'
+```
+
+```powershell
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-feedback-replay.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/lan/LanTransferActivityInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```
