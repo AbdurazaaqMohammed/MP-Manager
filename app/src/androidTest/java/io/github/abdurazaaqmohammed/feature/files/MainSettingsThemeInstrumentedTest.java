@@ -521,7 +521,22 @@ public class MainSettingsThemeInstrumentedTest {
         try {
             // Capture the touch baseline without a keyboard focus highlight.
             instrumentation.setInTouchMode(true);
+            Rect[] target = {null};
+            instrumentation.runOnMainSync(() -> target[0] = bounds(toolbar()));
+            long now = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent event = android.view.MotionEvent.obtain(now, now,
+                    android.view.MotionEvent.ACTION_DOWN, target[0].centerX(), target[0].centerY(), 0);
+            event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            try {
+                instrumentation.sendPointerSync(event);
+                event.setAction(android.view.MotionEvent.ACTION_UP);
+                instrumentation.sendPointerSync(event);
+            } finally {
+                event.recycle();
+            }
             settle();
+            instrumentation.runOnMainSync(() -> assertTrue("Capture uses touch mode", pager() == null
+                    ? activity.getWindow().getDecorView().isInTouchMode() : pager().isInTouchMode()));
             Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
             assertNotNull(bitmap);
             File directory = new File(context.getExternalFilesDir(null), "main_settings");

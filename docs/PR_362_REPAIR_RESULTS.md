@@ -2141,3 +2141,51 @@ The [portable evidence bundle](evidence/pr362-completed416-evidence.zip) contain
 Its manifest records file sizes and SHA-256 hashes.
 The archive integrity and every manifest hash passed verification.
 The archive SHA-256 equals 27adb41f64c9888d10f855d048b43e7193c32e8e08669559e5439de32bd95dac.
+
+## Settings capture touch-mode repair
+
+PR #422 merged the evidence record at `ffcc32210`.
+Its post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr422-post-merge-compliance.log`.
+The PR #421 full run reproduced the Black settings pixel failure at `#1F1F1F`.
+Image: `build/pr362-merged421-settings-black.png`.
+The failed full run retains its original APKs and assertions.
+
+A controlled focused ScrollView produced the same `#1F1F1F` pixel on API 31.
+The diagnostic retained the exact black-pixel assertion and failed it.
+Log: `build/pr362-settings-scroll-focus.log`.
+The touch-mode setter alone left that focused window in non-touch mode.
+A real toolbar touch cleared focus, entered touch mode, and restored the `#000000` pixel.
+The controlled touch diagnostic passed in 35.146 seconds.
+
+Log: `build/pr362-settings-touch-proof.log`.
+Details: `build/pr362-settings-touch-proof-details.log`.
+This diagnostic establishes the highlight mechanism, but the original failure lacks a simultaneous view-state capture.
+The earlier API 31 diagnostic failed light-toolbar contrast while a System UI ANR covered the app.
+Its screenshot and system log retain that environment limit separately.
+The retry after clearing the ANR passed in 31.089 seconds.
+
+The fixture now sends a real toolbar touch before capture and requires touch mode.
+The fixture retains the exact black-pixel, contrast, geometry, navigation, recreation, and persistence assertions.
+The final settings class passed four methods on API 31 in 85.470 seconds.
+The parser returned zero with complete records, no failures, and no skips.
+Log: `build/pr362-settings-real-touch-class-api31.log`.
+The final fixture contains no injected focus changes or diagnostic logging.
+
+The APK build and host gates returned zero with forty-four cached passing tests.
+The UI audit returned zero with zero violations across one Java file.
+Log: `build/pr362-settings-real-touch-build.log`.
+Design review: establish the existing touch baseline without changing production behavior, dependencies, or public APIs.
+Both active full runs predate this fixture repair and remain separate.
+Complete application acceptance remains open.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.MainSettingsThemeInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-settings-real-touch-class-api31.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/MainSettingsThemeInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```
