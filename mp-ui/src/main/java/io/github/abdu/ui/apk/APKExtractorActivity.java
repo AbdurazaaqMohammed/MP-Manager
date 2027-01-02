@@ -15,6 +15,7 @@ import io.github.abdu.util.io.ProgressManager;
 import io.github.abdu.util.io.TransferCancelledException;
 import android.content.Context;
 import android.content.res.Resources;
+import android.os.Bundle;
 import android.os.Handler;
 import com.reandroid.apk.APKLogger;
 import java.io.File;
@@ -63,6 +64,12 @@ public class APKExtractorActivity extends BaseActivity {
     public static String formatDate(long millis, String pattern) { return APKExtractorPortOps.formatDate(millis, pattern); }
 
     private void handleBack() { APKExtractorNavOps.handleBack(this); }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        APKExtractorSetupOps.onCreate(this, savedInstanceState);
+    }
 
     @Override
     public boolean onSupportNavigateUp() {
