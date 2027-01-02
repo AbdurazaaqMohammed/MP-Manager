@@ -16,8 +16,10 @@ import android.view.View;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
+import java.util.Collections;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.database.graph.EdgeAnnotations;
 import io.github.abdurazaaqmohammed.domain.database.graph.EdgeRoute;
 import io.github.abdurazaaqmohammed.domain.database.graph.GraphMetrics;
 import io.github.abdurazaaqmohammed.domain.database.graph.LayoutResult;
@@ -26,7 +28,7 @@ import io.github.abdurazaaqmohammed.domain.database.graph.SchemaColumn;
 import io.github.abdurazaaqmohammed.domain.database.graph.SchemaNode;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
-/** Custom canvas that draws and navigates one schema graph layout. */
+/** Custom canvas that draws and navigates one schema or record graph layout. */
 public final class SchemaGraphView extends View {
 
     /** Receives the node tapped in the canvas, or null for empty space. */
@@ -38,13 +40,16 @@ public final class SchemaGraphView extends View {
     private static final float MAX_SCALE = 4f;
     private static final float MAX_FIT_SCALE = 1.4f;
     private static final float DOUBLE_TAP_ZOOM = 1.8f;
+    private static final float DIM_EDGE_ALPHA = 48f;
+    private static final float DIM_LABEL_FILL_ALPHA = 140f;
+    private static final float DIM_LABEL_TEXT_ALPHA = 64f;
 
     private final GraphPalette palette;
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path edgePath = new Path();
-    private final Path arrowPath = new Path();
+    private final Path markerPath = new Path();
     private final Path cardPath = new Path();
     private final RectF rect = new RectF();
     private final Typeface regularTypeface;
@@ -53,6 +58,7 @@ public final class SchemaGraphView extends View {
     private final GestureDetector gestureDetector;
 
     private LayoutResult layout;
+    private List<EdgeAnnotations.LabelPlacement> labelPlacements = Collections.emptyList();
     private NodeTapListener tapListener;
     private String selectedName;
     private float scale = 1f;
@@ -91,6 +97,8 @@ public final class SchemaGraphView extends View {
     public void setLayoutResult(@Nullable LayoutResult result) {
         layout = result;
         selectedName = null;
+        labelPlacements = result == null
+                ? Collections.emptyList() : EdgeAnnotations.placeLabels(result);
         if (result == null || result.boxes.isEmpty()) {
             pendingFit = false;
             invalidate();
@@ -122,17 +130,32 @@ public final class SchemaGraphView extends View {
         float pad = GraphMetrics.dp(16f, d);
         float availableW = Math.max(1f, getWidth() - pad * 2f);
         float availableH = Math.max(1f, getHeight() - pad * 2f);
-        float contentW = Math.max(1f, layout.width());
-        float contentH = Math.max(1f, layout.height());
+        float[] bounds = contentBounds();
+        float contentW = Math.max(1f, bounds[2] - bounds[0]);
+        float contentH = Math.max(1f, bounds[3] - bounds[1]);
         float fitScale = Math.min(availableW / contentW, availableH / contentH);
         scale = Math.max(MIN_SCALE, Math.min(MAX_FIT_SCALE, Math.min(MAX_SCALE, fitScale)));
-        float centerX = (layout.minX + layout.maxX) / 2f;
-        float centerY = (layout.minY + layout.maxY) / 2f;
+        float centerX = (bounds[0] + bounds[2]) / 2f;
+        float centerY = (bounds[1] + bounds[3]) / 2f;
         tx = getWidth() / 2f - centerX * scale;
         ty = getHeight() / 2f - centerY * scale;
         atFit = true;
         pendingFit = false;
         invalidate();
+    }
+
+    private float[] contentBounds() {
+        float minX = layout.minX;
+        float minY = layout.minY;
+        float maxX = layout.maxX;
+        float maxY = layout.maxY;
+        for (EdgeAnnotations.LabelPlacement placement : labelPlacements) {
+            minX = Math.min(minX, placement.left());
+            minY = Math.min(minY, placement.top());
+            maxX = Math.max(maxX, placement.right());
+            maxY = Math.max(maxY, placement.bottom());
+        }
+        return new float[]{minX, minY, maxX, maxY};
     }
 
     public void zoomBy(float factor) {
@@ -180,6 +203,7 @@ public final class SchemaGraphView extends View {
         canvas.scale(scale, scale);
         drawEdges(canvas);
         drawCards(canvas);
+        drawEdgeLabels(canvas);
         canvas.restore();
     }
 
@@ -187,17 +211,15 @@ public final class SchemaGraphView extends View {
         float d = density();
         boolean hasSelection = selectedName != null;
         for (EdgeRoute route : layout.edges) {
-            boolean incident = hasSelection
-                    && (route.relation.from.equals(selectedName)
-                    || route.relation.to.equals(selectedName));
+            boolean incident = hasSelection && isIncident(route);
             boolean dim = hasSelection && !incident;
             int color = incident ? palette.selectedEdge
                     : route.relation.inferred ? palette.inferred : palette.edge;
-            if (dim) color = ColorUtils.setAlphaComponent(color, 48);
+            if (dim) color = ColorUtils.setAlphaComponent(color, (int) DIM_EDGE_ALPHA);
             float width = GraphMetrics.dp(incident ? 2.8f : GraphMetrics.EDGE_STROKE_DP, d);
             strokePaint.setColor(color);
             strokePaint.setStrokeWidth(width);
-            if (route.relation.inferred && !incident) {
+            if (route.relation.inferred) {
                 ensureDash(d);
                 strokePaint.setPathEffect(dashEffect);
             } else {
@@ -211,25 +233,87 @@ public final class SchemaGraphView extends View {
                 edgePath.lineTo(points.get(i).x, points.get(i).y);
             }
             canvas.drawPath(edgePath, strokePaint);
-            drawArrow(canvas, route, color, d);
+            drawEdgeMarkers(canvas, route, color, width, d);
         }
         strokePaint.setPathEffect(null);
     }
 
-    private void drawArrow(Canvas canvas, EdgeRoute route, int color, float d) {
-        float length = GraphMetrics.dp(GraphMetrics.ARROW_LENGTH_DP, d);
-        float halfWidth = GraphMetrics.dp(GraphMetrics.ARROW_WIDTH_DP, d) / 2f;
-        float baseX = route.arrowX - route.arrowDirX * length;
-        float baseY = route.arrowY - route.arrowDirY * length;
-        float perpX = -route.arrowDirY;
-        float perpY = route.arrowDirX;
-        arrowPath.reset();
-        arrowPath.moveTo(route.arrowX, route.arrowY);
-        arrowPath.lineTo(baseX + perpX * halfWidth, baseY + perpY * halfWidth);
-        arrowPath.lineTo(baseX - perpX * halfWidth, baseY - perpY * halfWidth);
-        arrowPath.close();
-        fillPaint.setColor(color);
-        canvas.drawPath(arrowPath, fillPaint);
+    private void drawEdgeMarkers(Canvas canvas, EdgeRoute route, int color, float width,
+                                 float d) {
+        List<EdgeRoute.Point> points = route.points;
+        if (points.isEmpty()) return;
+        EdgeRoute.Point start = points.get(0);
+        float[] outward = EdgeAnnotations.sourceOutward(route);
+        float size = GraphMetrics.dp(GraphMetrics.CROWS_FOOT_SIZE_DP, d);
+        float spread = GraphMetrics.dp(GraphMetrics.CROWS_FOOT_SPREAD_DP, d);
+        float baseX = start.x + outward[0] * size;
+        float baseY = start.y + outward[1] * size;
+        float nx = -outward[1];
+        float ny = outward[0];
+        markerPath.reset();
+        markerPath.moveTo(baseX, baseY);
+        markerPath.lineTo(start.x, start.y);
+        markerPath.moveTo(baseX, baseY);
+        markerPath.lineTo(start.x + nx * spread, start.y + ny * spread);
+        markerPath.moveTo(baseX, baseY);
+        markerPath.lineTo(start.x - nx * spread, start.y - ny * spread);
+        strokePaint.setPathEffect(null);
+        strokePaint.setColor(color);
+        strokePaint.setStrokeWidth(width);
+        canvas.drawPath(markerPath, strokePaint);
+
+        EdgeRoute.Point target = points.get(points.size() - 1);
+        float[] inward = EdgeAnnotations.targetInward(route);
+        float offset = GraphMetrics.dp(GraphMetrics.ONE_BAR_OFFSET_DP, d);
+        float half = GraphMetrics.dp(GraphMetrics.ONE_BAR_HALF_DP, d);
+        float cx = target.x + inward[0] * offset;
+        float cy = target.y + inward[1] * offset;
+        float px = -inward[1];
+        float py = inward[0];
+        markerPath.reset();
+        markerPath.moveTo(cx + px * half, cy + py * half);
+        markerPath.lineTo(cx - px * half, cy - py * half);
+        canvas.drawPath(markerPath, strokePaint);
+    }
+
+    private void drawEdgeLabels(Canvas canvas) {
+        if (labelPlacements.isEmpty()) return;
+        float d = density();
+        boolean hasSelection = selectedName != null;
+        float textSize = GraphMetrics.EDGE_LABEL_TEXT_SP * d;
+        int count = Math.min(layout.edges.size(), labelPlacements.size());
+        for (int i = 0; i < count; i++) {
+            EdgeRoute route = layout.edges.get(i);
+            EdgeAnnotations.LabelPlacement placement = labelPlacements.get(i);
+            boolean incident = hasSelection && isIncident(route);
+            boolean dim = hasSelection && !incident;
+            int border = incident ? palette.selectedEdge
+                    : route.relation.inferred ? palette.inferred : palette.edge;
+            if (dim) border = ColorUtils.setAlphaComponent(border, (int) DIM_EDGE_ALPHA);
+            int fillColor = ColorUtils.setAlphaComponent(palette.card,
+                    dim ? (int) DIM_LABEL_FILL_ALPHA : 255);
+            float radius = placement.height / 2f;
+            rect.set(placement.left(), placement.top(), placement.right(), placement.bottom());
+            fillPaint.setColor(fillColor);
+            canvas.drawRoundRect(rect, radius, radius, fillPaint);
+            strokePaint.setPathEffect(null);
+            strokePaint.setColor(border);
+            strokePaint.setStrokeWidth(Math.max(1f, GraphMetrics.dp(incident ? 1.8f : 1.2f, d)));
+            canvas.drawRoundRect(rect, radius, radius, strokePaint);
+            textPaint.setTypeface(incident ? boldTypeface : regularTypeface);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setTextSize(textSize);
+            textPaint.setColor(dim
+                    ? ColorUtils.setAlphaComponent(palette.text, (int) DIM_LABEL_TEXT_ALPHA)
+                    : palette.text);
+            canvas.drawText(GraphMetrics.edgeLabel(route.relation), placement.centerX,
+                    placement.centerY + textSize * 0.35f, textPaint);
+        }
+    }
+
+    private boolean isIncident(EdgeRoute route) {
+        return route.relation.from.equals(selectedName)
+                || route.relation.to.equals(selectedName);
     }
 
     private void drawCards(Canvas canvas) {
@@ -241,6 +325,7 @@ public final class SchemaGraphView extends View {
         for (NodeBox box : layout.boxes) {
             SchemaNode node = box.node;
             boolean selected = node.name.equals(selectedName);
+            int rows = visibleRowCount(node);
             rect.set(box.left(), box.top(), box.right(), box.bottom());
             cardPath.reset();
             cardPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
@@ -250,7 +335,7 @@ public final class SchemaGraphView extends View {
             canvas.clipPath(cardPath);
             fillPaint.setColor(palette.header);
             canvas.drawRect(box.left(), box.top(), box.right(), box.top() + headerH, fillPaint);
-            for (int i = 1; i < node.columns.size(); i += 2) {
+            for (int i = 1; i < rows; i += 2) {
                 float rowTop = box.top() + headerH + i * rowH;
                 fillPaint.setColor(palette.rowAlt);
                 canvas.drawRect(box.left(), rowTop, box.right(), rowTop + rowH, fillPaint);
@@ -268,6 +353,12 @@ public final class SchemaGraphView extends View {
         }
     }
 
+    private int visibleRowCount(SchemaNode node) {
+        int rows = GraphMetrics.displayColumns(node).size();
+        if (GraphMetrics.overflowLabel(node) != null) rows++;
+        return Math.max(1, rows);
+    }
+
     private void drawCardText(Canvas canvas, NodeBox box, float d, float headerH,
                               float rowH, float padH) {
         SchemaNode node = box.node;
@@ -276,7 +367,7 @@ public final class SchemaGraphView extends View {
         textPaint.setTextSize(GraphMetrics.NAME_TEXT_SP * d);
         textPaint.setColor(palette.text);
         float baseline = box.y + headerH * 0.64f;
-        canvas.drawText(node.name, box.left() + padH, baseline, textPaint);
+        canvas.drawText(node.displayTitle(), box.left() + padH, baseline, textPaint);
 
         String badge = node.badge();
         float badgeW = GraphMetrics.badgeWidth(badge, d);
@@ -286,20 +377,28 @@ public final class SchemaGraphView extends View {
         rect.set(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
         fillPaint.setColor(palette.badgeBackground(node));
         canvas.drawRoundRect(rect, badgeH / 2f, badgeH / 2f, fillPaint);
+        textPaint.setTypeface(boldTypeface);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTextSize(GraphMetrics.BADGE_TEXT_SP * d);
         textPaint.setColor(palette.badgeText(node));
         canvas.drawText(badge, badgeX + badgeW / 2f,
                 badgeY + badgeH * 0.68f, textPaint);
 
+        if (node.record) drawRecordRows(canvas, box, node, d, headerH, rowH, padH);
+        else drawSchemaRows(canvas, box, node, d, headerH, rowH, padH);
+    }
+
+    private void drawSchemaRows(Canvas canvas, NodeBox box, SchemaNode node, float d,
+                                float headerH, float rowH, float padH) {
         float maxName = GraphMetrics.maxColumnNameWidth(node, d);
         float maxType = GraphMetrics.maxColumnTypeWidth(node, d);
         float gap = GraphMetrics.dp(GraphMetrics.COLUMN_GAP_DP, d);
         float typeX = box.left() + padH + maxName + gap;
         float indicatorX = typeX + maxType + gap;
         float indicatorH = GraphMetrics.dp(GraphMetrics.INDICATOR_HEIGHT_DP, d);
-        for (int i = 0; i < node.columns.size(); i++) {
-            SchemaColumn column = node.columns.get(i);
+        List<SchemaColumn> columns = GraphMetrics.displayColumns(node);
+        for (int i = 0; i < columns.size(); i++) {
+            SchemaColumn column = columns.get(i);
             float rowTop = box.y + headerH + i * rowH;
             float rowBaseline = rowTop + rowH * 0.68f;
             textPaint.setTextAlign(Paint.Align.LEFT);
@@ -329,6 +428,49 @@ public final class SchemaGraphView extends View {
                 chipX += chipW + GraphMetrics.dp(GraphMetrics.INDICATOR_GAP_DP, d);
             }
         }
+        String overflow = GraphMetrics.overflowLabel(node);
+        if (overflow != null) {
+            drawMutedRow(canvas, box, overflow, columns.size(), headerH, rowH, padH, d);
+        } else if (node.columns.isEmpty()) {
+            drawMutedRow(canvas, box, "No columns", 0, headerH, rowH, padH, d);
+        }
+    }
+
+    private void drawRecordRows(Canvas canvas, NodeBox box, SchemaNode node, float d,
+                                float headerH, float rowH, float padH) {
+        float maxLabel = GraphMetrics.recordLabelWidth(node, d);
+        float gap = GraphMetrics.dp(GraphMetrics.COLUMN_GAP_DP, d);
+        float valueX = box.left() + padH + maxLabel + gap;
+        List<SchemaColumn> columns = GraphMetrics.displayColumns(node);
+        for (int i = 0; i < columns.size(); i++) {
+            SchemaColumn column = columns.get(i);
+            float rowTop = box.y + headerH + i * rowH;
+            float rowBaseline = rowTop + rowH * 0.68f;
+            textPaint.setTextAlign(Paint.Align.LEFT);
+            textPaint.setTypeface(regularTypeface);
+            textPaint.setTextSize(GraphMetrics.COLUMN_TEXT_SP * d);
+            textPaint.setColor(palette.muted);
+            canvas.drawText(column.name, box.left() + padH, rowBaseline, textPaint);
+            textPaint.setTextSize(GraphMetrics.RECORD_VALUE_TEXT_SP * d);
+            textPaint.setColor(palette.text);
+            canvas.drawText(GraphMetrics.cardValue(column), valueX, rowBaseline, textPaint);
+        }
+        String overflow = GraphMetrics.overflowLabel(node);
+        if (overflow != null) {
+            drawMutedRow(canvas, box, overflow, columns.size(), headerH, rowH, padH, d);
+        } else if (node.columns.isEmpty()) {
+            drawMutedRow(canvas, box, "No columns", 0, headerH, rowH, padH, d);
+        }
+    }
+
+    private void drawMutedRow(Canvas canvas, NodeBox box, String label, int rowIndex,
+                              float headerH, float rowH, float padH, float d) {
+        float rowTop = box.y + headerH + rowIndex * rowH;
+        textPaint.setTextAlign(Paint.Align.LEFT);
+        textPaint.setTypeface(regularTypeface);
+        textPaint.setTextSize(GraphMetrics.COLUMN_TEXT_SP * d);
+        textPaint.setColor(palette.muted);
+        canvas.drawText(label, box.left() + padH, rowTop + rowH * 0.68f, textPaint);
     }
 
     private void ensureDash(float d) {

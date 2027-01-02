@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** One table, view, virtual table, or internal SQLite table. */
+/** One table, view, virtual table, internal SQLite table, or sampled record. */
 public final class SchemaNode {
 
     public final String name;
@@ -22,11 +22,26 @@ public final class SchemaNode {
     public final List<String> primaryKeyColumns;
     public final List<SchemaIndex> indexes;
     public final List<SchemaForeignKey> foreignKeys;
+    /** True when this node represents one sampled row rather than a table/view. */
+    public final boolean record;
+    /** Display heading for the card. Schema nodes use their name. */
+    public final String title;
+    /** Underlying table name for record nodes; the node name otherwise. */
+    public final String tableName;
 
     public SchemaNode(String name, String sql, boolean view, boolean virtual, boolean fts,
                       boolean internal, boolean withoutRowId, List<SchemaColumn> columns,
                       List<String> primaryKeyColumns, List<SchemaIndex> indexes,
                       List<SchemaForeignKey> foreignKeys) {
+        this(name, sql, view, virtual, fts, internal, withoutRowId, columns,
+                primaryKeyColumns, indexes, foreignKeys, false, name, name);
+    }
+
+    public SchemaNode(String name, String sql, boolean view, boolean virtual, boolean fts,
+                      boolean internal, boolean withoutRowId, List<SchemaColumn> columns,
+                      List<String> primaryKeyColumns, List<SchemaIndex> indexes,
+                      List<SchemaForeignKey> foreignKeys, boolean record, String title,
+                      String tableName) {
         this.name = name;
         this.sql = sql == null ? "" : sql;
         this.view = view;
@@ -39,7 +54,10 @@ public final class SchemaNode {
                 Collections.unmodifiableList(new ArrayList<>(primaryKeyColumns));
         this.indexes = Collections.unmodifiableList(new ArrayList<>(indexes));
         this.foreignKeys = Collections.unmodifiableList(new ArrayList<>(foreignKeys));
-        this.junction = computeJunction(view, fts, internal, this.columns,
+        this.record = record;
+        this.title = title == null || title.isEmpty() ? name : title;
+        this.tableName = tableName == null || tableName.isEmpty() ? name : tableName;
+        this.junction = !record && computeJunction(view, fts, internal, this.columns,
                 this.primaryKeyColumns, this.foreignKeys);
     }
 
@@ -64,10 +82,20 @@ public final class SchemaNode {
 
     /** Badge text for the graph card. */
     public String badge() {
+        if (record) return "Row";
         if (fts) return "FTS";
         if (view) return "View";
         if (junction) return "Junction";
         return "Table";
+    }
+
+    public String displayTitle() {
+        return title;
+    }
+
+    /** Name of the table or view this node describes or samples. */
+    public String queryName() {
+        return record ? tableName : name;
     }
 
     public SchemaColumn column(String columnName) {

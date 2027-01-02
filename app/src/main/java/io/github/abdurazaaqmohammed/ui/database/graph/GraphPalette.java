@@ -27,6 +27,8 @@ public final class GraphPalette {
 
     private final int tableBadge;
     private final int tableBadgeText;
+    private final int recordBadge;
+    private final int recordBadgeText;
     private final int viewBadge;
     private final int viewBadgeText;
     private final int junctionBadge;
@@ -55,6 +57,8 @@ public final class GraphPalette {
         surfaceHigh = color(view, com.google.android.material.R.attr.colorSurfaceContainerHigh);
         tableBadge = color(view, com.google.android.material.R.attr.colorSecondaryContainer);
         tableBadgeText = color(view, com.google.android.material.R.attr.colorOnSecondaryContainer);
+        recordBadge = color(view, com.google.android.material.R.attr.colorPrimaryContainer);
+        recordBadgeText = color(view, com.google.android.material.R.attr.colorOnPrimaryContainer);
         viewBadge = color(view, com.google.android.material.R.attr.colorTertiaryContainer);
         viewBadgeText = color(view, com.google.android.material.R.attr.colorOnTertiaryContainer);
         junctionBadge = color(view, com.google.android.material.R.attr.colorPrimaryContainer);
@@ -72,6 +76,7 @@ public final class GraphPalette {
     }
 
     public int badgeBackground(SchemaNode node) {
+        if (node.record) return recordBadge;
         if (node.fts) return ftsBadge;
         if (node.view) return viewBadge;
         if (node.junction) return junctionBadge;
@@ -79,6 +84,7 @@ public final class GraphPalette {
     }
 
     public int badgeText(SchemaNode node) {
+        if (node.record) return recordBadgeText;
         if (node.fts) return ftsBadgeText;
         if (node.view) return viewBadgeText;
         if (node.junction) return junctionBadgeText;

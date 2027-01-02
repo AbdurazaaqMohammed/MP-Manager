@@ -36,9 +36,13 @@ public final class SchemaDetailPanel {
     private final View root;
     private final TextView title;
     private final TextView meta;
+    private final TextView columnsHeader;
     private final TextView columnsText;
+    private final TextView indexesHeader;
     private final TextView indexesText;
+    private final TextView fksHeader;
     private final TextView fksText;
+    private final View previewHeaderRow;
     private final TextView previewStatus;
     private final TextView previewText;
     private final MaterialButton previewButton;
@@ -56,9 +60,13 @@ public final class SchemaDetailPanel {
         this.openTableListener = openTableListener;
         title = root.findViewById(R.id.graphDetailTitle);
         meta = root.findViewById(R.id.graphDetailMeta);
+        columnsHeader = root.findViewById(R.id.graphDetailColumnsHeader);
         columnsText = root.findViewById(R.id.graphDetailColumnsText);
+        indexesHeader = root.findViewById(R.id.graphDetailIndexesHeader);
         indexesText = root.findViewById(R.id.graphDetailIndexesText);
+        fksHeader = root.findViewById(R.id.graphDetailFksHeader);
         fksText = root.findViewById(R.id.graphDetailFksText);
+        previewHeaderRow = root.findViewById(R.id.graphDetailPreviewRow);
         previewStatus = root.findViewById(R.id.graphDetailPreviewStatus);
         previewText = root.findViewById(R.id.graphDetailPreviewText);
         previewButton = root.findViewById(R.id.graphDetailPreviewButton);
@@ -75,7 +83,7 @@ public final class SchemaDetailPanel {
         previewButton.setOnClickListener(v -> loadPreview());
         openDataButton.setOnClickListener(v -> {
             if (node == null || openTableListener == null) return;
-            String target = node.name;
+            String target = node.queryName();
             hide();
             openTableListener.onOpenTable(target);
         });
@@ -94,15 +102,32 @@ public final class SchemaDetailPanel {
         this.node = node;
         this.source = source;
         previewToken++;
-        title.setText(node.name);
+        title.setText(node.displayTitle());
         meta.setText(buildMeta(node));
+        columnsHeader.setText(node.record ? R.string.sqlite_fields : R.string.sqlite_graph_columns);
         columnsText.setText(buildColumns(node));
-        indexesText.setText(buildIndexes(node));
-        fksText.setText(buildForeignKeys(node));
         previewStatus.setText("");
         previewText.setText("");
         previewButton.setEnabled(true);
+        if (node.record) {
+            showSections(false);
+        } else {
+            showSections(true);
+            indexesText.setText(buildIndexes(node));
+            fksText.setText(buildForeignKeys(node));
+        }
         root.setVisibility(View.VISIBLE);
+    }
+
+    private void showSections(boolean schemaSections) {
+        int visibility = schemaSections ? View.VISIBLE : View.GONE;
+        indexesHeader.setVisibility(visibility);
+        indexesText.setVisibility(visibility);
+        fksHeader.setVisibility(visibility);
+        fksText.setVisibility(visibility);
+        previewHeaderRow.setVisibility(visibility);
+        previewStatus.setVisibility(visibility);
+        previewText.setVisibility(visibility);
     }
 
     public void hide() {
@@ -129,9 +154,9 @@ public final class SchemaDetailPanel {
     }
 
     private void loadPreview() {
-        if (node == null || source == null || disposed) return;
+        if (node == null || source == null || disposed || node.record) return;
         final long token = ++previewToken;
-        final String name = node.name;
+        final String name = node.queryName();
         final SchemaSource activeSource = source;
         previewButton.setEnabled(false);
         previewStatus.setText(R.string.sqlite_schema_loading);
@@ -159,6 +184,10 @@ public final class SchemaDetailPanel {
 
     private String buildMeta(SchemaNode node) {
         StringBuilder out = new StringBuilder(node.badge());
+        if (node.record) {
+            out.append(" · ").append(node.tableName);
+            return out.toString();
+        }
         if (node.withoutRowId) out.append(" · WITHOUT ROWID");
         if (node.compositePrimaryKey()) {
             out.append(" · PK (").append(join(node.primaryKeyColumns, ", ")).append(')');
@@ -169,6 +198,13 @@ public final class SchemaDetailPanel {
     private String buildColumns(SchemaNode node) {
         if (node.columns.isEmpty()) return activity.getString(R.string.sqlite_graph_none);
         StringBuilder out = new StringBuilder();
+        if (node.record) {
+            for (SchemaColumn column : node.columns) {
+                if (out.length() > 0) out.append('\n');
+                out.append(column.name).append("  ").append(column.displayValue());
+            }
+            return out.toString();
+        }
         for (SchemaColumn column : node.columns) {
             if (out.length() > 0) out.append('\n');
             out.append(column.name).append("  ").append(column.typeLabel());

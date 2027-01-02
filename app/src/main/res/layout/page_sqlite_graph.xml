@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
@@ -21,7 +22,33 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/graphModeToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mp_space_xs"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/graphModeSchema"
+                style="@style/Widget.MPManager.SegmentedTextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/sqlite_schema" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/graphModeRecords"
+                style="@style/Widget.MPManager.SegmentedTextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/sqlite_graph_mode_records" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
         <HorizontalScrollView
+            android:id="@+id/graphSchemaFilters"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fillViewport="true"
@@ -54,6 +81,24 @@
         </HorizontalScrollView>
 
         <LinearLayout
+            android:id="@+id/graphFocusRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/graphFocusButton"
+                style="@style/Widget.MPManager.Button.Outlined"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/sqlite_graph_focus_title" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -66,6 +111,11 @@
                 android:layout_weight="1"
                 android:textAppearance="@style/TextAppearance.MPManager.LabelMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <FrameLayout
+                android:id="@+id/graphExportSlot"
+                android:layout_width="@dimen/mp_touch_target"
+                android:layout_height="@dimen/mp_touch_target" />
 
             <FrameLayout
                 android:id="@+id/graphFitSlot"
@@ -83,6 +133,19 @@
                 android:layout_height="@dimen/mp_touch_target" />
         </LinearLayout>
     </LinearLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <io.github.abdurazaaqmohammed.ui.database.graph.GraphLegendView
+            android:id="@+id/graphLegend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/sqlite_graph_legend" />
+    </HorizontalScrollView>
 
     <FrameLayout
         android:layout_width="match_parent"

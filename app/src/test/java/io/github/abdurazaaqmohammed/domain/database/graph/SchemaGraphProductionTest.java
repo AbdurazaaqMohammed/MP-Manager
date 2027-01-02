@@ -276,11 +276,18 @@ public class SchemaGraphProductionTest {
             }
         }
         if (showViews && !showInternal) {
-            assertTrue("Main component is wide", result.width() > 2000f);
-            assertTrue("Card widths include columns",
-                    result.box("questions").width > 400f);
-            assertTrue("Card heights include rows",
-                    result.box("questions").height > 900f);
+            assertTrue("Main component is wide", result.width() > 1200f);
+            SchemaNode questions = graph.node("questions");
+            NodeBox box = result.box("questions");
+            assertEquals("Card width matches compact metrics",
+                    GraphMetrics.cardWidth(questions, 2f), box.width, 0.01f);
+            assertEquals("Card height matches compact metrics",
+                    GraphMetrics.cardHeight(questions, 2f), box.height, 0.01f);
+            assertTrue("Wide table card stays compact", box.height < 450f);
+            assertEquals("Key columns and overflow line", 6,
+                    GraphMetrics.displayColumns(questions).size()
+                            + (GraphMetrics.overflowLabel(questions) == null ? 0 : 1));
+            assertEquals("+16 more columns", GraphMetrics.overflowLabel(questions));
             assertNotNull("Views packed separately", result.box("v_questions"));
         }
         return result;
@@ -351,9 +358,19 @@ public class SchemaGraphProductionTest {
         assertTrue(Files.size(target) > 10_000L);
         assertTrue(svg.startsWith("<?xml"));
         assertTrue(svg.contains("<svg "));
+        assertTrue(svg.contains("Database schema"));
         assertTrue(svg.contains("questions"));
         assertTrue(svg.contains("v_questions"));
-        assertTrue(svg.contains("stroke-dasharray") == false);
+        assertTrue(svg.contains("+16 more columns"));
+        assertTrue(svg.contains("Primary key"));
+        assertTrue(svg.contains("Foreign key"));
+        assertTrue(svg.contains("Many"));
+        assertTrue(svg.contains("One"));
+        assertTrue(svg.contains("Inferred"));
+        assertTrue(svg.contains("subject_id \u2192 id"));
+        assertTrue("Legend shows dashed inferred style",
+                svg.contains("stroke-dasharray=\"4 3\""));
+        assertFalse("Explicit edges are solid", svg.contains("stroke-dasharray=\"6 5\""));
         assertFalse(svg.contains("questions_fts_data"));
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);

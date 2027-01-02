@@ -123,6 +123,7 @@
                     android:textIsSelectable="true" />
 
                 <LinearLayout
+                    android:id="@+id/graphDetailPreviewRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/mp_space_md_sm"
