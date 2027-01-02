@@ -28,7 +28,6 @@ import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.lang.Language;
 import io.github.rosemoe.sora.lang.analysis.AnalyzeManager;
 import io.github.rosemoe.sora.lang.analysis.StyleReceiver;
-import io.github.rosemoe.sora.lang.styling.CodeBlock;
 import io.github.rosemoe.sora.lang.styling.MappedSpans;
 import io.github.rosemoe.sora.lang.styling.Span;
 import io.github.rosemoe.sora.lang.styling.SpanFactory;
@@ -331,19 +330,7 @@ public final class MtsxLanguage extends EmptyLanguage {
                 Styles styles = new Styles(builder.build());
                 List<FastIndentBlocks.Block> indentBlocks = FastIndentBlocks.computeBlocks(
                         lineCount, snapshot::getLine, tabs, null);
-                if (!indentBlocks.isEmpty()) {
-                    styles.setIndentCountMode(true);
-                    for (FastIndentBlocks.Block b : indentBlocks) {
-                        CodeBlock cb = new CodeBlock();
-                        cb.startLine = b.startLine;
-                        cb.startColumn = b.startColumn;
-                        cb.endLine = b.endLine;
-                        cb.endColumn = b.endColumn;
-                        cb.toBottomOfEndLine = b.toBottomOfEndLine;
-                        styles.addCodeBlock(cb);
-                    }
-                    styles.finishBuilding();
-                }
+                FastSyntaxLanguage.applyIndentBlocks(styles, indentBlocks);
 
                 if (destroyed || gen != generation.get()) return;
                 AppExecutors.mainHandler().post(() -> {

@@ -69,6 +69,22 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
         manager.setTabSize(tabSize);
     }
 
+    /** Attaches indent-count {@link CodeBlock}s so vertical indent guides match in fast and MTSX languages. */
+    static void applyIndentBlocks(@NonNull Styles styles, @NonNull List<FastIndentBlocks.Block> indentBlocks) {
+        if (indentBlocks.isEmpty()) return;
+        styles.setIndentCountMode(true);
+        for (FastIndentBlocks.Block b : indentBlocks) {
+            CodeBlock cb = new CodeBlock();
+            cb.startLine = b.startLine;
+            cb.startColumn = b.startColumn;
+            cb.endLine = b.endLine;
+            cb.endColumn = b.endColumn;
+            cb.toBottomOfEndLine = b.toBottomOfEndLine;
+            styles.addCodeBlock(cb);
+        }
+        styles.finishBuilding();
+    }
+
     /** Applies any spec-level accent colors onto the active scheme without breaking themes. */
     public void applySpecColors(@Nullable EditorColorScheme scheme, boolean dark) {
         if (scheme == null || spec.styleOverrides.length == 0) return;
@@ -351,19 +367,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
                         lineCount, snapshot::getLine, tabSize, nextIndents);
                 if (destroyed || gen != generation.get()) return;
                 Styles styles = new Styles(builder.build());
-                if (!indentBlocks.isEmpty()) {
-                    styles.setIndentCountMode(true);
-                    for (FastIndentBlocks.Block b : indentBlocks) {
-                        CodeBlock cb = new CodeBlock();
-                        cb.startLine = b.startLine;
-                        cb.startColumn = b.startColumn;
-                        cb.endLine = b.endLine;
-                        cb.endColumn = b.endColumn;
-                        cb.toBottomOfEndLine = b.toBottomOfEndLine;
-                        styles.addCodeBlock(cb);
-                    }
-                    styles.finishBuilding();
-                }
+                applyIndentBlocks(styles, indentBlocks);
                 AppExecutors.mainHandler().post(() -> {
                     if (destroyed || gen != generation.get() || receiver != recv) return;
                     try {
