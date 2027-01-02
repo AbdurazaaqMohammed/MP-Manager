@@ -14,6 +14,7 @@ Use separate changes for production repairs and unrelated test maintenance.
 
 PR #380 and the follow-up repairs through PR #432 are merged.
 The latest media cleanup fixture passed its three-method class and seven-method related group.
+The unchanged editor settings and status-strip group also passed fifteen methods.
 The fixture waits for activity destruction before the next theme launch.
 The prior activity otherwise clears the shared player queue after the next activity starts.
 Read the [repair results](PR_362_REPAIR_RESULTS.md) for exact commands and separate failed and passing evidence.
