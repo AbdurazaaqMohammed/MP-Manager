@@ -1976,3 +1976,85 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+## Merged timing repair and latest full-run identity
+
+PR #419 merged at `7cd2a943b` after CI run `53281697703` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr419-post-merge-compliance.log`.
+The repaired API 36 Logcat dialog and page group passed six methods in 251.014 seconds.
+Its parser returned zero with complete records, no failures, and no skips.
+Log: `build/pr362-logcat-pause-ordered-api36.log`.
+
+The Web Preview helper replay passed on API 36 in 186.291 seconds with an eight-minute test limit.
+Its parser returned zero with one complete pass and no skips.
+Log: `build/pr362-web-helper-long-api36.log`.
+The earlier full-run timeout remains separate and does not establish a production defect.
+The original 134 failure mappings identify 133 passes and one LAN failure in the complete PR #413 run.
+Five mappings retain the previously documented changed-contract limits.
+
+Mapping: `build/pr362-original-failures-candidate413-mapping.json`.
+The PR #416 run passed that LAN case after its observer repair.
+The latest full run uses merged source `7cd2a943b4737a206cc8825dc783d7de5f3aebd7` on API 36.
+It includes the Logcat row and progress Back-event fixture repairs.
+Identity: `build/pr362-merged419-full-identity.json`.
+
+The app APK SHA-256 equals `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4`.
+The test APK SHA-256 equals `e1dc0d58094e92da7a6763bd6db68e5152031af0ed9ff42d7656bdfd0caf39d9`.
+The emulator uses x86_64, 4 KiB pages, a 1080x2400 screen, and density 420.
+The device retains both sample packages, pinned OCR models, and disposable volume `6BBC-1522`.
+The device resolves GitHub and reaches Samba through the port 1446 reverse.
+
+The latest full invocation allows eight minutes per method for tests with multiple appearance configurations.
+The earlier PR #416 full invocation retains its four-minute limit and original APKs.
+Both active runs remain incomplete and do not establish complete application acceptance.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-logcat-pause-ordered-api36.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 480000 -e class io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewDialogsInstrumentedTest#helperDialogsPreserveBehaviorAcrossThemesAndFonts io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-web-helper-long-api36.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 480000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-merged419-full.log 2>&1'
+```
+
+## AAPT2 download failure under investigation
+
+The merged PR #419 full run failed the consent test because the ready callback remained zero after 180 seconds.
+The saved log shows the download error dialog path before host destruction.
+The log does not contain the dialog message or establish the download error cause.
+Log: `build/pr362-merged419-aapt-failure-logcat.txt`.
+The installed binary restoration allowed the later AAPT2 integration methods to pass.
+
+The published pack metadata reports 3,281,432 bytes.
+The host URL check returned HTTP 200 through the normal release redirect.
+These host observations do not establish successful device provisioning.
+The full run continues with its original APKs.
+The separate diagnostic test assertion now includes visible dialog messages.
+The diagnostic change retains the existing timeout and callback assertions.
+
+The diagnostic APK build and host gates returned zero with forty-four cached passing tests.
+The UI audit returned zero with zero violations across one Java file.
+Log: `build/pr362-aapt-diagnostic-build.log`.
+The API 31 consent replay passed one method in 30.151 seconds.
+The ordered APK extractor and AAPT2 group passed nine methods and skipped one in 91.085 seconds.
+Both parsers returned zero with complete records and no failures.
+Logs: `build/pr362-aapt-error-replay-api31.log` and `build/pr362-aapt-ordered-api31.log`.
+The spare emulator showed a System UI ANR during startup before the individual replay.
+The captured window hierarchy still showed that system dialog after the replay completed.
+
+System log: `build/pr362-aapt-error-replay-api31-system.log`.
+These focused results do not resolve the API 36 full-run failure.
+Design review: improve assertion evidence without changing production behavior, dependencies, or public APIs.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/apk/Aapt2OptimizeDialogsInstrumentedTest.java
+curl.exe -I -L --max-time 40 https://github.com/AbdurazaaqMohammed/MP-Manager/releases/download/tool-packs-v1/aapt2-16k-v1.tar.xz
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest#binaryConsentCancelThenDownloadRunsReadyCallback io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt-error-replay-api31.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.APKExtractorDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.APKExtractorFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.apk.Aapt2OptimizeDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-aapt-ordered-api31.log 2>&1'
+git diff --check
+```
