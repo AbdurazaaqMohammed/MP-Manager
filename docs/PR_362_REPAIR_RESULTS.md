@@ -1420,3 +1420,51 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+
+## Keyboard prerequisite and OCR provisioning
+
+PR #409 merged at `d3bd7bbcf` after CI run `53240778313` passed.
+The post-merge compliance command returned zero with six passing tests.
+Log: `build/pr409-post-merge-compliance.log`.
+
+The later nine-method replay passed seven methods and failed OCR startup and translation keyboard checks.
+The parser returned one with complete records and no process crash.
+Log: `build/pr362-five-failures-replay.log`.
+The OCR diagnostic showed the optional-runtime download page instead of the capture controls.
+The model files existed, but the runtime pack did not.
+The source no longer contains the temporary diagnostic change.
+Log: `build/pr362-ocr-diagnostic.log`.
+
+The existing inference fixture installed the staged OCR pack through PackManager.
+The subsequent runtime, capture, and keyboard group passed all three methods in 95.682 seconds.
+The parser returned zero with complete records, no failures, and no skips.
+Log: `build/pr362-ocr-ime-provisioned.log`.
+
+The keyboard fixture now saves the virtual-keyboard setting and enables it before the test.
+Its cleanup restores the original setting, including an absent setting.
+The test preserves all real keyboard, visible-control, recreation, and draft assertions.
+The repaired method passed on API 31 in 26.021 seconds.
+It passed again on API 36 in 27.931 seconds.
+Both parsers returned zero with one pass, complete records, no failures, and no skips.
+The API 31 setting remained one; the API 36 setting returned to zero.
+Logs: `build/pr362-ime-api31.log` and `build/pr362-ime-api36-repeat.log`.
+The build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-translation-ime-build.log`.
+The UI audit returned zero with zero violations across one Java file.
+Design review: use the existing UiDevice shell API and restore the fixture setting without changing production behavior.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 push build/pr362-ocr-models/ocr-test-pack.apk /data/local/tmp/pr362-ocr-test-pack.apk
+adb -s emulator-5556 shell run-as io.github.abdurazaaqmohammed.MPManager.editorregression cp /data/local/tmp/pr362-ocr-test-pack.apk files/ocr-test-pack.apk
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrRegressionTest#runtimeLoadsFromDownloadedApkAndReadsLightAndDarkTextOffline,io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrCaptureTest,io.github.abdurazaaqmohammed.feature.translation.TranslationExportImeInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-ocr-ime-provisioned.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.translation.TranslationExportImeInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-ime-api31.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.translation.TranslationExportImeInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-ime-api36-repeat.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/translation/TranslationExportImeInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```
