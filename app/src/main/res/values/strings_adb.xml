@@ -35,4 +35,5 @@
     <string name="adb_pair_manual">Type the code here instead</string>
     <string name="adb_scroll_more">↓ Scroll down for more</string>
     <string name="adb_read_failed">Connected, but this folder could not be read. Tap Retry. (%1$s)</string>
+    <string name="adb_check">Check folder access</string>
 </resources>

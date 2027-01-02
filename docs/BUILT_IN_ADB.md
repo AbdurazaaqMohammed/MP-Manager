@@ -43,6 +43,10 @@ The app stores two flags and one encrypted key. It does not store the pairing co
 A failed read is not an empty folder. An empty answer from the native helper is checked again with `ls`.
 If `ls` fails, the ADB window shows the error. Tap Retry to connect again.
 
+## Report
+
+The ADB window can check folder access. It shows the connection state and the result of `ls`.
+
 ## Writes
 
 The app writes to a temporary file beside the target first. It replaces the target only after the size matches.
