@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorBatchExtractOps.java",
+ "lines": 401,
+ "members": [
+  {
+   "name": "APKExtractorBatchExtractOps",
+   "mods": "",
+   "type": "private",
+   "start": 20,
+   "end": 20,
+   "doc": ""
+  },
+  {
+   "name": "performAction",
+   "mods": "public",
+   "type": "static void",
+   "start": 25,
+   "end": 400,
+   "doc": ""
+  }
+ ],
+ "sha": "538e8a5a072d"
+}

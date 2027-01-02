@@ -1,0 +1,15 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorSettingsOps.java",
+ "lines": 139,
+ "members": [
+  {
+   "name": "showSettingsDialog",
+   "mods": "static",
+   "type": "void",
+   "start": 31,
+   "end": 138,
+   "doc": ""
+  }
+ ],
+ "sha": "89d2bda02e20"
+}

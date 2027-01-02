@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorChromeOps.java",
+ "lines": 22,
+ "members": [
+  {
+   "name": "applyDialogChrome",
+   "mods": "public",
+   "type": "static void",
+   "start": 11,
+   "end": 13,
+   "doc": ""
+  },
+  {
+   "name": "styleAlertDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 15,
+   "end": 21,
+   "doc": ""
+  }
+ ],
+ "sha": "978a5cb1c7ff"
+}

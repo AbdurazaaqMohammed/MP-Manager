@@ -1,0 +1,15 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorAdapterOps.java",
+ "lines": 9,
+ "members": [
+  {
+   "name": "getCurrentAdapter",
+   "mods": "static",
+   "type": "AppRecyclerViewAdapter",
+   "start": 6,
+   "end": 8,
+   "doc": ""
+  }
+ ],
+ "sha": "b18d8b73a794"
+}

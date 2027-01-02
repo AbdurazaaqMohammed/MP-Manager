@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorNavOps.java",
+ "lines": 69,
+ "members": [
+  {
+   "name": "refreshDateStrings",
+   "mods": "public",
+   "type": "static void",
+   "start": 14,
+   "end": 18,
+   "doc": ""
+  },
+  {
+   "name": "openInFileManager",
+   "mods": "public",
+   "type": "static void",
+   "start": 19,
+   "end": 23,
+   "doc": ""
+  },
+  {
+   "name": "locateInstallPackage",
+   "mods": "static",
+   "type": "void",
+   "start": 31,
+   "end": 39,
+   "doc": "Opens a new MainActivity on top to locate and highlight the package file."
+  },
+  {
+   "name": "handleBack",
+   "mods": "static",
+   "type": "void",
+   "start": 41,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "showFinishedDialog",
+   "mods": "public",
+   "type": "static Runnable",
+   "start": 44,
+   "end": 46,
+   "doc": ""
+  },
+  {
+   "name": "showFinishedDialog",
+   "mods": "public",
+   "type": "static Runnable",
+   "start": 47,
+   "end": 68,
+   "doc": ""
+  }
+ ],
+ "sha": "10aad31cc970"
+}

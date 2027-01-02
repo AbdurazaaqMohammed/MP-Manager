@@ -1,5 +1,6 @@
 package io.github.abdu.feature.apk;
 
+import io.github.abdu.ui.apk.APKExtractorBatchExtractOps;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -106,7 +107,7 @@ public class BatchExtractProgressTest {
         Exception[] thrown = new Exception[1];
         instrumentation.runOnMainSync(() -> {
             try {
-                activity.performAction(0, adapter);
+                APKExtractorBatchExtractOps.performAction(activity, 0, adapter);
             } catch (Exception e) {
                 thrown[0] = e;
             } finally {

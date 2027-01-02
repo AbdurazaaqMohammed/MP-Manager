@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorShareOps.java",
+ "lines": 238,
+ "members": [
+  {
+   "name": "share",
+   "mods": "static",
+   "type": "void",
+   "start": 25,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "startShare",
+   "mods": "static",
+   "type": "void",
+   "start": 46,
+   "end": 120,
+   "doc": ""
+  },
+  {
+   "name": "fireMultipleShareIntent",
+   "mods": "static",
+   "type": "void",
+   "start": 122,
+   "end": 128,
+   "doc": ""
+  },
+  {
+   "name": "share",
+   "mods": "public",
+   "type": "static void",
+   "start": 130,
+   "end": 145,
+   "doc": ""
+  },
+  {
+   "name": "startShare",
+   "mods": "static",
+   "type": "void",
+   "start": 147,
+   "end": 221,
+   "doc": ""
+  },
+  {
+   "name": "fireSingleShareIntent",
+   "mods": "static",
+   "type": "void",
+   "start": 223,
+   "end": 237,
+   "doc": ""
+  }
+ ],
+ "sha": "db3005793183"
+}

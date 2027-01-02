@@ -255,7 +255,7 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
                     apkExtractorActivity.findViewById(R.id.confirmButton).setVisibility(View.INVISIBLE);
                 }
             } else {
-                apkExtractorActivity.showAppDetails(filteredAppInfoList.get(pos), this);
+                APKExtractorAppActionsOps.showAppDetails(apkExtractorActivity, filteredAppInfoList.get(pos), this);
             }
         });
 

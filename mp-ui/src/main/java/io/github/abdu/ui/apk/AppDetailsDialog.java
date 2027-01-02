@@ -483,7 +483,7 @@ public final class AppDetailsDialog {
 
         row.setOnClickListener(v -> {
             try { dialog.dismiss(); } catch (Exception ignored) {}
-            act.handleAppAction(actionId, ai, adapter);
+            APKExtractorAppActionOps.handleAppAction(act, actionId, ai, adapter);
         });
         container.addView(row);
     }

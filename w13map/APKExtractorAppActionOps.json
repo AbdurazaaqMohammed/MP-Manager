@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorAppActionOps.java",
+ "lines": 343,
+ "members": [
+  {
+   "name": "APKExtractorAppActionOps",
+   "mods": "",
+   "type": "private",
+   "start": 36,
+   "end": 36,
+   "doc": ""
+  },
+  {
+   "name": "handleAppAction",
+   "mods": "public",
+   "type": "static void",
+   "start": 38,
+   "end": 218,
+   "doc": ""
+  },
+  {
+   "name": "feedback",
+   "mods": "static",
+   "type": "void",
+   "start": 219,
+   "end": 222,
+   "doc": ""
+  },
+  {
+   "name": "executeRootAction",
+   "mods": "static",
+   "type": "void",
+   "start": 223,
+   "end": 237,
+   "doc": ""
+  },
+  {
+   "name": "hasElevatedShell",
+   "mods": "static",
+   "type": "boolean",
+   "start": 238,
+   "end": 240,
+   "doc": ""
+  },
+  {
+   "name": "elevatedExec",
+   "mods": "static",
+   "type": "void",
+   "start": 241,
+   "end": 244,
+   "doc": ""
+  },
+  {
+   "name": "elevatedUninstall",
+   "mods": "static",
+   "type": "void",
+   "start": 245,
+   "end": 247,
+   "doc": ""
+  },
+  {
+   "name": "batchNames",
+   "mods": "static",
+   "type": "String",
+   "start": 248,
+   "end": 257,
+   "doc": ""
+  },
+  {
+   "name": "batchTargets",
+   "mods": "static",
+   "type": "List<PackageDetails>",
+   "start": 258,
+   "end": 266,
+   "doc": ""
+  },
+  {
+   "name": "confirmBatchUninstall",
+   "mods": "static",
+   "type": "void",
+   "start": 267,
+   "end": 288,
+   "doc": ""
+  },
+  {
+   "name": "confirmElevatedBatch",
+   "mods": "static",
+   "type": "void",
+   "start": 289,
+   "end": 297,
+   "doc": ""
+  },
+  {
+   "name": "runElevatedBatch",
+   "mods": "static",
+   "type": "void",
+   "start": 298,
+   "end": 342,
+   "doc": ""
+  }
+ ],
+ "sha": "df7873fba828"
+}

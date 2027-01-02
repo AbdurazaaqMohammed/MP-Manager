@@ -1,4 +1,4 @@
-# AppRecyclerViewAdapter — 451L  (sha ab491c71e2e6)
+# AppRecyclerViewAdapter — 451L  (sha b2f757bfa229)
 
 来源: `mp-ui/src/main/java/io/github/abdu/ui/apk/AppRecyclerViewAdapter.java` · 成员 31 个 · 地图由 w13-map.py 生成,随 commit 更新,勿手改
 

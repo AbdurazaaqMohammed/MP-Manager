@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorSetupOps.java",
+ "lines": 223,
+ "members": [
+  {
+   "name": "onCreate",
+   "mods": "public",
+   "type": "static void",
+   "start": 34,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "setupAppLists",
+   "mods": "static",
+   "type": "void",
+   "start": 79,
+   "end": 222,
+   "doc": ""
+  }
+ ],
+ "sha": "9e1b7346e05f"
+}

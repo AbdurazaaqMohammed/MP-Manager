@@ -1,0 +1,55 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/APKExtractorSigningAuthOps.java",
+ "lines": 188,
+ "members": [
+  {
+   "name": "requireSigningAuth",
+   "mods": "static",
+   "type": "void",
+   "start": 30,
+   "end": 32,
+   "doc": ""
+  },
+  {
+   "name": "requireSigningAuth",
+   "mods": "static",
+   "type": "void",
+   "start": 34,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "copySigningConfig",
+   "mods": "public",
+   "type": "static ApkSigningConfig",
+   "start": 77,
+   "end": 80,
+   "doc": ""
+  },
+  {
+   "name": "storedPassword",
+   "mods": "public",
+   "type": "static String",
+   "start": 82,
+   "end": 86,
+   "doc": ""
+  },
+  {
+   "name": "authenticateWithBiometrics",
+   "mods": "static",
+   "type": "void",
+   "start": 88,
+   "end": 121,
+   "doc": ""
+  },
+  {
+   "name": "requestSigningPassword",
+   "mods": "static",
+   "type": "void",
+   "start": 123,
+   "end": 187,
+   "doc": ""
+  }
+ ],
+ "sha": "9930a32e708f"
+}

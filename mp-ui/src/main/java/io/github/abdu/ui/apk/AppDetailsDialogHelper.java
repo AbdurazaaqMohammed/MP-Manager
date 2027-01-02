@@ -46,7 +46,7 @@ public final class AppDetailsDialogHelper {
             row.setClickable(true);
             row.setFocusable(true);
             row.setBackgroundResource(getSelectableBackground(dialogContext));
-            row.setOnClickListener(v -> act.openInFileManager(tapPath));
+            row.setOnClickListener(v -> APKExtractorNavOps.openInFileManager(act, tapPath));
         }
 
         root.addView(row);
