@@ -764,3 +764,16 @@ The change retains real taps, seeded crash dialogs, clipboard checks, and prefer
 The repaired class passed four methods on API 31.
 Ordered Logcat dialog and page replays passed six methods on API 31 and six methods on API 36.
 These selected passes do not replace the active full-run failures.
+
+
+### Keyboard prerequisite and OCR provisioning
+
+PR #409 merged the Logcat fixture isolation at `d3bd7bbcf` after CI run `53240778313` passed.
+Its post-merge compliance command returned zero with six passing tests.
+The later nine-method replay passed seven methods and reproduced OCR startup and keyboard prerequisite failures.
+The OCR screen reported a missing optional runtime pack despite staged model files.
+The provisioned runtime, capture, and keyboard group then passed all three methods.
+The keyboard fixture now enables the virtual keyboard and restores its previous setting after the test.
+The repaired keyboard method passed on API 31 and API 36.
+The API 31 setting remained one; the API 36 setting returned to zero.
+The complete device matrix remains open.
