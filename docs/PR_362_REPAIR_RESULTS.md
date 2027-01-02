@@ -1781,3 +1781,43 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
 git diff --check
 ```
+
+## Translation feedback queue readiness
+
+PR #415 merged at `1fbad1dcd` after CI run `53267635009` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr415-post-merge-compliance.log`.
+The active full run failed the invalid-path feedback assertion after observing the resource-loading message.
+The unchanged class replay passed three methods; its ordered predecessor group passed nine methods.
+Six additional predecessor groups each passed five methods.
+
+A controlled diagnostic placed three feedback messages before the invalid-path action.
+The invalid-path message appeared after 7.895 seconds, beyond the original four-second wait.
+Log: `build/pr362-translation-queue-state.log`.
+The diagnostic establishes a queue-delay mechanism; it does not prove the original failure's cause.
+The fixture now allows twelve seconds for the same feedback assertion.
+The final repair removes the diagnostic messages and logging.
+
+The repaired API 36 class passed three methods in 23.189 seconds.
+The ordered predecessor group passed nine methods in 84.889 seconds.
+Both parsers returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-translation-wait-class.log` and `build/pr362-translation-wait-ordered.log`.
+The APK build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-translation-queue-wait-build.log`.
+
+The UI audit returned zero with zero violations across one Java file.
+Design review: extend the bounded observer without changing production behavior, dependencies, or public APIs.
+The active full run predates this repair and both LAN observation repairs.
+Complete device acceptance remains open.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-wait-class.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.re.apk.SignWrapperDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignWrapperFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialogsInstrumentedTest,io.github.abdurazaaqmohammed.re.apk.TranslationExportFeedbackInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-translation-wait-ordered.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/re/apk/TranslationExportFeedbackInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```

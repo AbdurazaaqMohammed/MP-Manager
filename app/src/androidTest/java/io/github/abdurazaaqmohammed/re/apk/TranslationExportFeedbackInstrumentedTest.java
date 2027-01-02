@@ -220,7 +220,7 @@ public class TranslationExportFeedbackInstrumentedTest {
     }
 
     private void assertFeedbackShown(String expected) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 4_000;
+        long deadline = SystemClock.uptimeMillis() + 12_000;
         boolean[] seen = {false};
         while (SystemClock.uptimeMillis() < deadline && !seen[0]) {
             seen[0] = toastTexts.contains(expected) || snackbarShown(expected);
