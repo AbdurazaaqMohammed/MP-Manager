@@ -36,9 +36,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
-import android.text.Spannable;
-import android.text.SpannableString;
-import android.text.style.BackgroundColorSpan;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -2312,7 +2309,6 @@ public class SearchFragment extends Fragment {
                                                 TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                                 snippet.setSnippet(true);
                                                 snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                                preHighlightSnippet(snippet, highlightQuery);
                                                 snippets.add(snippet);
                                                 match = true;
                                             }
@@ -2331,7 +2327,6 @@ public class SearchFragment extends Fragment {
                                                 TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                                 snippet.setSnippet(true);
                                                 snippet.setLineNumber(lineIdx != -1 ? lineIdx : 0);
-                                                preHighlightSnippet(snippet, highlightQuery);
                                                 snippets.add(snippet);
                                                 match = true;
                                             }
@@ -2346,17 +2341,19 @@ public class SearchFragment extends Fragment {
                                                 if (isStopped || Thread.currentThread().isInterrupted()) return;
                                                 if (!checkMatch(literal.value())) continue;
                                                 if (foundCount.incrementAndGet() >= 250000) { stopSearchWithLimit(activity); return; }
-                                                TreeNode snippet = new TreeNode(literal.source(), className, 0, false);
+                                                String sourceText = literal.source();
+                                                String snippetText = sourceText;
+                                                if (literal.annotationArrayKey() != null && sourceText.startsWith("\"")) {
+                                                    String cleanValue = literal.value().replace("\n", " ").replace("\r", " ");
+                                                    snippetText = literal.annotationArrayKey() + " = {..." + cleanValue + "...}";
+                                                }
+                                                TreeNode snippet = new TreeNode(snippetText, className, 0, false);
                                                 snippet.setSnippet(true);
                                                 snippet.setLineNumber(literal.line());
                                                 if (literal.enclosingMethod() != null) {
                                                     snippet.setEnclosingMethod(literal.enclosingMethod());
                                                     snippet.setMethodLineNumber(literal.methodStartLine());
-                                                    snippet.setSubtitle(literal.enclosingMethod() + " · Line " + (literal.line() + 1));
-                                                } else {
-                                                    snippet.setSubtitle("Line " + (literal.line() + 1));
                                                 }
-                                                preHighlightSnippet(snippet, highlightQuery);
                                                 snippets.add(snippet);
                                                 match = true;
                                             }
@@ -2407,7 +2404,6 @@ public class SearchFragment extends Fragment {
                                                         TreeNode snippet = new TreeNode(line.trim(), className, 0, false);
                                                         snippet.setSnippet(true);
                                                         snippet.setLineNumber(i);
-                                                        preHighlightSnippet(snippet, highlightQuery);
                                                         snippets.add(snippet);
                                                         match = true;
                                                     }
@@ -3046,38 +3042,6 @@ public class SearchFragment extends Fragment {
             for (int i = Math.max(0, from); i < end; i++)
                 if (text.charAt(i) == '\n') count++;
             return count;
-        }
-
-        private void preHighlightSnippet(TreeNode node, String query) {
-            if (query == null || query.isEmpty()) return;
-            String text = node.getName();
-            String lowerText = text.toLowerCase();
-            String lowerQuery = query.toLowerCase();
-            int firstMatch = lowerText.indexOf(lowerQuery);
-
-            if (firstMatch != -1) {
-                // Priority to highlighted part: center it in the snippet
-                int contextBefore = 40;
-                int contextAfter = 60;
-                int startLimit = Math.max(0, firstMatch - contextBefore);
-                int endLimit = Math.min(text.length(), firstMatch + query.length() + contextAfter);
-
-                String prefix = (startLimit > 0) ? "..." : "";
-                String suffix = (endLimit < text.length()) ? "..." : "";
-                String displayText = prefix + text.substring(startLimit, endLimit).replace("\n", " ").replace("\r", " ") + suffix;
-                
-                SpannableString spannable = new SpannableString(displayText);
-                String lowerDisplay = displayText.toLowerCase();
-                int s = 0;
-                while ((s = lowerDisplay.indexOf(lowerQuery, s)) != -1) {
-                    spannable.setSpan(new BackgroundColorSpan(0xFFB3E5FC), s, s + query.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    s += query.length();
-                }
-                node.setCachedSpannedName(spannable);
-            } else {
-                String cleanText = text.replace("\n", " ").replace("\r", " ");
-                node.setCachedSpannedName(cleanText);
-            }
         }
 
         private boolean containsIgnoreCase(String str, String searchStr) {
