@@ -453,7 +453,7 @@ public class ThemeEditorBodyInstrumentedTest {
 
     private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
         long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        while (SystemClock.uptimeMillis() < deadline) {
+        do {
             for (View root : WindowInspector.getGlobalWindowViews()) {
                 if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
                         || root == host.getWindow().peekDecorView()) continue;
@@ -463,7 +463,7 @@ public class ThemeEditorBodyInstrumentedTest {
             }
             if (timeoutMs <= 1) return null;
             Thread.sleep(200);
-        }
+        } while (SystemClock.uptimeMillis() < deadline);
         return null;
     }
 

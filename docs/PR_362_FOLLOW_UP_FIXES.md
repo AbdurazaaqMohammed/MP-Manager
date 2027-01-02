@@ -498,6 +498,22 @@ Its theme editor case failed while checking whether blank-name Save retains the 
 The complete device matrix remains open.
 
 
+
+### Theme editor immediate lookup
+
+PR #412 merged the comparison fixture repair at `2e401aed0` after CI run `53255649552` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+
+The latest full run failed the blank-name Save dialog assertion.
+The immediate lookup could exhaust its one-millisecond deadline before inspecting any window.
+The lookup now inspects windows at least once before checking its deadline.
+The repair preserves all owner, title, visibility, layout, and validation checks.
+The ordered color editor, editor body, and dialog group passed all nine methods.
+The repaired editor body class passed all three methods again.
+The full run predates this repair and remains separate.
+The complete device matrix remains open.
+
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
