@@ -14,28 +14,19 @@ import android.view.MenuItem;
 import android.view.MenuInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.common.base.BaseActivity;
 import io.github.abdu.ui.common.base.BaseDialog;
@@ -45,12 +36,15 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.common.util.DialogUtil;
 import io.github.abdu.ui.common.util.PopupMenus;
 import io.github.abdu.ui.common.util.UiButtons;
-
 import java.util.ArrayList;
 import java.util.List;
 import io.github.abdu.feature.organizer.OrganizerStore;
 import io.github.abdu.feature.organizer.OrganizerRule;
 import io.github.abdu.feature.organizer.OrganizerExecutor;
+
+
+
+
 
 /** Lists saved organization rules and lets the user add, edit, run or delete them. */
 public final class OrganizerActivity extends BaseActivity {
@@ -61,7 +55,7 @@ public final class OrganizerActivity extends BaseActivity {
     private static final String KEY_SCROLL = "org_list_scroll";
 
     private OrganizerStore store;
-    private final List<OrganizerRule> rules = new ArrayList<>();
+    final List<OrganizerRule> rules = new ArrayList<>();
     private RuleAdapter adapter;
     private ListPageScaffold scaffold;
     private OrganizerRunDialog activeDialog;
@@ -92,7 +86,7 @@ public final class OrganizerActivity extends BaseActivity {
         // to miss. It is now a first-class footer action next to "New rule".
         MaterialButton runAll = scaffold.addAction(
                 getString(R.string.organizer_run_all), UiButtons.Variant.TONAL,
-                v -> runAllRules());
+                v -> OrganizerBatchRunOps.runAllRules(this));
         runAll.setContentDescription(getString(R.string.organizer_run_all));
 
         // "Run all" exists exactly once - the footer action above. The second
@@ -191,7 +185,7 @@ public final class OrganizerActivity extends BaseActivity {
         executor.preview();
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
         MpFeedback.show(this, message, scaffold == null ? null : scaffold.actions());
     }
@@ -243,124 +237,15 @@ public final class OrganizerActivity extends BaseActivity {
                 .setPositiveButton(android.R.string.ok, null));
     }
 
-    private void runAllRules() {
-        if (rules.isEmpty()) {
-            feedback(getString(R.string.organizer_empty));
-            return;
-        }
-        // Snapshot so the dialog always describes exactly what it will run,
-        // even if the list reloads behind it.
-        final List<OrganizerRule> snapshot = new ArrayList<>(rules);
-        final int count = snapshot.size();
+    private void runAllRules() { OrganizerBatchRunOps.runAllRules(this); }
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        View content = LayoutInflater.from(dialogContext)
-                .inflate(R.layout.dialog_organizer_batch_confirm, null, false);
-        final TextView summary = content.findViewById(R.id.org_batch_summary);
-        final RecyclerView listView = content.findViewById(R.id.org_batch_list);
-        FrameLayout toggleSlot = content.findViewById(R.id.org_batch_toggle_slot);
-        listView.setLayoutManager(new LinearLayoutManager(dialogContext));
-
-        final boolean[] checked = new boolean[count];
-        for (int i = 0; i < count; i++) checked[i] = true;
-        final BatchRowAdapter rowAdapter = new BatchRowAdapter(snapshot, checked);
-        listView.setAdapter(rowAdapter);
-
-        final MaterialButton toggle =
-                UiButtons.create(dialogContext, R.string.organizer_batch_clear_all, UiButtons.Variant.TEXT);
-        toggleSlot.addView(toggle);
-
-        builder.setTitle(R.string.organizer_batch_confirm_title)
-                .setView(content)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.organizer_confirm_run, null);
-        final AlertDialog dialog = DialogUtil.showStyled(builder);
-
-        final Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        final Runnable refresh = () -> {
-            int selected = 0;
-            for (boolean b : checked) {
-                if (b) selected++;
-            }
-            summary.setText(getString(R.string.organizer_batch_summary, selected, count));
-            boolean all = selected == count;
-            toggle.setText(all ? R.string.organizer_batch_clear_all
-                    : R.string.organizer_batch_select_all);
-            if (positive != null) {
-                positive.setEnabled(selected > 0);
-                positive.setText(selected > 0
-                        ? getString(R.string.organizer_batch_run_count, selected)
-                        : getString(R.string.organizer_confirm_run));
-            }
-        };
-        rowAdapter.onSelectionChanged = refresh;
-
-        toggle.setOnClickListener(v -> {
-            boolean selectAll = false;
-            for (boolean b : checked) {
-                if (!b) {
-                    selectAll = true;
-                    break;
-                }
-            }
-            for (int i = 0; i < checked.length; i++) checked[i] = selectAll;
-            rowAdapter.notifyDataSetChanged();
-            refresh.run();
-        });
-
-        if (positive != null) {
-            positive.setOnClickListener(v -> {
-                List<OrganizerRule> selected = new ArrayList<>();
-                for (int i = 0; i < count; i++) {
-                    if (checked[i]) selected.add(snapshot.get(i));
-                }
-                if (selected.isEmpty()) {
-                    feedback(getString(R.string.organizer_batch_none_selected));
-                    return;
-                }
-                dialog.dismiss();
-                OrganizerBatchDialog batch = new OrganizerBatchDialog(this, selected);
-                activeBatchDialog = batch;
-                batch.show();
-            });
-        }
-        refresh.run();
-
-        // The list is measured at its natural height first; only when it would
-        // overflow do we clamp it, so short lists stay compact and long lists
-        // can never cover the button bar.
-        final View root = content;
-        root.post(() -> {
-            int maxList = (int) (getResources().getDisplayMetrics().heightPixels
-                    * (isLandscape() ? 0.32f : 0.45f));
-            if (listView.getHeight() > maxList) {
-                ViewGroup.LayoutParams lp = listView.getLayoutParams();
-                lp.height = maxList;
-                listView.setLayoutParams(lp);
-            }
-            Window window = dialog.getWindow();
-            if (window == null) {
-                return;
-            }
-            View decor = window.getDecorView();
-            int maxWindow = (int) (getResources().getDisplayMetrics().heightPixels
-                    * (isLandscape() ? 0.7f : 0.85f));
-            if (decor.getHeight() > maxWindow) {
-                WindowManager.LayoutParams wlp = window.getAttributes();
-                wlp.height = maxWindow;
-                window.setAttributes(wlp);
-            }
-        });
-    }
-
-    private boolean isLandscape() {
+    boolean isLandscape() {
         return getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
     }
 
     /** Checkable rows for the run-all dialog; state lives in the caller's array. */
-    private final class BatchRowAdapter extends RecyclerView.Adapter<BatchRowAdapter.VH> {
+    final class BatchRowAdapter extends RecyclerView.Adapter<BatchRowAdapter.VH> {
         private final List<OrganizerRule> source;
         private final boolean[] checked;
         Runnable onSelectionChanged;
@@ -457,7 +342,7 @@ public final class OrganizerActivity extends BaseActivity {
         };
     }
 
-    private OrganizerBatchDialog activeBatchDialog;
+    OrganizerBatchDialog activeBatchDialog;
 
     private static final int MAX_CHIPS = 6;
 
