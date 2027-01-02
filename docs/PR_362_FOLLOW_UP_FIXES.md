@@ -422,6 +422,13 @@ The screenshot fixture now sets touch mode and restores the previous mode afterw
 The Open With fixture now waits for popup detachment and dialog focus before sending Back.
 All original color, preference, and Back-dismissal assertions remain.
 The second full API 36 run retains its original APK and failure evidence.
+PR #407 merged the input fixture repairs at `95698b449` after CI run `53229625633` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+A later 35-method replay passed 34 methods and skipped SMB because its fixture argument was absent.
+The ordered network and OCR replay then passed all twenty methods with the SMB fixture argument.
+The replay covers real SMB file operations and the classes immediately before the earlier OCR failure.
+The latest full API 36 run uses merged commit `95698b449` and the provisioned prerequisites.
+Its protocol and runner logs remain separate from the earlier full-run evidence.
 
 ## 3. Repair order
 
@@ -740,3 +747,20 @@ Complete each repair with these steps:
 10. Keep failed, skipped, unavailable, and crashed outcomes separate.
 
 Do not mark complete application acceptance until the intended device matrix passes with its prerequisites.
+
+
+### Later complete run and Logcat fixture isolation
+
+The second API 36 full run completed 1,207 methods in 10,623.488 seconds.
+It recorded 1,190 passes, five failures, and twelve assumption skips.
+The parser returned one with complete protocol records and no process crash.
+The run predates the metadata and input fixture repairs from PRs #406 and #407.
+The latest merged full run passed metadata, Open With, all settings methods, OCR capture, and translation keyboard behavior.
+That run remains active and retains three Logcat dialog failures.
+Historical crash capture produced existing crash entries and notification overlays during dialog taps.
+The Logcat dialog fixture now disables automatic crash collection and clears its isolated crash list before launch.
+It restores the crash preferences and detector configuration after cleanup.
+The change retains real taps, seeded crash dialogs, clipboard checks, and preference assertions.
+The repaired class passed four methods on API 31.
+Ordered Logcat dialog and page replays passed six methods on API 31 and six methods on API 36.
+These selected passes do not replace the active full-run failures.

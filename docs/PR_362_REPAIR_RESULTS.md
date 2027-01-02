@@ -1318,3 +1318,105 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_REPAIR_RESULTS.md docs/PR_362_FOLLOW_UP_FIXES.md
 git diff --check
 ```
+
+
+## Merged input fixtures and remaining-class replay
+
+PR #407 merged at `95698b449` after CI run `53229625633` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr407-post-merge-compliance.log`.
+
+The remaining-class replay completed 35 methods in 802.424 seconds.
+It passed 34 methods and skipped SMB because the command omitted its fixture argument.
+The parser returned zero with complete records and no failures.
+The replay passed OCR capture, translation keyboard behavior, reader folder selection, native writeback, image controls, and web feedback.
+The selected passes do not replace the earlier full-run failures.
+Log: `build/pr362-main-remaining-replay.log`.
+
+The ordered network and OCR replay passed all twenty methods in 200.215 seconds.
+Its command includes `networkSmbPort 1446` and the classes immediately before the earlier OCR failure.
+The parser returned zero with complete records, no failures, and no skips.
+The replay verifies real SMB file operations, FTP, WebDAV, mDNS discovery, and repeated screen capture.
+Log: `build/pr362-ordered-ocr-network.log`.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain --no-problems-report
+adb -s emulator-5558 reverse tcp:1446 tcp:1446
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrCaptureTest,io.github.abdurazaaqmohammed.feature.translation.TranslationExportImeInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibrarySafPickerInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReWritebackInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerComicModeInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewDialogsInstrumentedTest,io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.utils.NetworkRegressionTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-main-remaining-replay.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 -e class io.github.abdurazaaqmohammed.utils.NetworkRegressionTest,io.github.abdurazaaqmohammed.feature.system.ToolShortcutFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.system.ToolShortcutsFeedbackInstrumentedTest,io.github.abdurazaaqmohammed.feature.system.ToolsHubDialogInstrumentedTest,io.github.abdurazaaqmohammed.feature.system.appops.AppOpsLayoutF6InstrumentedTest,io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrCaptureTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-ordered-ocr-network.log 2>&1'
+```
+
+The latest full API 36 run uses source `95698b449` on `emulator-5558`.
+The device uses 4 KiB pages, a 1080 by 2400 display, and density 420.
+Both sample packages, the disposable public volume, and pinned OCR models exist before the run.
+Wi-Fi resolves GitHub, the virtual keyboard setting equals one, and the Samba reverse maps port 1446.
+Identity: `build/pr362-merged407-full-identity.json`.
+The app APK SHA-256 equals `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4`.
+The test APK SHA-256 equals `ff1b212db0ab72fbe5f505d5d29dad403c10ad2e53e25e92e6177adf2fce6f40`.
+The full run remains active and does not yet establish acceptance.
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-merged407-full.log 2>&1'
+```
+
+The full host command returned zero with 4,326 tests, zero failures, zero errors, and twelve skips.
+The XML reports contain 574 test classes.
+Log: `build/pr362-merged407-host-full.log`.
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --console=plain --no-problems-report
+```
+
+
+## Complete second API 36 run and Logcat fixture isolation
+
+The second API 36 full run completed 1,207 methods in 10,623.488 seconds.
+Its complete protocol records contain 1,190 passes, five failures, and twelve assumption skips.
+The parser returned one because five tests failed.
+The process did not crash.
+Log: `build/pr362-api36-repaired-full-final.log`.
+Report: `build/pr362-api36-repaired-full-final-result.json`.
+Its test APK predates the metadata and input fixture repairs from PRs #406 and #407.
+Its remaining failures concern OCR startup, translation keyboard visibility, and native-library network access.
+Preserve those failures separately from later replays.
+
+The latest full run uses `95698b449` and remains active.
+It passed metadata, Open With, all settings methods, OCR capture, and translation keyboard behavior.
+It exposed three Logcat dialog failures.
+Two targeted taps reached the system notification shade instead of the application window.
+System logs show notification overlays during the rejected taps.
+The screenshot also shows three existing crash entries before the test seeds its own crash.
+Log: `build/pr362-logcat-dialog-failure-system.log`.
+Image: `build/pr362-logcat-failed-images/light-default.png`.
+
+The Logcat dialog fixture now disables automatic crash collection through existing preferences before starting its owned capture.
+It clears the isolated process crash list before launch.
+It restores the saved preferences and reapplies the detector configuration after cleanup.
+The test retains real input injection, exact checkbox values, seeded crash dialogs, clipboard contents, and cancellation assertions.
+The class passed all four methods on API 31 in 144.891 seconds.
+The ordered dialog and page group passed all six methods on API 31 in 175.308 seconds.
+The same ordered group passed all six methods on API 36 in 149.807 seconds.
+Each parser returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-logcat-isolation-api31.log`, `build/pr362-logcat-ordered-api31.log`, and `build/pr362-logcat-ordered-api36.log`.
+The build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-logcat-isolation-build.log`.
+The UI audit returned zero with zero violations across one Java file.
+Design review: reuse public capture preferences and existing cleanup without changing production behavior or dependencies.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 install -r app/build/outputs/apk/lite/debug/app-lite-debug.apk
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell appops set io.github.abdurazaaqmohammed.MPManager.editorregression MANAGE_EXTERNAL_STORAGE allow
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-logcat-isolation-api31.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-logcat-ordered-api31.log 2>&1'
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.LogcatDialogsInstrumentedTest,io.github.abdurazaaqmohammed.feature.system.LogcatPageInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-logcat-ordered-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/system/LogcatDialogsInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```
