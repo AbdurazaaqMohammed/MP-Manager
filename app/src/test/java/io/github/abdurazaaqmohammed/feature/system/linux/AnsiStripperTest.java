@@ -26,7 +26,31 @@ public class AnsiStripperTest {
         assertEquals(together.render(100), split.render(100));
     }
 
+    @Test public void cursorUpRedrawsMultiLineProgressFrameInPlace() {
+        AnsiStripper stripper = new AnsiStripper();
+        TerminalTranscript transcript = new TerminalTranscript();
+        String frames = "\u001b[?25l"
+                + "\r\u001b[2Kfirst top\nfirst bottom"
+                + "\r\u001b[2K\u001b[1A\u001b[2Ksecond top\nsecond bottom"
+                + "\r\u001b[2K\u001b[1A\u001b[2Klast top\nlast bottom\n"
+                + "\u001b[?25h";
+        consume(transcript, stripper.feed(frames));
+        assertEquals("last top\nlast bottom\n", transcript.render(100));
+        assertEquals(2, transcript.lines.size());
+    }
+
+    @Test public void cursorUpForcesFullFrame() {
+        TerminalTranscript transcript = new TerminalTranscript();
+        consume(transcript, "old\n");
+        transcript.render(100);
+        transcript.markFrame();
+        consume(transcript, "\uE002new\n");
+        assertNull(transcript.renderDelta(100));
+        assertEquals("new\n", transcript.render(100));
+    }
+
     private static void consume(TerminalTranscript transcript, String text) {
-        transcript.consume(text, AnsiStripper.CLEAR_TO_END, AnsiStripper.CLEAR_SCREEN);
+        transcript.consume(text, AnsiStripper.CLEAR_TO_END, AnsiStripper.CLEAR_SCREEN,
+                AnsiStripper.CURSOR_UP);
     }
 }

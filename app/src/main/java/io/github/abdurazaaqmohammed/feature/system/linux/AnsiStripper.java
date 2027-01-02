@@ -3,11 +3,12 @@ package io.github.abdurazaaqmohammed.feature.system.linux;
 /**
  * Removes what a program writes for a terminal that can move a cursor, because a TextView cannot.
  *
- * <p>Colours, cursor moves, line erases, window titles and the like are dropped; the text they
- * decorate is kept. Only the two control characters a plain text view can honour are passed on:
- * {@code \r}, which redraws the line it is on, and {@code \b}, which is applied here to the text
- * this stream produced. A real terminal would also need the screen to be addressed, which is why
- * full-screen programs are out of scope: their output is readable, their layout is not.
+ * <p>Colours, window titles and the like are dropped; the text they decorate is kept. A plain
+ * text view can honour a few controls, so they are passed on as markers. {@code \r} redraws the
+ * line it is on, and {@code \b} is applied here to the text this stream produced. ESC [ A
+ * moves the cursor up one row so a progress bar can redraw a multi-line frame in place. A real
+ * terminal would also need the screen to be addressed; full-screen programs are therefore out
+ * of scope: their output is readable, their layout is not.
  *
  * <p>One instance follows one stream. It keeps the state of a sequence that was cut in two by a
  * read, so no escape sequence ever ends up on screen because it straddled a buffer boundary.
@@ -30,9 +31,15 @@ public final class AnsiStripper {
     /** Stands for "erase the whole screen", which is what ESC [ 2 J and ESC [ 3 J mean. */
     public static final char CLEAR_SCREEN = '\uE001';
 
+    /**
+     * Stands for "move the cursor up one row", which is what ESC [ A means. A progress bar that
+     * is too wide for one line redraws its frame with it; without it every frame adds rows.
+     */
+    public static final char CURSOR_UP = '\uE002';
+
     /** Neither a NUL byte nor a marker is text that a program meant to show. */
     private static boolean isMarker(char c) {
-        return c == 0 || c == CLEAR_TO_END || c == CLEAR_SCREEN;
+        return c == 0 || c == CLEAR_TO_END || c == CLEAR_SCREEN || c == CURSOR_UP;
     }
 
     /** Nothing special is being read. */
@@ -121,6 +128,10 @@ public final class AnsiStripper {
                                 // clear(1) and a full screen redraw both start from a blank screen.
                                 out.append(CLEAR_SCREEN);
                             }
+                        } else if (c == 'A') {
+                            for (int n = cursorUpCount(parameters); n > 0; n--) {
+                                out.append(CURSOR_UP);
+                            }
                         }
                         state = TEXT;
                     } else if (csi.length() < 16) {
@@ -143,5 +154,18 @@ public final class AnsiStripper {
             }
         }
         return out.toString();
+    }
+
+    /** ESC [ A and ESC [ 1 A move up one row; a larger plain number moves that many rows. */
+    private static int cursorUpCount(String parameters) {
+        if (parameters.isEmpty() || parameters.equals("0")) return 1;
+        int count = 0;
+        for (int i = 0; i < parameters.length(); i++) {
+            char c = parameters.charAt(i);
+            if (c < '0' || c > '9') return 1;
+            count = count * 10 + (c - '0');
+            if (count > 64) return 64;
+        }
+        return count == 0 ? 1 : count;
     }
 }

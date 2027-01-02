@@ -46,6 +46,15 @@ public class TerminalTranscript {
      * {@code clearScreen} erases everything; a NUL character turns the screen clear off.
      */
     public void consume(CharSequence text, char clearToEnd, char clearScreen) {
+        consume(text, clearToEnd, clearScreen, Character.MIN_VALUE);
+    }
+
+    /**
+     * Consumes what a terminal wrote. {@code clearToEnd} erases the rest of the line,
+     * {@code clearScreen} erases everything, and {@code cursorUp} moves the cursor one row up so
+     * a multi-line frame can be drawn again in place. A NUL character turns the screen clear off.
+     */
+    public void consume(CharSequence text, char clearToEnd, char clearScreen, char cursorUp) {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c == '\r') {
@@ -72,6 +81,15 @@ public class TerminalTranscript {
                 cursorCol = 0;
                 viewFrom = 0;
                 sentFrom = -1;
+            } else if (cursorUp != Character.MIN_VALUE && c == cursorUp) {
+                // Step back onto the previous row so the next frame overwrites it.
+                if (cursor == 0 && currentLine.length() == 0 && !lines.isEmpty()) {
+                    currentLine.append(lines.removeLast());
+                    cursor = 0;
+                    cursorCol = 0;
+                    // A row left the committed list, so no delta can describe the screen now.
+                    sentFrom = -1;
+                }
             } else if (c == '\t') {
                 // Stop on the next tab stop of the row that the terminal shows.
                 int spaces = TAB_WIDTH - cursorCol % TAB_WIDTH;

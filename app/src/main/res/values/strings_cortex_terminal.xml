@@ -24,4 +24,22 @@
     <string name="cortex_term_cursor_forward">Move cursor forward</string>
     <string name="cortex_term_history_previous">Previous command</string>
     <string name="cortex_term_history_next">Next command</string>
+    <!-- Backup and restore of the whole Cortex environment. -->
+    <string name="cortex_term_menu_backup">Backup environment</string>
+    <string name="cortex_term_menu_restore">Restore backup</string>
+    <string name="cortex_term_backup_confirm">The whole Cortex environment — installed packages, files, command history and settings — will be archived into one .tar.gz file you pick a location for. The terminal session is closed while the backup runs.</string>
+    <string name="cortex_term_restore_confirm">Restoring replaces the current Cortex environment, including everything installed in it, with the contents of the backup. Continue?</string>
+    <string name="cortex_term_backup_busy">A backup or restore is already running</string>
+    <string name="cortex_term_backup_starting">Backing up</string>
+    <string name="cortex_term_backup_running">Backing up: %1$d%%</string>
+    <string name="cortex_term_backup_progress">Backing up: %1$d MB</string>
+    <string name="cortex_term_restore_starting">Restoring</string>
+    <string name="cortex_term_restore_percent">Restoring: %1$d%%</string>
+    <string name="cortex_term_restore_running">Restoring: %1$d MB</string>
+    <string name="cortex_term_swapping">Swapping in the restored environment</string>
+    <string name="cortex_term_backup_done">Backup finished</string>
+    <string name="cortex_term_restore_done">Restore finished</string>
+    <string name="cortex_term_backup_failed">Backup failed: %1$s</string>
+    <string name="cortex_term_restore_failed">Restore failed: %1$s</string>
+    <string name="cortex_term_import">Import a backup</string>
 </resources>

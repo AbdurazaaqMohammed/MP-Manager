@@ -196,6 +196,18 @@ final class CortexTerminalStore {
         notifyActive();
     }
 
+    /** Closes the live session without reopening it; used while a backup or restore runs. */
+    void shutdownSession() {
+        queuedWrites.invalidate();
+        ++generation;
+        final CortexPtySession old = terminal.pty;
+        terminal.pty = null;
+        terminal.opening = false;
+        terminal.queuedInput.setLength(0);
+        if (old != null) AppExecutors.io().execute(old::close);
+        notifyActive();
+    }
+
     void appendText(String text) { append(text); }
     @Nullable String recall(int delta) { return history.recall(delta); }
     String render(int viewLines) { return terminal.render(viewLines); }
@@ -296,7 +308,8 @@ final class CortexTerminalStore {
     }
 
     private void consume() {
-        terminal.consume(terminal.pending, AnsiStripper.CLEAR_TO_END, AnsiStripper.CLEAR_SCREEN);
+        terminal.consume(terminal.pending, AnsiStripper.CLEAR_TO_END, AnsiStripper.CLEAR_SCREEN,
+                AnsiStripper.CURSOR_UP);
         terminal.pending.setLength(0);
     }
 
