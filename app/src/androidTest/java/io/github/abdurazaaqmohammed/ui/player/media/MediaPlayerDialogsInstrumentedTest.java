@@ -159,6 +159,8 @@ public class MediaPlayerDialogsInstrumentedTest {
         pollUntil(() -> manager.getSkipDuration() == 10000, "Skip duration persisted 10s");
 
         // Settings -> subtitles -> subtitle settings -> delay row -> +100ms.
+        pollUntil(() -> !host.findViewById(R.id.btnSettings).isShown(),
+                "Playback controls hide after inactivity");
         openPlayerSettings();
         View settings = dialogByTitle(host.getString(R.string.player_settings));
         clickListItem(settings, 2);
@@ -221,6 +223,19 @@ public class MediaPlayerDialogsInstrumentedTest {
     }
 
     private View pollSettingsButton() throws Exception {
+        android.graphics.Rect videoBounds = new android.graphics.Rect();
+        instrumentation.runOnMainSync(() -> {
+            View button = host.findViewById(R.id.btnSettings);
+            View video = host.findViewById(R.id.videoContainer);
+            if (button != null && !button.isShown() && video != null) {
+                video.getGlobalVisibleRect(videoBounds);
+            }
+        });
+        if (!videoBounds.isEmpty()) {
+            assertTrue("Tap restores playback controls",
+                    androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
+                            .click(videoBounds.centerX(), videoBounds.centerY()));
+        }
         pollUntil(() -> {
             View button = host.findViewById(R.id.btnSettings);
             return button != null && button.isShown();

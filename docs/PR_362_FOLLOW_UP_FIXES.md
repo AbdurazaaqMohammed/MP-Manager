@@ -370,10 +370,45 @@ A separate ordered AAPT2 replay exposed an inherited file-stream lock during glo
 The runner now flushes command output only; the native regression test checks both output streams.
 The repaired group completed twenty-three methods: twenty-two passed and one skipped by assumption.
 Both full runs retain their original APKs and failure records.
+The translation feedback fixture now isolates its hint preference and waits for the parsed model.
+Its API 31 signing and translation group passed nine tests.
+The earlier ordered feedback failure remains open pending verification.
+PR #400 merged the translation setup repair at `7dba45b3c` after CI passed.
+The broader API 31 and API 36 replays each passed all fifty-two tests with complete protocol records.
+The API 31 plugin replay passed seven tests after sample installation.
+Neither focused result replaces the active full-suite results.
 The API 36 framework and network replay passed fourteen tests with Samba and working Wi-Fi.
 That replay includes SMB file operations and mDNS discovery.
 Remaining acceptance includes ARM execution and the complete ordered device matrix.
 The API 37 storage replay passed both tests after a disposable virtual volume became available.
+PR #401 merged the media control fixture repair at `570c383a3` after CI passed.
+The earlier API 36 full run completed 1,207 methods with thirteen failures and ten assumption skips.
+The latest selected replay passed thirty-three methods and skipped one by assumption.
+It covers the owning classes for all thirteen failures.
+A new complete API 36 run includes the merged repairs and sample packages.
+Keep the full-run failures, selected passes, and active run separate.
+The new full run exposed a boot fixture loss during CPIO creation.
+The fixture now uses private file storage; the ordered API 36 boot group passed six tests.
+The active full run retains its original APK and boot failure.
+PR #403 merged the boot fixture repair at `1ddbe92da` after CI passed.
+The earlier API 37 run completed 1,207 methods: 883 passed, 312 failed, and twelve skipped by assumption.
+That run retained its earlier source, Ukrainian locale leak, and missing prerequisites.
+The Black settings body failed again in the active API 36 full run.
+A diagnostic selected replay passed 207 methods and skipped four by assumption.
+Its method order matches the first 211 full-run methods exactly.
+Eight separate rendered-chrome repetitions passed, but the full-run failure remains unresolved.
+Keep these selected passes separate from complete acceptance.
+PR #404 merged the settings diagnostics and completed API 37 evidence at `cc710697f` after CI passed.
+The spare full-discovery run passed all four settings methods.
+It later exposed independent MuPDF and stale-root-preference fixture defects.
+The MuPDF fixture now checks its own pack without requiring DjVu.
+The root fixture now confirms unavailability through a completed negative probe.
+The ordered settings, privilege-channel, and MuPDF group passed all ten methods on API 36.
+The main complete run retains its original APK and repeated gray-body failure.
+PR #405 merged the independent runtime fixtures at `b73b6b87b` after CI passed.
+The later API 36 full run exposed another metadata fixture loss beneath application cache.
+The metadata fixture now uses private files and retains its existing cleanup.
+All five metadata methods passed on API 24; ordered API 36 verification remains open.
 
 ## 3. Repair order
 
