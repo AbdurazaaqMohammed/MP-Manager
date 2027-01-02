@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 
 /**
@@ -91,7 +92,13 @@ public class PrivilegeChannelsInstrumentedTest {
                 } else {
                     e.remove("working_mode");
                 }
+                if (preferencesBefore.containsKey("su_command")) {
+                    e.putString("su_command", (String) preferencesBefore.get("su_command"));
+                } else {
+                    e.remove("su_command");
+                }
                 e.commit();
+                PrivilegeManager.Root.refreshRootCache(context);
             });
         }
     }
@@ -288,8 +295,13 @@ public class PrivilegeChannelsInstrumentedTest {
         // (covered by the switch-on tests above). Probe first, then seed
         // the stale prefs, so opening the settings page renders against a
         // confirmed-unusable environment.
-        boolean suWorks = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
-                .Root.isRootAvailable(context);
+        // Use a completed negative probe instead of treating an unknown result as unavailable.
+        instrumentation.runOnMainSync(() -> {
+            assertTrue(prefs().edit().putString("su_command", "/system/bin/false").commit());
+            PrivilegeManager.Root.refreshRootCache(context);
+        });
+        assertEquals(Boolean.FALSE, PrivilegeManager.Root.probeRootAvailable(context));
+        boolean suWorks = false;
         boolean dhizukuInstalled = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
                 .Dhizuku.isAvailable(context);
         boolean shizukuRunning = io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager
@@ -313,6 +325,8 @@ public class PrivilegeChannelsInstrumentedTest {
                     View.VISIBLE, rootPageView(R.id.groupRootChannel).getVisibility());
             assertEquals("Stale root pref NOT written off by the render",
                     Boolean.TRUE, prefs().getBoolean("root_channel_enabled", false));
+            waitUntil(() -> textOf(R.id.rootStatusTv)
+                    .contains(context.getString(R.string.channel_unavailable)));
             assertTrue("Stale root pref: status shows unavailable",
                     textOf(R.id.rootStatusTv).contains(context.getString(R.string.channel_unavailable)));
         }

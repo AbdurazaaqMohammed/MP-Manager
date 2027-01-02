@@ -1194,3 +1194,50 @@ python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdur
 python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_REPAIR_RESULTS.md docs/PR_362_FOLLOW_UP_FIXES.md
 git diff --check
 ```
+
+
+## Runtime fixture independence
+
+PR #404 merged the settings diagnostics at `cc710697f` after CI run `53217611306` passed.
+The post-merge compliance command returned zero with six passing tests.
+Log: `build/pr404-post-merge-compliance.log`.
+The spare full-discovery run stopped deliberately after collecting settings diagnostics.
+Its preserved snapshot contains 345 complete methods: 339 passes, two failures, and four assumption skips.
+The parser returned one because the run lacks terminal completion.
+Log: `build/pr362-settings-diag-stopped.log`.
+Keep this partial run separate from complete suite evidence.
+
+The spare run exposed an obsolete MuPDF assertion about the independent DjVu pack.
+The MuPDF test now checks its own installation, PDF text extraction, and outline result.
+It no longer requires an unrelated DjVu installation.
+The repaired method passed on API 36 in 12.309 seconds.
+Log: `build/pr362-mupdf-fixture-api36.log`.
+
+The stale-root-preference fixture previously treated an unknown root probe as confirmed unavailability.
+A timeout or launch exception leaves the root cache unknown by design.
+The fixture now configures `/system/bin/false` and confirms a completed negative probe through PrivilegeManager.
+It restores the previous command preference and clears the root cache afterward.
+It waits for the unavailable status before checking that status.
+The existing preference, enabled-switch, expanded-group, and rollback assertions remain.
+All five privilege-channel methods passed in 27.767 seconds.
+Log: `build/pr362-privilege-fixture-api36.log`.
+
+The ordered settings, privilege-channel, and MuPDF group passed all ten methods in 108.085 seconds.
+The parser confirmed complete records without failures or skips and returned zero.
+Log: `build/pr362-runtime-fixtures-ordered-api36.log`.
+The test APK and host gate command returned zero with forty-four cached passing tests.
+Log: `build/pr362-runtime-fixtures-build.log`.
+The UI audit returned zero with zero violations across two Java files.
+Design review: use public privilege APIs and independent pack contracts without adding dependencies or production behavior.
+The main full run retains its original APK and failure evidence.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5556 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.reader.MupdfPackDeviceTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-mupdf-fixture-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.PrivilegeChannelsInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-privilege-fixture-api36.log 2>&1'
+adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.MainSettingsThemeInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.PrivilegeChannelsInstrumentedTest,io.github.abdurazaaqmohammed.feature.reader.MupdfPackDeviceTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-runtime-fixtures-ordered-api36.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/PrivilegeChannelsInstrumentedTest.java app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/reader/MupdfPackDeviceTest.java
+```
