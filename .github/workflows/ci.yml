@@ -82,8 +82,5 @@ jobs:
           gcc -pthread -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" app/src/test/c-aapt2/flush_output_test.c -ldl -o /tmp/aapt2-flush-test
           /tmp/aapt2-flush-test
 
-      - name: Enforce Java line-count ratchet
-        run: ./gradlew :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --no-build-cache --console=plain
-
       - name: Run Unit Tests
         run: ./gradlew test
