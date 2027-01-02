@@ -190,6 +190,26 @@ def open_folder(name):
     need(find(f"marker-{name}\\.txt|files") is not None, f"{name}: package content")
 
 
+def reconnect():
+    """Wireless debugging goes off, then on again with a new port."""
+    sh("settings put global adb_wifi_enabled 0")
+    sh(f"am force-stop {PKG}")
+    launch()
+    dismiss_startup()
+    need(wait_tap("Android", 5), "off: tap Android")
+    need(wait_tap("data", 5), "off: tap data")
+    time.sleep(6)
+    shot("off")
+    need(find("Wireless debugging access") is not None, "off: the window explains")
+    sh("settings put global adb_wifi_enabled 1")
+    time.sleep(4)
+    wait_tap("Allow", 3)
+    need(wait_tap("Retry", 5), "on again: tap Retry")
+    time.sleep(20)
+    shot("on-again")
+    need(find(re.escape(MARK)) is not None, "on again: data is listed")
+
+
 def main():
     adb("wait-for-device")
     print("API", sh("getprop ro.build.version.sdk"))
@@ -233,6 +253,7 @@ def main():
 
     open_folder("data")
     open_folder("obb")
+    reconnect()
     print("PASS")
 
 
