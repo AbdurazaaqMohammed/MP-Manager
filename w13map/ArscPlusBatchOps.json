@@ -1,0 +1,71 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusBatchOps.java",
+ "lines": 168,
+ "members": [
+  {
+   "name": "ArscPlusBatchOps",
+   "mods": "",
+   "type": "private",
+   "start": 33,
+   "end": 34,
+   "doc": ""
+  },
+  {
+   "name": "enterBatchMode",
+   "mods": "public",
+   "type": "static void",
+   "start": 36,
+   "end": 43,
+   "doc": ""
+  },
+  {
+   "name": "exitBatchMode",
+   "mods": "public",
+   "type": "static void",
+   "start": 45,
+   "end": 48,
+   "doc": ""
+  },
+  {
+   "name": "updateBatchLabel",
+   "mods": "public",
+   "type": "static void",
+   "start": 50,
+   "end": 52,
+   "doc": ""
+  },
+  {
+   "name": "collectBatchEntries",
+   "mods": "public",
+   "type": "static List<ResourceEntry>",
+   "start": 54,
+   "end": 78,
+   "doc": ""
+  },
+  {
+   "name": "onBatchGo",
+   "mods": "public",
+   "type": "static void",
+   "start": 80,
+   "end": 119,
+   "doc": ""
+  },
+  {
+   "name": "exportEntriesNow",
+   "mods": "public",
+   "type": "static void",
+   "start": 121,
+   "end": 137,
+   "doc": ""
+  },
+  {
+   "name": "promptBatchExportName",
+   "mods": "public",
+   "type": "static void",
+   "start": 139,
+   "end": 167,
+   "doc": ""
+  }
+ ],
+ "sha": "32f885a856a7"
+}

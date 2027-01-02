@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusTypeOps.java",
+ "lines": 32,
+ "members": [
+  {
+   "name": "ArscPlusTypeOps",
+   "mods": "",
+   "type": "private",
+   "start": 10,
+   "end": 11,
+   "doc": ""
+  },
+  {
+   "name": "confirmDeleteType",
+   "mods": "public",
+   "type": "static void",
+   "start": 13,
+   "end": 31,
+   "doc": ""
+  }
+ ],
+ "sha": "e84b04310cfc"
+}

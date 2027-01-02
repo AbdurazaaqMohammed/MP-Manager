@@ -1,0 +1,31 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusQueryOps.java",
+ "lines": 56,
+ "members": [
+  {
+   "name": "ArscPlusQueryOps",
+   "mods": "",
+   "type": "private",
+   "start": 15,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "runSearch",
+   "mods": "public",
+   "type": "static void",
+   "start": 18,
+   "end": 44,
+   "doc": ""
+  },
+  {
+   "name": "querierStringSearch",
+   "mods": "public",
+   "type": "static void",
+   "start": 46,
+   "end": 55,
+   "doc": ""
+  }
+ ],
+ "sha": "f076e61cf6e6"
+}

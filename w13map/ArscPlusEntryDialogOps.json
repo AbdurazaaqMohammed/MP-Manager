@@ -1,0 +1,79 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusEntryDialogOps.java",
+ "lines": 296,
+ "members": [
+  {
+   "name": "showEditDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 38,
+   "end": 116,
+   "doc": ""
+  },
+  {
+   "name": "describeValue",
+   "mods": "public",
+   "type": "static String",
+   "start": 118,
+   "end": 126,
+   "doc": ""
+  },
+  {
+   "name": "showTranslateDialog",
+   "mods": "public",
+   "type": "static void",
+   "start": 128,
+   "end": 170,
+   "doc": ""
+  },
+  {
+   "name": "showFolderMenu",
+   "mods": "public",
+   "type": "static void",
+   "start": 172,
+   "end": 206,
+   "doc": ""
+  },
+  {
+   "name": "showConfigMenu",
+   "mods": "public",
+   "type": "static void",
+   "start": 208,
+   "end": 234,
+   "doc": ""
+  },
+  {
+   "name": "onConfigMutated",
+   "mods": "public",
+   "type": "static void",
+   "start": 236,
+   "end": 241,
+   "doc": ""
+  },
+  {
+   "name": "openTypeInfo",
+   "mods": "public",
+   "type": "static void",
+   "start": 243,
+   "end": 247,
+   "doc": ""
+  },
+  {
+   "name": "openTextPage",
+   "mods": "public",
+   "type": "static void",
+   "start": 249,
+   "end": 259,
+   "doc": ""
+  },
+  {
+   "name": "promptAddEntry",
+   "mods": "public",
+   "type": "static void",
+   "start": 261,
+   "end": 295,
+   "doc": ""
+  }
+ ],
+ "sha": "aeb66065d7f0"
+}

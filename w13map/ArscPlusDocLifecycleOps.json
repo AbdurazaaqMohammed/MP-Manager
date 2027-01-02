@@ -1,0 +1,103 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusDocLifecycleOps.java",
+ "lines": 239,
+ "members": [
+  {
+   "name": "loadAsync",
+   "mods": "public",
+   "type": "static void",
+   "start": 30,
+   "end": 56,
+   "doc": ""
+  },
+  {
+   "name": "rebuildTree",
+   "mods": "public",
+   "type": "static void",
+   "start": 58,
+   "end": 65,
+   "doc": ""
+  },
+  {
+   "name": "markDirty",
+   "mods": "public",
+   "type": "static void",
+   "start": 67,
+   "end": 71,
+   "doc": ""
+  },
+  {
+   "name": "saveNow",
+   "mods": "public",
+   "type": "static void",
+   "start": 73,
+   "end": 75,
+   "doc": ""
+  },
+  {
+   "name": "saveNow",
+   "mods": "public",
+   "type": "static void",
+   "start": 77,
+   "end": 103,
+   "doc": ""
+  },
+  {
+   "name": "finishWithApkResult",
+   "mods": "public",
+   "type": "static void",
+   "start": 105,
+   "end": 141,
+   "doc": ""
+  },
+  {
+   "name": "showMainMenu",
+   "mods": "public",
+   "type": "static void",
+   "start": 143,
+   "end": 191,
+   "doc": ""
+  },
+  {
+   "name": "backupNow",
+   "mods": "public",
+   "type": "static void",
+   "start": 193,
+   "end": 203,
+   "doc": ""
+  },
+  {
+   "name": "confirmExit",
+   "mods": "public",
+   "type": "static void",
+   "start": 205,
+   "end": 207,
+   "doc": ""
+  },
+  {
+   "name": "confirmExit",
+   "mods": "public",
+   "type": "static void",
+   "start": 209,
+   "end": 224,
+   "doc": ""
+  },
+  {
+   "name": "promptDoublePressExit",
+   "mods": "public",
+   "type": "static void",
+   "start": 226,
+   "end": 234,
+   "doc": ""
+  },
+  {
+   "name": "minimizeThis",
+   "mods": "public",
+   "type": "static void",
+   "start": 236,
+   "end": 238,
+   "doc": ""
+  }
+ ],
+ "sha": "c336baabda21"
+}

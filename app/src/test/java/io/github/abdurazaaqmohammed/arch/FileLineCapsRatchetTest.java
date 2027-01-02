@@ -214,7 +214,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/re/apk/ArscCompareEngine.java", 1010);
         FROZEN_CAPS.put("io/github/abdu/re/apk/ArscData.java", 1933);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/ArscEditorActivity.java", 1047);
-        FROZEN_CAPS.put("io/github/abdu/ui/apk/ArscEditorPlusActivity.java", 2252);
         FROZEN_CAPS.put("io/github/abdu/re/apk/deepopt/DeepOptimizer.java", 829);
         FROZEN_CAPS.put("io/github/abdu/ui/apk/frida/FridaModuleDialog.java", 682);
         FROZEN_CAPS.put("io/github/abdu/domain/privacy/PrivacyBytecodeEngine.java", 1195);

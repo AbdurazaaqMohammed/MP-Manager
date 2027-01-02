@@ -1,0 +1,23 @@
+{
+ "file": "mp-ui/src/main/java/io/github/abdu/ui/apk/ArscPlusLifecycleOps.java",
+ "lines": 78,
+ "members": [
+  {
+   "name": "ArscPlusLifecycleOps",
+   "mods": "",
+   "type": "private",
+   "start": 15,
+   "end": 16,
+   "doc": ""
+  },
+  {
+   "name": "onCreate",
+   "mods": "public",
+   "type": "static void",
+   "start": 18,
+   "end": 77,
+   "doc": ""
+  }
+ ],
+ "sha": "4ab0a0d4982a"
+}
