@@ -5,6 +5,43 @@ Branch: `fix/pr362-follow-up-repairs`.
 Date: 2027-01-01.
 Status: verification continues.
 
+## Reader download cache lifecycle repair
+
+MainActivity cleanup removed the reader download directory during finish and recreation.
+The existing lifecycle test now checks a reader download sentinel alongside the other download sentinels.
+Both baseline methods failed because cleanup removed the reader sentinel.
+Log: `build/pr362-reader-cache-baseline-api36.log`.
+The baseline parser returned one with two complete failures and no process crash.
+
+The cleanup now preserves `reader-packs` alongside the existing download directories.
+The repaired lifecycle and fresh DjVu consent group passed three methods in 54.626 seconds.
+Log: `build/pr362-reader-cache-fixed-ordered-api36.log`.
+The parser returned zero with complete records, no failures, and no skips.
+That APK included temporary reader error logging, which the final source removes.
+The original full-run DjVu download failure remains unexplained.
+
+The final APK passed both lifecycle methods, but its DjVu consent method failed after 180 seconds.
+Log: `build/pr362-reader-cache-final-ordered-api36.log`.
+The parser returned one with three complete records, one failure, and no process crash.
+This result confirms the cleanup repair but does not resolve intermittent DjVu provisioning.
+
+The final APK build and host gates returned zero with forty-four passing tests.
+Log: `build/pr362-reader-cache-final-build.log`.
+The UI audit returned zero with zero violations across two Java files.
+Design review: extend the existing cleanup exclusion and lifecycle test without adding dependencies or public APIs.
+The repair preserves preference keys, storage formats, callbacks, and existing cache cleanup behavior elsewhere.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 install -r app/build/outputs/apk/lite/debug/app-lite-debug.apk
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+python build/pr362-focused.py emulator-5558 io.github.abdurazaaqmohammed.ui.main.PackDownloadCacheLifecycleInstrumentedTest,io.github.abdurazaaqmohammed.ui.reader.book.UnifiedDjvuInstrumentedTest build/pr362-reader-cache-final-ordered-api36
+python tools/check-ui-system.py --files app/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainActivity.java app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/main/PackDownloadCacheLifecycleInstrumentedTest.java
+git diff --check
+```
+
 ## MuPDF fixture storage repair
 
 PR #420 merged at `6b5d0d5b9` after CI run `53285515660` passed.
