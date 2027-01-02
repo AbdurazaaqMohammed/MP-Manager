@@ -659,6 +659,13 @@ The API 36 payload feedback and MuPDF group passed all three methods.
 The earlier AAPT2 download failure remains unexplained.
 Complete application acceptance remains open.
 
+The PR #421 full run reproduced the Black settings pixel failure at `#1F1F1F`.
+A controlled focused ScrollView produced the same pixel.
+The touch-mode setter left the focused window in non-touch mode during that diagnostic.
+A real toolbar touch cleared the focus highlight and restored the black pixel.
+The fixture now sends that touch before capture and retains the exact pixel assertion.
+The repaired API 31 settings class passed four methods.
+
 
 ## 3. Repair order
 
