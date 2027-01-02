@@ -42,7 +42,7 @@ public final class GraphLegendView extends View {
     private final String manyLabel;
     private final String oneLabel;
     private final String inferredLabel;
-    private final int itemGapPx;
+    private final float itemGapPx;
 
     public GraphLegendView(Context context) {
         this(context, null);
