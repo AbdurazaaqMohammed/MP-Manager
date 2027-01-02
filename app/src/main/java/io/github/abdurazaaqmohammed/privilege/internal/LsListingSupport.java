@@ -47,7 +47,9 @@ final class LsListingSupport {
         String cleanArg = ShellQuote.escapeShellArg(clean);
         String targetArg = ShellQuote.escapeShellArg(listTarget);
         return "test -d " + cleanArg + " || exit 4; "
-                + "__mp_ls=$(LC_ALL=C ls -la -- " + targetArg + ") || exit 1; "
+                // ls fails when one entry cannot be read; keep the entries it did print.
+                + "__mp_ls=$(LC_ALL=C ls -la -- " + targetArg + ") || "
+                + "case \"$__mp_ls\" in *'\n'*) ;; *) exit 1 ;; esac; "
                 + "printf '%s\\n' \"$__mp_ls\"; "
                 + "printf '" + LINKS_MARKER + "\\n'; "
                 + "__mp_nl='\n'; "

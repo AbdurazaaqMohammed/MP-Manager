@@ -3,6 +3,8 @@ package io.github.abdurazaaqmohammed.ui.system.adb;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -11,6 +13,7 @@ import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -23,6 +26,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.adb.AdbLink;
 import io.github.abdurazaaqmohammed.privilege.api.AdbAccess;
+import io.github.abdurazaaqmohammed.privilege.api.AdbDiagnostics;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -64,13 +68,15 @@ public final class AdbAccessDialog {
         addButton(wireless, R.string.adb_open_developer_options, () -> openDeveloperOptions(activity));
         // True while the user still has to allow notifications.
         boolean[] waiting = {false};
+        boolean[] openAfter = {false};
         Runnable sendNotification = () -> {
             waiting[0] = false;
             AdbPairingReceiver.notifyWaiting(activity);
-            openDeveloperOptions(activity);
+            if (openAfter[0]) openDeveloperOptions(activity);
         };
         addButton(pair, R.string.adb_pair_notification, () -> {
-            boolean askedBefore = waiting[0];
+            boolean askedBefore = openAfter[0];
+            openAfter[0] = true;
             if (requestPermissions(activity) && notificationsEnabled(activity)) {
                 sendNotification.run();
                 return;
@@ -105,6 +111,8 @@ public final class AdbAccessDialog {
                 () -> AppExecutors.io().execute(AdbAccess::forget));
 
         MaterialButton keep = addButton((LinearLayout) paired.getParent(), R.string.adb_keep_on, () -> { });
+
+        addButton((LinearLayout) paired.getParent(), R.string.adb_check, () -> showReport(activity));
 
         boolean[] notified = {AdbAccess.connected()};
         Runnable render = () -> {
@@ -165,6 +173,15 @@ public final class AdbAccessDialog {
             });
         }
         render.run();
+        // Pairing needs the notification, so ask for it and post it at once.
+        AdbLink.State first = AdbAccess.state();
+        if (first == AdbLink.State.NOT_PAIRED || first == AdbLink.State.PAIRING_REQUIRED) {
+            if (requestPermissions(activity) && notificationsEnabled(activity)) {
+                sendNotification.run();
+            } else {
+                waiting[0] = true;
+            }
+        }
         // A paired device may only need the switch turned on again.
         AdbAccess.reconnectAsync();
     }
@@ -234,6 +251,30 @@ public final class AdbAccessDialog {
                     : new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_CODE);
         }
         return notifications;
+    }
+
+    private static void showReport(Activity activity) {
+        AppExecutors.io().execute(() -> {
+            String report = AdbDiagnostics.report(activity);
+            AppExecutors.runOnUiIfAlive(activity, () -> {
+                TextView text = new TextView(activity);
+                text.setText(report);
+                text.setTextIsSelectable(true);
+                int pad = activity.getResources().getDimensionPixelSize(R.dimen.mp_space_lg);
+                text.setPadding(pad, pad, pad, pad);
+                ScrollView scroll = new ScrollView(activity);
+                scroll.addView(text);
+                AlertDialog shown = BaseDialog.builder(activity)
+                        .setTitle(R.string.adb_check)
+                        .setView(scroll)
+                        .setPositiveButton(android.R.string.copy, (d, w) -> activity
+                                .getSystemService(ClipboardManager.class)
+                                .setPrimaryClip(ClipData.newPlainText("ADB report", report)))
+                        .setNegativeButton(R.string.close, null)
+                        .show();
+                DialogUtil.applyAppFont(shown);
+            });
+        });
     }
 
     private static boolean notificationsEnabled(Activity activity) {
