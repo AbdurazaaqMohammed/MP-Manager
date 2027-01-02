@@ -2,7 +2,6 @@
 
 This file replaces the plan and record documents named below. Each entry
 states the plan and its result. Do not add new work to this file.
-Read `docs/PROJECT_STRUCTURE.md` for the current module map.
 Run `git log --all -- docs/<file-name>` to read a deleted document.
 
 ## Architecture

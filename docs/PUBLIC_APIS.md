@@ -13,6 +13,7 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 - Do not merge an interface without a real consumer.
 - Name the consumer next to the entry.
 - Update the path when the package moves.
+- Update this catalog in the same change that changes the structure or a public seam.
 
 ## Reverse engineering — re.api
 
@@ -116,8 +117,6 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 
 ## UI components — ui.common
 
-All screens live under `ui/`. Features do not own main UI.
-Compose pages from these standard components.
 
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
 | --- | --- | --- | --- | --- | --- |

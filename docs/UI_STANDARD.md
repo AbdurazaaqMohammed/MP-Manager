@@ -301,7 +301,7 @@ These literals can be intentional:
 - icon and type-pack artwork colors
 
 Keep an intentional literal and record the reason.
-Add a test or a comment that names the reason.
+Add a test or a `// shortcut:` marker that names the reason.
 Do not change icon and type-pack contracts in a theme slice.
 
 ### Modern File Icon Mode
@@ -408,13 +408,8 @@ The tree is first-party code under the editor domain.
 The move ships no theme or style migration.
 The moved screens stay verbatim.
 
-## 14. Verification Per Slice
 
-Use the Lite flavor for slice verification.
-Run these verification commands.
-Run only the affected instrumentation class.
-Extend existing behavioral instrumentation where practical.
-Do not write tests that only assert implementation strings.
+Use the Lite flavor for slice verification. Run only the affected instrumentation class.
 
 ```powershell
 .\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
@@ -423,56 +418,7 @@ python3 tools/check-ui-system.py --files <changed files>
 git diff --check
 ```
 
-Run `python3 tools/check-ui-system.py` with no flags to print the repository baseline.
-The tool scans the `mp-ui` source and resource roots.
-
-WARNING: Verify the isolated `.editorregression` package before adb install.
-WARNING: Do not install a test APK over production app data.
-
-Record the exact command in the pull request text.
-Record the exit status and the test count.
-Record material scope limits.
-Do not claim unexecuted matrix coverage.
-
-## 15. Definition of Done Checklist
-
-Complete every item before you close a slice:
-
-1. The screen uses a scaffold or a documented reason.
-2. Dialogs use `BaseDialog.builder` and the builder context.
-3. Fields use `MpFields` and buttons use `UiButtons`.
-4. Menus use `PopupMenus.show`.
-5. Feedback uses `MpFeedback.show` or a recorded retention.
-6. Colors use theme tokens or a recorded intentional literal.
-7. Programmatic texts use `AppFont.applyTo`.
-8. Touch targets meet 48dp.
-9. Icon buttons have content descriptions.
-10. Layout attributes use start and end.
-11. Stateful screens pass a recreation check.
-12. New strings have English and Simplified Chinese values.
-13. The remaining checklist names any open item for the slice.
-14. The pull request text records the exact evidence.
-15. `git diff --check` passes.
-
-## 16. Anti-Patterns
-
-Do not do these things:
-
-- Do not write `new MaterialAlertDialogBuilder` in feature code.
-- Do not write `new BottomSheetDialog` in feature code.
-- Do not write `new PopupMenu` in feature code.
-- Do not call `Snackbar.make` without an action or a factory reason.
-- Do not call `Toast.makeText` in activity code.
-- Do not hard-code chrome colors as hex literals.
-- Do not infer a color from a theme identifier string.
-- Do not use left and right padding attributes.
-- Do not build dialog widgets with the activity context.
-- Do not copy a shared helper into a feature class.
-- Do not restyle a screen in a verbatim move change.
-- Do not claim device coverage that you did not execute.
-- Do not construct `Button` or `MaterialButton` outside `UiButtons` and the theme previews.
-- Do not construct `TextInputLayout` or `TextInputEditText` outside `MpFields`.
-- Do not set a bold typeface override outside `AppFont`, the canvas art owners, and the theme previews.
+WARNING: Verify the isolated `.editorregression` package before adb install. Do not install a test APK over production app data.
 
 ## 17. Central UI Ownership
 
@@ -496,17 +442,6 @@ Relocation is not migration. See section 13.
 ### Composition Enforcement
 
 The scan enforces page composition mechanically. See AGENTS.md section 7.
-`DesignRulesComplianceTest` holds three shrink-only ratchets:
-
-- `rawButtonRatchet` at 11. Build buttons with `UiButtons`.
-- `rawFieldRowRatchet` at 8. Build field rows with `MpFields`.
-- `boldOverrideRatchet` at 110. Apply fonts with `AppFont.applyTo`.
-
-A ratchet counts hand-built sites outside the exempt owners.
-The owners are the theme previews, the canvas art classes, and `AppFont` internals.
-Lower a ratchet constant in the same commit that removes sites.
-Never raise a ratchet constant.
-
 Add a button in one of two ways:
 
 1. Call a `UiButtons` factory. Extend `UiButtons` with a new factory when you need a new shape. A factory call never enters the count.

@@ -10,7 +10,6 @@ Read these documents together:
 - [Interface style standard](INTERFACE_STYLE.md): port naming, signatures, and wiring rules.
 - [UI standard](UI_STANDARD.md): screen and dialog component rules.
 - [Public API catalog](PUBLIC_APIS.md): searchable entry points and extension locations.
-- [Project structure map](PROJECT_STRUCTURE.md): every source folder and file with its job.
 - [Third-party plugin guide](THIRD_PARTY_PLUGINS.md): external plugin and tool-pack development.
 
 ## 1. Choose the correct audience and entry point
@@ -424,26 +423,8 @@ Do not modify production data or preference formats without explicit test cleanu
 
 ## 10. Standards for a new feature
 
-`AGENTS.md` section 1 defines document precedence when two documents conflict.
-Report a conflict instead of resolving it silently.
 The rules below are the minimum bar for a new feature on this branch.
-
-### 10.1 Architecture and model standards
-
-| Area | Required standard | Gate or check |
-| --- | --- | --- |
-| UI ownership | Put new screens, dialogs, adapters, and UI callbacks under `ui/`. | `ArchRulesTest` central-UI and screen gates |
-| Domain ownership | Put business models, use cases, rules, and repository interfaces in `domain/`. | Domain independence gate |
-| Data ownership | Put repository implementations, storage keys, formats, and conversion in `data/`. | Data/UI independence gates |
-| Dependencies | Point dependencies toward domain contracts. Use public APIs between modules. | Import and inline-FQCN scans |
-| Domain types | Use pure Java values, enums, and records for new models. Never put `Context`, `View`, or `Activity` in domain signatures. | `INTERFACE_STYLE.md` §5 and D1 |
-| Port naming | Name new cross-layer interfaces `*Port` and data implementations `*PortImpl`. | `INTERFACE_STYLE.md` §2 |
-| Wiring | Construct `PortImpl` only in composition root. Return interface types from `ServiceLocator`. | Composition-root rules |
-| Business decisions | Keep validation, branch priority, sorting, filtering, and state transitions in domain rules or use cases. | Plain JVM JUnit tests |
-| Production delegation | Wire every new rule method into a real production call path. Remove test-only or speculative rule methods. | `UnwiredRulesRatchetTest` cap 0 |
-| Results and errors | Return typed results or enums from business use cases. Map codes to `R.string` in UI. | Domain independence rules |
-| Stored contracts | Preserve preference keys, stored formats, Intent extras, callbacks, and result codes unless a migration slice explicitly changes them. | Behavior and migration tests |
-| No bypass strings | Do not split FQCNs or hide dependencies in reflection strings to fool architecture scans. | `ArchRulesTest` FQCN and reflection rules |
+See `ArchRulesTest`, `UnwiredRulesRatchetTest`, and `INTERFACE_STYLE.md` for the architecture and naming rules.
 
 Prefer named typed methods for new settings.
 Do not add new raw preference string keys to business code.
@@ -451,25 +432,12 @@ Keep format migrations inside the data layer and test old-format reads explicitl
 
 ### 10.2 UI standards
 
-- Build new screens with a scaffold from `UI_STANDARD.md` §3 or document the reason for an exception.
-- Declare static page and dialog structure in XML. Keep Java for inflation, binding, and events.
-- Build every first-party dialog with `BaseDialog.builder`. Build dialog widgets with `builder.getContext()`.
-- Use `MpFields` for fields and `UiButtons` for buttons. Keep every touch target at least 48dp.
-- Show popup menus with `PopupMenus.show`. Do not create a raw `PopupMenu`.
-- Send activity feedback with `MpFeedback.show`. Keep dialog-window, action, service, or receiver exceptions with a reason comment.
-- Resolve colors through `ThemeRegistry` and theme tokens. Do not infer colors from theme identifiers.
-- Apply fonts with `AppFont.applyTo` and preserve bold and italic styles.
-- Use `start` and `end` layout and padding attributes. Do not use `left` or `right` attributes.
-- Give every icon button a content description. Mark decorative duplicate icons appropriately for accessibility.
-- Keep monospace text only for data text and pager text.
-- Keep state restoration explicit for text, queries, tabs, and list scroll positions after recreation.
-
 Put user-visible strings in string resources.
 Use these source files:
 
 | Language | Path | Rule |
 | --- | --- | --- |
-| English | `app/src/main/res/values/strings.xml` | Required for every new string key |
+| English | `mp-ui/src/main/res/values/strings.xml` | Required for every new string key |
 | Simplified Chinese | `translations/zh-rCN/strings.xml` | Required for every new string key |
 | Arabic | `translations/ar/strings.xml` | Add the key when the screen already has Arabic strings |
 
@@ -478,43 +446,23 @@ Keep format arguments identical across all locale entries.
 
 ### 10.3 Platform, storage, and lifecycle standards
 
-- Route privileged operations through `PrivilegeManager` public APIs. Never execute raw `su` or `sh`.
-- Use `AppExecutors` for background work. Never create ad-hoc threads or unmanaged executors.
-- Copy streams with `FileUtils` instead of adding another copy loop.
-- Run storage I/O off the main thread and return typed failure results.
 - Stage replacement files before publishing them. Verify destination write success before deleting any source.
-- Cancel or ignore stale background results after newer user input or a revision change.
-- Do not write source storage from a widget callback as an implicit side effect.
-- Preserve explicit-save versus auto-save contracts for an editor family.
 - Release file handles, sessions, workers, callbacks, and dialog listeners on teardown.
 
 ### 10.4 Size, exemption, and review standards
 
-- Keep every new Java source file at or below 600 lines.
 - Lower frozen caps only when line count shrinks. Delete a cap entry when the file reaches 600 lines or less.
 - Delete stale frozen entries when you delete a file.
-- Do not add new allow-list entries to architecture or UI tests for new code.
 - Expand `D3_IN_SCOPE_UI_PACKAGES` when a migrated UI package becomes data-free.
 - Prune stale exact-pair entries from `ArchRulesTest` in the same change that removes the live edge.
-- Do not use `// shortcut:` for convenience. State the concrete limit and upgrade condition in that comment.
-- Keep `shortcut:` exemptions at or below the frozen budget of 24.
 
-Before finishing, review the diff against `AGENTS.md` §5.
-Record the satisfied §5 rules in the pull request description.
 Run hygiene checks on imports, reflection strings, and class-name references before deleting code.
 
 ### 10.5 Documentation and verification standards
 
-- Register new cross-domain public APIs in `PUBLIC_APIS.md` in the same commit.
-- Name at least one real consumer in each `PUBLIC_APIS.md` entry.
 - Write new or changed documentation and commit messages in ASD-STE100.
-- Run `check-ste100.py` on every changed Markdown file and commit message.
-- Write plain JUnit4 tests for domain rules and fake-port workflow tests.
-- Do not add Mockito or Robolectric for domain workflow tests.
 - Test success, empty input, invalid input, failure, cancellation, and stale-result branches that apply.
 - Run real Android binding tests on an isolated `.editorregression` package.
-- Record the exact command, exit status, test count, and material scope limits.
-- Never claim unexecuted device coverage or full-suite passes.
 
 ## 11. How to separate a new feature into three layers
 

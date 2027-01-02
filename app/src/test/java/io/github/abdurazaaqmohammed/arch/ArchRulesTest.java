@@ -1425,7 +1425,7 @@ public class ArchRulesTest {
                 + String.join("\n  ", hits), hits.isEmpty());
     }
 
-    /** AGENTS.md section 8.5: use imports instead of inline domain rule FQCNs. */
+    /** Use imports instead of inline domain rule FQCNs (three-layer architecture, section 18). */
     @Test
     public void domainRulesUseImportsInsteadOfInlineFqcn() throws IOException {
         List<String> hits = new ArrayList<>();

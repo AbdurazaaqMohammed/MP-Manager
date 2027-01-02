@@ -151,7 +151,7 @@ import io.github.abdu.util.svg.SvgVectorConverter;
 import io.github.abdu.util.text.MarkdownHtmlRenderer;
 
 /**
- * Hard line-count budget enforced by tests (AGENTS.md section 5.6).
+ * Hard line-count budget enforced by tests (DesignRulesComplianceTest and this test)..
  * 1. Every file not in FROZEN_CAPS must have at most 600 lines.
  * 2. Every file in FROZEN_CAPS must stay at or below its frozen line count.
  * 3. When a file drops to 600 lines or below, remove it from FROZEN_CAPS

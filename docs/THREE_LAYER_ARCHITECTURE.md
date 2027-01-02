@@ -79,12 +79,6 @@ Do not add allow-list entries for new violations.
 
 ## 5. UI rules
 
-Declare static page structure in XML.
-Declare list rows and dialog content in XML.
-Use Java to inflate layouts, bind state, and forward events.
-Do not construct static page hierarchies with Java view constructors.
-Keep styles, dimensions, and colors in resources and the applied theme.
-
 Convert business results into UI text at the UI boundary.
 Keep business error codes out of resource files.
 Keep storage keys and file formats out of UI controllers.
@@ -266,38 +260,6 @@ Use fake repositories for business tests.
 Run instrumented tests for the real editor binding.
 Run the architecture gate with every change.
 
-## 15. Migration order
-
-Stabilize the current editor move before starting this work.
-Establish a compiling baseline first.
-Introduce the document model and fake repository next.
-Move the existing method-block algorithm into the business use case.
-Connect the DEX page to one editor session.
-Replace the legacy clear-method flow.
-Move navigation reads to the current document snapshot.
-Route explicit save through the repository.
-Run all acceptance tests and delete the legacy path.
-
-Use the same pattern for rename, search replace, reload, and translation.
-Convert Java-built screens to XML in separate screen-sized changes.
-Do not mix an undo behavior fix with a broad XML rewrite.
-Do not keep old and new state owners active after a slice finishes.
-
-## 16. Contributor checklist
-
-Before each change, answer these questions:
-
-1. Which layer owns this rule?
-2. Which object owns this state?
-3. Does this change create another document copy?
-4. Does this change bypass `EditorSession`?
-5. Does this operation write data without an explicit save?
-6. Can business tests run without Android?
-7. Does the dependency direction remain legal?
-8. Which executed tests prove the behavior?
-
-Stop and redesign the slice when any answer conflicts with this standard.
-
 ## 17. Editor-family rollout
 
 Apply this standard to every editor.
@@ -351,65 +313,12 @@ Record the exact instrumented command and test count.
 Do not claim that PR CI executed emulator coverage.
 The current PR workflow runs JVM tests only.
 
-## 19. XML migration rules
-
-Reuse an existing XML layout before creating another one.
-Move only static view hierarchy into XML.
-Keep dynamic data binding and event handling in Java.
-Use item XML for repeated row structures.
-Keep runtime-generated content out of static page XML.
-Preserve view identifiers, preference keys, callbacks, and result codes.
-
-Do not mix XML conversion with document behavior fixes.
-Convert one screen or one dialog family per change.
-Give each shared layout or row template exactly one owner.
-Review custom rendering separately from layer migration.
-Do not let a rendering view own document, undo, or save state.
-Run the existing screen tests after relocation and again after XML conversion.
-
-## 20. AGENTS.md integration
-
-Add the architecture standard to the mandatory reading table in `AGENTS.md`.
-Keep the full rules in `docs/THREE_LAYER_ARCHITECTURE.md`.
-Keep only the entry point and hard constraints in `AGENTS.md`.
-Do not maintain two competing copies of the full standard.
-
-Add these placement rules to `AGENTS.md`:
-
-- Put editor UI controllers under `ui/editor/<family>/`.
-- Put editor business rules under `domain/editor/<family>/`.
-- Put editor storage adapters under `data/editor/<family>/`.
-- Put editor page layouts under `res/layout/` with an `editor_` prefix.
-- Mirror editor tests under the same family and layer.
-- Do not add editor sessions, undo logic, or document rules to `util/`.
-- Do not add editor screens to `feature/` or `re/`.
-- Keep generic DEX, ELF, and parser engines in their owning business domains.
-
-Require every contributor to read the standard before editing.
-Require every delegated editor task to name the standard as its first input.
-Reject code that places editor responsibilities outside these homes.
 
 ## 21. Gradle module ownership
 
-The end state is three Gradle modules plus the app host.
 The module split is complete.
 Verify every change with the gate scan.
-
-| Module | Ownership |
-| --- | --- |
-| `:mp-ui` | UI tree, `res`, UI ports (`app/UiPorts*`), mcp services, `plugins/{ipc,ext,packs,themes,tools}`, `privilege/internal`, feature/apk variants (`src/full` + `src/lite`), vendored `mt` and `ratul/topactivity` support |
-| `:mp-core` | `domain/`, `feature/`, `re/`, `mcp/`, `privilege/`, `plugins/`, pure `util`, `nativelib`, `i18n`, vendored `rikka`/`com/luoye`/`mt` |
-| `:mp-data` | `data/**` |
-| `:app` | Host + composition root |
 
 Keep dependencies one-way: `:mp-ui -> :mp-core <- :mp-data`.
 Do not add a direct `:mp-ui -> :mp-data` edge.
 Make `ServiceLocator` in `:app` the single meeting point for composition.
-Update gate scan roots in the same commit as each module slice.
-Keep package names frozen during the split.
-Reflection reads frozen FQCNs, so do not rename packages mid-split.
-Vendored trees span modules. Record the owning module per tree.
-`rikka/`, `com/luoye/`, and the `mt` engines live in `:mp-core`.
-`com/faith`, `colorpicker`, the material color bridge, and `ratul/topactivity` live in `:mp-ui`.
-The `mt/signature/generate` tree spans both modules; the dialog is UI in `:mp-ui`.
-`:app` keeps the composition root (`ServiceLocator` plus bindings), `StorageDocumentsProvider`, `mpmanager/dump`, `com/custom`, and `ratul/App.java`. It also keeps the material color override.

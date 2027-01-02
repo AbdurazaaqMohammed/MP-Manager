@@ -124,7 +124,7 @@ public class DesignRulesComplianceTest {
             "ui/common/theme/", "feature/editor/ColorPreview");
     private static final Set<String> COLOR_JAVA_ALLOWED_FILES = Set.of();
 
-    /** Layout attribute colors: recorded intentional literals per UI_STANDARD §15.6. */
+    /** Layout attribute colors: recorded intentional literals under the `// shortcut:` budget. */
     private static final Set<String> COLOR_LAYOUT_ALLOWED_FILES = Set.of(
             // UI_STANDARD §8 video scrims.
             "mp-ui/src/main/res/layout/activity_media_player.xml",
@@ -168,7 +168,7 @@ public class DesignRulesComplianceTest {
             "ui/common/theme/ThemeEditorDialog.java");
 
     /**
-     * Legacy screens re-homed into ui/ verbatim (AGENTS.md section 4.12).
+     * Legacy screens re-homed into ui/ verbatim (docs/UI_STANDARD.md, section 10).
      * Their bold sites are frozen inventory for the pending theme migration
      * pass. The set never grows. A file leaves only when its bold site
      * count reaches zero.
