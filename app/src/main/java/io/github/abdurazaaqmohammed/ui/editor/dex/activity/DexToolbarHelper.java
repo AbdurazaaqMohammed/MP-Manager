@@ -1,8 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
 import android.text.TextUtils;
+import android.view.View;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 
 /** Builds the full DEX editor toolbar title and refreshes the toolbar state. */
 final class DexToolbarHelper {
@@ -12,7 +14,7 @@ final class DexToolbarHelper {
 
     static CharSequence fullToolbarTitleText(DexEditorActivity activity) {
         boolean editorVisible = activity.viewPager != null
-                && activity.viewPager.getVisibility() == android.view.View.VISIBLE
+                && activity.viewPager.getVisibility() == View.VISIBLE
                 && activity.currentTabIndex >= 0 && activity.currentTabIndex < activity.tabs.size();
         if (editorVisible) {
             DexEditorActivity.EditorTab tab = activity.tabs.get(activity.currentTabIndex);
@@ -36,12 +38,18 @@ final class DexToolbarHelper {
         if (activity.titlePopup != null) activity.titlePopup.dismiss();
         if (activity.getSupportActionBar() == null) return;
 
-        boolean editorVisible = activity.viewPager.getVisibility() == android.view.View.VISIBLE
+        boolean editorVisible = activity.viewPager.getVisibility() == View.VISIBLE
                 && activity.currentTabIndex != -1
                 && activity.currentTabIndex < activity.tabs.size();
-        if (editorVisible) {
+        boolean isGraphTab = editorVisible && activity.tabs.get(activity.currentTabIndex).type == 2;
+        if (isGraphTab) {
             activity.getSupportActionBar().setTitle(activity.tabs.get(activity.currentTabIndex).title);
             activity.getSupportActionBar().setSubtitle(null);
+        } else if (editorVisible) {
+            activity.getSupportActionBar().setTitle("");
+            activity.getSupportActionBar().setSubtitle(null);
+            UnifiedEditorFragment current = activity.getCurrentFragment();
+            if (current != null) current.refreshStatusStrip();
         } else {
             activity.getSupportActionBar().setTitle(R.string.dex_editor_plus);
             if (activity.explorerViewPager != null

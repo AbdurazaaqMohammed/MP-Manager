@@ -797,6 +797,13 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     void updateTabsList() {
         syncAllTabDirty();
         if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
+        UnifiedEditorFragment f = getFragment();
+        if (f != null) f.updateHeaderTitle();
+    }
+
+    public boolean isCurrentTabModified() {
+        EditorTab t = getCurrentTab();
+        return t != null && t.modified;
     }
 
     private String getTabLabel(EditorTab tab) {
@@ -806,7 +813,29 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private void updateTitleBar() {
         EditorTab t = getCurrentTab();
         Toolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setSubtitle(t != null ? t.title : null);
+        toolbar.setTitle(null);
+        toolbar.setSubtitle(null);
+        UnifiedEditorFragment f = getFragment();
+        if (f != null) {
+            f.setHeaderTitle(t != null ? displayTabName(t) : null);
+        }
+    }
+
+    private String displayTabName(EditorTab t) {
+        if (!TextUtils.isEmpty(t.rootOriginalPath)) return new File(t.rootOriginalPath).getName();
+        return t.file != null ? t.file.getName() : t.title;
+    }
+
+    public CharSequence getFullTitlePopupText() {
+        EditorTab t = getCurrentTab();
+        if (t == null) return null;
+        String name = displayTabName(t);
+        String fullPath = !TextUtils.isEmpty(t.rootOriginalPath) ? t.rootOriginalPath
+                : (t.zipFilePath != null && t.zipEntryPath != null) ? t.zipFilePath + "!" + t.zipEntryPath
+                : t.file != null ? t.file.getAbsolutePath()
+                : t.fileUri != null ? t.fileUri.toString() : null;
+        return !TextUtils.isEmpty(fullPath) && !fullPath.equals(name)
+                ? (name != null ? name : "") + "\n" + fullPath : name;
     }
 
     private void selectTab(int index) {

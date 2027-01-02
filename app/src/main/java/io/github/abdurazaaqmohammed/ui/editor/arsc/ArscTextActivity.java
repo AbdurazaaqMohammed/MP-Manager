@@ -156,6 +156,18 @@ public class ArscTextActivity extends BaseActivity {
         return b;
     }
 
+    public boolean isBufferDirty() {
+        return bufferDirty;
+    }
+
+    public CharSequence getFullTitlePopupText() {
+        CharSequence t = toolbar != null ? toolbar.getTitle() : null;
+        CharSequence s = toolbar != null ? toolbar.getSubtitle() : null;
+        if (TextUtils.isEmpty(t)) return s != null ? s : "";
+        if (TextUtils.isEmpty(s)) return t;
+        return t + "\n" + s;
+    }
+
     private void updateUndoRedo() {
         try {
             if (btnUndo == null || btnRedo == null || fragment == null) return;
@@ -166,6 +178,7 @@ public class ArscTextActivity extends BaseActivity {
                 btnUndo.setEnabled(fragment.getEditor().canUndo());
                 btnRedo.setEnabled(fragment.getEditor().canRedo());
             }
+            fragment.updateHeaderTitle();
         } catch (Exception ignored) {
         }
     }
@@ -249,6 +262,7 @@ public class ArscTextActivity extends BaseActivity {
         LinearLayout main = new LinearLayout(this);
         main.setOrientation(LinearLayout.VERTICAL);
         toolbar = new MaterialToolbar(this);
+        toolbar.setId(R.id.toolbar);
         toolbar.setTitle(title == null ? "Text" : title);
         toolbar.setSubtitle(data.arscFile() == null ? "" : data.arscFile().getName());
         LinearLayout barButtons = new LinearLayout(this);
@@ -552,6 +566,7 @@ public class ArscTextActivity extends BaseActivity {
                     if (r.invalid == 0 && editVersion == version && unchanged) {
                         if (es != null) es.markSaved(revision);
                         bufferDirty = false;
+                        if (fragment != null) fragment.updateHeaderTitle();
                     }
                     StringBuilder msg = new StringBuilder();
                     msg.append("Updated ").append(r.updated)
