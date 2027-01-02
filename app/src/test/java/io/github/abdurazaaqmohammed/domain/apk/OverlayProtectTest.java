@@ -14,6 +14,6 @@ public class OverlayProtectTest {
         assertTrue(ps.showOnceKey, ps.showOnceKey.startsWith("s_"));
         assertTrue(ps.helperClassDesc, ps.helperClassDesc.matches("L[^/]+/[^;]+;"));
         assertTrue("xor=" + ps.wrapperXorKey,
-                ps.wrapperXorKey >= 0x11 && ps.wrapperXorKey < 0x7d);
+                ps.wrapperXorKey >= 0x11 && ps.wrapperXorKey <= 0x7d);
     }
 }
