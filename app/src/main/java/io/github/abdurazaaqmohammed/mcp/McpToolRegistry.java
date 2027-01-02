@@ -508,7 +508,7 @@ public class McpToolRegistry {
                         "max_results", "integer", "Stop after this many (default 50)"));
 
         put("mp_apk_extract_endpoints",
-                "Extract normalized HTTP(S) URLs and relative API paths from all dex files and resources.arsc.",
+                "Extract normalized HTTP(S) URLs and relative API paths from dex files, resources.arsc and Flutter Dart libraries.",
                 schemaProps(new String[0], "session", "string", "APK session id", "path", "string", "Or a direct path to an APK file",
                         "filter", "string", "Filter on endpoint or evidence text",
                         "category", "string", "all | url | endpoint (default all)",

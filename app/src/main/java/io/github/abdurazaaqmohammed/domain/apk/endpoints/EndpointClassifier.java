@@ -60,7 +60,10 @@ public final class EndpointClassifier {
             return classifyUrl(text);
         }
         if (text.startsWith("/") && !text.startsWith("//")) {
-            return classifyRelativePath(stripQueryAndFragment(text));
+            return classifyRelativePath(stripQueryAndFragment(text), true);
+        }
+        if (isVersionedRelativePath(text)) {
+            return classifyRelativePath("/" + stripQueryAndFragment(text), false);
         }
         return null;
     }
@@ -98,7 +101,7 @@ public final class EndpointClassifier {
         return new Result(out.toString(), EndpointCategory.URL);
     }
 
-    private static Result classifyRelativePath(String path) {
+    private static Result classifyRelativePath(String path, boolean keepLeadingSlash) {
         if (path.isEmpty() || path.equals("/")) return null;
         if (!path.startsWith("/") || path.startsWith("//") || path.contains("//")) return null;
         if (path.indexOf(':') >= 0 || hasDotSegment(path) || isStaticAssetPath(path)) return null;
@@ -119,7 +122,21 @@ public final class EndpointClassifier {
             boolean apiName = API_SINGLE_SEGMENTS.contains(only.toLowerCase(Locale.ROOT));
             if (!apiExtension && !apiName) return null;
         }
-        return new Result(normalized, EndpointCategory.ENDPOINT);
+        return new Result(keepLeadingSlash ? normalized : normalized.substring(1),
+                EndpointCategory.ENDPOINT);
+    }
+
+    private static boolean isVersionedRelativePath(String text) {
+        if (text.length() < 4) return false;
+        char prefix = text.charAt(0);
+        if (prefix != 'v' && prefix != 'V') return false;
+        int index = 1;
+        while (index < text.length()) {
+            char c = text.charAt(index);
+            if (c < '0' || c > '9') break;
+            index++;
+        }
+        return index > 1 && index < text.length() && text.charAt(index) == '/';
     }
 
     private static String stripQueryAndFragment(String value) {

@@ -28,6 +28,18 @@ public final class FlutterDetector {
         return fileName.equals(LIB_FLUTTER) || fileName.equals(LIB_APP);
     }
 
+    /** True for a Flutter library entry such as lib/arm64-v8a/libapp.so. */
+    public static boolean isFlutterLibraryEntry(String entryName) {
+        if (entryName == null) return false;
+        return hasLibrarySuffix(entryName, LIB_APP)
+                || hasLibrarySuffix(entryName, LIB_FLUTTER);
+    }
+
+    private static boolean hasLibrarySuffix(String entryName, String libraryName) {
+        return entryName.equals(libraryName)
+                || entryName.endsWith("/" + libraryName);
+    }
+
     public static boolean isFlutterApk(File apkFile) {
         if (apkFile == null || !apkFile.isFile() || apkFile.length() < 1024) return false;
         try {

@@ -5298,7 +5298,7 @@
     <string name="apk_endpoints_scanning">جارٍ فحص سلاسل DEX والموارد…</string>
     <string name="apk_endpoints_category_endpoint">نقطة نهاية</string>
     <string name="apk_endpoints_search_hint">ابحث في الروابط والنقاط النهائية والفئات والطرق…</string>
-    <string name="apk_endpoints_summary">%1$d روابط · %2$d نقاط نهاية · %3$d ملفات DEX · %4$d سلاسل ARSC</string>
+    <string name="apk_endpoints_summary">%1$d روابط · %2$d نقاط نهاية · %3$d ملفات DEX · %4$d سلاسل ARSC · %5$d ملفات Dart · %6$d سلاسل Dart</string>
     <string name="apk_endpoints_visible_count">عرض %1$d من %2$d</string>
     <string name="apk_endpoints_more_evidence">+%1$d أخرى</string>
     <string name="replace_line">استبدال السطر</string>

@@ -4614,10 +4614,10 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="cortex_unsupported">This device cannot run Cortex: it needs a 64-bit or 32-bit ARM CPU and Android 7.0 or newer</string>
     <string name="cortex_exit_code">exit code %1$d</string>
     <string name="apk_endpoints_title">Extract API Endpoints</string>
-    <string name="apk_endpoints_scanning">Scanning DEX and resource strings…</string>
+    <string name="apk_endpoints_scanning">Scanning DEX, resource, and Flutter strings…</string>
     <string name="apk_endpoints_category_endpoint">Endpoint</string>
     <string name="apk_endpoints_search_hint">Search URLs, endpoints, classes or methods…</string>
-    <string name="apk_endpoints_summary">%1$d URLs · %2$d endpoints · %3$d DEX files · %4$d ARSC strings</string>
+    <string name="apk_endpoints_summary">%1$d URLs · %2$d endpoints · %3$d DEX files · %4$d ARSC strings · %5$d Dart files · %6$d Dart strings</string>
     <string name="apk_endpoints_visible_count">Showing %1$d of %2$d</string>
     <string name="apk_endpoints_more_evidence">+%1$d more</string>
     <string name="export_java_requires_android_7">Java export requires Android 7.0 or newer</string>

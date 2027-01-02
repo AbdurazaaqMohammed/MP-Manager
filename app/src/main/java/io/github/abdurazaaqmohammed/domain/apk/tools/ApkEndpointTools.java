@@ -10,7 +10,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
-/** APK-wide DEX/ARSC endpoint extraction, filtering and report export. */
+/** APK-wide DEX, ARSC, and Flutter endpoint extraction, filtering and report export. */
 public interface ApkEndpointTools {
 
     ApkEndpointReport extract(File apkFile) throws IOException;

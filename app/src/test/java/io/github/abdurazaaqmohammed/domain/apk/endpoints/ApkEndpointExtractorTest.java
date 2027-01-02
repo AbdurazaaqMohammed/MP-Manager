@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.apk.endpoints;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -138,6 +139,104 @@ public class ApkEndpointExtractorTest {
     }
 
     @Test
+    public void scansFlutterLibrariesAndBaseRelativePaths() throws Exception {
+        File dir = Files.createTempDirectory("endpoint-flutter").toFile();
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("classes.dex", dex(clazz("Lfixture/Net;",
+                method("Lfixture/Net;", "run", "/api/dex-only"))));
+        entries.put("lib/arm64-v8a/libapp.so", dartLibrary(
+                "https://prod.shomadhanbd.com/api/",
+                "v1/questions/blocks/",
+                "v1/auth/login/?next=/home",
+                "/api/questions/available-count",
+                "package:shomadhan/data/source.dart",
+                "assets/images/logo.png",
+                "v1/users/%s",
+                "v1/questions/blocks/"));
+        entries.put("lib/armeabi-v7a/libapp.so", dartLibrary(
+                "v1/questions/blocks/",
+                "/api/arm32-only"));
+        entries.put("lib/arm64-v8a/libflutter.so", dartLibrary(
+                "https://example.com/flutter-engine",
+                "/api/flutter-bridge"));
+        entries.put("assets/notlibapp.so", dartLibrary("/api/decoy"));
+        entries.put("lib/arm64-v8a/libapp.so.bak", dartLibrary("/api/backup"));
+        File apk = apk(dir, "flutter.apk", entries);
+
+        ApkEndpointReport report = ApkEndpointExtractor.extract(apk);
+        assertEquals(1, report.dexFilesScanned());
+        assertEquals(1, report.dexStringsScanned());
+        assertEquals(0, report.arscStringsScanned());
+        assertFalse(report.resourcesArscPresent());
+        assertEquals(3, report.dartFilesScanned());
+        assertEquals(10, report.dartStringsScanned());
+        assertEquals(2, report.urlCount());
+        assertEquals(6, report.endpointCount());
+        assertEquals(8, report.entries().size());
+
+        ApkEndpointEntry baseUrl = entry(report, "https://prod.shomadhanbd.com/api");
+        assertNotNull(baseUrl);
+        assertEquals(List.of(new EndpointEvidence(
+                        "lib/arm64-v8a/libapp.so", "", "")),
+                baseUrl.evidence());
+        assertEquals("lib/arm64-v8a/libapp.so", baseUrl.evidence().get(0).display());
+        assertFalse(baseUrl.evidence().get(0).hasLocation());
+
+        ApkEndpointEntry blocks = entry(report, "v1/questions/blocks");
+        assertNotNull(blocks);
+        assertEquals(EndpointCategory.ENDPOINT, blocks.category());
+        assertEquals(2, blocks.evidence().size());
+        assertTrue(blocks.evidence().contains(new EndpointEvidence(
+                "lib/arm64-v8a/libapp.so", "", "")));
+        assertTrue(blocks.evidence().contains(new EndpointEvidence(
+                "lib/armeabi-v7a/libapp.so", "", "")));
+
+        ApkEndpointEntry login = entry(report, "v1/auth/login");
+        assertNotNull(login);
+        assertNotNull(entry(report, "https://example.com/flutter-engine"));
+        assertNotNull(entry(report, "/api/flutter-bridge"));
+        assertNotNull(entry(report, "/api/arm32-only"));
+        assertNotNull(entry(report, "/api/dex-only"));
+        assertNull(entry(report, "/api/decoy"));
+        assertNull(entry(report, "/api/backup"));
+
+        String text = report.toText();
+        assertTrue(text.contains(
+                "# URLs: 2 | Endpoints: 6 | DEX files: 1 | DEX strings: 1 | ARSC strings: 0\n"));
+        assertTrue(text.contains("# Dart files: 3 | Dart strings: 10\n"));
+        assertTrue(text.contains("# resources.arsc: not found\n"));
+        assertTrue(text.contains("[Endpoint] v1/questions/blocks\n"));
+        assertTrue(text.contains("  lib/arm64-v8a/libapp.so\n"));
+        assertTrue(text.contains("  lib/armeabi-v7a/libapp.so\n"));
+        assertFalse(text.contains("/api/decoy"));
+        assertFalse(text.contains("/api/backup"));
+
+        List<String> messages = new ArrayList<>();
+        List<long[]> updates = new ArrayList<>();
+        ApkEndpointReport second = ApkEndpointExtractor.extract(apk, null,
+                new OperationProgress() {
+                    @Override
+                    public void onMessage(String message) {
+                        messages.add(message);
+                    }
+
+                    @Override
+                    public void update(long done, long total) {
+                        updates.add(new long[]{done, total});
+                    }
+                });
+        assertEquals(10, second.dartStringsScanned());
+        assertEquals(List.of("Scanning classes.dex",
+                "Scanning lib/arm64-v8a/libapp.so",
+                "Scanning lib/arm64-v8a/libflutter.so",
+                "Scanning lib/armeabi-v7a/libapp.so"), messages);
+        assertFalse(updates.isEmpty());
+        long[] last = updates.get(updates.size() - 1);
+        assertTrue(last[1] > 0);
+        assertEquals(last[1], last[0]);
+    }
+
+    @Test
     public void scansDexFilesInNumericOrderAndExportsUtf8() throws Exception {
         File dir = Files.createTempDirectory("endpoint-order").toFile();
         Map<String, byte[]> entries = new LinkedHashMap<>();
@@ -181,6 +280,8 @@ public class ApkEndpointExtractorTest {
         assertEquals(0, emptyReport.dexFilesScanned());
         assertEquals(0, emptyReport.dexStringsScanned());
         assertEquals(0, emptyReport.arscStringsScanned());
+        assertEquals(0, emptyReport.dartFilesScanned());
+        assertEquals(0, emptyReport.dartStringsScanned());
         assertFalse(emptyReport.resourcesArscPresent());
 
         ApkEndpointReport normalized = new ApkEndpointReport(null, -1, -1, -1, false);
@@ -188,6 +289,12 @@ public class ApkEndpointExtractorTest {
         assertEquals(0, normalized.dexFilesScanned());
         assertEquals(0, normalized.dexStringsScanned());
         assertEquals(0, normalized.arscStringsScanned());
+        assertEquals(0, normalized.dartFilesScanned());
+        assertEquals(0, normalized.dartStringsScanned());
+        ApkEndpointReport normalizedDart =
+                new ApkEndpointReport(null, -1, -1, -1, false, -1, -1);
+        assertEquals(0, normalizedDart.dartFilesScanned());
+        assertEquals(0, normalizedDart.dartStringsScanned());
         assertEquals("", new ApkEndpointEntry(null, null, null).endpoint());
 
         File badDex = apk(dir, "bad-dex.apk",
@@ -318,6 +425,16 @@ public class ApkEndpointExtractorTest {
             }
         }
         return out;
+    }
+
+    private static byte[] dartLibrary(String... strings) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(0);
+        for (String value : strings) {
+            out.write(value.getBytes(StandardCharsets.US_ASCII));
+            out.write(0);
+        }
+        return out.toByteArray();
     }
 
     private static byte[] arsc(String... strings) throws IOException {

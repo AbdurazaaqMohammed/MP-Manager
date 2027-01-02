@@ -2,19 +2,30 @@ package io.github.abdurazaaqmohammed.domain.apk.endpoints;
 
 import java.util.List;
 
-/** Result of scanning every DEX file and the resource table of one APK. */
+/** Result of scanning DEX, ARSC, and Flutter Dart strings of one APK. */
 public record ApkEndpointReport(
         List<ApkEndpointEntry> entries,
         int dexFilesScanned,
         int dexStringsScanned,
         int arscStringsScanned,
-        boolean resourcesArscPresent) {
+        boolean resourcesArscPresent,
+        int dartFilesScanned,
+        int dartStringsScanned) {
+
+    public ApkEndpointReport(List<ApkEndpointEntry> entries, int dexFilesScanned,
+                             int dexStringsScanned, int arscStringsScanned,
+                             boolean resourcesArscPresent) {
+        this(entries, dexFilesScanned, dexStringsScanned, arscStringsScanned,
+                resourcesArscPresent, 0, 0);
+    }
 
     public ApkEndpointReport {
         entries = entries == null ? List.of() : List.copyOf(entries);
         dexFilesScanned = Math.max(0, dexFilesScanned);
         dexStringsScanned = Math.max(0, dexStringsScanned);
         arscStringsScanned = Math.max(0, arscStringsScanned);
+        dartFilesScanned = Math.max(0, dartFilesScanned);
+        dartStringsScanned = Math.max(0, dartStringsScanned);
     }
 
     public int urlCount() {
@@ -43,6 +54,11 @@ public record ApkEndpointReport(
                 .append(" | DEX strings: ").append(dexStringsScanned)
                 .append(" | ARSC strings: ").append(arscStringsScanned)
                 .append('\n');
+        if (dartFilesScanned > 0 || dartStringsScanned > 0) {
+            out.append("# Dart files: ").append(dartFilesScanned)
+                    .append(" | Dart strings: ").append(dartStringsScanned)
+                    .append('\n');
+        }
         if (!resourcesArscPresent) {
             out.append("# resources.arsc: not found\n");
         }

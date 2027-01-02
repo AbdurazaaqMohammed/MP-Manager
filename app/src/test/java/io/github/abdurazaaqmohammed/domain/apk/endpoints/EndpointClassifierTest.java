@@ -45,6 +45,10 @@ public class EndpointClassifierTest {
         assertEquals("/api.php", classified("/api.php"));
         assertEquals("/v2/users", classified("/v2/users"));
         assertEquals("/api/v1/items", classified("/api/v1/items#section"));
+        assertEquals("v1/questions/blocks", classified("v1/questions/blocks/"));
+        assertEquals("v1/auth/login",
+                classified("v1/auth/login/?next=/home#form"));
+        assertEquals("V2/users/me", classified("V2/users/me"));
     }
 
     @Test
@@ -67,6 +71,9 @@ public class EndpointClassifierTest {
         assertNull(EndpointClassifier.classify("   "));
         assertNull(EndpointClassifier.classify("plain-text"));
         assertNull(EndpointClassifier.classify("api/v1/users"));
+        assertNull(EndpointClassifier.classify("v1"));
+        assertNull(EndpointClassifier.classify("v1/"));
+        assertNull(EndpointClassifier.classify("version1/users"));
         assertNull(EndpointClassifier.classify("//cdn.example.com/app.js"));
         assertNull(EndpointClassifier.classify("ftp://example.com/file"));
         assertNull(EndpointClassifier.classify("ws://example.com/socket"));
@@ -114,6 +121,7 @@ public class EndpointClassifierTest {
                 "https://example.com/static/app.css"));
         assertNull(EndpointClassifier.classify("/static/logo.png"));
         assertNull(EndpointClassifier.classify("/static/bundle.js"));
+        assertNull(EndpointClassifier.classify("v1/assets/logo.png"));
     }
 
     @Test
@@ -122,6 +130,7 @@ public class EndpointClassifierTest {
         assertNull(EndpointClassifier.classify("https://example.com/users/%1$d"));
         assertNull(EndpointClassifier.classify("/api/users/%s"));
         assertNull(EndpointClassifier.classify("/api/users/%1$d"));
+        assertNull(EndpointClassifier.classify("v1/users/%s"));
         assertNull(EndpointClassifier.classify("https://example.com/a b"));
         assertNull(EndpointClassifier.classify("https://example.com/a'b"));
         assertNull(EndpointClassifier.classify("https://example.com/a\"b"));
@@ -139,6 +148,8 @@ public class EndpointClassifierTest {
                 "https://example.com/api/./items"));
         assertNull(EndpointClassifier.classify("/api/../admin"));
         assertNull(EndpointClassifier.classify("/api/./items"));
+        assertNull(EndpointClassifier.classify("v1/../admin"));
+        assertNull(EndpointClassifier.classify("v1/./items"));
         assertNull(EndpointClassifier.classify(
                 "https://user:pass@example.com/api"));
         assertNull(EndpointClassifier.classify(

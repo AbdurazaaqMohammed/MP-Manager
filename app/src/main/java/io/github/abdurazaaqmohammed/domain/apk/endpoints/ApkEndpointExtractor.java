@@ -10,6 +10,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.StringReference;
 
 import io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.DartStringsExtractor;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterDetector;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -34,12 +36,14 @@ import java.util.Set;
 
 /**
  * Offline APK endpoint scanner. Reads every {@code classes*.dex} instruction
- * string reference with class/method evidence and the global string pool of
- * {@code resources.arsc}, then normalizes and deduplicates the results.
+ * string reference with class/method evidence, the global string pool of
+ * {@code resources.arsc}, and printable strings from Flutter Dart libraries,
+ * then normalizes and deduplicates the results.
  */
 public final class ApkEndpointExtractor {
 
     private static final String ARSC_NAME = "resources.arsc";
+    private static final int MIN_DART_STRING_LENGTH = 4;
 
     private ApkEndpointExtractor() {
     }
@@ -55,6 +59,7 @@ public final class ApkEndpointExtractor {
         }
         List<FileHeader> headers = ZipCompat.listHeaders(apkFile);
         List<FileHeader> dexHeaders = new ArrayList<>();
+        List<FileHeader> dartHeaders = new ArrayList<>();
         FileHeader arscHeader = null;
         for (FileHeader header : headers) {
             if (header == null) continue;
@@ -63,15 +68,19 @@ public final class ApkEndpointExtractor {
                 dexHeaders.add(header);
             } else if (ARSC_NAME.equals(name) && arscHeader == null) {
                 arscHeader = header;
+            } else if (FlutterDetector.isFlutterLibraryEntry(name)) {
+                dartHeaders.add(header);
             }
         }
         dexHeaders.sort(Comparator
                 .comparingInt((FileHeader header) -> dexIndex(header.getFileName()))
                 .thenComparing(header -> header.getFileName()));
+        dartHeaders.sort(Comparator.comparing(FileHeader::getFileName));
 
         long totalWork = 0L;
         for (FileHeader header : dexHeaders) totalWork += Math.max(0L, header.getUncompressedSize());
         if (arscHeader != null) totalWork += Math.max(0L, arscHeader.getUncompressedSize());
+        for (FileHeader header : dartHeaders) totalWork += Math.max(0L, header.getUncompressedSize());
         if (totalWork <= 0L) totalWork = 1L;
 
         Map<String, Accumulator> entries = new LinkedHashMap<>();
@@ -145,6 +154,30 @@ public final class ApkEndpointExtractor {
             reportProgress(progress, doneWork, totalWork);
         }
 
+        Set<String> seenDartStrings = new HashSet<>();
+        for (FileHeader header : dartHeaders) {
+            checkpoint(control, progress);
+            String libName = header.getFileName();
+            reportMessage(progress, "Scanning " + libName);
+            try (InputStream in = ZipCompat.openEntry(apkFile, libName)) {
+                DartStringsExtractor.scanStream(in, MIN_DART_STRING_LENGTH,
+                        () -> checkpoint(control, progress),
+                        raw -> {
+                            seenDartStrings.add(raw);
+                            EndpointClassifier.Result match = EndpointClassifier.classify(raw);
+                            if (match == null) return;
+                            add(entries, match, new EndpointEvidence(libName, "", ""));
+                        });
+            } catch (IOException e) {
+                throw new IOException("Failed to scan " + libName + ": " + e.getMessage(), e);
+            } catch (RuntimeException e) {
+                if (TransferCancelledException.isCancellation(e)) throw e;
+                throw new IOException("Failed to scan " + libName + ": " + e.getMessage(), e);
+            }
+            doneWork += Math.max(0L, header.getUncompressedSize());
+            reportProgress(progress, doneWork, totalWork);
+        }
+
         List<ApkEndpointEntry> result = new ArrayList<>(entries.size());
         for (Map.Entry<String, Accumulator> item : entries.entrySet()) {
             Accumulator value = item.getValue();
@@ -152,7 +185,7 @@ public final class ApkEndpointExtractor {
                     new ArrayList<>(value.evidence)));
         }
         return new ApkEndpointReport(result, dexHeaders.size(), dexStringsScanned,
-                arscStringsScanned, arscPresent);
+                arscStringsScanned, arscPresent, dartHeaders.size(), seenDartStrings.size());
     }
 
     public static void exportToFile(ApkEndpointReport report, File outputFile) throws IOException {
