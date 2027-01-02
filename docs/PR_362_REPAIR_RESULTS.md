@@ -1477,11 +1477,13 @@ The post-merge compliance command returned zero with six cached passing tests.
 Log: `build/pr410-post-merge-compliance.log`.
 The latest full run uses PR #410 source `35d6103fc` on API 36 with 4 KiB pages.
 The run includes the merged Logcat and keyboard fixture repairs.
+
 Its source matches merged production and test code at `e3aaf402a`.
 Identity: `build/pr362-candidate410-full-identity.json`.
 The app APK SHA-256 equals `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4`.
 The test APK SHA-256 equals `c543824336261a4f3fadc7d19ad61c9fa7e8152d9929a8d148a5ca49d80e3331`.
 The OCR runtime and pinned models exist before the run.
+
 The device resolves GitHub and retains both sample packages and the disposable public volume.
 The keyboard setting starts at zero; the fixture enables and restores it during its test.
 The full run remains active and does not establish complete acceptance.
@@ -1498,11 +1500,13 @@ The native crash report names HeapTaskDaemon and android.bg within system_server
 The instrumentation output reports a system crash.
 The parser returned one with 260 completed methods: 256 passes and four assumption skips.
 The run recorded no completed test failures and lacks complete suite evidence.
+
 The wrapper returned one because its immediate final pull encountered a temporary storage error during Android recovery.
 A later pull preserved the raw protocol output.
 Logs: `build/pr362-candidate410-system-aborted.log` and `build/pr362-candidate410-system-crash.log`.
 Report: `build/pr362-candidate410-system-aborted-result.json`.
 The recovered emulator retains the OCR pack, models, and disposable public volume.
+
 A separate retry uses the same APKs after network verification.
 Identity: `build/pr362-merged410-retry-identity.json`.
 
@@ -1518,6 +1522,7 @@ It recorded 1,192 passes, five failures, and ten assumption skips.
 The parser returned one because five methods failed.
 Log: `build/pr362-merged407-collected-final.log`.
 Three Logcat failures predate PR #409; the reader picker and text comparison setup also failed.
+
 The latest full run remains separate.
 
 The reader picker waited fifteen seconds for storage roots.
@@ -1525,6 +1530,7 @@ Android displayed DocumentsUI after 20.608 seconds during the repeated full-run 
 The installed production provider repeatedly timed out during publication.
 The test does not modify that package.
 The fixture now allows forty-five seconds for the storage-roots control.
+
 All folder selection, library rescan, and persisted-tree assertions remain.
 Log: `build/pr362-reader-repeat-system.log`.
 
@@ -1533,11 +1539,13 @@ Their reports retain that environment failure.
 After System UI recovered, the picker passed in 64.837 seconds.
 Log: `build/pr362-reader-startup-api31-healthy.log`.
 The ordered API 36 library and picker group passed both tests in 63.863 seconds.
+
 Log: `build/pr362-reader-startup-api36.log`.
 Both successful parsers returned zero with complete records, no failures, and no skips.
 The test APK and host gates returned zero with forty-four cached passing tests.
 Log: `build/pr362-reader-startup-build.log`.
 The UI audit returned zero with zero violations across one Java file.
+
 Design review: extend the existing bounded readiness wait without changing production behavior or dependencies.
 
 Executed commands:
@@ -1559,16 +1567,19 @@ The post-merge compliance command returned zero with six passing tests.
 Log: `build/pr411-post-merge-compliance.log`.
 The diagnostic comparison replay completed five methods: four passed and one setup failed.
 Both input files no longer existed; the adapter and diff contained no rows.
+
 Log: `build/pr362-comparison-state.log`.
 Protocol: `build/pr362-comparison-diagnostic.log`.
 MainActivity destruction clears the shared cache, where the fixture stored those input files.
 The fixture now stores its four input files in private files and retains explicit cleanup.
 The repair changes test code only and preserves all behavior assertions.
+
 The first repaired class replay passed all five methods in 47.381 seconds.
 The parser returned zero with complete records, no failures, and no skips.
 Log: `build/pr362-comparison-private-first.log`.
 The test APK build and host gates returned zero with forty-four cached passing tests.
 Log: `build/pr362-comparison-private-build.log`.
+
 Design review: reuse private fixture storage without changing production behavior, dependencies, or public APIs.
 The current full run predates this repair and remains separate.
 
@@ -1603,11 +1614,13 @@ The separate unchanged class replay passed all three methods in 37.301 seconds.
 Log: `build/pr362-theme-body-replay.log`.
 The immediate lookup used a one-millisecond deadline before its first inspection.
 A clock tick or scheduling delay could skip every inspection and return null.
+
 The lookup now inspects windows at least once before checking its deadline.
 It retains the same owner, title, visibility, layout, and dismissal checks.
 The repair changes test code only and preserves the blank-name validation assertion.
 The APK build and host gates returned zero with forty-four cached passing tests.
 Log: `build/pr362-theme-poll-build.log`.
+
 The UI audit returned zero with zero violations across one Java file.
 Design review: repair the existing lookup without adding dependencies, public APIs, or production behavior.
 
@@ -1645,4 +1658,70 @@ Log: `build/pr412-post-merge-compliance.log`.
 
 ```powershell
 .\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' -PeditorRegressionBuild --console=plain --no-problems-report
+```
+
+## Merged lookup repair and updated full-run identity
+
+PR #413 merged at `5bfc15371` after CI run `53256510240` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr413-post-merge-compliance.log`.
+
+The updated full run uses source `cc53f713e118e1eca5f92ddb636f5271598cc880` on API 36 with 4 KiB pages.
+Its production and test code matches merge `5bfc15371`.
+The run includes the reader wait, private comparison fixtures, and immediate theme lookup repairs.
+Identity: `build/pr362-candidate413-full-identity.json`.
+
+The app APK SHA-256 equals `9a962386a03be934ff85fc3bea708fe955a13830ba088d41a484978601212de4`.
+The test APK SHA-256 equals `5886b0be6d13878c37bd4c1f72691bed4c1fd06335c355577f3fcaa7421e1335`.
+The emulator uses a 1080x2400 screen and density 420.
+Both sample packages, pinned OCR models, and disposable public volume `6BBC-1522` exist before the run.
+The device resolves GitHub and retains the Samba reverse on port 1446.
+
+The prerequisite replay passed OCR recognition, capture, and keyboard export in 109.301 seconds.
+Its parser returned zero with three complete passing methods and no skips.
+Log: `build/pr362-candidate413-prerequisites.log`.
+The earlier PR #410 full run continues separately with its original APKs.
+Neither active run establishes complete acceptance.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrRegressionTest#runtimeLoadsFromDownloadedApkAndReadsLightAndDarkTextOffline,io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrCaptureTest,io.github.abdurazaaqmohammed.feature.translation.TranslationExportImeInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-candidate413-prerequisites.log 2>&1'
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e networkSmbPort 1446 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-candidate413-full.log 2>&1'
+```
+
+## LAN destruction observation
+
+The updated API 36 full run failed the receiver-close assertion after activity destruction.
+Android sets Activity.mDestroyed before it calls onDestroy.
+The test could observe that flag before onDestroy published the receiver shutdown future.
+The test now checks destruction through its existing main-thread polling helper.
+The main-thread check completes after the active lifecycle callback returns.
+The repair retains the dropped callback, real socket, terminal shutdown, and port-release assertions.
+
+The repaired class passed nine API 31 methods in 44.613 seconds.
+The ordered activity and shutdown group passed twelve API 31 methods in 55.436 seconds.
+Both parsers returned zero with complete records, no failures, and no skips.
+Logs: `build/pr362-lan-destroy-api31.log` and `build/pr362-lan-destroy-ordered-api31.log`.
+The APK build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-lan-destroy-build.log`.
+
+The UI audit returned zero with zero violations across one Java file.
+Design review: reuse the main-thread observer without changing production behavior, dependencies, or public APIs.
+Both active full runs predate this repair and remain separate.
+The earlier full run also timed out during DjVu engine startup.
+Its protocol capture stopped updating after 974 completed methods, while TestRunner continued through later classes.
+The incomplete capture does not establish complete suite evidence.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5560 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.lan.LanTransferActivityInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-lan-destroy-api31.log 2>&1'
+adb -s emulator-5560 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.lan.LanTransferActivityInstrumentedTest,io.github.abdurazaaqmohammed.feature.lan.LanTransferShutdownInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-lan-destroy-ordered-api31.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/lan/LanTransferActivityInstrumentedTest.java
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
 ```

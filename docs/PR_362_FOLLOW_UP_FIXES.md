@@ -455,16 +455,19 @@ Its post-merge compliance command returned zero with six passing tests.
 The later nine-method replay passed seven methods and reproduced OCR startup and keyboard prerequisite failures.
 The OCR screen reported a missing optional runtime pack despite staged model files.
 The provisioned runtime, capture, and keyboard group then passed all three methods.
+
 The keyboard fixture now enables the virtual keyboard and restores its previous setting after the test.
 The repaired keyboard method passed on API 31 and API 36.
 The API 31 setting remained one; the API 36 setting returned to zero.
 PR #410 merged the keyboard fixture repair at `e3aaf402a` after CI run `53241987866` passed.
 Its post-merge compliance command returned zero with six cached passing tests.
+
 The latest full run uses the same tested source as PR #410 and includes both fixture repairs.
 Its first attempt stopped after Android system_server crashed during a heap suspension timeout.
 That attempt completed 260 methods: 256 passed and four skipped by assumption.
 It recorded no completed test failures and does not establish complete acceptance.
 The recovered emulator now runs a separate retry with the same APKs.
+
 The complete device matrix remains open.
 
 ### DocumentsUI startup readiness
@@ -474,6 +477,7 @@ Three Logcat failures predate PR #409.
 The reader picker failed before DocumentsUI finished starting.
 The system displayed DocumentsUI after 20.608 seconds while the test allowed fifteen seconds.
 The production provider timed out during publication; the test leaves that installed package unchanged.
+
 The reader fixture now allows forty-five seconds for the storage-roots control.
 It retains folder selection, library rescan, and persisted-tree assertions.
 The repaired picker passed on API 31 after System UI recovered.
@@ -490,11 +494,13 @@ Its post-merge compliance command returned zero with six passing tests.
 The comparison diagnostic replay completed five methods with four passes and one setup failure.
 Both source files no longer existed when the setup assertion failed.
 MainActivity destruction clears the shared cache, where the fixture stored those files.
+
 The fixture now stores its four source files in private files and retains explicit cleanup.
 The first repaired class replay passed all five methods.
 The ordered comparison and feedback replay passed all seven methods.
 The current full run predates these fixture repairs and remains separate.
 Its theme editor case failed while checking whether blank-name Save retains the dialog.
+
 The complete device matrix remains open.
 
 
@@ -509,8 +515,37 @@ The immediate lookup could exhaust its one-millisecond deadline before inspectin
 The lookup now inspects windows at least once before checking its deadline.
 The repair preserves all owner, title, visibility, layout, and validation checks.
 The ordered color editor, editor body, and dialog group passed all nine methods.
+
 The repaired editor body class passed all three methods again.
 The full run predates this repair and remains separate.
+The complete device matrix remains open.
+
+
+
+### Updated full-run source
+
+PR #413 merged the immediate theme lookup repair at `5bfc15371` after CI run `53256510240` passed.
+Its post-merge compliance command returned zero with six cached passing tests.
+The updated API 36 full run includes the reader wait, comparison storage, and theme lookup repairs.
+The prerequisite replay passed OCR recognition, capture, and keyboard export.
+
+The earlier PR #410 full run continues separately with its original APKs.
+Both runs retain separate protocol logs and source identities.
+The complete device matrix remains open.
+
+
+
+### LAN destruction observation
+
+The updated full run failed the receiver-close assertion after activity destruction.
+Android sets isDestroyed before onDestroy publishes the receiver shutdown future.
+The test now observes destruction on the main thread before reading that future.
+The repair retains the real socket, dropped callback, terminal shutdown, and port-release assertions.
+The repaired API 31 class passed nine methods; its ordered activity and shutdown group passed twelve methods.
+Both active full runs predate this repair and remain separate.
+
+The earlier run also timed out during DjVu startup.
+Its protocol capture stopped updating after 974 completed methods, while TestRunner continued through later classes.
 The complete device matrix remains open.
 
 
