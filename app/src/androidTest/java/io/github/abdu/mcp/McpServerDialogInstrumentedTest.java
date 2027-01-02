@@ -45,6 +45,7 @@ import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.mcp.McpServerActivity;
 import io.github.abdu.mcp.McpPathPolicy;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * MCP server panel (Wave F): BaseDialog construction with builder-context
@@ -485,18 +486,6 @@ public class McpServerDialogInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity activity ? activity : null;
-    }
-
-    private static <T extends View> List<T> all(View root, Class<T> type) {
-        List<T> result = new ArrayList<>();
-        if (root == null) return result;
-        if (type.isInstance(root)) result.add(type.cast(root));
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                result.addAll(all(group.getChildAt(i), type));
-            }
-        }
-        return result;
     }
 
     private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {

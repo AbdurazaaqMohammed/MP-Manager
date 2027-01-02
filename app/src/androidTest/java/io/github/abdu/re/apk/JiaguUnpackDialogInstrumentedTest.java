@@ -29,9 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Enumeration;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -43,6 +41,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.apk.signing.JiaguUnpackDialog;
 import io.github.abdu.util.io.FileUtils;
 import io.github.abdu.re.apk.JiaguUnpackEngine;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Jiagu unpack message dialogs (Wave C runtime review): not-protected,
@@ -305,23 +304,5 @@ public class JiaguUnpackDialogInstrumentedTest {
             }
             return out.toString().trim();
         }
-    }
-
-    private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof Boolean flag) edit.putBoolean(entry.getKey(), flag);
-            else if (value instanceof Integer number) edit.putInt(entry.getKey(), number);
-            else if (value instanceof Long number) edit.putLong(entry.getKey(), number);
-            else if (value instanceof Float number) edit.putFloat(entry.getKey(), number);
-            else if (value instanceof String text) edit.putString(entry.getKey(), text);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add(String.valueOf(item));
-                edit.putStringSet(entry.getKey(), strings);
-            }
-        }
-        assertTrue("Preferences restored", edit.commit());
     }
 }

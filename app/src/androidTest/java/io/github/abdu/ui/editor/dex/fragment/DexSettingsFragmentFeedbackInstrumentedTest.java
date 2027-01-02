@@ -24,15 +24,14 @@ import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.dex.activity.SettingsActivity;
 import io.github.abdu.ui.editor.dex.fragment.SettingsFragment;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Dex-editor SettingsFragment feedback routing: all six
@@ -198,23 +197,5 @@ public class DexSettingsFragmentFeedbackInstrumentedTest {
             }
             return out.toString().trim();
         }
-    }
-
-    private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof Boolean flag) edit.putBoolean(entry.getKey(), flag);
-            else if (value instanceof Integer number) edit.putInt(entry.getKey(), number);
-            else if (value instanceof Long number) edit.putLong(entry.getKey(), number);
-            else if (value instanceof Float number) edit.putFloat(entry.getKey(), number);
-            else if (value instanceof String text) edit.putString(entry.getKey(), text);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add(String.valueOf(item));
-                edit.putStringSet(entry.getKey(), strings);
-            }
-        }
-        assertTrue("Preferences restored", edit.commit());
     }
 }

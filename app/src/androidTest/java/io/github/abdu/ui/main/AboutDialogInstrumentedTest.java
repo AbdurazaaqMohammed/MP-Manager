@@ -30,7 +30,6 @@ import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,6 +43,7 @@ import io.github.abdu.ui.common.theme.BuiltInThemes;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * About dialog + library license dialog (Wave A common UI): builder-context
@@ -314,18 +314,6 @@ public class AboutDialogInstrumentedTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity activity ? activity : null;
-    }
-
-    private static <T extends View> List<T> all(View root, Class<T> type) {
-        List<T> result = new ArrayList<>();
-        if (root == null) return result;
-        if (type.isInstance(root)) result.add(type.cast(root));
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                result.addAll(all(group.getChildAt(i), type));
-            }
-        }
-        return result;
     }
 
     private String shellRead(String command) throws Exception {

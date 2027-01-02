@@ -5,7 +5,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
@@ -15,13 +14,13 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdu.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdu.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdu.ui.editor.dex.smali.SmaliCursorUtils;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Device acceptance for matrix item 5 (device side) and the clear-method
@@ -217,17 +216,5 @@ public class DexEditorClearMethodUndoDeviceTest {
             owner = wrapper.getBaseContext();
         }
         return owner instanceof android.app.Activity act ? act : null;
-    }
-
-    private static <T extends View> List<T> all(View root, Class<T> type) {
-        List<T> result = new ArrayList<>();
-        if (root == null) return result;
-        if (type.isInstance(root)) result.add(type.cast(root));
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                result.addAll(all(group.getChildAt(i), type));
-            }
-        }
-        return result;
     }
 }

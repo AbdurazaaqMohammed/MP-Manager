@@ -28,10 +28,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.function.BooleanSupplier;
@@ -41,6 +39,7 @@ import io.github.abdu.ui.common.util.AppFont;
 import io.github.abdu.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.editor.dex.activity.DexEditorActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * Shared harness for the DEX editor device acceptance tests (lane D1).
@@ -221,23 +220,5 @@ final class DexEditorDeviceTestSupport {
             store.close();
         }
         return file;
-    }
-
-    private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof Boolean flag) edit.putBoolean(entry.getKey(), flag);
-            else if (value instanceof Integer number) edit.putInt(entry.getKey(), number);
-            else if (value instanceof Long number) edit.putLong(entry.getKey(), number);
-            else if (value instanceof Float number) edit.putFloat(entry.getKey(), number);
-            else if (value instanceof String text) edit.putString(entry.getKey(), text);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add(String.valueOf(item));
-                edit.putStringSet(entry.getKey(), strings);
-            }
-        }
-        assertTrue("Preferences restored", edit.commit());
     }
 }

@@ -13,7 +13,6 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -42,6 +41,7 @@ import io.github.abdu.plugins.ipc.ExternalActions;
 import io.github.abdu.plugins.ipc.PluginHost;
 import io.github.abdu.ui.common.theme.ThemeRegistry;
 import io.github.abdu.ui.main.MainActivity;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * MainActivity popup tail (Wave B): the last two raw {@code PopupMenu}
@@ -274,18 +274,6 @@ public class MainActivityPopupMenuInstrumentedTest {
         return owner instanceof android.app.Activity act ? act : null;
     }
 
-    private static <T extends View> List<T> all(View root, Class<T> type) {
-        List<T> result = new ArrayList<>();
-        if (root == null) return result;
-        if (type.isInstance(root)) result.add(type.cast(root));
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                result.addAll(all(group.getChildAt(i), type));
-            }
-        }
-        return result;
-    }
-
     private static <T extends View> T first(View root, Class<T> type) {
         List<T> found = all(root, type);
         return found.isEmpty() ? null : found.get(0);
@@ -303,23 +291,5 @@ public class MainActivityPopupMenuInstrumentedTest {
             }
             return out.toString().trim();
         }
-    }
-
-    private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof Boolean flag) edit.putBoolean(entry.getKey(), flag);
-            else if (value instanceof Integer number) edit.putInt(entry.getKey(), number);
-            else if (value instanceof Long number) edit.putLong(entry.getKey(), number);
-            else if (value instanceof Float number) edit.putFloat(entry.getKey(), number);
-            else if (value instanceof String text) edit.putString(entry.getKey(), text);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add(String.valueOf(item));
-                edit.putStringSet(entry.getKey(), strings);
-            }
-        }
-        assertTrue("Preferences restored", edit.commit());
     }
 }

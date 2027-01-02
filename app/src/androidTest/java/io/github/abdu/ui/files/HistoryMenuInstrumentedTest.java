@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -30,6 +29,7 @@ import io.github.abdu.ui.main.MainActivity;
 import io.github.abdu.ui.files.BookmarksController;
 import io.github.abdu.ui.files.NavigationHistoryEntry;
 import io.github.abdu.ui.files.PaneNavigationController;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /** Checks the history item long-press menu and the history batch delete flow. */
 public class HistoryMenuInstrumentedTest {
@@ -207,17 +207,5 @@ public class HistoryMenuInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private static <T extends View> List<T> all(View root, Class<T> type) {
-        List<T> result = new ArrayList<>();
-        if (root == null) return result;
-        if (type.isInstance(root)) result.add(type.cast(root));
-        if (root instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                result.addAll(all(group.getChildAt(i), type));
-            }
-        }
-        return result;
     }
 }

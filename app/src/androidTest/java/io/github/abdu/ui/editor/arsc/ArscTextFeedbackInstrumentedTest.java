@@ -33,11 +33,9 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -47,6 +45,7 @@ import io.github.abdu.ui.editor.core.EditorLongPressHints;
 import io.github.abdu.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdu.domain.editor.arsc.ArscDataPort;
+import static io.github.abdu.testsupport.InstrumentedTestSupport.*;
 
 /**
  * ArscTextActivity feedback routing: every former `Extensions.showMessage`
@@ -225,23 +224,5 @@ public class ArscTextFeedbackInstrumentedTest {
             }
             return out.toString().trim();
         }
-    }
-
-    private static void restore(SharedPreferences preferences, Map<String, ?> snapshot) {
-        SharedPreferences.Editor edit = preferences.edit().clear();
-        for (Map.Entry<String, ?> entry : snapshot.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof Boolean flag) edit.putBoolean(entry.getKey(), flag);
-            else if (value instanceof Integer number) edit.putInt(entry.getKey(), number);
-            else if (value instanceof Long number) edit.putLong(entry.getKey(), number);
-            else if (value instanceof Float number) edit.putFloat(entry.getKey(), number);
-            else if (value instanceof String text) edit.putString(entry.getKey(), text);
-            else if (value instanceof Set<?> set) {
-                Set<String> strings = new HashSet<>();
-                for (Object item : set) strings.add(String.valueOf(item));
-                edit.putStringSet(entry.getKey(), strings);
-            }
-        }
-        assertTrue("Preferences restored", edit.commit());
     }
 }
