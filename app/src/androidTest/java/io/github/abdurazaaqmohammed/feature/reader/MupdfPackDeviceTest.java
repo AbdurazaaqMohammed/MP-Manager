@@ -10,6 +10,7 @@ import android.graphics.pdf.PdfDocument;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import org.junit.After;
 import org.junit.Test;
 
 import java.io.File;
@@ -25,10 +26,17 @@ import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 @SdkSuppress(minSdkVersion = 26)
 public class MupdfPackDeviceTest {
 
+    private File pdf;
+
+    @After
+    public void tearDown() {
+        if (pdf != null) pdf.delete();
+    }
+
     @Test
     public void downloadsAndExtractsPdfText() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        File pdf = File.createTempFile("mupdf-proof-", ".pdf", context.getCacheDir());
+        pdf = File.createTempFile("mupdf-proof-", ".pdf", context.getFilesDir());
         PdfDocument document = new PdfDocument();
         try (FileOutputStream out = new FileOutputStream(pdf)) {
             Paint paint = new Paint();

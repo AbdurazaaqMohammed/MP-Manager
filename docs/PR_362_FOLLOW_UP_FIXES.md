@@ -643,6 +643,11 @@ The diagnostic assertion now reports visible dialog messages and retains the exi
 The API 31 consent replay passed; its ordered predecessor group passed nine methods and skipped one.
 These focused results do not resolve the API 36 full-run failure.
 
+The same full run later failed MuPDF text extraction because its PDF cache fixture no longer existed.
+The fixture now uses private files and deletes its PDF after the test.
+The API 31 payload feedback and MuPDF group passed all three methods.
+The original full-run failure remains separate from that focused result.
+
 
 ## 3. Repair order
 
