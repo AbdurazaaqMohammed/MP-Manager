@@ -109,8 +109,12 @@ def dismiss_startup():
 
 def pairing_code():
     """Open the system pairing dialog and return the six digits on it."""
-    sh("am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
-    time.sleep(4)
+    time.sleep(3)
+    if find("Wireless debugging|Developer options") is None:
+        print(sh("am start -W -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS -f 0x10008000"))
+        time.sleep(5)
+    show("settings")
+    shot("settings")
     need(wait_tap("Wireless debugging", 25, scroll=True), "developer options: wireless row")
     if find("Pair device with pairing code") is None:
         wait_tap("Use wireless debugging|Off", 2)
@@ -196,6 +200,10 @@ def main():
     shot("setup-window")
     need(find("Wireless debugging access") is not None, "setup window opens")
 
+    # Walk the guide as a person does; its last button opens Developer options.
+    for _ in range(2):
+        need(wait_tap("Next step", 3), "guide: next step")
+    need(wait_tap("Pair with notification", 3), "guide: pair with notification")
     enter_code(pairing_code())
     launch()
     show("back in app")
