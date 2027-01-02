@@ -50,7 +50,7 @@ public class ApkMetadataTimingTest {
 
     @Before public void prepare() throws Exception {
         context = instrumentation.getTargetContext();
-        dir = new File(context.getCacheDir(), "apk-metadata-timing");
+        dir = new File(context.getFilesDir(), "apk-metadata-timing");
         assertTrue(dir.isDirectory() || dir.mkdirs());
         fixture = new File(dir, "fixture.apk");
         copyAsset("aapt2-fixture.apk", fixture);

@@ -1241,3 +1241,33 @@ adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class 
 adb -s emulator-5556 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.files.MainSettingsThemeInstrumentedTest,io.github.abdurazaaqmohammed.feature.files.PrivilegeChannelsInstrumentedTest,io.github.abdurazaaqmohammed.feature.reader.MupdfPackDeviceTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-runtime-fixtures-ordered-api36.log 2>&1'
 python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/files/PrivilegeChannelsInstrumentedTest.java app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/reader/MupdfPackDeviceTest.java
 ```
+
+
+## APK metadata fixture storage
+
+PR #405 merged at `b73b6b87b` after CI run `53219769461` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr405-post-merge-compliance.log`.
+
+The later API 36 full run lost the metadata fixture directory before writing `corrupt.apk`.
+The failure reports `ENOENT` beneath the application cache.
+The test now stores its fixture directory under private files and retains its existing cleanup.
+The change preserves callback, invalid-file, replacement, and cache-result assertions.
+All five metadata methods passed on API 24 in 8.258 seconds.
+The parser confirmed complete records without failures or skips and returned zero.
+Log: `build/pr362-metadata-private-api24.log`.
+The test APK and host gate command returned zero with forty-four cached passing tests.
+Log: `build/pr362-metadata-private-build.log`.
+The UI audit returned zero with zero violations across one Java file.
+Design review: reuse private storage and the existing fixture lifecycle without adding production behavior or dependencies.
+Both active full runs retain their original APKs and failure evidence.
+The metadata repair still needs ordered API 36 verification.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5554 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+adb -s emulator-5554 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.feature.apk.ApkMetadataTimingTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-metadata-private-api24.log 2>&1'
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/feature/apk/ApkMetadataTimingTest.java
+```

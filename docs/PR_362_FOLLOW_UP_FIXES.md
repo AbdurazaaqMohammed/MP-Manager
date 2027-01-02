@@ -405,6 +405,10 @@ The MuPDF fixture now checks its own pack without requiring DjVu.
 The root fixture now confirms unavailability through a completed negative probe.
 The ordered settings, privilege-channel, and MuPDF group passed all ten methods on API 36.
 The main complete run retains its original APK and repeated gray-body failure.
+PR #405 merged the independent runtime fixtures at `b73b6b87b` after CI passed.
+The later API 36 full run exposed another metadata fixture loss beneath application cache.
+The metadata fixture now uses private files and retains its existing cleanup.
+All five metadata methods passed on API 24; ordered API 36 verification remains open.
 
 ## 3. Repair order
 
