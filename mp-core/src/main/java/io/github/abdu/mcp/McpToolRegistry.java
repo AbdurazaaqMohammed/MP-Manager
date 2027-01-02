@@ -3,9 +3,9 @@ package io.github.abdu.mcp;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+
 
 /**
  * Declares every MCP tool (name, description, JSON schema) and dispatches
@@ -16,11 +16,11 @@ import java.util.Map;
 public class McpToolRegistry {
 
     private final McpToolContext ctx;
-    private final McpFileTools fileTools;
-    private final McpZipTools zipTools;
-    private final McpApkTools apkTools;
-    private final McpEndpointTools endpointTools;
-    private final McpNativeTools nativeTools;
+    final McpFileTools fileTools;
+    final McpZipTools zipTools;
+    final McpApkTools apkTools;
+    final McpEndpointTools endpointTools;
+    final McpNativeTools nativeTools;
 
     public McpToolRegistry(McpToolContext ctx) {
         this.ctx = ctx;
@@ -59,88 +59,7 @@ public class McpToolRegistry {
         }
     }
 
-    private JsonObject dispatch(String name, JsonObject args) throws McpJson.McpToolException {
-        switch (name) {
-            // ---------------- files ----------------
-            case "mp_file_list_roots": return fileTools.listRoots(args);
-            case "mp_file_list": return fileTools.list(args);
-            case "mp_file_info": return fileTools.info(args);
-            case "mp_file_read_text": return fileTools.readText(args);
-            case "mp_file_read_bytes": return fileTools.readBytes(args);
-            case "mp_file_write_text": return fileTools.writeText(args);
-            case "mp_file_write_bytes": return fileTools.writeBytes(args);
-            case "mp_file_upload": return fileTools.upload(args);
-            case "mp_file_download": return fileTools.download(args);
-            case "mp_file_search": return fileTools.search(args);
-            case "mp_file_mkdir": return fileTools.mkdir(args);
-            case "mp_file_touch": return fileTools.touch(args);
-            case "mp_file_copy": return fileTools.copy(args);
-            case "mp_file_move": return fileTools.move(args);
-            case "mp_file_rename": return fileTools.rename(args);
-            case "mp_file_delete": return fileTools.delete(args);
-            case "mp_file_append_text": return fileTools.appendText(args);
-            case "mp_file_append_bytes": return fileTools.appendBytes(args);
-            case "mp_file_replace_text": return fileTools.replaceText(args);
-            case "mp_file_patch_bytes": return fileTools.patchBytes(args);
-            case "mp_file_truncate_bytes": return fileTools.truncateBytes(args);
-            case "mp_file_get_access_policy": return fileTools.accessPolicy(args);
-            // ---------------- zip ----------------
-            case "mp_zip_list": return zipTools.list(args);
-            case "mp_zip_read": return zipTools.read(args);
-            case "mp_zip_read_bytes": return zipTools.readBytes(args);
-            case "mp_zip_create": return zipTools.create(args);
-            case "mp_zip_add_files": return zipTools.addFiles(args);
-            case "mp_zip_add_entry": return zipTools.addEntry(args);
-            case "mp_zip_delete_entries": return zipTools.deleteEntries(args);
-            case "mp_zip_rename_entry": return zipTools.renameEntry(args);
-            case "mp_zip_extract": return zipTools.extract(args);
-            case "mp_zip_check": return zipTools.check(args);
-            // ---------------- apk ----------------
-            case "mp_apk_list_installed": return apkTools.listInstalled(args);
-            case "mp_apk_install": return apkTools.install(args);
-            case "mp_apk_open": return apkTools.open(args);
-            case "mp_apk_sessions": return apkTools.sessions(args);
-            case "mp_apk_close": return apkTools.closeSession(args);
-            case "mp_apk_info": return apkTools.info(args);
-            case "mp_apk_manifest": return apkTools.manifest(args);
-            case "mp_apk_list_entries": return apkTools.listEntries(args);
-            case "mp_apk_read_entry": return apkTools.readEntry(args);
-            case "mp_apk_write_entry": return apkTools.writeEntry(args);
-            case "mp_apk_delete_entry": return apkTools.deleteEntry(args);
-            case "mp_apk_add_files": return apkTools.addFilesToApk(args);
-            case "mp_apk_list_strings": return apkTools.listStrings(args);
-            case "mp_apk_set_string": return apkTools.setString(args);
-            case "mp_apk_list_classes": return apkTools.listClasses(args);
-            case "mp_apk_decompile_class": return apkTools.decompileClass(args);
-            case "mp_apk_build": return apkTools.build(args);
-            case "mp_apk_sign": return apkTools.sign(args);
-            case "mp_apk_jiagu_dump": return apkTools.jiaguDump(args);
-            case "mp_apk_jiagu_unpack": return apkTools.jiaguUnpack(args);
-            case "mp_apk_copy_entry": return apkTools.copyEntry(args);
-            case "mp_apk_search_entries": return apkTools.searchEntries(args);
-            case "mp_apk_read_signature": return apkTools.readSignature(args);
-            case "mp_apk_list_available_apks": return apkTools.listAvailableApks(args);
-            case "mp_apk_dex_outline": return apkTools.dexOutline(args);
-            case "mp_apk_dex_xref": return apkTools.dexXref(args);
-            case "mp_apk_extract_endpoints": return endpointTools.extractEndpoints(args);
-            // ---------------- native libs ----------------
-            case "mp_apk_native_inspect": return nativeTools.inspect(args);
-            case "mp_apk_native_list_items": return nativeTools.listItems(args);
-            case "mp_apk_native_disassemble": return nativeTools.disassemble(args);
-            case "mp_apk_native_map_address": return nativeTools.mapAddress(args);
-            case "mp_apk_native_xref": return nativeTools.xref(args);
-            case "mp_apk_native_control_flow": return nativeTools.controlFlow(args);
-            case "mp_apk_native_patch_string": return nativeTools.patchString(args);
-            case "mp_apk_native_patch_bytes": return nativeTools.patchBytes(args);
-            case "mp_apk_native_list_functions": return nativeTools.listFunctions(args);
-            case "mp_apk_native_search_dart": return nativeTools.searchDart(args);
-            case "mp_apk_native_decompile": return nativeTools.decompile(args);
-            case "mp_apk_native_read_dart_object": return nativeTools.readDartObject(args);
-            case "mp_apk_native_read_dart_string": return nativeTools.readDartString(args);
-            default:
-                return null;
-        }
-    }
+    private JsonObject dispatch(String name, JsonObject args) throws McpJson.McpToolException { return McpToolDispatchOps.dispatch(this, name, args); }
 
     private record ToolDef(String description, JsonObject schema) {}
 

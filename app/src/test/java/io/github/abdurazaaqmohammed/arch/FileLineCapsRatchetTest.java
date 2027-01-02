@@ -201,7 +201,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/ui/system/ToolsHubActivity.java", 727);
         FROZEN_CAPS.put("io/github/abdu/mcp/McpApkTools.java", 1381);
         FROZEN_CAPS.put("io/github/abdu/mcp/McpNativeTools.java", 755);
-        FROZEN_CAPS.put("io/github/abdu/mcp/McpToolRegistry.java", 644);
         FROZEN_CAPS.put("io/github/abdu/plugins/themes/LocalThemes.java", 1516);
         FROZEN_CAPS.put("io/github/abdu/plugins/themes/ThemePacks.java", 1527);
         FROZEN_CAPS.put("io/github/abdu/privilege/api/PrivilegeManager.java", 919);
