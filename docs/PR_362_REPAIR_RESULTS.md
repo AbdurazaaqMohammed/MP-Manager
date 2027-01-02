@@ -1595,3 +1595,54 @@ git diff --check
 The UI audit returned one with two existing raw-popup-menu findings at lines 80 and 325.
 This repair changes only four storage calls and adds no menu construction.
 The STE100 check and whitespace check returned zero.
+
+## Theme editor immediate lookup
+
+The latest API 36 full run failed the blank-name Save dialog assertion.
+The separate unchanged class replay passed all three methods in 37.301 seconds.
+Log: `build/pr362-theme-body-replay.log`.
+The immediate lookup used a one-millisecond deadline before its first inspection.
+A clock tick or scheduling delay could skip every inspection and return null.
+The lookup now inspects windows at least once before checking its deadline.
+It retains the same owner, title, visibility, layout, and dismissal checks.
+The repair changes test code only and preserves the blank-name validation assertion.
+The APK build and host gates returned zero with forty-four cached passing tests.
+Log: `build/pr362-theme-poll-build.log`.
+The UI audit returned zero with zero violations across one Java file.
+Design review: repair the existing lookup without adding dependencies, public APIs, or production behavior.
+
+Executed commands:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebugAndroidTest :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests 'io.github.abdurazaaqmohammed.arch.ArchRulesTest' --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' -PeditorRegressionBuild --console=plain --no-problems-report
+adb -s emulator-5558 install -r app/build/outputs/apk/androidTest/lite/debug/app-lite-debug-androidTest.apk
+python tools/check-ui-system.py --files app/src/androidTest/java/io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorBodyInstrumentedTest.java
+```
+
+The ordered color editor, editor body, and dialog group passed all nine methods in 157.446 seconds.
+The parser returned zero with complete records, no failures, and no skips.
+Log: `build/pr362-theme-poll-ordered.log`.
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.common.theme.ThemeColorEditorInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorBodyInstrumentedTest,io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorDialogInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-theme-poll-ordered.log 2>&1'
+```
+
+The repaired editor body class passed all three methods again in 39.936 seconds.
+The parser returned zero with complete records, no failures, and no skips.
+Log: `build/pr362-theme-poll-repeat.log`.
+The STE100 check and whitespace check returned zero.
+The current full run predates this repair and remains separate.
+
+```powershell
+adb -s emulator-5558 shell 'am instrument -w -r -e timeout_msec 240000 -e class io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorBodyInstrumentedTest io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner > /sdcard/pr362-theme-poll-repeat.log 2>&1'
+python tools/check-ste100.py AGENTS.md docs/UI_STANDARD.md docs/PR_362_FOLLOW_UP_FIXES.md docs/PR_362_REPAIR_RESULTS.md
+git diff --check
+```
+
+PR #412 merged at `2e401aed0` after CI run `53255649552` passed.
+The post-merge compliance command returned zero with six cached passing tests.
+Log: `build/pr412-post-merge-compliance.log`.
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' -PeditorRegressionBuild --console=plain --no-problems-report
+```
