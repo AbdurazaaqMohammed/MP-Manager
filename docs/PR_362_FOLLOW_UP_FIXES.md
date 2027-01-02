@@ -697,6 +697,21 @@ The final source removes all temporary PiP probes and retains its original asser
 Read the [reader and PiP evidence archive](evidence/pr362-reader-error-pip-traces.zip) for these separate results.
 The active merged PR #427 full run retains its original APKs.
 
+### PiP callback synchronization and repeated media failure
+
+PR #431 merged the reader warning log at `be3565055` after CI run `53330851333` passed.
+Its post-merge compliance command returned zero with six passing tests.
+A controlled immediate-expansion experiment reproduced the PiP assertion failure before either mode callback arrived.
+The fixture now waits for both the Android mode field and its corresponding callback.
+The final focused method and the immediate-expansion proof each passed all three themes.
+This mechanism does not establish the exact cause of every historical PiP failure.
+
+The final ordered media group completed seven methods: six passed, including PiP, and one failed.
+The settings chrome method again failed its settings-button visibility check after the earlier tap repair.
+Keep that failure open and separate from the PiP synchronization result.
+Read the [PiP synchronization archive](evidence/pr362-pip-sync-evidence.zip) for failed, proof, and final results.
+The active merged PR #427 full run retains its original APKs.
+
 ### Completed runs and remaining acceptance
 
 The media timing diagnostic reproduced a delayed tap release after Android dispatched a long press.
