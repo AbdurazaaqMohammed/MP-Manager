@@ -308,7 +308,8 @@ final class CortexTerminalStore {
     }
 
     private void consume() {
-        terminal.consume(terminal.pending, AnsiStripper.CLEAR_TO_END, AnsiStripper.CLEAR_SCREEN);
+        terminal.consume(terminal.pending, AnsiStripper.CLEAR_TO_END, AnsiStripper.CLEAR_SCREEN,
+                AnsiStripper.CURSOR_UP);
         terminal.pending.setLength(0);
     }
 
