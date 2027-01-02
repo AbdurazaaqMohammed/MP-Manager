@@ -248,7 +248,7 @@ public class BatchTextReplaceDialogInstrumentedTest {
         // Seed the pane fields in the same main-thread block that shows the
         // dialog, so a late pane load cannot swap the target folder.
         instrumentation.runOnMainSync(() -> {
-            host.pane1Folder = fixtureDir;
+            host.pane(true).folder = fixtureDir;
             host.lastPaneSelected = 1;
             BatchTextReplaceDialog.show(host);
         });

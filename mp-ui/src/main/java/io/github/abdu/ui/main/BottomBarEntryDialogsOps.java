@@ -42,7 +42,7 @@ final class BottomBarEntryDialogsOps {
 
     static void bindPathEntryDialog(MainActivity main, View currentFolderView) {
             currentFolderView.setOnClickListener(v -> {
-                File shown = main.lastPaneSelected == 1 ? main.pane1Folder : main.pane2Folder;
+                File shown = main.lastPaneSelected == 1 ? main.pane(true).folder : main.pane(false).folder;
                 if (shown instanceof RemoteFile || shown instanceof FTPFileWrapper) {
                     MpFeedback.show(main, main.getString(R.string.network_browse_hint), main.findViewById(R.id.bottomBar));
                     return;
@@ -169,7 +169,7 @@ final class BottomBarEntryDialogsOps {
                         .setView(textInputLayout)
                         .setNegativeButton(main.rss.getString(R.string.folder), (dialog, which) -> {
                             boolean isPane1 = main.lastPaneSelected == 1;
-                             File ogFolder = isPane1 ? main.pane1Folder : main.pane2Folder;
+                             File ogFolder = main.pane(isPane1).folder;
                              String rawInput = input.getText().toString().trim();
                              if (ogFolder instanceof RemoteFile remote) {
                                  main.network.create(remote, rawInput.isEmpty() ? "Folder" : rawInput, true, isPane1);
@@ -195,7 +195,7 @@ final class BottomBarEntryDialogsOps {
                         .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
                         .setPositiveButton(main.rss.getString(R.string.file), (dialog, which) -> {
                             boolean isPane1 = main.lastPaneSelected == 1;
-                             File ogFolder = isPane1 ? main.pane1Folder : main.pane2Folder;
+                             File ogFolder = main.pane(isPane1).folder;
                              String rawInput = input.getText().toString().trim();
                              if (ogFolder instanceof RemoteFile remote) {
                                  main.network.create(remote, rawInput.isEmpty() ? "File" : rawInput, false, isPane1);
@@ -255,7 +255,7 @@ final class BottomBarEntryDialogsOps {
                     boolean srcPane1 = main.lastPaneSelected == 1;
                     int[] saved = main.paneStateOps.capturePaneScroll(srcPane1);
                     boolean wasZip = mainFilesArrayAdapter.isInZip;
-                    File srcZip = srcPane1 ? main.pane1Folder : main.pane2Folder;
+                    File srcZip = srcPane1 ? main.pane(true).folder : main.pane(false).folder;
                     File target = wasZip && srcZip != null ? srcZip.getParentFile() : srcZip;
                     String archiveName = wasZip && srcZip != null ? srcZip.getName() : null;
                     if (wasZip && srcZip != null && main.isStagedArchive(srcZip)) {

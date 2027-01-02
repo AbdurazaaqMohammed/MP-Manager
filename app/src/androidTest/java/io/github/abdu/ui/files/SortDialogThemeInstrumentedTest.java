@@ -260,8 +260,8 @@ public class SortDialogThemeInstrumentedTest {
                 if (pane == null || !(pane.getAdapter() instanceof MainFilesArrayAdapter adapter) || adapter.isInZip)
                     return false;
             }
-            return activity.pane1Folder != null && activity.pane2Folder != null
-                    && hostPath.equals(activity.pane1Folder.getPath()) && hostPath.equals(activity.pane2Folder.getPath());
+            return activity.pane(true).folder != null && activity.pane(false).folder != null
+                    && hostPath.equals(activity.pane(true).folder.getPath()) && hostPath.equals(activity.pane(false).folder.getPath());
         }, "Cache host listings are ready");
         settle();
     }

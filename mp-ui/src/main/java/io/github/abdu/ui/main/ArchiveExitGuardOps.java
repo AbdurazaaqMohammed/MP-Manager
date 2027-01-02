@@ -40,7 +40,7 @@ public final class ArchiveExitGuardOps {
                 for (int i = 0; i < 2; i++) {
                     boolean p1 = (i == 0);
                     MainFilesArrayAdapter adapter = main.paneFilesAdapter(p1);
-                    File cur = p1 ? main.pane1Folder : main.pane2Folder;
+                    File cur = p1 ? main.pane(true).folder : main.pane(false).folder;
                     if (adapter != null && adapter.isInZip && FileUtils.sameFile(cur, zipFile)) {
                         String inner = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
                         main.loadZipFolderInPaneUnchecked(zipFile, inner, p1, false, null);
@@ -158,22 +158,22 @@ public final class ArchiveExitGuardOps {
             return;
         }
         File dirtyZip = dirtyArchives.get(0);
-        boolean pane1 = FileUtils.sameFile(main.pane1Folder, dirtyZip)
-                || (!FileUtils.sameFile(main.pane2Folder, dirtyZip) && main.lastPaneSelected == 1);
+        boolean pane1 = FileUtils.sameFile(main.pane(true).folder, dirtyZip)
+                || (!FileUtils.sameFile(main.pane(false).folder, dirtyZip) && main.lastPaneSelected == 1);
         showUnsavedArchiveDialog(main, dirtyZip, pane1, () -> guardAppExit(main, proceedExit));
     }
 
     static void persistDirtyPaneState(MainActivity main) {
-        if (!main.initialPane1Loaded || !main.initialPane2Loaded) return;
+        if (!main.pane(true).initialLoaded || !main.pane(false).initialLoaded) return;
         if (ArchiveSaveRules.defaultInstance.shouldSkipPrompt(main.uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) return;
         try {
             MainFilesArrayAdapter a1 = main.paneFilesAdapter(true);
             File p1Zip = (a1 != null && a1.isInZip)
-                    ? main.pane1Folder : null;
+                    ? main.pane(true).folder : null;
             String p1Sub = p1Zip != null ? (a1.currentZipPath == null ? "" : a1.currentZipPath) : null;
             MainFilesArrayAdapter a2 = main.paneFilesAdapter(false);
             File p2Zip = (a2 != null && a2.isInZip)
-                    ? main.pane2Folder : null;
+                    ? main.pane(false).folder : null;
             String p2Sub = p2Zip != null ? (a2.currentZipPath == null ? "" : a2.currentZipPath) : null;
             File cacheDir = main.getCacheDir();
             int active = main.lastPaneSelected;

@@ -68,7 +68,7 @@ public final class BatchTextReplaceDialog {
             archive = info.getZipFile();
         }
         File folder = archive != null ? null
-                : (isPane1 ? activity.pane1Folder : activity.pane2Folder);
+                : activity.pane(isPane1).folder;
         if (archive == null && folder == null) {
             feedback(activity, R.string.batch_replace_no_target);
             return;

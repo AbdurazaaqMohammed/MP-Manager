@@ -132,12 +132,12 @@ public final class MainPaneStateOps {
                 // Show the full archive location (zip!/inner), not just the
                 // inner path: currentZipPath is "" at the archive root, which
                 // would otherwise blank the header when the pane is selected.
-                File zipFile = pane == 1 ? main.pane1Folder : main.pane2Folder;
+                File zipFile = pane == 1 ? main.pane(true).folder : main.pane(false).folder;
                 String inner = adapter.currentZipPath == null ? "" : adapter.currentZipPath;
                 String display = ArchiveLocationDisplay.format(zipFile, inner);
                 setCurrentFolder(display, Arrays.asList(adapter.values));
             } else {
-                File curr = pane == 1 ? main.pane1Folder : main.pane2Folder;
+                File curr = pane == 1 ? main.pane(true).folder : main.pane(false).folder;
                 // ShizukuFile.listFiles() can't list; reuse the entries the adapter already shows.
                 File[] shown = adapter.getShownFiles();
                 if (shown == null) shown = main.paneFiles(pane == 1);
@@ -149,7 +149,7 @@ public final class MainPaneStateOps {
         } else if (a instanceof RemoteFilesArrayAdapter remote) {
             setCurrentFolder(remote.folder, remote.files);
         } else if (a instanceof FtpFilesArrayAdapter) {
-            setCurrentFolder(pane == 1 ? main.pane1Folder : main.pane2Folder, main.paneFiles(pane == 1));
+            setCurrentFolder(pane == 1 ? main.pane(true).folder : main.pane(false).folder, main.paneFiles(pane == 1));
         }
         main.updateNavigationButtons();
     }
@@ -243,8 +243,8 @@ public final class MainPaneStateOps {
     }
 
     boolean isSameLocationInPanes() {
-        if (main.pane1Folder == null || main.pane2Folder == null) return false;
-        if (!main.pane1Folder.equals(main.pane2Folder)) return false;
+        if (main.pane(true).folder == null || main.pane(false).folder == null) return false;
+        if (!main.pane(true).folder.equals(main.pane(false).folder)) return false;
         try {
             RecyclerView p1 = main.findViewById(R.id.listViewPane1);
             RecyclerView p2 = main.findViewById(R.id.listViewPane2);
@@ -261,10 +261,10 @@ public final class MainPaneStateOps {
     }
 
     public boolean arePanesInSameFolder() {
-        if (main.pane1Folder == null || main.pane2Folder == null) return false;
-        if (main.pane1Folder.equals(main.pane2Folder)) return true;
+        if (main.pane(true).folder == null || main.pane(false).folder == null) return false;
+        if (main.pane(true).folder.equals(main.pane(false).folder)) return true;
         try {
-            return main.pane1Folder.getCanonicalFile().equals(main.pane2Folder.getCanonicalFile());
+            return main.pane(true).folder.getCanonicalFile().equals(main.pane(false).folder.getCanonicalFile());
         } catch (Exception e) {
             return false;
         }
@@ -349,8 +349,8 @@ public final class MainPaneStateOps {
     }
 
     void markInitialPaneLoaded(boolean pane1) {
-        if (pane1) main.initialPane1Loaded = true;
-        else main.initialPane2Loaded = true;
+        if (pane1) main.pane(true).initialLoaded = true;
+        else main.pane(false).initialLoaded = true;
     }
 
     public boolean isNotHidden(File f) {

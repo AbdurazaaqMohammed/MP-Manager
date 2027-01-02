@@ -196,7 +196,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdu/feature/sqlite/SqliteEditor.java", 1501);
         FROZEN_CAPS.put("io/github/abdu/feature/system/appops/AppOpsEngine.java", 941);
         FROZEN_CAPS.put("io/github/abdu/ui/main/FileOperationsHelper.java", 2667);
-        FROZEN_CAPS.put("io/github/abdu/ui/main/MainActivity.java", 7136);
+        FROZEN_CAPS.put("io/github/abdu/ui/main/MainActivity.java", 7105);
         FROZEN_CAPS.put("io/github/abdu/ui/webpreview/engine/WebViewEngine.java", 761);
         FROZEN_CAPS.put("io/github/abdu/ui/system/ToolsHubActivity.java", 723);
         FROZEN_CAPS.put("io/github/abdu/mcp/McpApkTools.java", 1371);

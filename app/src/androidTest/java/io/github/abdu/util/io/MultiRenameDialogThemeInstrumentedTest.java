@@ -513,8 +513,8 @@ public class MultiRenameDialogThemeInstrumentedTest {
         activity = (MainActivity) instrumentation.startActivitySync(new Intent(context, MainActivity.class)
                 .putExtra("locatePath", testDirectory.getAbsolutePath())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        await(() -> activity.pane1Folder != null
-                        && testDirectory.getAbsolutePath().equals(activity.pane1Folder.getAbsolutePath()),
+        await(() -> activity.pane(true).folder != null
+                        && testDirectory.getAbsolutePath().equals(activity.pane(true).folder.getAbsolutePath()),
                 "MainActivity opens the isolated test directory");
         settle();
     }

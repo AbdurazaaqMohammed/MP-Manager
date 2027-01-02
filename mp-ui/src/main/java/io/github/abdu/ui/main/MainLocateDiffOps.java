@@ -57,7 +57,7 @@ public final class MainLocateDiffOps {
     void markGreen(boolean pane1, String name) {
         if (name == null) return;
         try {
-            (pane1 ? main.greenNames1 : main.greenNames2).add(name);
+            main.pane(pane1).greenNames.add(name);
         } catch (Exception ignored) {
         }
     }
@@ -65,7 +65,7 @@ public final class MainLocateDiffOps {
     void unmarkGreen(boolean pane1, String name) {
         if (name == null) return;
         try {
-            (pane1 ? main.greenNames1 : main.greenNames2).remove(name);
+            main.pane(pane1).greenNames.remove(name);
         } catch (Exception ignored) {
         }
     }
@@ -73,7 +73,7 @@ public final class MainLocateDiffOps {
     public boolean isGreen(boolean pane1, String name) {
         if (name == null) return false;
         try {
-            return (pane1 ? main.greenNames1 : main.greenNames2).contains(name);
+            return main.pane(pane1).greenNames.contains(name);
         } catch (Exception ignored) {
             return false;
         }
@@ -81,7 +81,7 @@ public final class MainLocateDiffOps {
 
     void clearGreen(boolean pane1) {
         try {
-            Set<String> set = pane1 ? main.greenNames1 : main.greenNames2;
+            Set<String> set = main.pane(pane1).greenNames;
             if (set.isEmpty()) return;
             set.clear();
             RecyclerView pane = main.paneView(pane1);

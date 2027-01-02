@@ -105,10 +105,10 @@ public class SamePanePasteFeedbackInstrumentedTest {
 
     @Test public void targetGoneGuardShowsFeedback() throws Exception {
         SamePanePasteController controller = new SamePanePasteController(host);
-        File savedFolder = host.pane1Folder;
+        File savedFolder = host.pane(true).folder;
         try {
             instrumentation.runOnMainSync(() -> {
-                host.pane1Folder = new File("/probe-nonexistent-dir-xyz");
+                host.pane(true).folder = new File("/probe-nonexistent-dir-xyz");
                 controller.start(false, List.of(new File("/probe-file-xyz")), true);
             });
             Method paste = SamePanePasteController.class.getDeclaredMethod("paste");
@@ -125,7 +125,7 @@ public class SamePanePasteFeedbackInstrumentedTest {
                     "Target-gone feedback shown");
             assertTrue("Activity still alive", !host.isDestroyed());
         } finally {
-            host.pane1Folder = savedFolder;
+            host.pane(true).folder = savedFolder;
         }
     }
 
