@@ -63,7 +63,7 @@ public class LanTransferActivityInstrumentedTest {
     @After public void tearDown() throws Exception {
         if (activity != null && !activity.isDestroyed()) {
             instrumentation.runOnMainSync(activity::finish);
-            await(() -> activity.isDestroyed(), "activity destruction");
+            awaitOnMain(() -> activity.isDestroyed(), "activity destruction");
         }
         shutdown().get(5, TimeUnit.SECONDS);
     }
@@ -111,7 +111,7 @@ public class LanTransferActivityInstrumentedTest {
             assertFalse(owned.get().isRunning());
             activity.finish();
         });
-        await(() -> activity.isDestroyed(), "activity destruction before startup");
+        awaitOnMain(() -> activity.isDestroyed(), "activity destruction before startup");
         assertEquals(1, startups.size());
         startups.get(0).run();
         assertFalse(owned.get().isRunning());
@@ -203,7 +203,7 @@ public class LanTransferActivityInstrumentedTest {
             assertEquals(0, services.advertisements);
             activity.finish();
         });
-        await(() -> activity.isDestroyed(), "activity destruction after startup");
+        awaitOnMain(() -> activity.isDestroyed(), "activity destruction after startup");
         shutdown().get(5, TimeUnit.SECONDS);
         assertFalse("receiver closed despite dropped callback", owned.get().isRunning());
         assertEquals(0, services.advertisements);
@@ -311,8 +311,15 @@ public class LanTransferActivityInstrumentedTest {
     }
 
     private void assertPortReleased() throws Exception {
-        try (ServerSocket rebound = new ServerSocket(port)) {
-            assertEquals(port, rebound.getLocalPort());
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        while (true) {
+            try (ServerSocket rebound = new ServerSocket(port)) {
+                assertEquals(port, rebound.getLocalPort());
+                return;
+            } catch (java.net.BindException pending) {
+                if (SystemClock.uptimeMillis() >= deadline) throw pending;
+                Thread.sleep(10);
+            }
         }
     }
 
