@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - feature/built-in-adb
+    paths-ignore:
+      - 'tools/e2e/**'
+      - '.github/workflows/feature-adb-emulator.yml'
 
 permissions:
   contents: write
